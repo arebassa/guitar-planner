@@ -1,5 +1,24 @@
 {
   "app": {
     "title": "Guitar Planner"
+  },
+  "catalog": {
+    "repertoire_status": {
+      "reading": "Lectura",
+      "memorization": "Memorización",
+      "cleaning": "Limpieza",
+      "tempo": "Tempo",
+      "interpretation": "Interpretación",
+      "maintenance": "Mantenimiento"
+    },
+    "inclusion_reason": {
+      "low_recent_practice": "Poco practicado recientemente",
+      "low_performance": "Bajo rendimiento",
+      "unmet_criterion": "Criterio no cumplido",
+      "appropriate_difficulty": "Dificultad apropiada",
+      "maintenance": "Mantenimiento",
+      "variety": "Variedad",
+      "high_manual_priority": "Alta prioridad manual"
+    }
   }
 }
