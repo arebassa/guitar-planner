@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UserSettings {
+  id                        String   @id @default(uuid())
+  level                     String   // UserLevel: beginner | intermediate | advanced
+  defaultBpmProgressionStep Int      @default(5)
+  weakPointExecutionCount   Int      @default(5)
+  masteryThreshold          Float    @default(0.85)
+  importBackupRetention     Int      @default(5)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+model Category {
+  id        String     @id @default(uuid())
+  name      String
+  type      String     // CategoryType: exercise | tip | shared
+  parentId  String?
+  parent    Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryHierarchy")
+  exercises Exercise[]
+  blocks    Block[]
+  tips      Tip[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Exercise {
+  id                    String    @id @default(uuid())
+  name                  String
+  description           String?
+  difficulty            Int       // 1–5
+  bpm                   Int?
+  notes                 String?
+  manualPriority        String?   // ManualPriority: low | normal | high
+  maintenanceFrequency  String?   // MaintenanceFrequency: low | medium | high
+  fixedDuration         Boolean   @default(false)
+  targetDurationMinutes Int?
+  bpmProgressionStep    Int?
+  type                  String    @default("general") // ExerciseType: general | repertoire
+
+  categoryId            String?
+  category              Category? @relation(fields: [categoryId], references: [id])
+
+  // Repertoire-specific fields (null when type = general)
+  title                 String?
+  artistComposer        String?
+  section               String?
+  repertoireStatusKey   String?   // CatalogValue key in 'repertoire_status'
+  currentBpm            Int?
+  targetBpm             Int?
+
+  variations            Variation[]
+  successCriteria       SuccessCriterion[]
+  progressionRules      ProgressionRule[]
+  plannedExercises      PlannedExercise[]
+  suggestedProgressions SuggestedProgression[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Variation {
+  id               String    @id @default(uuid())
+  exerciseId       String
+  exercise         Exercise  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  name             String
+  description      String?
+  difficulty       Int?
+  bpm              Int?
+  key              String?
+  pattern          String?
+  fingering        String?
+  state            String    // VariationState: proposed | accepted | rejected
+  notes            String?
+  successCriteria  SuccessCriterion[]
+  plannedExercises PlannedExercise[]
+  suggestedProgressions SuggestedProgression[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model SuccessCriterion {
+  id          String     @id @default(uuid())
+  scope       String     // SuccessCriterionScope: exercise | variation
+  description String
+  exerciseId  String?
+  exercise    Exercise?  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  variationId String?
+  variation   Variation? @relation(fields: [variationId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model ProgressionRule {
+  id                   String   @id @default(uuid())
+  exerciseId           String
+  exercise             Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  consecutiveMinRating Int      @default(4)
+  consecutiveCount     Int      @default(3)
+  requireCriteriaMet   Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model PracticeTemplate {
+  id                   String     @id @default(uuid())
+  name                 String
+  description          String?
+  totalDurationMinutes Int
+  restBetweenExercises Boolean    @default(true)
+  restDurationSeconds  Int        @default(30)
+  blocks               Block[]
+  practices            Practice[]
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+}
+
+model Block {
+  id                   String           @id @default(uuid())
+  templateId           String
+  template             PracticeTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  categoryId           String
+  category             Category         @relation(fields: [categoryId], references: [id])
+  durationPercent      Float
+  minExercises         Int
+  maxExercises         Int
+  inheritSubcategories Boolean          @default(true)
+  order                Int
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+}
+
+model Practice {
+  id                   String            @id @default(uuid())
+  templateId           String?
+  template             PracticeTemplate? @relation(fields: [templateId], references: [id])
+  state                String            // PracticeState: pending | in_progress | paused | completed | partially_completed
+  type                 String            // PracticeType: normal | reinforcement | variability | optimal
+  totalDurationMinutes Int
+  overallRating        Int?
+  notes                String?
+  regeneratedFromId    String?
+  regeneratedFrom      Practice?         @relation("PracticeRegeneration", fields: [regeneratedFromId], references: [id])
+  regenerations        Practice[]        @relation("PracticeRegeneration")
+  plannedExercises     PlannedExercise[]
+  timeEvents           PracticeTimeEvent[]
+  startedAt            DateTime?
+  completedAt          DateTime?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+}
+
+model PlannedExercise {
+  id                          String     @id @default(uuid())
+  practiceId                  String
+  practice                    Practice   @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  exerciseId                  String?
+  exercise                    Exercise?  @relation(fields: [exerciseId], references: [id])
+  variationId                 String?
+  variation                   Variation? @relation(fields: [variationId], references: [id])
+  state                       String     // PlannedExerciseState: pending | performed | skipped | not_performed
+  inclusionReasonKey          String     // CatalogValue key in 'inclusion_reason'
+  order                       Int
+  plannedDurationMinutes      Int
+
+  // Functional snapshot (ADR-0004): source of truth during execution
+  snapshotExerciseName        String
+  snapshotDifficulty          Int
+  snapshotBpm                 Int?
+  snapshotCategoryName        String?
+  snapshotSuccessCriterion    String?
+  snapshotVariationName       String?
+  snapshotVariationBpm        Int?
+  snapshotVariationDifficulty Int?
+
+  execution Execution?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Execution {
+  id                String          @id @default(uuid())
+  plannedExerciseId String          @unique
+  plannedExercise   PlannedExercise @relation(fields: [plannedExerciseId], references: [id], onDelete: Cascade)
+  rating            Int             // 1–5, mandatory
+  actualBpm         Int?
+  criteriaMet       Boolean?
+  notes             String?
+  durationSeconds   Int?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+model PracticeTimeEvent {
+  id         String    @id @default(uuid())
+  practiceId String
+  practice   Practice  @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  type       String    // TimeEventType: manual_pause | planned_rest
+  state      String    // TimeEventState: started | completed | skipped | cancelled
+  startedAt  DateTime
+  endedAt    DateTime?
+  createdAt  DateTime  @default(now())
+}
+
+model SuggestedProgression {
+  id                  String     @id @default(uuid())
+  exerciseId          String
+  exercise            Exercise   @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  variationId         String?
+  variation           Variation? @relation(fields: [variationId], references: [id])
+  type                String     // ProgressionType: increase_bpm | increase_difficulty | new_variation
+  state               String     // ProgressionState: pending | accepted | rejected | postponed
+  proposedBpm         Int?
+  proposedDifficulty  Int?
+  proposedVariationId String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+}
+
+model Tip {
+  id         String    @id @default(uuid())
+  content    String
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+  weight     Float     @default(1.0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model CatalogValue {
+  id        String @id @default(uuid())
+  catalog   String // 'repertoire_status' | 'inclusion_reason'
+  key       String
+  i18nKey   String
+  sortOrder Int    @default(0)
+
+  @@unique([catalog, key])
+  @@index([catalog, sortOrder])
+}
+
+model ImportOperation {
+  id            String        @id @default(uuid())
+  filename      String
+  type          String        // ImportType: full | by_entity
+  state         String        // ImportState: validating | with_errors | pending_confirmation | applied | cancelled
+  schemaVersion String
+  errors        ImportError[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model ImportError {
+  id        String          @id @default(uuid())
+  importId  String
+  import    ImportOperation @relation(fields: [importId], references: [id], onDelete: Cascade)
+  field     String?
+  message   String
+  createdAt DateTime        @default(now())
+}
