@@ -1,0 +1,130 @@
+# Guitar Planner
+
+An intelligent guitar practice planning and tracking assistant. It helps the guitarist structure sessions through templates and blocks, generates specific practices from those templates using history and spaced repetition, guides execution, and records results for progress analysis.
+
+## Language
+
+**Exercise**:
+The main unit practiced within a session. Represents a musical idea or activity (scales, chords, arpeggios, rhythm, repertoire). Always has a mandatory Difficulty. May belong to one or several Categories. May have zero or more Variations.
+_Avoid_: Task, activity, item.
+
+**Variation**:
+A specific configuration of an Exercise that allows practicing it with particular parameters (key, BPM, pattern, fingering) without creating separate exercises. A Variation is never independently executable — what is executed is an Exercise, optionally associated with a Variation. States: proposed, accepted, rejected. Only accepted Variations may appear in generated Practices. Variations created manually by the user start in `accepted` state. `proposed` state is exclusive to Variations generated automatically by the Suggested Progression algorithm — they require explicit user acceptance before being used in generation.
+_Avoid_: Version, instance, config.
+
+**Repertoire**:
+A subtype of Exercise oriented toward songs, pieces, or musical studies. Has additional fields: title, artist/composer, section, work status (`RepertoireStatus`), current BPM, target BPM.
+_Avoid_: Song, piece (use as examples, not as the term).
+
+**RepertoireStatus**:
+A catalog value classifying the current work stage of a Repertoire exercise. Initial values: `reading`, `memorization`, `cleaning`, `tempo`, `interpretation`, `maintenance`. Extensible via `CatalogPort` — new statuses can be added as database records without code changes. See ADR-0014.
+_Avoid_: Work state, phase.
+
+**Category**:
+A hierarchical classification used to organize Exercises and, optionally, Tips. Categories can be of type `exercise`, `tip`, or `shared`. Hierarchy is used for Block-based selection and statistics. Cannot contain cycles.
+_Avoid_: Tag, label, group.
+
+**Practice Template**:
+A reusable structure that defines the objectives, total duration, Blocks, and rest settings of a session. The mold from which specific Practices are generated. Editing a Template does not affect already-generated Practices.
+_Avoid_: Session template, routine (reserved for non-technical conversations only).
+
+**Block**:
+A section within a Practice Template, associated with exactly one Category, that defines a duration percentage and a minimum/maximum number of Exercises. The sum of all Block percentages within a Template must equal exactly 100%. Has an `inheritSubcategories` flag (default `true`): when active, Exercises belonging to any descendant Category are also candidates for selection; when false, only Exercises directly assigned to the Block's Category are eligible.
+_Avoid_: Section, segment.
+
+**Practice**:
+A specific session generated from a Practice Template. Contains Planned Exercises and is executed by the user. States: pending, in_progress, paused, completed, partially_completed. Not to be confused with Practice Template. Only one Practice can be active (in_progress or paused) at a time — the UI blocks starting a new one while another is active.
+_Avoid_: Session (use Practice consistently in domain language).
+
+**Planned Exercise** (`PracticaEjercicioPlanificado`):
+An entry within a Practice representing what was planned for that slot. Carries a Functional Snapshot. States: pending, performed, skipped, not_performed. Skipped or not-performed Planned Exercises carry no rating and do not count as failure. Each Planned Exercise carries an `inclusionReason` catalog value explaining why the Selection Algorithm chose it. Initial values: `low_recent_practice`, `low_performance`, `unmet_criterion`, `appropriate_difficulty`, `maintenance`, `variety`, `high_manual_priority`. Extensible via `CatalogPort` — new reasons can be added as database records when the algorithm evolves. Displayed via NGX Translate. See ADR-0014.
+_Avoid_: Planned item, exercise slot.
+
+**Execution** (`Ejecucion`):
+The record of what actually happened when a Planned Exercise was performed. Rating is mandatory (1–5). Linked to exactly one Planned Exercise in state `performed`.
+_Avoid_: Result, record, log.
+
+**Functional Snapshot**:
+A copy of the relevant data of a Planned Exercise captured at the moment a Practice is generated. Ensures that a pending or historical Practice remains stable even if the original Exercise, Variation, Category, or Success Criterion is later edited.
+_Avoid_: Cache, copy, clone.
+
+**Practice Time Event**:
+A time record within a Practice, representing either a manual pause or a planned rest. Used to distinguish effective practice duration, planned rest time, and manual pause time.
+_Avoid_: Pause record, timer event.
+
+**Success Criterion**:
+A condition defined on an Exercise or Variation that the user validates manually to consider an Execution satisfactory. If a Variation defines its own criterion, it overrides the Exercise criterion for that Execution.
+_Avoid_: Goal, target, pass condition.
+
+**Difficulty**:
+A numeric value 1–5 representing the demand level of an Exercise or Variation. Mandatory on Exercise. A Variation without its own Difficulty inherits from the Exercise.
+Scale: 1 = very easy / beginner, 2 = easy, 3 = intermediate, 4 = difficult, 5 = very difficult / advanced.
+_Avoid_: Level, rating (reserved for user performance rating).
+
+**BPM**:
+Reference tempo in beats per minute. Defined as a general target on the Exercise, overridable on the Variation, and recorded as actual BPM used on the Execution. The app records and suggests BPM progressions but does not include a metronome or automatic tempo validation.
+_Avoid_: Tempo (use as informal synonym only).
+
+**Rating**:
+A 1–5 scale score recorded by the user on each Execution (mandatory) and optionally on the Practice overall. Labels: 1 = not controlled, 2 = difficult / many errors, 3 = acceptable, 4 = good, 5 = mastered. Execution Ratings carry greater functional weight for recommendations than the general Practice Rating.
+_Avoid_: Score, grade.
+
+**Mastery Level**:
+A calculated metric per Exercise (with breakdown by Variation when sufficient history exists), derived from history, Rating, Success Criterion fulfillment, and BPM progress. Not stored as master data; recalculated on demand. Implemented behind a `MasteryCalculatorPort` so the formula is swappable without touching use cases. An Exercise is considered mastered when its score ≥ 0.8 (configurable). Not shown until a minimum number of executions exist. See ADR-0009.
+_Avoid_: Skill level, proficiency.
+
+**Suggested Progression**:
+A proposal generated by the app to increase BPM, raise Difficulty, or suggest a new Variation, based on mastery signals in the history. Default trigger: 3 consecutive Executions with criterion met and Rating ≥ 4 (overridable per Exercise via `ProgressionRule`). Always requires explicit user action: accept, reject, or postpone. The BPM increment used in BPM-type suggestions is configurable per Exercise (`bpmProgressionStep` field); if not set on the Exercise, the global default is used (stored in `UserSettings`).
+_Avoid_: Auto-progression, recommendation (use for Tips).
+
+**Practice Stack**:
+The collection of generated pending Practices, stored without predefined dates. The user chooses which Practice to execute and when. When a Practice is regenerated, a new Practice is created in parallel in the stack (linked to the original via `regeneratedFromId`) — the original is not replaced or discarded automatically. The user retains full control over which practices to keep or discard.
+_Avoid_: Queue, backlog.
+
+**Optimal Practice**:
+A Practice generated from the user's default Practice Template, combining history, spaced repetition, Rating, Success Criteria, Difficulty, variability, and Maintenance. Before generation the user may adjust the duration; the system recalculates block durations proportionally while preserving the Template structure.
+_Avoid_: Smart practice, recommended practice.
+
+**Maintenance Material**:
+An Exercise or Repertoire item already mastered that should reappear occasionally to prevent skill loss. Can be manually marked by the user or auto-detected by the app based on good history, fulfilled criteria, and high Ratings. Configurable frequency: low, medium, high.
+_Avoid_: Review material.
+
+**Manual Priority**:
+A user-assigned preference (low, normal, high) that influences Exercise selection probability in generation. Does not fully override history, Difficulty, Rating, Success Criteria, or spaced repetition.
+_Avoid_: Weight, boost.
+
+**Temporary Block**:
+A user-defined restriction preventing an Exercise from being suggested in new automatic generations for a specified number of days. Does not affect already-generated pending Practices.
+_Avoid_: Cooldown, exclusion.
+
+**Favorite**:
+A marker for quick access to an Exercise. Does not imply higher priority in practice generation.
+_Avoid_: Starred, bookmarked.
+
+**Archiving**:
+A soft-delete state applied to Exercises, Variations, Categories, or Practice Templates. Archived entities do not appear by default in new Practices but are preserved for history and statistics. Can be reactivated. An Exercise or Variation cannot be archived if a pending Practice contains it.
+_Avoid_: Deletion, hiding.
+
+**Onboarding**:
+The initial setup process that collects the user's general level, musical styles of interest, main goals, usual practice time, and desired weekly practice frequency. Used to propose Initial Content.
+_Avoid_: Setup wizard, configuration.
+
+**Initial Content**:
+Predefined Categories, Exercises, Variations, Practice Templates, and Tips provided by the app according to the user's level (beginner, intermediate, advanced). Once accepted or created in the app, these elements are treated as normal user data.
+_Avoid_: Default content, seed data (internal/technical term only).
+
+**Tip**:
+A piece of advice associated with a Category, shown on the dashboard or at the start of a Practice. Selection is handled by a `TipSelectorPort` — swappable formula, initial implementation uses `weight = 1 / (times_shown + 1)` to prioritise least-viewed tips. See ADR-0013.
+_Avoid_: Hint, advice (use as informal synonym only).
+
+**Weekly Goal**:
+The user's target number of Practices per week. Completed Practices count as 1. Partially completed Practices count proportionally: exercises performed / exercises planned.
+_Avoid_: Weekly target.
+
+**Weak Point**:
+An Exercise is a Weak Point when, across its last N executions (N being a configurable parameter in `ScoringConfig`), either its average Rating is ≤ 2 ("not controlled" or "difficult / many errors") or the percentage of Success Criteria met is below 50%. Weak Points receive higher priority in the Selection Algorithm and appear as a dedicated section in Statistics. N defaults to 5.
+_Avoid_: Problem area, struggling exercise.
+
+**Selection Algorithm**:
+The mechanism that selects Exercises per Block when generating a Practice. Implemented as an output port (`ExerciseScoringPort`) so the formula can be swapped or extended without touching use cases. The initial formula scores each Exercise using weighted factors: criterion fulfillment (30), spaced repetition (25), rating (20), frequency (15), difficulty fit (10), multiplied by a Manual Priority multiplier and a variety gate. All numeric parameters live in a typed `ScoringConfig` object — no magic numbers in the code. See ADR-0006.
+_Avoid_: Recommendation engine, AI.

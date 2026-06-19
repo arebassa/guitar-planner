@@ -58,4 +58,14 @@ src/app/
 
 ## Key decisions
 
-[Document important architectural or design decisions here as the project evolves]
+See `docs/adr/` for all recorded decisions. Summary of the most impactful ones:
+
+- **Single-user, no auth.** No ownership columns or auth middleware. (ADR-0001)
+- **English in all code.** Class names, fields, routes, DB columns — all English. (ADR-0001)
+- **PostgreSQL + Prisma.** Primary storage. Stats are never stored — always recalculated. (ADR-0002, ADR-0005)
+- **REST API.** Angular ↔ Node communication via REST. (ADR-0003)
+- **Functional snapshot on generation.** PlannedExercise rows carry snapshot fields to freeze practice state at generation time. (ADR-0004)
+- **Algorithms behind ports.** Any formula expected to evolve (Selection Algorithm, Mastery Calculator, Tip Selector) is an output port in `domain/ports/` with a concrete adapter in `infrastructure/adapters/`. No magic numbers — all parameters in a typed config object injected into the adapter. Active implementation selected at wiring time. (ADR-0006, ADR-0009, ADR-0013)
+- **Two enum patterns.** Structural types (state machines, algorithm inputs) → TypeScript const objects in `domain/model/`, one file per concept, TypeScript exhaustive checking guides all updates. Catalog values (pure labels with no domain branching logic) → `CatalogPort` backed by a DB table, new values added as DB records with zero code changes. See ADR-0014.
+- **Fastify** as HTTP framework. (ADR-0008)
+- **Angular Signals** for frontend state. (ADR-0007)

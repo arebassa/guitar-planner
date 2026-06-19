@@ -1,0 +1,3 @@
+# Fastify as the HTTP framework for the Node/TypeScript backend
+
+We use Fastify as the HTTP layer in `infrastructure/entrypoints/`. Fastify's built-in JSON Schema validation for request and response bodies directly supports the import/export validation requirements defined in the spec (section 7). It is TypeScript-first and lightweight enough not to impose its own architectural opinions, keeping the hexagonal structure intact. Express was rejected for lacking native TypeScript support and built-in validation. NestJS was rejected because its module and decorator system conflicts with the hexagonal architecture already defined.
