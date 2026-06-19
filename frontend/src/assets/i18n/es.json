@@ -2,6 +2,9 @@
   "app": {
     "title": "Guitar Planner"
   },
+  "common": {
+    "loading": "Cargando..."
+  },
   "catalog": {
     "repertoire_status": {
       "reading": "Lectura",
@@ -20,5 +23,20 @@
       "variety": "Variedad",
       "high_manual_priority": "Alta prioridad manual"
     }
+  },
+  "category": {
+    "title": "Categorías",
+    "add": "Nueva categoría",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "archive": "Archivar",
+    "name": "Nombre",
+    "type": "Tipo",
+    "parent": "Categoría padre",
+    "no_parent": "Sin padre",
+    "empty": "No hay categorías. Crea la primera.",
+    "type_exercise": "Ejercicio",
+    "type_tip": "Consejo",
+    "type_shared": "Compartida"
   }
 }
