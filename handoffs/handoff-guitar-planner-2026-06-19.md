@@ -88,15 +88,26 @@ These were resolved during the interview and are captured in `CONTEXT.md`:
 
 ---
 
+## Development environment
+
+**Everything runs in Docker. Nothing is installed or run on the host** (ADR-0015).
+
+```bash
+cp .env.example .env
+docker compose build
+docker compose up          # starts backend (hot reload), frontend (ng serve), PostgreSQL
+```
+
+All commands (tests, migrations, package installs) go through `docker compose exec` or `docker compose run --rm`. See `README.md` for the full command reference.
+
 ## Suggested next steps
 
 When the user is ready to start implementing, they will likely want to:
 
-1. **Define the MVP scope** — the spec is very large; the user said they'll decide this in a future session.
-2. **Write the Prisma schema** — all entities are defined in the spec and ADRs. Start from `backend/prisma/schema.prisma`.
-3. **Set up Fastify + Prisma boilerplate** in `backend/src/infrastructure/entrypoints/index.ts`.
-4. **Set up Angular + NGX Translate** in `frontend/`.
-5. **Implement the first use case** (e.g. `CreateExercise`) following the hexagonal structure in `backend/src/`.
+1. **Define the MVP scope** — the spec is very large; the user said they'll decide this in a future session. 21 issues are already created at https://github.com/arebassa/guitar-planner/issues
+2. **Start with issue #1** (Project infrastructure setup) — Prisma schema, Fastify health endpoint, Angular skeleton, NGX Translate. All inside Docker.
+3. **Run migrations** via `docker compose exec backend npx prisma migrate dev --name init`.
+4. **Implement the first use case** (`CreateExercise`, issue #4) following the hexagonal structure.
 
 ---
 

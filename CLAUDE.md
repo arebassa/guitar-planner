@@ -51,7 +51,32 @@ src/app/
 - No business logic in entrypoints or adapters — they translate and delegate
 - Angular components belong to `infrastructure/`; they call `application/` services, never domain directly
 
-## Workflow
+## Development workflow
+
+**Everything runs inside Docker containers. Do not install Node.js, npm, or PostgreSQL on the host.**
+
+```bash
+# Start all services (hot reload active on both backend and frontend)
+docker compose up
+
+# Run tests
+docker compose run --rm backend npm test
+docker compose run --rm frontend npm test
+
+# Run a Prisma migration (always inside the container)
+docker compose exec backend npx prisma migrate dev --name <migration-name>
+
+# Install a dependency
+docker compose exec backend npm install <package>
+docker compose exec frontend npm install <package>
+
+# Open a shell in a container
+docker compose exec backend sh
+```
+
+The `backend/` and `frontend/` directories are mounted as volumes — code changes on the host are immediately reflected inside the containers without rebuilding.
+
+## Handoffs and retrospectives
 
 - Handoffs are saved in `handoffs/` — read the latest one at the start of each session.
 - After each iteration, write your retrospective in `interviews/interview.md`.
@@ -69,3 +94,4 @@ See `docs/adr/` for all recorded decisions. Summary of the most impactful ones:
 - **Two enum patterns.** Structural types (state machines, algorithm inputs) → TypeScript const objects in `domain/model/`, one file per concept, TypeScript exhaustive checking guides all updates. Catalog values (pure labels with no domain branching logic) → `CatalogPort` backed by a DB table, new values added as DB records with zero code changes. See ADR-0014.
 - **Fastify** as HTTP framework. (ADR-0008)
 - **Angular Signals** for frontend state. (ADR-0007)
+- **Docker-only development.** Nothing installed or run on the host. All commands via `docker compose`. (ADR-0015)

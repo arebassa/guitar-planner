@@ -1,0 +1,12 @@
+FROM node:20-alpine AS dev
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+CMD ["npm", "start", "--", "--host", "0.0.0.0", "--poll", "500"]
+
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
