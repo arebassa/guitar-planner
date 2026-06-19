@@ -1,0 +1,37 @@
+services:
+  backend:
+    build:
+      context: .
+      target: backend-builder
+    ports:
+      - "3000:3000"
+    env_file: .env
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app/backend
+      - /app/backend/node_modules
+
+  frontend:
+    build:
+      context: .
+      target: frontend-builder
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./frontend:/app/frontend
+      - /app/frontend/node_modules
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: guitar_planner
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+volumes:
+  db_data:
