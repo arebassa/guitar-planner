@@ -1,3 +1,25 @@
+export interface Execution {
+  readonly id: string
+  readonly plannedExerciseId: string
+  readonly rating: number
+  readonly actualBpm: number | null
+  readonly criteriaMet: boolean | null
+  readonly notes: string | null
+  readonly durationSeconds: number | null
+  readonly createdAt: Date
+  readonly updatedAt: Date
+}
+
+export interface PracticeTimeEvent {
+  readonly id: string
+  readonly practiceId: string
+  readonly type: string
+  readonly state: string
+  readonly startedAt: Date
+  readonly endedAt: Date | null
+  readonly createdAt: Date
+}
+
 export interface PlannedExercise {
   readonly id: string
   readonly practiceId: string
@@ -15,6 +37,7 @@ export interface PlannedExercise {
   readonly snapshotVariationName: string | null
   readonly snapshotVariationBpm: number | null
   readonly snapshotVariationDifficulty: number | null
+  readonly execution: Execution | null
   readonly createdAt: Date
   readonly updatedAt: Date
 }
@@ -25,8 +48,12 @@ export interface Practice {
   readonly state: string
   readonly type: string
   readonly totalDurationMinutes: number
+  readonly overallRating: number | null
+  readonly notes: string | null
   readonly plannedExercises: PlannedExercise[]
   readonly regeneratedFromId: string | null
+  readonly startedAt: Date | null
+  readonly completedAt: Date | null
   readonly createdAt: Date
   readonly updatedAt: Date
 }

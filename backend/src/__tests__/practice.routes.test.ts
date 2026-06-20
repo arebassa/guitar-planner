@@ -14,10 +14,18 @@ import { DuplicateTemplate } from '../application/usecases/DuplicateTemplate.js'
 import { GetTemplates } from '../application/usecases/GetTemplates.js'
 import { GetTemplate } from '../application/usecases/GetTemplate.js'
 import { GetBlockWarnings } from '../application/usecases/GetBlockWarnings.js'
+import { DatabaseExecutionAdapter } from '../infrastructure/adapters/execution/database-execution.adapter.js'
 import { GeneratePractice } from '../application/usecases/GeneratePractice.js'
 import { GetPractices } from '../application/usecases/GetPractices.js'
 import { DiscardPractice } from '../application/usecases/DiscardPractice.js'
 import { RegeneratePractice } from '../application/usecases/RegeneratePractice.js'
+import { StartPractice } from '../application/usecases/StartPractice.js'
+import { PausePractice } from '../application/usecases/PausePractice.js'
+import { ResumePractice } from '../application/usecases/ResumePractice.js'
+import { RecordExecution } from '../application/usecases/RecordExecution.js'
+import { SkipExercise } from '../application/usecases/SkipExercise.js'
+import { CompletePractice } from '../application/usecases/CompletePractice.js'
+import { EndRest } from '../application/usecases/EndRest.js'
 
 let prisma: PrismaClient | null = null
 try {
@@ -73,6 +81,7 @@ describe('Practice routes (integration)', () => {
   function buildApp() {
     const templateRepo = new DatabaseTemplateAdapter(p)
     const practiceRepo = new DatabasePracticeAdapter(p)
+    const executionRepo = new DatabaseExecutionAdapter(p)
     const scoring = new WeightedScoringAdapter(DEFAULT_SCORING_CONFIG)
     const generate = new GeneratePractice(
       templateRepo,
@@ -95,6 +104,13 @@ describe('Practice routes (integration)', () => {
       getPending: new GetPractices(practiceRepo),
       discard: new DiscardPractice(practiceRepo),
       regenerate: new RegeneratePractice(practiceRepo, generate),
+      start: new StartPractice(executionRepo),
+      pause: new PausePractice(executionRepo),
+      resume: new ResumePractice(executionRepo),
+      recordExecution: new RecordExecution(executionRepo),
+      skip: new SkipExercise(executionRepo),
+      complete: new CompletePractice(executionRepo),
+      endRest: new EndRest(executionRepo),
     })
     return app
   }

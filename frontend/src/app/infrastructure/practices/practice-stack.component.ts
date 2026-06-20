@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core'
+import { Component, OnInit, inject, signal, output } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { PracticeService } from '../../application/practice.service'
@@ -27,6 +27,12 @@ import type { PracticeTemplate } from '../../domain/template'
           {{ 'practice.generate' | translate }}
         </button>
       </div>
+
+      @if (blockingPractice()) {
+        <p class="blocking-notice">
+          {{ 'practice.blocked_by_active' | translate }} #{{ blockingPractice()!.id.slice(0, 8) }}
+        </p>
+      }
 
       @if (practices().length === 0) {
         <p>{{ 'practice.empty' | translate }}</p>
@@ -65,6 +71,9 @@ import type { PracticeTemplate } from '../../domain/template'
             }
           </ul>
 
+          <button [disabled]="!!blockingPractice()" (click)="start(p)">
+            {{ 'practice.start' | translate }}
+          </button>
           <button (click)="regenerate(p.id)">{{ 'practice.regenerate' | translate }}</button>
           <button (click)="discard(p.id)">{{ 'practice.discard' | translate }}</button>
         </div>
@@ -73,12 +82,15 @@ import type { PracticeTemplate } from '../../domain/template'
   `,
 })
 export class PracticeStackComponent implements OnInit {
+  readonly startExecution = output<Practice>()
+
   private readonly practiceSvc = inject(PracticeService)
   private readonly templateSvc = inject(TemplateService)
 
   templates = signal<PracticeTemplate[]>([])
   practices = signal<Practice[]>([])
   selectedTemplateId = signal<string>('')
+  blockingPractice = signal<Practice | null>(null)
   generateCount = 1
 
   async ngOnInit(): Promise<void> {
@@ -93,6 +105,11 @@ export class PracticeStackComponent implements OnInit {
     if (!this.selectedTemplateId()) return
     await this.practiceSvc.generate(this.selectedTemplateId(), this.generateCount)
     await this.loadPractices()
+  }
+
+  async start(practice: Practice): Promise<void> {
+    const started = await this.practiceSvc.start(practice.id)
+    this.startExecution.emit(started)
   }
 
   async regenerate(id: string): Promise<void> {

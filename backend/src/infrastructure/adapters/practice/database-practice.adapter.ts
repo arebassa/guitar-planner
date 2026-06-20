@@ -9,13 +9,17 @@ import type {
 import type {
   Practice,
   PlannedExercise,
+  Execution,
   PracticeWithMeta,
 } from '../../../domain/model/practice.entity.js'
 
 const OUTDATED_DAYS = 14
 
 const practiceInclude = {
-  plannedExercises: { orderBy: { order: 'asc' as const } },
+  plannedExercises: {
+    orderBy: { order: 'asc' as const },
+    include: { execution: true },
+  },
 }
 
 export class DatabasePracticeAdapter implements PracticeRepository {
@@ -178,7 +182,11 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     state: string
     type: string
     totalDurationMinutes: number
+    overallRating: number | null
+    notes: string | null
     regeneratedFromId: string | null
+    startedAt: Date | null
+    completedAt: Date | null
     createdAt: Date
     updatedAt: Date
     plannedExercises: {
@@ -198,6 +206,17 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       snapshotVariationName: string | null
       snapshotVariationBpm: number | null
       snapshotVariationDifficulty: number | null
+      execution: {
+        id: string
+        plannedExerciseId: string
+        rating: number
+        actualBpm: number | null
+        criteriaMet: boolean | null
+        notes: string | null
+        durationSeconds: number | null
+        createdAt: Date
+        updatedAt: Date
+      } | null
       createdAt: Date
       updatedAt: Date
     }[]
@@ -208,7 +227,11 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       state: row.state,
       type: row.type,
       totalDurationMinutes: row.totalDurationMinutes,
+      overallRating: row.overallRating,
+      notes: row.notes,
       regeneratedFromId: row.regeneratedFromId,
+      startedAt: row.startedAt,
+      completedAt: row.completedAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       plannedExercises: row.plannedExercises.map(
@@ -229,6 +252,19 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           snapshotVariationName: pe.snapshotVariationName,
           snapshotVariationBpm: pe.snapshotVariationBpm,
           snapshotVariationDifficulty: pe.snapshotVariationDifficulty,
+          execution: pe.execution
+            ? ({
+                id: pe.execution.id,
+                plannedExerciseId: pe.execution.plannedExerciseId,
+                rating: pe.execution.rating,
+                actualBpm: pe.execution.actualBpm,
+                criteriaMet: pe.execution.criteriaMet,
+                notes: pe.execution.notes,
+                durationSeconds: pe.execution.durationSeconds,
+                createdAt: pe.execution.createdAt,
+                updatedAt: pe.execution.updatedAt,
+              } satisfies Execution)
+            : null,
           createdAt: pe.createdAt,
           updatedAt: pe.updatedAt,
         }),

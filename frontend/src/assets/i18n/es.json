@@ -124,8 +124,38 @@
     "exercises": "ejercicios",
     "outdated": "Desactualizada",
     "regenerated": "Regenerada",
+    "start": "Iniciar",
     "regenerate": "Regenerar",
-    "discard": "Descartar"
+    "discard": "Descartar",
+    "blocked_by_active": "Hay una práctica activa en curso:"
+  },
+  "execution": {
+    "title": "Ejecutando práctica",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "finish": "Finalizar",
+    "exercises_done": "ejercicios completados",
+    "paused": "Práctica pausada",
+    "rest": "Descanso",
+    "skip_rest": "Saltar descanso",
+    "difficulty": "Dificultad",
+    "min": "min",
+    "criterion": "Criterio",
+    "reps": "reps",
+    "rating": "Valoración",
+    "actual_bpm": "BPM real",
+    "criteria_met": "Criterio cumplido",
+    "notes": "Notas",
+    "execute": "Hecho",
+    "skip": "Saltar",
+    "all_done": "Todos los ejercicios realizados.",
+    "complete": "Completar práctica",
+    "state": {
+      "pending": "Pendiente",
+      "performed": "Realizado",
+      "skipped": "Saltado",
+      "not_performed": "No realizado"
+    }
   },
   "variation": {
     "title": "Variaciones",

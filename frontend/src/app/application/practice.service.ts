@@ -3,6 +3,14 @@ import { HttpClient } from '@angular/common/http'
 import { firstValueFrom } from 'rxjs'
 import type { Practice } from '../domain/practice'
 
+export interface ExecutePayload {
+  rating: number
+  actualBpm?: number | null
+  criteriaMet?: boolean | null
+  notes?: string | null
+  durationSeconds?: number | null
+}
+
 @Injectable({ providedIn: 'root' })
 export class PracticeService {
   private readonly http = inject(HttpClient)
@@ -23,5 +31,37 @@ export class PracticeService {
 
   regenerate(id: string): Promise<Practice> {
     return firstValueFrom(this.http.post<Practice>(`/practices/${id}/regenerate`, {}))
+  }
+
+  start(id: string): Promise<Practice> {
+    return firstValueFrom(this.http.post<Practice>(`/practices/${id}/start`, {}))
+  }
+
+  pause(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`/practices/${id}/pause`, {}))
+  }
+
+  resume(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`/practices/${id}/resume`, {}))
+  }
+
+  execute(practiceId: string, pexId: string, data: ExecutePayload): Promise<Practice> {
+    return firstValueFrom(
+      this.http.post<Practice>(`/practices/${practiceId}/planned-exercises/${pexId}/execute`, data),
+    )
+  }
+
+  skip(practiceId: string, pexId: string): Promise<Practice> {
+    return firstValueFrom(
+      this.http.post<Practice>(`/practices/${practiceId}/planned-exercises/${pexId}/skip`, {}),
+    )
+  }
+
+  complete(id: string): Promise<Practice> {
+    return firstValueFrom(this.http.post<Practice>(`/practices/${id}/complete`, {}))
+  }
+
+  endRest(id: string, skipped = false): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`/practices/${id}/rest/end?skipped=${skipped}`, {}))
   }
 }

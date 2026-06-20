@@ -38,6 +38,14 @@ import { GeneratePractice } from '../../application/usecases/GeneratePractice.js
 import { GetPractices } from '../../application/usecases/GetPractices.js'
 import { DiscardPractice } from '../../application/usecases/DiscardPractice.js'
 import { RegeneratePractice } from '../../application/usecases/RegeneratePractice.js'
+import { StartPractice } from '../../application/usecases/StartPractice.js'
+import { PausePractice } from '../../application/usecases/PausePractice.js'
+import { ResumePractice } from '../../application/usecases/ResumePractice.js'
+import { RecordExecution } from '../../application/usecases/RecordExecution.js'
+import { SkipExercise } from '../../application/usecases/SkipExercise.js'
+import { CompletePractice } from '../../application/usecases/CompletePractice.js'
+import { EndRest } from '../../application/usecases/EndRest.js'
+import { DatabaseExecutionAdapter } from '../adapters/execution/database-execution.adapter.js'
 import { WeightedScoringAdapter } from '../adapters/scoring/weighted-scoring.adapter.js'
 import { DEFAULT_SCORING_CONFIG } from '../adapters/scoring/ScoringConfig.js'
 
@@ -49,6 +57,7 @@ const exerciseRepo = new DatabaseExerciseAdapter(prisma)
 const variationRepo = new DatabaseVariationAdapter(prisma)
 const templateRepo = new DatabaseTemplateAdapter(prisma)
 const practiceRepo = new DatabasePracticeAdapter(prisma)
+const executionRepo = new DatabaseExecutionAdapter(prisma)
 const scoring = new WeightedScoringAdapter(DEFAULT_SCORING_CONFIG)
 const generatePractice = new GeneratePractice(
   templateRepo,
@@ -95,6 +104,13 @@ registerPracticeRoutes(app, {
   getPending: new GetPractices(practiceRepo),
   discard: new DiscardPractice(practiceRepo),
   regenerate: new RegeneratePractice(practiceRepo, generatePractice),
+  start: new StartPractice(executionRepo),
+  pause: new PausePractice(executionRepo),
+  resume: new ResumePractice(executionRepo),
+  recordExecution: new RecordExecution(executionRepo),
+  skip: new SkipExercise(executionRepo),
+  complete: new CompletePractice(executionRepo),
+  endRest: new EndRest(executionRepo),
 })
 
 await app.listen({ port: 3000, host: '0.0.0.0' })
