@@ -10,7 +10,8 @@
     "exercises": "Ejercicios",
     "templates": "Plantillas",
     "practices": "Prácticas",
-    "history": "Historial"
+    "history": "Historial",
+    "tips": "Consejos"
   },
   "catalog": {
     "repertoire_status": {
@@ -195,6 +196,23 @@
       "skipped": "Saltado",
       "not_performed": "No realizado"
     }
+  },
+  "tip": {
+    "label": "Consejo del día",
+    "title": "Consejos",
+    "add": "Nuevo consejo",
+    "edit": "Editar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "deactivate": "Desactivar",
+    "activate": "Activar",
+    "inactive": "Inactivo",
+    "content": "Contenido",
+    "content_placeholder": "Escribe un consejo para el guitarrista...",
+    "shown": "Mostrado",
+    "empty": "No hay consejos todavía. Crea el primero.",
+    "next": "Otro consejo"
   },
   "variation": {
     "title": "Variaciones",
