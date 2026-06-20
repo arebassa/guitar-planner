@@ -309,7 +309,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     }
   }
 
-  private toEntityWithDurations(
+  toEntityWithDurations(
     row: Parameters<typeof this.toEntity>[0] & {
       timeEvents: {
         id: string

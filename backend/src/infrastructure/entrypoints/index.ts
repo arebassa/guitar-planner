@@ -52,9 +52,12 @@ import { UpdateTip } from '../../application/usecases/UpdateTip.js'
 import { DeleteTip } from '../../application/usecases/DeleteTip.js'
 import { GetTips } from '../../application/usecases/GetTips.js'
 import { GetNextTip } from '../../application/usecases/GetNextTip.js'
+import { GetDashboard } from '../../application/usecases/GetDashboard.js'
 import { registerTipRoutes } from './routes/tip.routes.js'
+import { registerDashboardRoutes } from './routes/dashboard.routes.js'
 import { DatabaseExecutionAdapter } from '../adapters/execution/database-execution.adapter.js'
 import { DatabaseTipAdapter } from '../adapters/tips/database-tip.adapter.js'
+import { DatabaseDashboardAdapter } from '../adapters/dashboard/database-dashboard.adapter.js'
 import { WeightedRandomTipSelector } from '../adapters/tips/weighted-random-tip-selector.js'
 import { WeightedScoringAdapter } from '../adapters/scoring/weighted-scoring.adapter.js'
 import { DEFAULT_SCORING_CONFIG } from '../adapters/scoring/ScoringConfig.js'
@@ -111,6 +114,8 @@ registerTemplateRoutes(app, {
 })
 const tipRepo = new DatabaseTipAdapter(prisma)
 const tipSelector = new WeightedRandomTipSelector()
+const dashboardRepo = new DatabaseDashboardAdapter(prisma)
+registerDashboardRoutes(app, new GetDashboard(dashboardRepo, tipRepo, tipSelector))
 registerTipRoutes(app, {
   create: new CreateTip(tipRepo),
   update: new UpdateTip(tipRepo),

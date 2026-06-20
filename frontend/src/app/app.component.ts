@@ -8,10 +8,18 @@ import { PracticeExecutionComponent } from './infrastructure/practices/practice-
 import { PracticeExecutionPrototypeComponent } from './infrastructure/practices/practice-execution.prototype'
 import { PracticeHistoryComponent } from './infrastructure/practices/practice-history.component'
 import { TipsPageComponent } from './infrastructure/tips/tips-page.component'
+import { DashboardComponent } from './infrastructure/dashboard/dashboard.component'
 import { AppLayoutPrototypeComponent } from './infrastructure/app-layout.prototype'
 import type { Practice } from './domain/practice'
 
-type View = 'categories' | 'exercises' | 'templates' | 'practices' | 'history' | 'tips'
+type View =
+  | 'dashboard'
+  | 'categories'
+  | 'exercises'
+  | 'templates'
+  | 'practices'
+  | 'history'
+  | 'tips'
 
 // PROTOTYPE gates — remove when prototypes are resolved
 const isPrototype = new URLSearchParams(window.location.search).has('variant')
@@ -30,6 +38,7 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
     PracticeExecutionPrototypeComponent,
     PracticeHistoryComponent,
     TipsPageComponent,
+    DashboardComponent,
     AppLayoutPrototypeComponent,
   ],
   styles: [
@@ -113,6 +122,13 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
           <div class="nav-tabs">
             <button
               class="tab"
+              [class.active]="view() === 'dashboard'"
+              (click)="navigateTo('dashboard')"
+            >
+              {{ 'nav.dashboard' | translate }}
+            </button>
+            <button
+              class="tab"
               [class.active]="view() === 'practices'"
               (click)="navigateTo('practices')"
             >
@@ -152,7 +168,12 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
           </div>
         </nav>
         <main class="page-content">
-          @if (view() === 'categories') {
+          @if (view() === 'dashboard') {
+            <app-dashboard
+              (startExecution)="onStartExecution($event)"
+              (goToPractices)="navigateTo('practices')"
+            />
+          } @else if (view() === 'categories') {
             <app-categories-page />
           } @else if (view() === 'exercises') {
             <app-exercises-page />
@@ -171,7 +192,7 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
   `,
 })
 export class AppComponent implements OnInit {
-  readonly view = signal<View>('practices')
+  readonly view = signal<View>('dashboard')
   readonly activePractice = signal<Practice | null>(null)
   protected readonly isPrototype = isPrototype
   protected readonly isLayoutPrototype = isLayoutPrototype

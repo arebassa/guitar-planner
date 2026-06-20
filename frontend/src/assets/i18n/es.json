@@ -6,6 +6,7 @@
     "loading": "Cargando..."
   },
   "nav": {
+    "dashboard": "Inicio",
     "categories": "Categorías",
     "exercises": "Ejercicios",
     "templates": "Plantillas",
@@ -195,6 +196,25 @@
       "performed": "Realizado",
       "skipped": "Saltado",
       "not_performed": "No realizado"
+    }
+  },
+  "dashboard": {
+    "title": "Inicio",
+    "weekly_goal": "Objetivo semanal",
+    "practices": "prácticas",
+    "completed": "completadas",
+    "partial": "parciales",
+    "active": {
+      "section": "Práctica activa",
+      "in_progress": "En progreso",
+      "paused": "Pausada",
+      "exercises": "ejercicios hechos",
+      "resume": "Continuar"
+    },
+    "pending": {
+      "section": "Prácticas pendientes",
+      "manage": "Gestionar",
+      "empty": "No hay prácticas pendientes."
     }
   },
   "tip": {

@@ -28,5 +28,10 @@
     "target": "http://backend:3000",
     "secure": false,
     "changeOrigin": true
+  },
+  "/dashboard": {
+    "target": "http://backend:3000",
+    "secure": false,
+    "changeOrigin": true
   }
 }
