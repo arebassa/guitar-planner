@@ -21,6 +21,13 @@ export interface Exercise {
   readonly temporaryBlockUntil: Date | null
   readonly type: ExerciseType
   readonly categories: ReadonlyArray<Pick<Category, 'id' | 'name' | 'type'>>
+  // Repertoire-specific (null when type = general)
+  readonly title: string | null
+  readonly artistComposer: string | null
+  readonly section: string | null
+  readonly repertoireStatusKey: string | null
+  readonly currentBpm: number | null
+  readonly targetBpm: number | null
   readonly createdAt: Date
   readonly updatedAt: Date
 }

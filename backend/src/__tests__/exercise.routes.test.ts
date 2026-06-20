@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client'
 import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerExerciseRoutes } from '../infrastructure/entrypoints/routes/exercise.routes.js'
 import { DatabaseExerciseAdapter } from '../infrastructure/adapters/exercise/database-exercise.adapter.js'
+import { DatabaseCatalogAdapter } from '../infrastructure/adapters/catalog/database-catalog.adapter.js'
 import { CreateExercise } from '../application/usecases/CreateExercise.js'
 import { UpdateExercise } from '../application/usecases/UpdateExercise.js'
 import { ArchiveExercise } from '../application/usecases/ArchiveExercise.js'
@@ -35,6 +36,47 @@ describe('Exercise routes (integration)', () => {
       data: { name: 'Técnica', type: 'exercise' },
     })
     categoryId = cat.id
+    await p.catalogValue.createMany({
+      data: [
+        {
+          catalog: 'repertoire_status',
+          key: 'reading',
+          i18nKey: 'catalog.repertoire_status.reading',
+          sortOrder: 1,
+        },
+        {
+          catalog: 'repertoire_status',
+          key: 'memorization',
+          i18nKey: 'catalog.repertoire_status.memorization',
+          sortOrder: 2,
+        },
+        {
+          catalog: 'repertoire_status',
+          key: 'cleaning',
+          i18nKey: 'catalog.repertoire_status.cleaning',
+          sortOrder: 3,
+        },
+        {
+          catalog: 'repertoire_status',
+          key: 'tempo',
+          i18nKey: 'catalog.repertoire_status.tempo',
+          sortOrder: 4,
+        },
+        {
+          catalog: 'repertoire_status',
+          key: 'interpretation',
+          i18nKey: 'catalog.repertoire_status.interpretation',
+          sortOrder: 5,
+        },
+        {
+          catalog: 'repertoire_status',
+          key: 'maintenance',
+          i18nKey: 'catalog.repertoire_status.maintenance',
+          sortOrder: 6,
+        },
+      ],
+      skipDuplicates: true,
+    })
   })
 
   afterAll(async () => {
@@ -46,10 +88,11 @@ describe('Exercise routes (integration)', () => {
 
   function buildApp() {
     const repo = new DatabaseExerciseAdapter(p)
+    const catalog = new DatabaseCatalogAdapter(p)
     const app = createApp()
     registerExerciseRoutes(app, {
-      create: new CreateExercise(repo),
-      update: new UpdateExercise(repo),
+      create: new CreateExercise(repo, catalog),
+      update: new UpdateExercise(repo, catalog),
       archive: new ArchiveExercise(repo),
       getAll: new GetExercises(repo),
       getOne: new GetExercise(repo),
@@ -167,5 +210,76 @@ describe('Exercise routes (integration)', () => {
     expect(res.statusCode).toBe(201)
     expect(res.json().id).not.toBe(id)
     expect(res.json().name).toContain('Original')
+  })
+
+  it('POST /exercises creates a repertoire exercise with all fields', async () => {
+    const app = buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/exercises',
+      payload: {
+        name: 'Romance Anónimo',
+        difficulty: 3,
+        categoryIds: [categoryId],
+        type: 'repertoire',
+        title: 'Romance Anónimo',
+        artistComposer: 'Anónimo',
+        section: 'Intro',
+        repertoireStatusKey: 'reading',
+        currentBpm: 60,
+        targetBpm: 100,
+      },
+    })
+    expect(res.statusCode).toBe(201)
+    const body = res.json()
+    expect(body.type).toBe('repertoire')
+    expect(body.title).toBe('Romance Anónimo')
+    expect(body.artistComposer).toBe('Anónimo')
+    expect(body.repertoireStatusKey).toBe('reading')
+    expect(body.currentBpm).toBe(60)
+    expect(body.targetBpm).toBe(100)
+  })
+
+  it('POST /exercises with invalid repertoireStatusKey returns 422', async () => {
+    const app = buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/exercises',
+      payload: {
+        name: 'Test',
+        difficulty: 3,
+        categoryIds: [categoryId],
+        repertoireStatusKey: 'not_a_real_status',
+      },
+    })
+    expect(res.statusCode).toBe(422)
+  })
+
+  it('POST /exercises/:id/duplicate copies repertoire fields', async () => {
+    const app = buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/exercises',
+      payload: {
+        name: 'Pieza',
+        difficulty: 3,
+        categoryIds: [categoryId],
+        type: 'repertoire',
+        title: 'La Pieza',
+        repertoireStatusKey: 'tempo',
+        currentBpm: 80,
+        targetBpm: 120,
+      },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({ method: 'POST', url: `/exercises/${id}/duplicate` })
+    expect(res.statusCode).toBe(201)
+    const copy = res.json()
+    expect(copy.type).toBe('repertoire')
+    expect(copy.title).toBe('La Pieza')
+    expect(copy.repertoireStatusKey).toBe('tempo')
+    expect(copy.currentBpm).toBe(80)
+    expect(copy.targetBpm).toBe(120)
   })
 })

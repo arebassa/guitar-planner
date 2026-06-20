@@ -27,6 +27,12 @@ type PrismaExercise = {
   archived: boolean
   temporaryBlockUntil: Date | null
   type: string
+  title: string | null
+  artistComposer: string | null
+  section: string | null
+  repertoireStatusKey: string | null
+  currentBpm: number | null
+  targetBpm: number | null
   createdAt: Date
   updatedAt: Date
   categories: { category: { id: string; name: string; type: string } }[]
@@ -82,6 +88,12 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         favorite: data.favorite ?? false,
         temporaryBlockUntil: data.temporaryBlockUntil,
         type: data.type ?? 'general',
+        title: data.title,
+        artistComposer: data.artistComposer,
+        section: data.section,
+        repertoireStatusKey: data.repertoireStatusKey,
+        currentBpm: data.currentBpm,
+        targetBpm: data.targetBpm,
         categories: {
           create: data.categoryIds.map((categoryId) => ({ categoryId })),
         },
@@ -113,6 +125,13 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     if (data.favorite !== undefined) updateData['favorite'] = data.favorite
     if (data.temporaryBlockUntil !== undefined)
       updateData['temporaryBlockUntil'] = data.temporaryBlockUntil
+    if (data.title !== undefined) updateData['title'] = data.title
+    if (data.artistComposer !== undefined) updateData['artistComposer'] = data.artistComposer
+    if (data.section !== undefined) updateData['section'] = data.section
+    if (data.repertoireStatusKey !== undefined)
+      updateData['repertoireStatusKey'] = data.repertoireStatusKey
+    if (data.currentBpm !== undefined) updateData['currentBpm'] = data.currentBpm
+    if (data.targetBpm !== undefined) updateData['targetBpm'] = data.targetBpm
 
     if (data.categoryIds !== undefined) {
       updateData['categories'] = {
@@ -157,6 +176,12 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         bpmProgressionStep: original.bpmProgressionStep,
         favorite: false,
         type: original.type,
+        title: original.title,
+        artistComposer: original.artistComposer,
+        section: original.section,
+        repertoireStatusKey: original.repertoireStatusKey,
+        currentBpm: original.currentBpm,
+        targetBpm: original.targetBpm,
         categories: {
           create: original.categories.map((ec) => ({ categoryId: ec.category.id })),
         },
@@ -200,6 +225,12 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         ...ec.category,
         type: ec.category.type as Category['type'],
       })),
+      title: row.title,
+      artistComposer: row.artistComposer,
+      section: row.section,
+      repertoireStatusKey: row.repertoireStatusKey,
+      currentBpm: row.currentBpm,
+      targetBpm: row.targetBpm,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }

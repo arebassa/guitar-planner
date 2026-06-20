@@ -35,6 +35,33 @@ import type { Variation, CreateVariationInput } from '../../domain/variation'
         <p>{{ 'exercise.notes' | translate }}: {{ exercise.notes }}</p>
       }
 
+      @if (exercise.type === 'repertoire') {
+        <fieldset>
+          <legend>{{ 'exercise.repertoire_section' | translate }}</legend>
+          @if (exercise.title) {
+            <p>{{ 'exercise.title' | translate }}: {{ exercise.title }}</p>
+          }
+          @if (exercise.artistComposer) {
+            <p>{{ 'exercise.artist_composer' | translate }}: {{ exercise.artistComposer }}</p>
+          }
+          @if (exercise.section) {
+            <p>{{ 'exercise.section' | translate }}: {{ exercise.section }}</p>
+          }
+          @if (exercise.repertoireStatusKey) {
+            <p>
+              {{ 'exercise.repertoire_status' | translate }}:
+              {{ 'catalog.repertoire_status.' + exercise.repertoireStatusKey | translate }}
+            </p>
+          }
+          @if (exercise.currentBpm) {
+            <p>{{ 'exercise.current_bpm' | translate }}: {{ exercise.currentBpm }}</p>
+          }
+          @if (exercise.targetBpm) {
+            <p>{{ 'exercise.target_bpm' | translate }}: {{ exercise.targetBpm }}</p>
+          }
+        </fieldset>
+      }
+
       <hr />
 
       <h4>{{ 'variation.title' | translate }}</h4>

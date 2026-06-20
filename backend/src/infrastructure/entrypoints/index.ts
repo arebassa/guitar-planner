@@ -41,8 +41,8 @@ registerCategoryRoutes(app, {
   getAll: new GetCategories(categoryRepo),
 })
 registerExerciseRoutes(app, {
-  create: new CreateExercise(exerciseRepo),
-  update: new UpdateExercise(exerciseRepo),
+  create: new CreateExercise(exerciseRepo, catalog),
+  update: new UpdateExercise(exerciseRepo, catalog),
   archive: new ArchiveExercise(exerciseRepo),
   getAll: new GetExercises(exerciseRepo),
   getOne: new GetExercise(exerciseRepo),

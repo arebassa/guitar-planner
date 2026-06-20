@@ -99,12 +99,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  if (prisma) {
-    await prisma.catalogValue.deleteMany({
-      where: { catalog: { in: ['repertoire_status', 'inclusion_reason'] } },
-    })
-    await prisma.$disconnect()
-  }
+  await prisma?.$disconnect()
 })
 
 describe('DatabaseCatalogAdapter (integration — requires DB)', () => {

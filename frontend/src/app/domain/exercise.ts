@@ -27,6 +27,13 @@ export interface Exercise {
   temporaryBlockUntil: string | null
   type: 'general' | 'repertoire'
   categories: ExerciseCategory[]
+  // Repertoire-specific (null when type = general)
+  title: string | null
+  artistComposer: string | null
+  section: string | null
+  repertoireStatusKey: string | null
+  currentBpm: number | null
+  targetBpm: number | null
   createdAt: string
   updatedAt: string
 }

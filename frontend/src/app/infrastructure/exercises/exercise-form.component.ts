@@ -1,6 +1,8 @@
-import { Component, EventEmitter, Input, Output, OnInit } from '@angular/core'
+import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
+import { CatalogService } from '../../application/catalog.service'
+import type { CatalogEntry } from '../../application/catalog.service'
 import type { CategoryTreeNode } from '../../domain/category'
 import type { CreateExerciseInput } from '../../application/exercise.service'
 
@@ -10,6 +12,13 @@ import type { CreateExerciseInput } from '../../application/exercise.service'
   imports: [FormsModule, TranslatePipe],
   template: `
     <form (ngSubmit)="submit()">
+      <div>
+        <label>{{ 'exercise.type' | translate }}</label>
+        <select [(ngModel)]="type" name="type" (ngModelChange)="onTypeChange($event)">
+          <option value="general">{{ 'exercise.type_general' | translate }}</option>
+          <option value="repertoire">{{ 'exercise.type_repertoire' | translate }}</option>
+        </select>
+      </div>
       <div>
         <label>{{ 'exercise.name' | translate }}</label>
         <input [(ngModel)]="name" name="name" required />
@@ -58,6 +67,42 @@ import type { CreateExerciseInput } from '../../application/exercise.service'
         <label>{{ 'exercise.notes' | translate }}</label>
         <textarea [(ngModel)]="notes" name="notes"></textarea>
       </div>
+
+      @if (type === 'repertoire') {
+        <fieldset>
+          <legend>{{ 'exercise.repertoire_section' | translate }}</legend>
+          <div>
+            <label>{{ 'exercise.title' | translate }}</label>
+            <input [(ngModel)]="title" name="title" />
+          </div>
+          <div>
+            <label>{{ 'exercise.artist_composer' | translate }}</label>
+            <input [(ngModel)]="artistComposer" name="artistComposer" />
+          </div>
+          <div>
+            <label>{{ 'exercise.section' | translate }}</label>
+            <input [(ngModel)]="section" name="section" />
+          </div>
+          <div>
+            <label>{{ 'exercise.repertoire_status' | translate }}</label>
+            <select [(ngModel)]="repertoireStatusKey" name="repertoireStatusKey">
+              <option value="">{{ 'exercise.status_none' | translate }}</option>
+              @for (s of repertoireStatuses(); track s.key) {
+                <option [value]="s.key">{{ s.i18nKey | translate }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label>{{ 'exercise.current_bpm' | translate }}</label>
+            <input type="number" [(ngModel)]="currentBpm" name="currentBpm" />
+          </div>
+          <div>
+            <label>{{ 'exercise.target_bpm' | translate }}</label>
+            <input type="number" [(ngModel)]="targetBpm" name="targetBpm" />
+          </div>
+        </fieldset>
+      }
+
       <button type="submit" [disabled]="!isValid()">{{ 'exercise.save' | translate }}</button>
       <button type="button" (click)="cancelled.emit()">{{ 'exercise.cancel' | translate }}</button>
     </form>
@@ -68,6 +113,9 @@ export class ExerciseFormComponent implements OnInit {
   @Output() saved = new EventEmitter<CreateExerciseInput>()
   @Output() cancelled = new EventEmitter<void>()
 
+  private readonly catalogSvc = inject(CatalogService)
+
+  type: 'general' | 'repertoire' = 'general'
   name = ''
   description = ''
   difficulty = 3
@@ -76,10 +124,26 @@ export class ExerciseFormComponent implements OnInit {
   favorite = false
   notes = ''
   selectedCategoryIds = new Set<string>()
+  title = ''
+  artistComposer = ''
+  section = ''
+  repertoireStatusKey = ''
+  currentBpm: number | null = null
+  targetBpm: number | null = null
 
-  ngOnInit(): void {
+  repertoireStatuses = signal<CatalogEntry[]>([])
+
+  async ngOnInit(): Promise<void> {
     if (this.flatCategories.length > 0) {
       this.selectedCategoryIds.add(this.flatCategories[0].id)
+    }
+  }
+
+  async onTypeChange(newType: 'general' | 'repertoire'): Promise<void> {
+    if (newType === 'repertoire' && this.repertoireStatuses().length === 0) {
+      this.repertoireStatuses.set(
+        (await this.catalogSvc.getValues('repertoire_status')) as CatalogEntry[],
+      )
     }
   }
 
@@ -102,7 +166,7 @@ export class ExerciseFormComponent implements OnInit {
 
   submit(): void {
     if (!this.isValid()) return
-    this.saved.emit({
+    const input: CreateExerciseInput = {
       name: this.name.trim(),
       description: this.description || null,
       difficulty: this.difficulty,
@@ -111,11 +175,22 @@ export class ExerciseFormComponent implements OnInit {
       favorite: this.favorite,
       notes: this.notes || undefined,
       categoryIds: [...this.selectedCategoryIds],
-    })
+      type: this.type,
+    }
+    if (this.type === 'repertoire') {
+      input.title = this.title || null
+      input.artistComposer = this.artistComposer || null
+      input.section = this.section || null
+      input.repertoireStatusKey = this.repertoireStatusKey || null
+      input.currentBpm = this.currentBpm
+      input.targetBpm = this.targetBpm
+    }
+    this.saved.emit(input)
     this.reset()
   }
 
   private reset(): void {
+    this.type = 'general'
     this.name = ''
     this.description = ''
     this.difficulty = 3
@@ -124,5 +199,11 @@ export class ExerciseFormComponent implements OnInit {
     this.favorite = false
     this.notes = ''
     this.selectedCategoryIds = new Set()
+    this.title = ''
+    this.artistComposer = ''
+    this.section = ''
+    this.repertoireStatusKey = ''
+    this.currentBpm = null
+    this.targetBpm = null
   }
 }

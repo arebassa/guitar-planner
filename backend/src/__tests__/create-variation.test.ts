@@ -48,6 +48,12 @@ const baseExercise: Exercise = {
   temporaryBlockUntil: null,
   type: 'general',
   categories: [],
+  title: null,
+  artistComposer: null,
+  section: null,
+  repertoireStatusKey: null,
+  currentBpm: null,
+  targetBpm: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 }

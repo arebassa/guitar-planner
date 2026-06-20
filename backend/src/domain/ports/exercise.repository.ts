@@ -19,6 +19,12 @@ export interface CreateExerciseData {
   temporaryBlockUntil?: Date | null
   type?: string
   categoryIds: string[]
+  title?: string | null
+  artistComposer?: string | null
+  section?: string | null
+  repertoireStatusKey?: string | null
+  currentBpm?: number | null
+  targetBpm?: number | null
 }
 
 export interface UpdateExerciseData {
@@ -37,6 +43,12 @@ export interface UpdateExerciseData {
   favorite?: boolean
   temporaryBlockUntil?: Date | null
   categoryIds?: string[]
+  title?: string | null
+  artistComposer?: string | null
+  section?: string | null
+  repertoireStatusKey?: string | null
+  currentBpm?: number | null
+  targetBpm?: number | null
 }
 
 export interface ExerciseFilters {

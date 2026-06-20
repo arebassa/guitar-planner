@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { CreateExercise } from '../application/usecases/CreateExercise.js'
 import type { ExerciseRepository } from '../domain/ports/exercise.repository.js'
+import type { CatalogPort } from '../domain/ports/catalog.port.js'
 import type { Exercise } from '../domain/model/exercise.entity.js'
 
 function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseRepository {
@@ -26,9 +27,14 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
           favorite: data.favorite ?? false,
           archived: false,
           temporaryBlockUntil: data.temporaryBlockUntil ?? null,
-          type: 'general',
-          categoryIds: data.categoryIds,
+          type: data.type ?? 'general',
           categories: [],
+          title: data.title ?? null,
+          artistComposer: data.artistComposer ?? null,
+          section: data.section ?? null,
+          repertoireStatusKey: data.repertoireStatusKey ?? null,
+          currentBpm: data.currentBpm ?? null,
+          targetBpm: data.targetBpm ?? null,
           createdAt: new Date(),
           updatedAt: new Date(),
         }) as Exercise,
@@ -41,10 +47,16 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
   }
 }
 
+function makeCatalog(keys: string[] = []): CatalogPort {
+  return {
+    getValues: vi.fn(async () => keys.map((key) => ({ key, i18nKey: key, sortOrder: 0 }))),
+  }
+}
+
 describe('CreateExercise', () => {
   it('creates an exercise with valid difficulty', async () => {
     const repo = makeRepo()
-    const useCase = new CreateExercise(repo)
+    const useCase = new CreateExercise(repo, makeCatalog())
 
     const result = await useCase.execute({
       name: 'Escala mayor',
@@ -59,8 +71,7 @@ describe('CreateExercise', () => {
   })
 
   it('throws when difficulty is missing', async () => {
-    const repo = makeRepo()
-    const useCase = new CreateExercise(repo)
+    const useCase = new CreateExercise(makeRepo(), makeCatalog())
 
     await expect(
       useCase.execute({ name: 'Test', difficulty: undefined as never, categoryIds: ['cat-1'] }),
@@ -68,8 +79,7 @@ describe('CreateExercise', () => {
   })
 
   it('throws when difficulty is out of range', async () => {
-    const repo = makeRepo()
-    const useCase = new CreateExercise(repo)
+    const useCase = new CreateExercise(makeRepo(), makeCatalog())
 
     await expect(
       useCase.execute({ name: 'Test', difficulty: 6, categoryIds: ['cat-1'] }),
@@ -77,11 +87,47 @@ describe('CreateExercise', () => {
   })
 
   it('throws when no categories provided', async () => {
-    const repo = makeRepo()
-    const useCase = new CreateExercise(repo)
+    const useCase = new CreateExercise(makeRepo(), makeCatalog())
 
     await expect(useCase.execute({ name: 'Test', difficulty: 2, categoryIds: [] })).rejects.toThrow(
       'at least one category',
     )
+  })
+
+  it('creates a repertoire exercise with valid status key', async () => {
+    const repo = makeRepo()
+    const useCase = new CreateExercise(repo, makeCatalog(['reading', 'tempo']))
+
+    const result = await useCase.execute({
+      name: 'Romance',
+      difficulty: 4,
+      categoryIds: ['cat-1'],
+      type: 'repertoire',
+      title: 'Romance Anónimo',
+      artistComposer: 'Anónimo',
+      repertoireStatusKey: 'reading',
+      currentBpm: 80,
+      targetBpm: 120,
+    })
+
+    expect(result.type).toBe('repertoire')
+    expect(result.title).toBe('Romance Anónimo')
+    expect(result.repertoireStatusKey).toBe('reading')
+    expect(result.currentBpm).toBe(80)
+    expect(result.targetBpm).toBe(120)
+  })
+
+  it('throws 422 when repertoireStatusKey is invalid', async () => {
+    const useCase = new CreateExercise(makeRepo(), makeCatalog(['reading', 'tempo']))
+
+    await expect(
+      useCase.execute({
+        name: 'Test',
+        difficulty: 3,
+        categoryIds: ['cat-1'],
+        type: 'repertoire',
+        repertoireStatusKey: 'invalid_key',
+      }),
+    ).rejects.toMatchObject({ status: 422 })
   })
 })

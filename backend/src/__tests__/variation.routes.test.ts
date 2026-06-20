@@ -5,6 +5,7 @@ import { registerExerciseRoutes } from '../infrastructure/entrypoints/routes/exe
 import { registerVariationRoutes } from '../infrastructure/entrypoints/routes/variation.routes.js'
 import { DatabaseExerciseAdapter } from '../infrastructure/adapters/exercise/database-exercise.adapter.js'
 import { DatabaseVariationAdapter } from '../infrastructure/adapters/variation/database-variation.adapter.js'
+import { DatabaseCatalogAdapter } from '../infrastructure/adapters/catalog/database-catalog.adapter.js'
 import { CreateExercise } from '../application/usecases/CreateExercise.js'
 import { UpdateExercise } from '../application/usecases/UpdateExercise.js'
 import { ArchiveExercise } from '../application/usecases/ArchiveExercise.js'
@@ -63,10 +64,11 @@ describe('Variation routes (integration)', () => {
   function buildApp() {
     const exerciseRepo = new DatabaseExerciseAdapter(p)
     const variationRepo = new DatabaseVariationAdapter(p)
+    const catalog = new DatabaseCatalogAdapter(p)
     const app = createApp()
     registerExerciseRoutes(app, {
-      create: new CreateExercise(exerciseRepo),
-      update: new UpdateExercise(exerciseRepo),
+      create: new CreateExercise(exerciseRepo, catalog),
+      update: new UpdateExercise(exerciseRepo, catalog),
       archive: new ArchiveExercise(exerciseRepo),
       getAll: new GetExercises(exerciseRepo),
       getOne: new GetExercise(exerciseRepo),

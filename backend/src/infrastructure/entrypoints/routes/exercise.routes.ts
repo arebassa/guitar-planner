@@ -34,11 +34,19 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         bpmProgressionStep: body['bpmProgressionStep'] as number | undefined,
         favorite: body['favorite'] as boolean | undefined,
         categoryIds: body['categoryIds'] as string[],
+        type: body['type'] as never,
+        title: body['title'] as string | undefined,
+        artistComposer: body['artistComposer'] as string | undefined,
+        section: body['section'] as string | undefined,
+        repertoireStatusKey: body['repertoireStatusKey'] as string | undefined,
+        currentBpm: body['currentBpm'] as number | undefined,
+        targetBpm: body['targetBpm'] as number | undefined,
       })
       return reply.status(201).send(exercise)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
-      return reply.status(400).send({ error: msg })
+      const status = (err as { status?: number }).status ?? 400
+      return reply.status(status).send({ error: msg })
     }
   })
 
@@ -80,6 +88,12 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         bpmProgressionStep: body['bpmProgressionStep'] as number | undefined,
         favorite: body['favorite'] as boolean | undefined,
         categoryIds: body['categoryIds'] as string[] | undefined,
+        title: body['title'] as string | undefined,
+        artistComposer: body['artistComposer'] as string | undefined,
+        section: body['section'] as string | undefined,
+        repertoireStatusKey: body['repertoireStatusKey'] as string | undefined,
+        currentBpm: body['currentBpm'] as number | undefined,
+        targetBpm: body['targetBpm'] as number | undefined,
       })
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'

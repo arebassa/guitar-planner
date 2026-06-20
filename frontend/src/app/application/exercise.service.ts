@@ -16,6 +16,13 @@ export interface CreateExerciseInput {
   targetDurationMinutes?: number | null
   favorite?: boolean
   categoryIds: string[]
+  type?: 'general' | 'repertoire'
+  title?: string | null
+  artistComposer?: string | null
+  section?: string | null
+  repertoireStatusKey?: string | null
+  currentBpm?: number | null
+  targetBpm?: number | null
 }
 
 @Injectable({ providedIn: 'root' })

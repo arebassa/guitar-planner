@@ -66,7 +66,18 @@
     "priority_high": "Alta",
     "favorite": "Favorito",
     "categories": "Categorías",
-    "notes": "Notas"
+    "notes": "Notas",
+    "type": "Tipo",
+    "type_general": "General",
+    "type_repertoire": "Repertorio",
+    "repertoire_section": "Datos de repertorio",
+    "title": "Título de la pieza",
+    "artist_composer": "Artista / Compositor",
+    "section": "Sección",
+    "repertoire_status": "Estado",
+    "status_none": "Sin estado",
+    "current_bpm": "BPM actual",
+    "target_bpm": "BPM objetivo"
   },
   "variation": {
     "title": "Variaciones",

@@ -1,0 +1,329 @@
+# guitar-planner — Design System
+
+This file is the authoritative reference for UI decisions. Read it before generating any Angular component, template, or style. It defines the visual language, component conventions, and layout patterns for every view in the application.
+
+---
+
+## Stack
+
+- **Component library**: PrimeNG (latest compatible with Angular 22)
+- **Styling**: PrimeNG design tokens + scoped component CSS. No global utility classes. No Tailwind.
+- **Icons**: PrimeIcons (bundled with PrimeNG)
+- **Charts**: PrimeNG Charts (Chart.js wrapper) — used only in Statistics view
+- **i18n**: NGX Translate — every visible string goes through the translate pipe. No hardcoded text in templates.
+
+---
+
+## Theming
+
+### Mode
+
+Dark mode is the **default**. Light mode is available via toggle, persisted in `localStorage`.
+
+Enable dark mode by applying the `p-dark` class to `<html>`. The Angular `ThemeService` (in `application/`) manages this toggle.
+
+```ts
+// ThemeService — application layer
+setDark()  → document.documentElement.classList.add('p-dark')
+setLight() → document.documentElement.classList.remove('p-dark')
+```
+
+### PrimeNG preset
+
+Use the **Aura** preset as the base. Customise only the tokens listed below — do not override component styles directly.
+
+```ts
+// app.config.ts
+providePrimeNG({
+  theme: {
+    preset: Aura,
+    options: { darkModeSelector: '.p-dark', cssLayer: false },
+  },
+})
+```
+
+### Color tokens
+
+Define these in `frontend/src/styles.css` as CSS custom properties on `:root` and `:root.p-dark`:
+
+| Token                    | Light     | Dark      | Usage                                 |
+| ------------------------ | --------- | --------- | ------------------------------------- |
+| `--surface-ground`       | `#f8f9fa` | `#0f0f0f` | Page background                       |
+| `--surface-card`         | `#ffffff` | `#1a1a1a` | Cards, panels                         |
+| `--surface-border`       | `#dee2e6` | `#2a2a2a` | Borders, dividers                     |
+| `--surface-hover`        | `#f1f3f5` | `#222222` | Row hover, menu items                 |
+| `--text-color`           | `#1a1a1a` | `#e5e5e5` | Body text                             |
+| `--text-color-secondary` | `#6c757d` | `#8a8a8a` | Labels, metadata                      |
+| `--primary-color`        | `#6366f1` | `#818cf8` | Primary actions, links, active states |
+| `--primary-color-text`   | `#ffffff` | `#0f0f0f` | Text on primary backgrounds           |
+| `--success-color`        | `#22c55e` | `#4ade80` | Completed, criterion met              |
+| `--warning-color`        | `#f59e0b` | `#fbbf24` | Staleness warnings, partial           |
+| `--danger-color`         | `#ef4444` | `#f87171` | Errors, destructive actions           |
+| `--info-color`           | `#3b82f6` | `#60a5fa` | Informational badges                  |
+
+**Rule**: use tokens everywhere. Never use raw hex values in component styles.
+
+---
+
+## Typography
+
+Font stack: `'Inter', system-ui, -apple-system, sans-serif`. Load Inter from Google Fonts or self-hosted in `assets/fonts/`.
+
+| Scale         | Size | Weight | Usage                            |
+| ------------- | ---- | ------ | -------------------------------- |
+| `--text-xs`   | 11px | 400    | Metadata, timestamps             |
+| `--text-sm`   | 13px | 400    | Secondary labels, table cells    |
+| `--text-base` | 15px | 400    | Body text, list items            |
+| `--text-lg`   | 17px | 500    | Section titles, card headings    |
+| `--text-xl`   | 20px | 600    | Page headings                    |
+| `--text-2xl`  | 24px | 700    | Dashboard metrics, timer display |
+
+Line height: `1.5` for body text, `1.2` for headings.
+
+---
+
+## Spacing
+
+Base unit: `4px`. Use multiples: `4 / 8 / 12 / 16 / 24 / 32 / 48 / 64px`.
+
+PrimeNG spacing scale maps to these values via tokens — use `p-2`, `p-4`, `gap-4` etc. from PrimeNG's spacing utilities consistently.
+
+- Card padding: `24px`
+- Section gap: `24px`
+- Form field gap: `16px`
+- Inline element gap: `8px`
+
+---
+
+## Responsive strategy
+
+The app is used in two distinct contexts:
+
+| Context                | Device                      | Primary views                                |
+| ---------------------- | --------------------------- | -------------------------------------------- |
+| **Practice execution** | Mobile (standing/playing)   | Execution screen, Dashboard, History         |
+| **Library management** | Desktop (sitting, planning) | Exercises, Categories, Templates, Statistics |
+
+**Breakpoints:**
+
+| Name | Min width | Layout                                       |
+| ---- | --------- | -------------------------------------------- |
+| `sm` | 0px       | Single column, bottom navigation             |
+| `md` | 768px     | Two-column possible, side navigation appears |
+| `lg` | 1024px    | Full sidebar, multi-column layouts           |
+
+All views must be usable on mobile. Management views (exercise library, templates) may be simpler on mobile but must remain functional.
+
+---
+
+## Navigation
+
+### Desktop (≥ 768px)
+
+Collapsible sidebar on the left. Width: `240px` expanded, `64px` collapsed (icons only). Sticky, full height.
+
+Sidebar sections:
+
+```
+[Logo / App name]
+─────────────────
+🏠  Dashboard
+📋  Practice Stack
+─────────────────
+📚  Exercises
+🎸  Repertoire
+🏷️  Categories
+📐  Templates
+─────────────────
+📊  Statistics
+📈  Progressions
+🕐  History
+─────────────────
+⚙️  Settings
+```
+
+Active item: `--primary-color` left border (3px) + subtle background.
+
+### Mobile (< 768px)
+
+Bottom tab bar with 5 primary destinations:
+
+```
+🏠 Home  |  📚 Library  |  ▶ Practice  |  📊 Stats  |  ⚙️ Settings
+```
+
+The central `▶ Practice` tab is the primary CTA — slightly larger touch target. Use PrimeNG `p-dock` or custom bottom bar component.
+
+### Active practice indicator
+
+When a practice is `in_progress` or `paused`, show a persistent banner/chip just below the top of the content area (not in the nav) with "Practice in progress — Resume" and a link to the execution screen. Visible on all views until the practice ends.
+
+---
+
+## Component conventions
+
+### Which PrimeNG component for what
+
+| Use case                       | PrimeNG component                                                          |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| Exercise / practice lists      | `p-table` (desktop) or `p-dataview` (mobile cards)                         |
+| Category tree                  | `p-tree`                                                                   |
+| Template block editor          | `p-orderlist` or custom drag-and-drop                                      |
+| Forms                          | `p-inputtext`, `p-select`, `p-inputnumber`, `p-textarea`, `p-togglebutton` |
+| Rating (1–5)                   | `p-rating`                                                                 |
+| Confirmation dialogs           | `p-confirmdialog` (singleton)                                              |
+| Notifications / toasts         | `p-toast` (singleton, top-right on desktop, top on mobile)                 |
+| Modals                         | `p-dialog` (`modal: true`, `draggable: false`)                             |
+| Side panels (filters, details) | `p-drawer`                                                                 |
+| Progress bars                  | `p-progressbar`                                                            |
+| Badges / state chips           | `p-tag`                                                                    |
+| Statistics charts              | `p-chart` (Chart.js: bar, line, doughnut)                                  |
+| Menus / dropdowns              | `p-menu`, `p-popover`                                                      |
+| Tabs                           | `p-tabs`                                                                   |
+| Accordion                      | `p-accordion`                                                              |
+| Steppers (onboarding, import)  | `p-stepper`                                                                |
+| Timer display                  | Custom component using `signal()`-driven countdown                         |
+| Mastery score bar              | `p-progressbar` with color-coded value                                     |
+
+### Button hierarchy
+
+Every action has exactly one visual level. Never use two primary buttons side by side.
+
+| Level     | Style                              | Use for                                |
+| --------- | ---------------------------------- | -------------------------------------- |
+| Primary   | `p-button` (filled)                | The one main action per screen         |
+| Secondary | `p-button severity="secondary"`    | Alternative actions                    |
+| Danger    | `p-button severity="danger"`       | Destructive actions (archive, discard) |
+| Ghost     | `p-button text`                    | Inline actions, table row actions      |
+| Icon only | `p-button icon="..." rounded text` | Compact actions in lists               |
+
+### State badges (`p-tag`)
+
+| State                  | Severity    | Label key                            |
+| ---------------------- | ----------- | ------------------------------------ |
+| `pending`              | `secondary` | `practice.state.pending`             |
+| `in_progress`          | `info`      | `practice.state.in_progress`         |
+| `paused`               | `warn`      | `practice.state.paused`              |
+| `completed`            | `success`   | `practice.state.completed`           |
+| `partially_completed`  | `warn`      | `practice.state.partially_completed` |
+| Outdated (14+ days)    | `danger`    | `practice.outdated`                  |
+| `proposed` (variation) | `secondary` | `variation.state.proposed`           |
+| `accepted`             | `success`   | `variation.state.accepted`           |
+| `rejected`             | `danger`    | `variation.state.rejected`           |
+
+---
+
+## Page / view patterns
+
+### Dashboard
+
+Layout: single column on mobile, two-column grid on desktop (main content left, sidebar right).
+
+Component order (top to bottom):
+
+1. **Active practice banner** — only when a practice is active. Full-width, `--primary-color` left border, resume button.
+2. **Weekly goal card** — `p-progressbar` + completed/partial counts. Partial shown in `--warning-color`.
+3. **Practice stack** — list of pending practices as cards. Staleness badge on those > 14 days old.
+4. **Quick generate** — single `p-button` (primary) "Generate optimal practice". Disabled with tooltip if no default template set.
+5. **Tip card** — minimal card with tip text and associated category badge.
+
+### Exercise library
+
+Desktop: `p-table` with columns: name, categories, difficulty (stars), priority, mastery bar, actions.
+Mobile: `p-dataview` in list mode — one exercise per row, swipeable actions.
+
+Filters panel: `p-drawer` (right side, desktop) or bottom sheet (mobile). Filters: category, type (general/repertoire), difficulty range, priority, archived toggle.
+
+Mastery bar: `p-progressbar` — color based on score: `< 0.4` danger, `0.4–0.7` warning, `> 0.7` success. "No data" shown as `--text-color-secondary` placeholder.
+
+### Practice execution
+
+**This view has special rules.** It is the most important screen in the app — the user is playing guitar while looking at it.
+
+- Large, readable text. Minimum `--text-xl` for exercise name.
+- Minimal chrome. No sidebar, no bottom nav while executing — full screen.
+- Touch targets ≥ 44px on all interactive elements.
+- Timer displayed prominently at the top: `--text-2xl`, monospace digits.
+- Current exercise card: name (from Functional Snapshot), variation (if any), duration, success criterion.
+- Action row: performed / skip buttons — large, full-width on mobile.
+- Rating: `p-rating` — large stars, only shown after marking as "performed".
+- Rest countdown: full-width overlay card with countdown and "Skip rest" button.
+- Minimalist mode toggle: accessible from header, hides everything except current exercise and action row.
+
+### Statistics
+
+Sections rendered as `p-accordion` panels on mobile, always-expanded cards on desktop. Use `p-chart` for:
+
+- Consistency: bar chart (practices per week)
+- Performance: line chart (avg rating over time)
+- By category: doughnut chart (distribution)
+
+Drill-down into subcategories via breadcrumb + category selector.
+
+### Onboarding
+
+`p-stepper` (5 steps). Full-screen, centered. No navigation visible. Progress indicator at top.
+
+---
+
+## UX patterns
+
+### Forms
+
+- All form fields use `p-floatlabel` (floating label pattern).
+- Required fields: no asterisk — required is the default; mark optional fields with `({{ 'form.optional' | translate }})`.
+- Validation: show errors only after the field has been touched (`(blur)` event). Use PrimeNG's `pInputText` invalid state.
+- Confirmation of destructive actions always via `p-confirmdialog`, never a toast.
+
+### Empty states
+
+Every list/table has an empty state. Structure:
+
+- PrimeIcon (64px, `--text-color-secondary`)
+- Title (text-lg)
+- Subtitle (text-sm, `--text-color-secondary`)
+- CTA button (primary) if applicable
+
+Example: empty exercise library → guitar icon + "No exercises yet" + "Add your first exercise".
+
+### Loading states
+
+Use `p-skeleton` for initial page loads (preserves layout). Use `p-progressspinner` only for in-place async actions (e.g. generating a practice). Never block the full screen for loads under 500ms.
+
+### Error states
+
+- API errors: `p-toast` (severity `error`, sticky for errors requiring action).
+- Form validation errors: inline below the field via `p-message severity="error"`.
+- Full-page errors (e.g. practice not found): centered error card with retry button.
+
+### Confirmation pattern
+
+For destructive or irreversible actions use `p-confirmdialog`:
+
+- Archive exercise: "Archive this exercise? It won't appear in new practices but history is preserved."
+- Discard practice: "Discard this practice? This cannot be undone."
+- Import (replace data): "This will replace your current data. A backup will be created first."
+
+Never use `window.confirm()`.
+
+---
+
+## Accessibility
+
+- All interactive elements must have an accessible label (`aria-label` or `aria-labelledby`).
+- Color is never the only differentiator — always pair color with an icon or text label.
+- Focus indicators: never remove `outline` — customise via `--focus-ring` token if needed.
+- `p-rating` and custom timer components must support keyboard navigation.
+- Minimum contrast ratio: 4.5:1 for normal text, 3:1 for large text (WCAG AA).
+- Execution screen touch targets: minimum 44×44px.
+
+---
+
+## What NOT to do
+
+- Do not use `ngStyle` or inline `style` attributes with raw hex values — use tokens.
+- Do not hardcode strings in templates — always use `{{ 'key' | translate }}`.
+- Do not use both a `p-dialog` and a `p-confirmdialog` for the same action — pick one pattern.
+- Do not mix PrimeNG components with third-party UI components (no Angular Material, no ng-bootstrap).
+- Do not use `p-table` on mobile without considering `p-dataview` as an alternative.
+- Do not put business logic in components — components call `application/` services only.
