@@ -5,11 +5,13 @@ import { registerCategoryRoutes } from './routes/category.routes.js'
 import { registerExerciseRoutes } from './routes/exercise.routes.js'
 import { registerVariationRoutes } from './routes/variation.routes.js'
 import { registerTemplateRoutes } from './routes/template.routes.js'
+import { registerPracticeRoutes } from './routes/practice.routes.js'
 import { DatabaseCatalogAdapter } from '../adapters/catalog/database-catalog.adapter.js'
 import { DatabaseCategoryAdapter } from '../adapters/category/database-category.adapter.js'
 import { DatabaseExerciseAdapter } from '../adapters/exercise/database-exercise.adapter.js'
 import { DatabaseVariationAdapter } from '../adapters/variation/database-variation.adapter.js'
 import { DatabaseTemplateAdapter } from '../adapters/template/database-template.adapter.js'
+import { DatabasePracticeAdapter } from '../adapters/practice/database-practice.adapter.js'
 import { CreateCategory } from '../../application/usecases/CreateCategory.js'
 import { UpdateCategory } from '../../application/usecases/UpdateCategory.js'
 import { ArchiveCategory } from '../../application/usecases/ArchiveCategory.js'
@@ -32,6 +34,12 @@ import { DuplicateTemplate } from '../../application/usecases/DuplicateTemplate.
 import { GetTemplates } from '../../application/usecases/GetTemplates.js'
 import { GetTemplate } from '../../application/usecases/GetTemplate.js'
 import { GetBlockWarnings } from '../../application/usecases/GetBlockWarnings.js'
+import { GeneratePractice } from '../../application/usecases/GeneratePractice.js'
+import { GetPractices } from '../../application/usecases/GetPractices.js'
+import { DiscardPractice } from '../../application/usecases/DiscardPractice.js'
+import { RegeneratePractice } from '../../application/usecases/RegeneratePractice.js'
+import { WeightedScoringAdapter } from '../adapters/scoring/weighted-scoring.adapter.js'
+import { DEFAULT_SCORING_CONFIG } from '../adapters/scoring/ScoringConfig.js'
 
 const prisma = new PrismaClient()
 
@@ -40,6 +48,14 @@ const categoryRepo = new DatabaseCategoryAdapter(prisma)
 const exerciseRepo = new DatabaseExerciseAdapter(prisma)
 const variationRepo = new DatabaseVariationAdapter(prisma)
 const templateRepo = new DatabaseTemplateAdapter(prisma)
+const practiceRepo = new DatabasePracticeAdapter(prisma)
+const scoring = new WeightedScoringAdapter(DEFAULT_SCORING_CONFIG)
+const generatePractice = new GeneratePractice(
+  templateRepo,
+  practiceRepo,
+  scoring,
+  DEFAULT_SCORING_CONFIG.varietyGateRecentCount,
+)
 
 const app = createApp()
 
@@ -73,6 +89,12 @@ registerTemplateRoutes(app, {
   getAll: new GetTemplates(templateRepo),
   getOne: new GetTemplate(templateRepo),
   getBlockWarnings: new GetBlockWarnings(templateRepo),
+})
+registerPracticeRoutes(app, {
+  generate: generatePractice,
+  getPending: new GetPractices(practiceRepo),
+  discard: new DiscardPractice(practiceRepo),
+  regenerate: new RegeneratePractice(practiceRepo, generatePractice),
 })
 
 await app.listen({ port: 3000, host: '0.0.0.0' })

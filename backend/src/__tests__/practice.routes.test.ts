@@ -1,0 +1,204 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { PrismaClient } from '@prisma/client'
+import { createApp } from '../infrastructure/entrypoints/app.js'
+import { registerTemplateRoutes } from '../infrastructure/entrypoints/routes/template.routes.js'
+import { registerPracticeRoutes } from '../infrastructure/entrypoints/routes/practice.routes.js'
+import { DatabaseTemplateAdapter } from '../infrastructure/adapters/template/database-template.adapter.js'
+import { DatabasePracticeAdapter } from '../infrastructure/adapters/practice/database-practice.adapter.js'
+import { WeightedScoringAdapter } from '../infrastructure/adapters/scoring/weighted-scoring.adapter.js'
+import { DEFAULT_SCORING_CONFIG } from '../infrastructure/adapters/scoring/ScoringConfig.js'
+import { CreateTemplate } from '../application/usecases/CreateTemplate.js'
+import { UpdateTemplate } from '../application/usecases/UpdateTemplate.js'
+import { ArchiveTemplate } from '../application/usecases/ArchiveTemplate.js'
+import { DuplicateTemplate } from '../application/usecases/DuplicateTemplate.js'
+import { GetTemplates } from '../application/usecases/GetTemplates.js'
+import { GetTemplate } from '../application/usecases/GetTemplate.js'
+import { GetBlockWarnings } from '../application/usecases/GetBlockWarnings.js'
+import { GeneratePractice } from '../application/usecases/GeneratePractice.js'
+import { GetPractices } from '../application/usecases/GetPractices.js'
+import { DiscardPractice } from '../application/usecases/DiscardPractice.js'
+import { RegeneratePractice } from '../application/usecases/RegeneratePractice.js'
+
+let prisma: PrismaClient | null = null
+try {
+  prisma = new PrismaClient()
+  await prisma.$connect()
+} catch {
+  prisma = null
+}
+
+describe('Practice routes (integration)', () => {
+  if (!prisma) {
+    it.skip('skipped — no database', () => {})
+    return
+  }
+
+  const p = prisma
+  let categoryId: string
+  let templateId: string
+
+  beforeAll(async () => {
+    await p.plannedExercise.deleteMany()
+    await p.practice.deleteMany()
+    await p.block.deleteMany()
+    await p.practiceTemplate.deleteMany()
+    await p.exerciseCategory.deleteMany()
+    await p.exercise.deleteMany()
+    await p.category.deleteMany()
+
+    const cat = await p.category.create({ data: { name: 'Técnica', type: 'exercise' } })
+    categoryId = cat.id
+
+    const ex = await p.exercise.create({
+      data: {
+        name: 'Escala mayor',
+        difficulty: 3,
+        categories: { create: { categoryId: cat.id } },
+      },
+    })
+    expect(ex.id).toBeTruthy()
+  })
+
+  afterAll(async () => {
+    await p.plannedExercise.deleteMany()
+    await p.practice.deleteMany()
+    await p.block.deleteMany()
+    await p.practiceTemplate.deleteMany()
+    await p.exerciseCategory.deleteMany()
+    await p.exercise.deleteMany()
+    await p.category.deleteMany()
+    await p.$disconnect()
+  })
+
+  function buildApp() {
+    const templateRepo = new DatabaseTemplateAdapter(p)
+    const practiceRepo = new DatabasePracticeAdapter(p)
+    const scoring = new WeightedScoringAdapter(DEFAULT_SCORING_CONFIG)
+    const generate = new GeneratePractice(
+      templateRepo,
+      practiceRepo,
+      scoring,
+      DEFAULT_SCORING_CONFIG.varietyGateRecentCount,
+    )
+    const app = createApp()
+    registerTemplateRoutes(app, {
+      create: new CreateTemplate(templateRepo),
+      update: new UpdateTemplate(templateRepo),
+      archive: new ArchiveTemplate(templateRepo),
+      duplicate: new DuplicateTemplate(templateRepo),
+      getAll: new GetTemplates(templateRepo),
+      getOne: new GetTemplate(templateRepo),
+      getBlockWarnings: new GetBlockWarnings(templateRepo),
+    })
+    registerPracticeRoutes(app, {
+      generate,
+      getPending: new GetPractices(practiceRepo),
+      discard: new DiscardPractice(practiceRepo),
+      regenerate: new RegeneratePractice(practiceRepo, generate),
+    })
+    return app
+  }
+
+  async function createTemplate(app: ReturnType<typeof buildApp>) {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Rutina test',
+        totalDurationMinutes: 60,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 1, maxExercises: 3, order: 1 }],
+      },
+    })
+    expect(res.statusCode).toBe(201)
+    templateId = res.json().id
+    return templateId
+  }
+
+  it('POST /templates/:id/practices generates a practice with snapshot fields', async () => {
+    const app = buildApp()
+    await createTemplate(app)
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/templates/${templateId}/practices`,
+    })
+    expect(res.statusCode).toBe(201)
+    const practices = res.json()
+    expect(Array.isArray(practices)).toBe(true)
+    expect(practices).toHaveLength(1)
+
+    const practice = practices[0]
+    expect(practice.state).toBe('pending')
+    expect(practice.type).toBe('normal')
+    expect(practice.totalDurationMinutes).toBe(60)
+    expect(practice.plannedExercises).toHaveLength(1)
+
+    const pe = practice.plannedExercises[0]
+    expect(pe.snapshotExerciseName).toBe('Escala mayor')
+    expect(pe.snapshotDifficulty).toBe(3)
+    expect(pe.snapshotCategoryName).toBe('Técnica')
+    expect(pe.inclusionReasonKey).toBeTruthy()
+    expect(pe.plannedDurationMinutes).toBe(60)
+  })
+
+  it('POST /templates/:id/practices with ?count=2 generates 2 practices', async () => {
+    const app = buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: `/templates/${templateId}/practices?count=2`,
+    })
+    expect(res.statusCode).toBe(201)
+    expect(res.json()).toHaveLength(2)
+  })
+
+  it('GET /practices returns pending practices with isOutdated flag', async () => {
+    const app = buildApp()
+    const res = await app.inject({ method: 'GET', url: '/practices' })
+    expect(res.statusCode).toBe(200)
+    const list = res.json()
+    expect(Array.isArray(list)).toBe(true)
+    expect(list.length).toBeGreaterThan(0)
+    expect(list.every((p: { isOutdated: boolean }) => typeof p.isOutdated === 'boolean')).toBe(true)
+    expect(list.every((p: { state: string }) => p.state === 'pending')).toBe(true)
+  })
+
+  it('DELETE /practices/:id discards a pending practice', async () => {
+    const app = buildApp()
+    const genRes = await app.inject({
+      method: 'POST',
+      url: `/templates/${templateId}/practices`,
+    })
+    const practiceId = genRes.json()[0].id
+
+    const res = await app.inject({ method: 'DELETE', url: `/practices/${practiceId}` })
+    expect(res.statusCode).toBe(204)
+
+    const getRes = await app.inject({ method: 'GET', url: '/practices' })
+    expect(getRes.json().find((p: { id: string }) => p.id === practiceId)).toBeUndefined()
+  })
+
+  it('POST /practices/:id/regenerate creates a new parallel practice', async () => {
+    const app = buildApp()
+    const genRes = await app.inject({
+      method: 'POST',
+      url: `/templates/${templateId}/practices`,
+    })
+    const originalId = genRes.json()[0].id
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/practices/${originalId}/regenerate`,
+    })
+    expect(res.statusCode).toBe(201)
+    const newPractice = res.json()
+    expect(newPractice.id).not.toBe(originalId)
+    expect(newPractice.regeneratedFromId).toBe(originalId)
+    expect(newPractice.state).toBe('pending')
+  })
+
+  it('DELETE /practices/:id returns 404 for unknown practice', async () => {
+    const app = buildApp()
+    const res = await app.inject({ method: 'DELETE', url: '/practices/nonexistent' })
+    expect(res.statusCode).toBe(404)
+  })
+})

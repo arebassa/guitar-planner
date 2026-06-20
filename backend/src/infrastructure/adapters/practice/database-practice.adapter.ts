@@ -1,0 +1,238 @@
+import { randomUUID } from 'crypto'
+import type { PrismaClient } from '@prisma/client'
+import type {
+  PracticeRepository,
+  ExerciseForScoring,
+  ExerciseHistory,
+  CreatePracticeData,
+} from '../../../domain/ports/practice.repository.js'
+import type {
+  Practice,
+  PlannedExercise,
+  PracticeWithMeta,
+} from '../../../domain/model/practice.entity.js'
+
+const OUTDATED_DAYS = 14
+
+const practiceInclude = {
+  plannedExercises: { orderBy: { order: 'asc' as const } },
+}
+
+export class DatabasePracticeAdapter implements PracticeRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async getCategoryDescendantIds(rootId: string): Promise<string[]> {
+    const all = await this.prisma.category.findMany({ select: { id: true, parentId: true } })
+    const result: string[] = [rootId]
+    const queue: string[] = [rootId]
+    while (queue.length > 0) {
+      const parentId = queue.shift()!
+      for (const child of all.filter((c) => c.parentId === parentId)) {
+        result.push(child.id)
+        queue.push(child.id)
+      }
+    }
+    return result
+  }
+
+  async findEligibleExercises(categoryIds: string[]): Promise<ExerciseForScoring[]> {
+    const now = new Date()
+    const rows = await this.prisma.exercise.findMany({
+      where: {
+        archived: false,
+        OR: [{ temporaryBlockUntil: null }, { temporaryBlockUntil: { lt: now } }],
+        categories: { some: { categoryId: { in: categoryIds } } },
+      },
+      include: {
+        variations: {
+          where: { state: 'accepted', archived: false },
+          select: { id: true, name: true, difficulty: true, bpm: true },
+          take: 1,
+        },
+        successCriteria: {
+          select: { description: true },
+          take: 1,
+        },
+      },
+    })
+
+    return rows.map((ex) => ({
+      id: ex.id,
+      name: ex.name,
+      difficulty: ex.difficulty,
+      bpm: ex.bpm,
+      manualPriority: ex.manualPriority,
+      temporaryBlockUntil: ex.temporaryBlockUntil,
+      acceptedVariation: ex.variations[0] ?? null,
+      successCriteria: ex.successCriteria.map((c) => c.description),
+    }))
+  }
+
+  async getExerciseHistories(exerciseIds: string[]): Promise<Map<string, ExerciseHistory>> {
+    const result = new Map<string, ExerciseHistory>()
+
+    for (const exerciseId of exerciseIds) {
+      const lastPE = await this.prisma.plannedExercise.findFirst({
+        where: { exerciseId },
+        orderBy: { createdAt: 'desc' },
+        include: { execution: { select: { rating: true, criteriaMet: true } } },
+      })
+
+      const practiceCount = await this.prisma.plannedExercise.count({ where: { exerciseId } })
+
+      const hasCriteria = (await this.prisma.successCriterion.count({ where: { exerciseId } })) > 0
+      const hasUnmetCriteria = hasCriteria && lastPE?.execution?.criteriaMet === false
+
+      const daysSinceLastPractice = lastPE
+        ? Math.floor((Date.now() - lastPE.createdAt.getTime()) / 86_400_000)
+        : null
+
+      result.set(exerciseId, {
+        daysSinceLastPractice,
+        lastRating: lastPE?.execution?.rating ?? null,
+        practiceCount,
+        hasUnmetCriteria,
+      })
+    }
+
+    return result
+  }
+
+  async getRecentlyPracticedIds(count: number): Promise<string[]> {
+    const practices = await this.prisma.practice.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: count,
+      include: {
+        plannedExercises: {
+          select: { exerciseId: true },
+          where: { exerciseId: { not: null } },
+        },
+      },
+    })
+
+    const ids = new Set<string>()
+    for (const practice of practices) {
+      for (const pe of practice.plannedExercises) {
+        if (pe.exerciseId) ids.add(pe.exerciseId)
+      }
+    }
+    return [...ids]
+  }
+
+  async create(data: CreatePracticeData): Promise<Practice> {
+    const row = await this.prisma.practice.create({
+      data: {
+        id: data.id,
+        templateId: data.templateId,
+        state: 'pending',
+        type: data.type,
+        totalDurationMinutes: data.totalDurationMinutes,
+        regeneratedFromId: data.regeneratedFromId ?? null,
+        plannedExercises: {
+          create: data.plannedExercises.map((pe) => ({
+            id: randomUUID(),
+            exerciseId: pe.exerciseId,
+            variationId: pe.variationId,
+            state: 'pending',
+            inclusionReasonKey: pe.inclusionReasonKey,
+            order: pe.order,
+            plannedDurationMinutes: pe.plannedDurationMinutes,
+            snapshotExerciseName: pe.snapshotExerciseName,
+            snapshotDifficulty: pe.snapshotDifficulty,
+            snapshotBpm: pe.snapshotBpm,
+            snapshotCategoryName: pe.snapshotCategoryName,
+            snapshotSuccessCriterion: pe.snapshotSuccessCriterion,
+            snapshotVariationName: pe.snapshotVariationName,
+            snapshotVariationBpm: pe.snapshotVariationBpm,
+            snapshotVariationDifficulty: pe.snapshotVariationDifficulty,
+          })),
+        },
+      },
+      include: practiceInclude,
+    })
+    return this.toEntity(row)
+  }
+
+  async findPending(): Promise<PracticeWithMeta[]> {
+    const cutoff = new Date(Date.now() - OUTDATED_DAYS * 86_400_000)
+    const rows = await this.prisma.practice.findMany({
+      where: { state: 'pending' },
+      include: practiceInclude,
+      orderBy: { createdAt: 'desc' },
+    })
+    return rows.map((row) => ({ ...this.toEntity(row), isOutdated: row.createdAt < cutoff }))
+  }
+
+  async findById(id: string): Promise<Practice | null> {
+    const row = await this.prisma.practice.findUnique({ where: { id }, include: practiceInclude })
+    return row ? this.toEntity(row) : null
+  }
+
+  async discard(id: string): Promise<void> {
+    await this.prisma.practice.delete({ where: { id } })
+  }
+
+  private toEntity(row: {
+    id: string
+    templateId: string | null
+    state: string
+    type: string
+    totalDurationMinutes: number
+    regeneratedFromId: string | null
+    createdAt: Date
+    updatedAt: Date
+    plannedExercises: {
+      id: string
+      practiceId: string
+      exerciseId: string | null
+      variationId: string | null
+      state: string
+      inclusionReasonKey: string
+      order: number
+      plannedDurationMinutes: number
+      snapshotExerciseName: string
+      snapshotDifficulty: number
+      snapshotBpm: number | null
+      snapshotCategoryName: string | null
+      snapshotSuccessCriterion: string | null
+      snapshotVariationName: string | null
+      snapshotVariationBpm: number | null
+      snapshotVariationDifficulty: number | null
+      createdAt: Date
+      updatedAt: Date
+    }[]
+  }): Practice {
+    return {
+      id: row.id,
+      templateId: row.templateId,
+      state: row.state,
+      type: row.type,
+      totalDurationMinutes: row.totalDurationMinutes,
+      regeneratedFromId: row.regeneratedFromId,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      plannedExercises: row.plannedExercises.map(
+        (pe): PlannedExercise => ({
+          id: pe.id,
+          practiceId: pe.practiceId,
+          exerciseId: pe.exerciseId,
+          variationId: pe.variationId,
+          state: pe.state,
+          inclusionReasonKey: pe.inclusionReasonKey,
+          order: pe.order,
+          plannedDurationMinutes: pe.plannedDurationMinutes,
+          snapshotExerciseName: pe.snapshotExerciseName,
+          snapshotDifficulty: pe.snapshotDifficulty,
+          snapshotBpm: pe.snapshotBpm,
+          snapshotCategoryName: pe.snapshotCategoryName,
+          snapshotSuccessCriterion: pe.snapshotSuccessCriterion,
+          snapshotVariationName: pe.snapshotVariationName,
+          snapshotVariationBpm: pe.snapshotVariationBpm,
+          snapshotVariationDifficulty: pe.snapshotVariationDifficulty,
+          createdAt: pe.createdAt,
+          updatedAt: pe.updatedAt,
+        }),
+      ),
+    }
+  }
+}
