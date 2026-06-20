@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import type { GeneratePractice } from '../../../application/usecases/GeneratePractice.js'
 import type { GetPractices } from '../../../application/usecases/GetPractices.js'
+import type { GetPracticeHistory } from '../../../application/usecases/GetPracticeHistory.js'
+import type { GetPracticeById } from '../../../application/usecases/GetPracticeById.js'
 import type { DiscardPractice } from '../../../application/usecases/DiscardPractice.js'
 import type { RegeneratePractice } from '../../../application/usecases/RegeneratePractice.js'
 import type { StartPractice } from '../../../application/usecases/StartPractice.js'
@@ -15,6 +17,8 @@ import type { ExecuteData } from '../../../domain/ports/execution.repository.js'
 export interface PracticeUseCases {
   generate: GeneratePractice
   getPending: GetPractices
+  getHistory: GetPracticeHistory
+  getById: GetPracticeById
   discard: DiscardPractice
   regenerate: RegeneratePractice
   start: StartPractice
@@ -42,9 +46,30 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
     },
   )
 
-  app.get('/practices', async (_request, reply) => {
-    const practices = await useCases.getPending.execute()
-    return reply.send(practices)
+  app.get<{ Querystring: { status?: string; page?: string; pageSize?: string } }>(
+    '/practices',
+    async (request, reply) => {
+      const { status, page: pageStr, pageSize: pageSizeStr } = request.query
+      if (status === 'completed,partially_completed' || status === 'history') {
+        const page = Math.max(1, parseInt(pageStr ?? '1', 10))
+        const pageSize = Math.min(100, Math.max(1, parseInt(pageSizeStr ?? '20', 10)))
+        const result = await useCases.getHistory.execute(page, pageSize)
+        return reply.send(result)
+      }
+      const practices = await useCases.getPending.execute()
+      return reply.send(practices)
+    },
+  )
+
+  app.get<{ Params: { id: string } }>('/practices/:id', async (request, reply) => {
+    try {
+      const practice = await useCases.getById.execute(request.params.id)
+      return reply.send(practice)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 404
+      return reply.status(status).send({ error: msg })
+    }
   })
 
   app.delete<{ Params: { id: string } }>('/practices/:id', async (request, reply) => {

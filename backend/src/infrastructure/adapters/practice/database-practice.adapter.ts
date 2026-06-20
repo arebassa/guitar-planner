@@ -11,6 +11,8 @@ import type {
   PlannedExercise,
   Execution,
   PracticeWithMeta,
+  PracticeWithDurations,
+  PaginatedResult,
 } from '../../../domain/model/practice.entity.js'
 
 const OUTDATED_DAYS = 14
@@ -20,6 +22,14 @@ const practiceInclude = {
     orderBy: { order: 'asc' as const },
     include: { execution: true },
   },
+}
+
+const practiceHistoryInclude = {
+  plannedExercises: {
+    orderBy: { order: 'asc' as const },
+    include: { execution: true },
+  },
+  timeEvents: true,
 }
 
 export class DatabasePracticeAdapter implements PracticeRepository {
@@ -168,8 +178,35 @@ export class DatabasePracticeAdapter implements PracticeRepository {
   }
 
   async findById(id: string): Promise<Practice | null> {
-    const row = await this.prisma.practice.findUnique({ where: { id }, include: practiceInclude })
-    return row ? this.toEntity(row) : null
+    const row = await this.prisma.practice.findUnique({
+      where: { id },
+      include: practiceHistoryInclude,
+    })
+    if (!row) return null
+    return this.toEntityWithDurations(row)
+  }
+
+  async findHistory(
+    page: number,
+    pageSize: number,
+  ): Promise<PaginatedResult<PracticeWithDurations>> {
+    const where = { state: { in: ['completed', 'partially_completed'] } }
+    const [total, rows] = await Promise.all([
+      this.prisma.practice.count({ where }),
+      this.prisma.practice.findMany({
+        where,
+        include: practiceHistoryInclude,
+        orderBy: { completedAt: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ])
+    return {
+      items: rows.map((row) => this.toEntityWithDurations(row)),
+      total,
+      page,
+      pageSize,
+    }
   }
 
   async discard(id: string): Promise<void> {
@@ -268,6 +305,45 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           createdAt: pe.createdAt,
           updatedAt: pe.updatedAt,
         }),
+      ),
+    }
+  }
+
+  private toEntityWithDurations(
+    row: Parameters<typeof this.toEntity>[0] & {
+      timeEvents: {
+        id: string
+        type: string
+        state: string
+        startedAt: Date
+        endedAt: Date | null
+      }[]
+    },
+  ): PracticeWithDurations {
+    const base = this.toEntity(row)
+
+    const totalSessionDuration =
+      base.startedAt && base.completedAt
+        ? Math.floor((base.completedAt.getTime() - base.startedAt.getTime()) / 1000)
+        : 0
+
+    let plannedRestTime = 0
+    let manualPauseTime = 0
+    for (const ev of row.timeEvents) {
+      if (ev.state !== 'completed' || !ev.endedAt) continue
+      const secs = Math.floor((ev.endedAt.getTime() - ev.startedAt.getTime()) / 1000)
+      if (ev.type === 'planned_rest') plannedRestTime += secs
+      else if (ev.type === 'manual_pause') manualPauseTime += secs
+    }
+
+    return {
+      ...base,
+      totalSessionDuration,
+      plannedRestTime,
+      manualPauseTime,
+      effectivePracticeDuration: Math.max(
+        0,
+        totalSessionDuration - plannedRestTime - manualPauseTime,
       ),
     }
   }

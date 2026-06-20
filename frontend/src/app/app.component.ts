@@ -6,10 +6,11 @@ import { TemplatesPageComponent } from './infrastructure/templates/templates-pag
 import { PracticeStackComponent } from './infrastructure/practices/practice-stack.component'
 import { PracticeExecutionComponent } from './infrastructure/practices/practice-execution.component'
 import { PracticeExecutionPrototypeComponent } from './infrastructure/practices/practice-execution.prototype'
+import { PracticeHistoryComponent } from './infrastructure/practices/practice-history.component'
 import { AppLayoutPrototypeComponent } from './infrastructure/app-layout.prototype'
 import type { Practice } from './domain/practice'
 
-type View = 'categories' | 'exercises' | 'templates' | 'practices'
+type View = 'categories' | 'exercises' | 'templates' | 'practices' | 'history'
 
 // PROTOTYPE gates — remove when prototypes are resolved
 const isPrototype = new URLSearchParams(window.location.search).has('variant')
@@ -26,6 +27,7 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
     PracticeStackComponent,
     PracticeExecutionComponent,
     PracticeExecutionPrototypeComponent,
+    PracticeHistoryComponent,
     AppLayoutPrototypeComponent,
   ],
   styles: [
@@ -135,6 +137,13 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
             >
               {{ 'nav.categories' | translate }}
             </button>
+            <button
+              class="tab"
+              [class.active]="view() === 'history'"
+              (click)="navigateTo('history')"
+            >
+              {{ 'nav.history' | translate }}
+            </button>
           </div>
         </nav>
         <main class="page-content">
@@ -144,6 +153,8 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
             <app-exercises-page />
           } @else if (view() === 'templates') {
             <app-templates-page />
+          } @else if (view() === 'history') {
+            <app-practice-history />
           } @else {
             <app-practice-stack (startExecution)="onStartExecution($event)" />
           }
