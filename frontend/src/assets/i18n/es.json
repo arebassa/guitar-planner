@@ -8,7 +8,8 @@
   "nav": {
     "categories": "Categorías",
     "exercises": "Ejercicios",
-    "templates": "Plantillas"
+    "templates": "Plantillas",
+    "practices": "Prácticas"
   },
   "catalog": {
     "repertoire_status": {
@@ -111,6 +112,20 @@
     "percent_must_be_100": "debe sumar 100%",
     "warnings": "Advertencias",
     "eligible_exercises": "ejercicios disponibles"
+  },
+  "practice": {
+    "title": "Prácticas pendientes",
+    "select_template": "Plantilla",
+    "choose": "Selecciona plantilla",
+    "generate": "Generar",
+    "empty": "No hay prácticas pendientes.",
+    "practice": "Práctica",
+    "minutes": "min",
+    "exercises": "ejercicios",
+    "outdated": "Desactualizada",
+    "regenerated": "Regenerada",
+    "regenerate": "Regenerar",
+    "discard": "Descartar"
   },
   "variation": {
     "title": "Variaciones",

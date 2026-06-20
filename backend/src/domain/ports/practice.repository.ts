@@ -1,0 +1,60 @@
+import type { Practice, PracticeWithMeta } from '../model/practice.entity.js'
+
+export interface ExerciseForScoring {
+  readonly id: string
+  readonly name: string
+  readonly difficulty: number
+  readonly bpm: number | null
+  readonly manualPriority: string | null
+  readonly temporaryBlockUntil: Date | null
+  readonly acceptedVariation: {
+    readonly id: string
+    readonly name: string
+    readonly difficulty: number | null
+    readonly bpm: number | null
+  } | null
+  readonly successCriteria: string[]
+}
+
+export interface ExerciseHistory {
+  readonly daysSinceLastPractice: number | null
+  readonly lastRating: number | null
+  readonly practiceCount: number
+  readonly hasUnmetCriteria: boolean
+}
+
+export interface CreatePlannedExerciseData {
+  exerciseId: string | null
+  variationId: string | null
+  inclusionReasonKey: string
+  order: number
+  plannedDurationMinutes: number
+  snapshotExerciseName: string
+  snapshotDifficulty: number
+  snapshotBpm: number | null
+  snapshotCategoryName: string | null
+  snapshotSuccessCriterion: string | null
+  snapshotVariationName: string | null
+  snapshotVariationBpm: number | null
+  snapshotVariationDifficulty: number | null
+}
+
+export interface CreatePracticeData {
+  id: string
+  templateId: string | null
+  type: string
+  totalDurationMinutes: number
+  regeneratedFromId?: string | null
+  plannedExercises: CreatePlannedExerciseData[]
+}
+
+export interface PracticeRepository {
+  getCategoryDescendantIds(rootId: string): Promise<string[]>
+  findEligibleExercises(categoryIds: string[]): Promise<ExerciseForScoring[]>
+  getExerciseHistories(exerciseIds: string[]): Promise<Map<string, ExerciseHistory>>
+  getRecentlyPracticedIds(count: number): Promise<string[]>
+  create(data: CreatePracticeData): Promise<Practice>
+  findPending(): Promise<PracticeWithMeta[]>
+  findById(id: string): Promise<Practice | null>
+  discard(id: string): Promise<void>
+}
