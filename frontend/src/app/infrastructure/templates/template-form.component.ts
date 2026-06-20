@@ -169,10 +169,36 @@ interface BlockDraft {
               <span class="ql-formats">
                 <button type="button" class="ql-bold"></button>
                 <button type="button" class="ql-italic"></button>
+                <button type="button" class="ql-underline"></button>
+                <button type="button" class="ql-strike"></button>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-color"></select>
+                <select class="ql-background"></select>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-header">
+                  <option value="1"></option>
+                  <option value="2"></option>
+                  <option value="3"></option>
+                  <option selected></option>
+                </select>
               </span>
               <span class="ql-formats">
                 <button type="button" class="ql-list" value="ordered"></button>
                 <button type="button" class="ql-list" value="bullet"></button>
+                <button type="button" class="ql-indent" value="-1"></button>
+                <button type="button" class="ql-indent" value="+1"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-blockquote"></button>
+                <button type="button" class="ql-code-block"></button>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-align"></select>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-link"></button>
               </span>
               <span class="ql-formats">
                 <button type="button" class="ql-clean"></button>
