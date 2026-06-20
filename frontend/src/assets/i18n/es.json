@@ -7,7 +7,8 @@
   },
   "nav": {
     "categories": "Categorías",
-    "exercises": "Ejercicios"
+    "exercises": "Ejercicios",
+    "templates": "Plantillas"
   },
   "catalog": {
     "repertoire_status": {
@@ -78,6 +79,38 @@
     "status_none": "Sin estado",
     "current_bpm": "BPM actual",
     "target_bpm": "BPM objetivo"
+  },
+  "template": {
+    "title": "Plantillas de práctica",
+    "add": "Nueva plantilla",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "close": "Cerrar",
+    "archive": "Archivar",
+    "archived": "archivada",
+    "duplicate": "Duplicar",
+    "view": "Ver detalle",
+    "show_archived": "Mostrar archivadas",
+    "empty": "No hay plantillas. Crea la primera.",
+    "name": "Nombre",
+    "description": "Descripción",
+    "total_duration": "Duración total (min)",
+    "minutes": "min",
+    "rest_between": "Descanso entre ejercicios",
+    "rest_duration": "Duración del descanso (seg)",
+    "long_rest_every": "Descanso largo cada N ejercicios",
+    "exercises": "ejercicios",
+    "blocks": "Bloques",
+    "blocks_count": "bloques",
+    "add_block": "Añadir bloque",
+    "select_category": "Selecciona categoría",
+    "min": "Mín",
+    "max": "Máx",
+    "inherit_subcategories": "Incluir subcategorías",
+    "total_percent": "Total",
+    "percent_must_be_100": "debe sumar 100%",
+    "warnings": "Advertencias",
+    "eligible_exercises": "ejercicios disponibles"
   },
   "variation": {
     "title": "Variaciones",

@@ -1,0 +1,264 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { PrismaClient } from '@prisma/client'
+import { createApp } from '../infrastructure/entrypoints/app.js'
+import { registerTemplateRoutes } from '../infrastructure/entrypoints/routes/template.routes.js'
+import { DatabaseTemplateAdapter } from '../infrastructure/adapters/template/database-template.adapter.js'
+import { CreateTemplate } from '../application/usecases/CreateTemplate.js'
+import { UpdateTemplate } from '../application/usecases/UpdateTemplate.js'
+import { ArchiveTemplate } from '../application/usecases/ArchiveTemplate.js'
+import { DuplicateTemplate } from '../application/usecases/DuplicateTemplate.js'
+import { GetTemplates } from '../application/usecases/GetTemplates.js'
+import { GetTemplate } from '../application/usecases/GetTemplate.js'
+import { GetBlockWarnings } from '../application/usecases/GetBlockWarnings.js'
+
+let prisma: PrismaClient | null = null
+try {
+  prisma = new PrismaClient()
+  await prisma.$connect()
+} catch {
+  prisma = null
+}
+
+describe('Template routes (integration)', () => {
+  if (!prisma) {
+    it.skip('skipped — no database', () => {})
+    return
+  }
+
+  const p = prisma
+  let categoryId: string
+
+  beforeAll(async () => {
+    await p.block.deleteMany()
+    await p.practiceTemplate.deleteMany()
+    await p.exerciseCategory.deleteMany()
+    await p.exercise.deleteMany()
+    await p.category.deleteMany()
+    const cat = await p.category.create({ data: { name: 'Técnica', type: 'exercise' } })
+    categoryId = cat.id
+  })
+
+  afterAll(async () => {
+    await p.block.deleteMany()
+    await p.practiceTemplate.deleteMany()
+    await p.exerciseCategory.deleteMany()
+    await p.exercise.deleteMany()
+    await p.category.deleteMany()
+    await p.$disconnect()
+  })
+
+  function buildApp() {
+    const repo = new DatabaseTemplateAdapter(p)
+    const app = createApp()
+    registerTemplateRoutes(app, {
+      create: new CreateTemplate(repo),
+      update: new UpdateTemplate(repo),
+      archive: new ArchiveTemplate(repo),
+      duplicate: new DuplicateTemplate(repo),
+      getAll: new GetTemplates(repo),
+      getOne: new GetTemplate(repo),
+      getBlockWarnings: new GetBlockWarnings(repo),
+    })
+    return app
+  }
+
+  it('POST /templates creates a template with 3 blocks summing to 100%', async () => {
+    const app = buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Rutina completa',
+        totalDurationMinutes: 60,
+        restBetweenExercises: true,
+        restDurationSeconds: 30,
+        blocks: [
+          { categoryId, durationPercent: 50, minExercises: 2, maxExercises: 5, order: 1 },
+          { categoryId, durationPercent: 30, minExercises: 1, maxExercises: 3, order: 2 },
+          { categoryId, durationPercent: 20, minExercises: 1, maxExercises: 2, order: 3 },
+        ],
+      },
+    })
+    expect(res.statusCode).toBe(201)
+    const body = res.json()
+    expect(body.name).toBe('Rutina completa')
+    expect(body.blocks).toHaveLength(3)
+    expect(body.archived).toBe(false)
+    expect(body.blocks[0].categoryName).toBe('Técnica')
+  })
+
+  it('POST /templates returns 422 when block percentages do not sum to 100', async () => {
+    const app = buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Mala rutina',
+        totalDurationMinutes: 60,
+        blocks: [
+          { categoryId, durationPercent: 60, minExercises: 2, maxExercises: 5, order: 1 },
+          { categoryId, durationPercent: 30, minExercises: 1, maxExercises: 3, order: 2 },
+        ],
+      },
+    })
+    expect(res.statusCode).toBe(422)
+    expect(res.json().error).toMatch(/sum to 100/)
+  })
+
+  it('GET /templates lists active templates', async () => {
+    const app = buildApp()
+    const res = await app.inject({ method: 'GET', url: '/templates' })
+    expect(res.statusCode).toBe(200)
+    const list = res.json()
+    expect(Array.isArray(list)).toBe(true)
+    expect(list.length).toBeGreaterThan(0)
+    expect(list.every((t: { archived: boolean }) => !t.archived)).toBe(true)
+  })
+
+  it('GET /templates/:id returns template with all blocks', async () => {
+    const app = buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Rutina detalle',
+        totalDurationMinutes: 45,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 3, maxExercises: 6, order: 1 }],
+      },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({ method: 'GET', url: `/templates/${id}` })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().id).toBe(id)
+    expect(res.json().blocks).toHaveLength(1)
+  })
+
+  it('PATCH /templates/:id updates name and replaces blocks', async () => {
+    const app = buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Original',
+        totalDurationMinutes: 30,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 2, maxExercises: 4, order: 1 }],
+      },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/templates/${id}`,
+      payload: {
+        name: 'Actualizada',
+        blocks: [
+          { categoryId, durationPercent: 60, minExercises: 2, maxExercises: 4, order: 1 },
+          { categoryId, durationPercent: 40, minExercises: 1, maxExercises: 2, order: 2 },
+        ],
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().name).toBe('Actualizada')
+    expect(res.json().blocks).toHaveLength(2)
+  })
+
+  it('PATCH /templates/:id returns 422 when new blocks do not sum to 100', async () => {
+    const app = buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Para update inválido',
+        totalDurationMinutes: 30,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 2, maxExercises: 4, order: 1 }],
+      },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/templates/${id}`,
+      payload: {
+        blocks: [{ categoryId, durationPercent: 70, minExercises: 2, maxExercises: 4, order: 1 }],
+      },
+    })
+    expect(res.statusCode).toBe(422)
+  })
+
+  it('POST /templates/:id/archive archives the template', async () => {
+    const app = buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Para archivar',
+        totalDurationMinutes: 30,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 1, maxExercises: 3, order: 1 }],
+      },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({ method: 'POST', url: `/templates/${id}/archive` })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().archived).toBe(true)
+  })
+
+  it('GET /templates excludes archived by default, includes with ?archived=true', async () => {
+    const app = buildApp()
+    const activeRes = await app.inject({ method: 'GET', url: '/templates' })
+    expect(activeRes.json().every((t: { archived: boolean }) => !t.archived)).toBe(true)
+
+    const allRes = await app.inject({ method: 'GET', url: '/templates?archived=true' })
+    expect(allRes.json().some((t: { archived: boolean }) => t.archived)).toBe(true)
+  })
+
+  it('POST /templates/:id/duplicate creates an independent copy', async () => {
+    const app = buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Original para duplicar',
+        totalDurationMinutes: 45,
+        longRestEveryNExercises: 3,
+        blocks: [
+          { categoryId, durationPercent: 70, minExercises: 2, maxExercises: 5, order: 1 },
+          { categoryId, durationPercent: 30, minExercises: 1, maxExercises: 2, order: 2 },
+        ],
+      },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({ method: 'POST', url: `/templates/${id}/duplicate` })
+    expect(res.statusCode).toBe(201)
+    const copy = res.json()
+    expect(copy.id).not.toBe(id)
+    expect(copy.name).toContain('copia')
+    expect(copy.blocks).toHaveLength(2)
+    expect(copy.longRestEveryNExercises).toBe(3)
+  })
+
+  it('GET /templates/:id/block-warnings returns warnings for under-stocked blocks', async () => {
+    const app = buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Rutina con advertencias',
+        totalDurationMinutes: 30,
+        blocks: [
+          { categoryId, durationPercent: 100, minExercises: 10, maxExercises: 15, order: 1 },
+        ],
+      },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({ method: 'GET', url: `/templates/${id}/block-warnings` })
+    expect(res.statusCode).toBe(200)
+    const warnings = res.json()
+    expect(Array.isArray(warnings)).toBe(true)
+    expect(warnings[0].minExercises).toBe(10)
+    expect(warnings[0].eligibleCount).toBe(0)
+  })
+})

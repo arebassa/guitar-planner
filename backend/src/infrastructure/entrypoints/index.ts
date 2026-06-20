@@ -4,10 +4,12 @@ import { registerCatalogRoutes } from './routes/catalog.routes.js'
 import { registerCategoryRoutes } from './routes/category.routes.js'
 import { registerExerciseRoutes } from './routes/exercise.routes.js'
 import { registerVariationRoutes } from './routes/variation.routes.js'
+import { registerTemplateRoutes } from './routes/template.routes.js'
 import { DatabaseCatalogAdapter } from '../adapters/catalog/database-catalog.adapter.js'
 import { DatabaseCategoryAdapter } from '../adapters/category/database-category.adapter.js'
 import { DatabaseExerciseAdapter } from '../adapters/exercise/database-exercise.adapter.js'
 import { DatabaseVariationAdapter } from '../adapters/variation/database-variation.adapter.js'
+import { DatabaseTemplateAdapter } from '../adapters/template/database-template.adapter.js'
 import { CreateCategory } from '../../application/usecases/CreateCategory.js'
 import { UpdateCategory } from '../../application/usecases/UpdateCategory.js'
 import { ArchiveCategory } from '../../application/usecases/ArchiveCategory.js'
@@ -23,6 +25,13 @@ import { UpdateVariation } from '../../application/usecases/UpdateVariation.js'
 import { ArchiveVariation } from '../../application/usecases/ArchiveVariation.js'
 import { GetVariations } from '../../application/usecases/GetVariations.js'
 import { GetVariation } from '../../application/usecases/GetVariation.js'
+import { CreateTemplate } from '../../application/usecases/CreateTemplate.js'
+import { UpdateTemplate } from '../../application/usecases/UpdateTemplate.js'
+import { ArchiveTemplate } from '../../application/usecases/ArchiveTemplate.js'
+import { DuplicateTemplate } from '../../application/usecases/DuplicateTemplate.js'
+import { GetTemplates } from '../../application/usecases/GetTemplates.js'
+import { GetTemplate } from '../../application/usecases/GetTemplate.js'
+import { GetBlockWarnings } from '../../application/usecases/GetBlockWarnings.js'
 
 const prisma = new PrismaClient()
 
@@ -30,6 +39,7 @@ const catalog = new DatabaseCatalogAdapter(prisma)
 const categoryRepo = new DatabaseCategoryAdapter(prisma)
 const exerciseRepo = new DatabaseExerciseAdapter(prisma)
 const variationRepo = new DatabaseVariationAdapter(prisma)
+const templateRepo = new DatabaseTemplateAdapter(prisma)
 
 const app = createApp()
 
@@ -54,6 +64,15 @@ registerVariationRoutes(app, {
   archive: new ArchiveVariation(variationRepo),
   getAll: new GetVariations(variationRepo, exerciseRepo),
   getOne: new GetVariation(variationRepo, exerciseRepo),
+})
+registerTemplateRoutes(app, {
+  create: new CreateTemplate(templateRepo),
+  update: new UpdateTemplate(templateRepo),
+  archive: new ArchiveTemplate(templateRepo),
+  duplicate: new DuplicateTemplate(templateRepo),
+  getAll: new GetTemplates(templateRepo),
+  getOne: new GetTemplate(templateRepo),
+  getBlockWarnings: new GetBlockWarnings(templateRepo),
 })
 
 await app.listen({ port: 3000, host: '0.0.0.0' })

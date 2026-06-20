@@ -1,0 +1,12 @@
+import type { PracticeTemplate } from '../../domain/model/template.entity.js'
+import type { TemplateRepository } from '../../domain/ports/template.repository.js'
+
+export class GetTemplate {
+  constructor(private readonly repo: TemplateRepository) {}
+
+  async execute(id: string): Promise<PracticeTemplate> {
+    const template = await this.repo.findById(id)
+    if (!template) throw Object.assign(new Error('Template not found'), { status: 404 })
+    return template
+  }
+}

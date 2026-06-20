@@ -8,14 +8,16 @@ datasource db {
 }
 
 model UserSettings {
-  id                        String   @id @default(uuid())
-  level                     String   // UserLevel: beginner | intermediate | advanced
-  defaultBpmProgressionStep Int      @default(5)
-  weakPointExecutionCount   Int      @default(5)
-  masteryThreshold          Float    @default(0.85)
-  importBackupRetention     Int      @default(5)
-  createdAt                 DateTime @default(now())
-  updatedAt                 DateTime @updatedAt
+  id                          String            @id @default(uuid())
+  level                       String            // UserLevel: beginner | intermediate | advanced
+  defaultBpmProgressionStep   Int               @default(5)
+  weakPointExecutionCount     Int               @default(5)
+  masteryThreshold            Float             @default(0.85)
+  importBackupRetention       Int               @default(5)
+  defaultOptimalTemplateId    String?
+  defaultOptimalTemplate      PracticeTemplate? @relation(fields: [defaultOptimalTemplateId], references: [id], onDelete: SetNull)
+  createdAt                   DateTime          @default(now())
+  updatedAt                   DateTime          @updatedAt
 }
 
 model Category {
@@ -126,16 +128,19 @@ model ProgressionRule {
 }
 
 model PracticeTemplate {
-  id                   String     @id @default(uuid())
-  name                 String
-  description          String?
-  totalDurationMinutes Int
-  restBetweenExercises Boolean    @default(true)
-  restDurationSeconds  Int        @default(30)
-  blocks               Block[]
-  practices            Practice[]
-  createdAt            DateTime   @default(now())
-  updatedAt            DateTime   @updatedAt
+  id                      String         @id @default(uuid())
+  name                    String
+  description             String?
+  totalDurationMinutes    Int
+  restBetweenExercises    Boolean        @default(true)
+  restDurationSeconds     Int            @default(30)
+  longRestEveryNExercises Int?
+  archived                Boolean        @default(false)
+  blocks                  Block[]
+  practices               Practice[]
+  defaultInUserSettings   UserSettings[]
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
 }
 
 model Block {

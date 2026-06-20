@@ -1,0 +1,200 @@
+import { randomUUID } from 'crypto'
+import type { PrismaClient } from '@prisma/client'
+import type {
+  TemplateRepository,
+  CreateTemplateData,
+  UpdateTemplateData,
+} from '../../../domain/ports/template.repository.js'
+import type { PracticeTemplate, Block } from '../../../domain/model/template.entity.js'
+
+type PrismaBlock = {
+  id: string
+  templateId: string
+  categoryId: string
+  category: { name: string }
+  durationPercent: number
+  minExercises: number
+  maxExercises: number
+  inheritSubcategories: boolean
+  order: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+type PrismaTemplate = {
+  id: string
+  name: string
+  description: string | null
+  totalDurationMinutes: number
+  restBetweenExercises: boolean
+  restDurationSeconds: number
+  longRestEveryNExercises: number | null
+  archived: boolean
+  blocks: PrismaBlock[]
+  createdAt: Date
+  updatedAt: Date
+}
+
+const include = {
+  blocks: {
+    include: { category: { select: { name: true } } },
+    orderBy: { order: 'asc' as const },
+  },
+}
+
+export class DatabaseTemplateAdapter implements TemplateRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async findById(id: string): Promise<PracticeTemplate | null> {
+    const row = await this.prisma.practiceTemplate.findUnique({ where: { id }, include })
+    return row ? this.toEntity(row as PrismaTemplate) : null
+  }
+
+  async findAll(includeArchived = false): Promise<ReadonlyArray<PracticeTemplate>> {
+    const rows = await this.prisma.practiceTemplate.findMany({
+      where: includeArchived ? {} : { archived: false },
+      include,
+      orderBy: { name: 'asc' },
+    })
+    return rows.map((r) => this.toEntity(r as PrismaTemplate))
+  }
+
+  async create(data: CreateTemplateData): Promise<PracticeTemplate> {
+    const row = await this.prisma.practiceTemplate.create({
+      data: {
+        id: data.id,
+        name: data.name,
+        description: data.description,
+        totalDurationMinutes: data.totalDurationMinutes,
+        restBetweenExercises: data.restBetweenExercises,
+        restDurationSeconds: data.restDurationSeconds,
+        longRestEveryNExercises: data.longRestEveryNExercises,
+        blocks: {
+          create: data.blocks.map((b) => ({
+            id: randomUUID(),
+            categoryId: b.categoryId,
+            durationPercent: b.durationPercent,
+            minExercises: b.minExercises,
+            maxExercises: b.maxExercises,
+            inheritSubcategories: b.inheritSubcategories,
+            order: b.order,
+          })),
+        },
+      },
+      include,
+    })
+    return this.toEntity(row as PrismaTemplate)
+  }
+
+  async update(id: string, data: UpdateTemplateData): Promise<PracticeTemplate> {
+    const row = await this.prisma.$transaction(async (tx) => {
+      if (data.blocks !== undefined) {
+        await tx.block.deleteMany({ where: { templateId: id } })
+      }
+      return tx.practiceTemplate.update({
+        where: { id },
+        data: {
+          ...(data.name !== undefined && { name: data.name }),
+          ...('description' in data && { description: data.description }),
+          ...(data.totalDurationMinutes !== undefined && {
+            totalDurationMinutes: data.totalDurationMinutes,
+          }),
+          ...(data.restBetweenExercises !== undefined && {
+            restBetweenExercises: data.restBetweenExercises,
+          }),
+          ...(data.restDurationSeconds !== undefined && {
+            restDurationSeconds: data.restDurationSeconds,
+          }),
+          ...('longRestEveryNExercises' in data && {
+            longRestEveryNExercises: data.longRestEveryNExercises,
+          }),
+          ...(data.blocks !== undefined && {
+            blocks: {
+              create: data.blocks.map((b) => ({
+                id: randomUUID(),
+                categoryId: b.categoryId,
+                durationPercent: b.durationPercent,
+                minExercises: b.minExercises,
+                maxExercises: b.maxExercises,
+                inheritSubcategories: b.inheritSubcategories,
+                order: b.order,
+              })),
+            },
+          }),
+        },
+        include,
+      })
+    })
+    return this.toEntity(row as PrismaTemplate)
+  }
+
+  async archive(id: string): Promise<PracticeTemplate> {
+    const row = await this.prisma.practiceTemplate.update({
+      where: { id },
+      data: { archived: true },
+      include,
+    })
+    return this.toEntity(row as PrismaTemplate)
+  }
+
+  async isDefaultOptimalTemplate(id: string): Promise<boolean> {
+    const count = await this.prisma.userSettings.count({
+      where: { defaultOptimalTemplateId: id },
+    })
+    return count > 0
+  }
+
+  async countEligibleExercises(categoryId: string, includeSubcategories: boolean): Promise<number> {
+    const categoryIds = includeSubcategories
+      ? await this.getDescendantIds(categoryId)
+      : [categoryId]
+    return this.prisma.exerciseCategory.count({
+      where: { categoryId: { in: categoryIds }, exercise: { archived: false } },
+    })
+  }
+
+  private async getDescendantIds(rootId: string): Promise<string[]> {
+    const all = await this.prisma.category.findMany({ select: { id: true, parentId: true } })
+    const result: string[] = [rootId]
+    const queue: string[] = [rootId]
+    while (queue.length > 0) {
+      const parentId = queue.shift()!
+      const children = all.filter((c) => c.parentId === parentId)
+      for (const child of children) {
+        result.push(child.id)
+        queue.push(child.id)
+      }
+    }
+    return result
+  }
+
+  private toEntity(row: PrismaTemplate): PracticeTemplate {
+    return {
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      totalDurationMinutes: row.totalDurationMinutes,
+      restBetweenExercises: row.restBetweenExercises,
+      restDurationSeconds: row.restDurationSeconds,
+      longRestEveryNExercises: row.longRestEveryNExercises,
+      archived: row.archived,
+      blocks: row.blocks.map(
+        (b): Block => ({
+          id: b.id,
+          templateId: b.templateId,
+          categoryId: b.categoryId,
+          categoryName: b.category.name,
+          durationPercent: b.durationPercent,
+          minExercises: b.minExercises,
+          maxExercises: b.maxExercises,
+          inheritSubcategories: b.inheritSubcategories,
+          order: b.order,
+          createdAt: b.createdAt,
+          updatedAt: b.updatedAt,
+        }),
+      ),
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }
+  }
+}
