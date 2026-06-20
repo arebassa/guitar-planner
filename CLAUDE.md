@@ -116,3 +116,7 @@ See `docs/adr/` for all recorded decisions. Summary of the most impactful ones:
 - **Fastify** as HTTP framework. (ADR-0008)
 - **Angular Signals** for frontend state. (ADR-0007)
 - **Docker-only development.** Nothing installed or run on the host. All commands via `docker compose`. (ADR-0015)
+- **Typed exercises via plugin registry.** Each Exercise has a mandatory type (`free`, `strumming`, `scales`, `chord_progression`, `chord_changes`, `repertoire`). Types register as plugins in `ExerciseTypeRegistry` — new types require no changes to existing code. (ADR-0017)
+- **Versioned JSONB payload.** Type-specific exercise and variation data stored in `payload JSONB` with a mandatory `version` field for schema evolution. Attachments (uploaded files) in a separate `exercise_attachments` table. (ADR-0018)
+- **Exercise rendering as port.** `ExerciseRendererPort` with screen and PDF adapters — same content, different targets. Each type plugin provides its own renderers. (ADR-0019)
+- **Repertoire is an ExerciseType.** No longer a domain subtype — unified into the plugin system. (ADR-0020)

@@ -5,15 +5,15 @@ An intelligent guitar practice planning and tracking assistant. It helps the gui
 ## Language
 
 **Exercise**:
-The main unit practiced within a session. Represents a musical idea or activity (scales, chords, arpeggios, rhythm, repertoire). Always has a mandatory Difficulty. May belong to one or several Categories. May have zero or more Variations.
+The main unit practiced within a session. Has a mandatory ExerciseType that determines its specific schema, UI, and optional content generator. All types share the same base fields: name, difficulty, url, bpm, manual priority, favorite, success criterion, temporary block, archived state, url, and file attachments. Type-specific data lives in a versioned JSONB `payload` field. May belong to one or several Categories. May have zero or more Variations. See ADR-0017, ADR-0018.
 _Avoid_: Task, activity, item.
 
 **Variation**:
-A specific configuration of an Exercise that allows practicing it with particular parameters (key, BPM, pattern, fingering) without creating separate exercises. A Variation is never independently executable — what is executed is an Exercise, optionally associated with a Variation. States: proposed, accepted, rejected. Only accepted Variations may appear in generated Practices. Variations created manually by the user start in `accepted` state. `proposed` state is exclusive to Variations generated automatically by the Suggested Progression algorithm — they require explicit user acceptance before being used in generation.
+A specific configuration of an Exercise that allows practicing it with particular parameters without creating separate exercises. Each ExerciseType defines which of its fields are base (identity) and which are variable as Variations. Type-specific Variation parameters live in a versioned JSONB `payload` field whose schema is defined by the ExerciseType plugin. A Variation is never independently executable — what is executed is an Exercise, optionally associated with a Variation. States: proposed, accepted, rejected. Only accepted Variations may appear in generated Practices. Variations created manually by the user start in `accepted` state. `proposed` state is exclusive to Variations generated automatically by the Suggested Progression algorithm — they require explicit user acceptance before being used in generation. See ADR-0017.
 _Avoid_: Version, instance, config.
 
 **Repertoire**:
-A subtype of Exercise oriented toward songs, pieces, or musical studies. Has additional fields: title, artist/composer, section, work status (`RepertoireStatus`), current BPM, target BPM.
+An ExerciseType representing songs, pieces, or musical studies. Type-specific payload: `title`, `artist` (composer), `section`, `status` (RepertoireStatus), `currentBpm`, `targetBpm`. Previously modelled as a special domain subtype; unified into the ExerciseType system to simplify the domain model. See ADR-0019.
 _Avoid_: Song, piece (use as examples, not as the term).
 
 **RepertoireStatus**:
@@ -33,19 +33,19 @@ A section within a Practice Template, associated with exactly one Category, that
 _Avoid_: Section, segment.
 
 **Practice**:
-A specific session generated from a Practice Template. Contains Planned Exercises and is executed by the user. States: pending, in_progress, paused, completed, partially_completed. Not to be confused with Practice Template. Only one Practice can be active (in_progress or paused) at a time — the UI blocks starting a new one while another is active.
-_Avoid_: Session (use Practice consistently in domain language).
+A specific session generated from a Practice Template. Contains Planned Exercises and is executed by the user. States: pending, in*progress, paused, completed, partially_completed. Not to be confused with Practice Template. Only one Practice can be active (in_progress or paused) at a time — the UI blocks starting a new one while another is active.
+\_Avoid*: Session (use Practice consistently in domain language).
 
 **Planned Exercise** (`PracticaEjercicioPlanificado`):
-An entry within a Practice representing what was planned for that slot. Carries a Functional Snapshot. States: pending, performed, skipped, not_performed. Skipped or not-performed Planned Exercises carry no rating and do not count as failure. Each Planned Exercise carries an `inclusionReason` catalog value explaining why the Selection Algorithm chose it. Initial values: `low_recent_practice`, `low_performance`, `unmet_criterion`, `appropriate_difficulty`, `maintenance`, `variety`, `high_manual_priority`. Extensible via `CatalogPort` — new reasons can be added as database records when the algorithm evolves. Displayed via NGX Translate. See ADR-0014.
-_Avoid_: Planned item, exercise slot.
+An entry within a Practice representing what was planned for that slot. Carries a Functional Snapshot. States: pending, performed, skipped, not*performed. Skipped or not-performed Planned Exercises carry no rating and do not count as failure. Each Planned Exercise carries an `inclusionReason` catalog value explaining why the Selection Algorithm chose it. Initial values: `low_recent_practice`, `low_performance`, `unmet_criterion`, `appropriate_difficulty`, `maintenance`, `variety`, `high_manual_priority`. Extensible via `CatalogPort` — new reasons can be added as database records when the algorithm evolves. Displayed via NGX Translate. See ADR-0014.
+\_Avoid*: Planned item, exercise slot.
 
 **Execution** (`Ejecucion`):
 The record of what actually happened when a Planned Exercise was performed. Rating is mandatory (1–5). Linked to exactly one Planned Exercise in state `performed`.
 _Avoid_: Result, record, log.
 
 **Functional Snapshot**:
-A copy of the relevant data of a Planned Exercise captured at the moment a Practice is generated. Ensures that a pending or historical Practice remains stable even if the original Exercise, Variation, Category, or Success Criterion is later edited.
+A copy of the relevant data of a Planned Exercise captured at the moment a Practice is generated. Captures both base Exercise fields and the full type-specific payload — including any content generated at that moment for Exercises with `generationMode: random` (e.g. a generated strumming pattern). Ensures that a pending or historical Practice remains stable even if the original Exercise, Variation, Category, or Success Criterion is later edited.
 _Avoid_: Cache, copy, clone.
 
 **Practice Time Event**:
@@ -128,3 +128,19 @@ _Avoid_: Problem area, struggling exercise.
 **Selection Algorithm**:
 The mechanism that selects Exercises per Block when generating a Practice. Implemented as an output port (`ExerciseScoringPort`) so the formula can be swapped or extended without touching use cases. The initial formula scores each Exercise using weighted factors: criterion fulfillment (30), spaced repetition (25), rating (20), frequency (15), difficulty fit (10), multiplied by a Manual Priority multiplier and a variety gate. All numeric parameters live in a typed `ScoringConfig` object — no magic numbers in the code. See ADR-0006.
 _Avoid_: Recommendation engine, AI.
+
+**ExerciseType**:
+A classification of an Exercise that determines its specific schema (payload fields), form UI, execution view, content renderer, and optional content generator. V1 types: `free`, `strumming`, `scales`, `chord_progression`, `chord_changes`, `repertoire`. Each type is an independent plugin registered in the ExerciseTypeRegistry. Adding a new type requires no changes to existing types or use cases. See ADR-0017.
+_Avoid_: Exercise category, exercise kind.
+
+**ExerciseTypeRegistry**:
+The infrastructure-layer registry where all ExerciseType plugins register themselves at application startup. Provides a lookup by type identifier, returning the plugin's schema, form component, execution component, renderer, and optional generator. Lives in `infrastructure/` — never referenced from domain or application layers directly.
+_Avoid_: Type manager, exercise factory.
+
+**ExerciseRenderer**:
+An output port (`ExerciseRendererPort`) that takes an Exercise's type-specific payload and renders it for a given target: `screen` (Angular component) or `pdf` (printable document). Each ExerciseType plugin provides its own renderer implementations. Enables the same content to be displayed during practice and printed without duplicating logic. See ADR-0018.
+_Avoid_: Printer, view, formatter.
+
+**generationMode**:
+A field on Exercise types that support content generation (Strumming, Chord Changes, Chord Progression). Values: `fixed` (content is defined and stored by the user) or `random` (content is generated at Practice generation time using stored `randomConstraints`, then captured in the Functional Snapshot). Types that do not support generation (Scales, Repertoire, Free) always behave as `fixed`.
+_Avoid_: Mode, generation type.
