@@ -338,6 +338,61 @@ Drill-down into subcategories via breadcrumb + category selector.
 - Validation: show errors only after the field has been touched (`(blur)` event). Use PrimeNG's `pInputText` invalid state.
 - Confirmation of destructive actions always via `p-confirmdialog`, never a toast.
 
+### Validation summary
+
+Every form with a primary save/action button that can be disabled uses `<app-validation-summary>`. Applies to **all forms** without exception: Exercise, Variation, Category, Practice Template, Template Block, Settings, and each step of the Onboarding stepper.
+
+**Visibility rules:**
+
+- Hidden on pristine forms (user has not touched anything yet).
+- Visible when `form.dirty || form.touched` AND the button is still disabled.
+- In edit forms with pre-populated data, show immediately if the form is invalid.
+- Disappears automatically when all validations pass.
+
+**Component API:**
+
+```ts
+interface ValidationItem {
+  key: string // NGX Translate key — e.g. 'validation.exercise.name_required'
+  fieldId?: string // DOM id of the input — makes the item a clickable anchor
+}
+```
+
+```html
+<!-- placed immediately above the save button in every form -->
+<app-validation-summary [items]="pendingValidations()" />
+
+<span [pTooltip]="pendingValidations()[0]?.key | translate" tooltipPosition="top">
+  <p-button
+    label="{{ 'action.save' | translate }}"
+    [disabled]="form.invalid"
+    (onClick)="onSave()"
+  />
+</span>
+```
+
+Each form component exposes a `computed()` Signal returning only currently unmet items:
+
+```ts
+pendingValidations = computed<ValidationItem[]>(() => {
+  const items: ValidationItem[] = []
+  if (!this.form.controls.name.value)
+    items.push({ key: 'validation.exercise.name_required', fieldId: 'field-name' })
+  if (!this.form.controls.difficulty.value)
+    items.push({ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' })
+  return items
+})
+```
+
+**Rendering:**
+
+- `p-message severity="warn"` as the container.
+- Each item is a bullet. Items with `fieldId` render as a clickable element — on click calls `document.getElementById(fieldId)?.focus()`.
+- All labels go through the `translate` pipe.
+- The `<span [pTooltip]>` wrapper on the button provides a desktop hover hint (shows the first pending item). Never the only source of information — the panel is always the primary mechanism.
+
+**Translation key convention:** `validation.<entity>.<rule>` — e.g. `validation.exercise.name_required`, `validation.template.blocks_sum_100`.
+
 ### Empty states
 
 Every list/table has an empty state. Structure:
