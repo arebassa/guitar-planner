@@ -36,10 +36,12 @@
   "category": {
     "title": "Categorías",
     "new_title": "Nueva categoría",
+    "edit_title": "Editar categoría",
     "add": "Nueva categoría",
     "cancel": "Cancelar",
     "save": "Guardar",
     "archive": "Archivar",
+    "edit_btn": "Editar",
     "name": "Nombre",
     "type": "Tipo",
     "parent": "Categoría padre",
@@ -52,6 +54,7 @@
   "exercise": {
     "title": "Ejercicios",
     "new": "Nuevo ejercicio",
+    "edit": "Editar ejercicio",
     "add": "Nuevo ejercicio",
     "cancel": "Cancelar",
     "save": "Guardar",
@@ -59,6 +62,7 @@
     "archive": "Archivar",
     "duplicate": "Duplicar",
     "detail": "Ver detalle",
+    "edit_btn": "Editar",
     "empty": "No hay ejercicios. Crea el primero.",
     "show_archived": "Mostrar archivados",
     "only_favorites": "Solo favoritos",
@@ -89,6 +93,7 @@
   "template": {
     "title": "Plantillas de práctica",
     "new": "Nueva plantilla",
+    "edit": "Editar plantilla",
     "add": "Nueva plantilla",
     "cancel": "Cancelar",
     "save": "Guardar",
@@ -97,6 +102,7 @@
     "archived": "archivada",
     "duplicate": "Duplicar",
     "view": "Ver detalle",
+    "edit_btn": "Editar",
     "show_archived": "Mostrar archivadas",
     "empty": "No hay plantillas. Crea la primera.",
     "name": "Nombre",
@@ -188,6 +194,13 @@
     },
     "detail": {
       "title": "Detalle de práctica"
+    },
+    "col": {
+      "date": "Fecha",
+      "duration": "Duración",
+      "exercises": "Ejercicios",
+      "rating": "Valoración",
+      "state": "Estado"
     }
   },
   "planned_exercise": {
@@ -232,11 +245,14 @@
     "content_placeholder": "Escribe un consejo para el guitarrista...",
     "shown": "Mostrado",
     "empty": "No hay consejos todavía. Crea el primero.",
-    "next": "Otro consejo"
+    "next": "Otro consejo",
+    "active_label": "Activo"
   },
   "variation": {
     "title": "Variaciones",
     "add": "Nueva variación",
+    "edit": "Editar variación",
+    "edit_btn": "Editar",
     "cancel": "Cancelar",
     "save": "Guardar",
     "archive": "Archivar",

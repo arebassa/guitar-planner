@@ -1,5 +1,6 @@
 import { Component, OnInit, signal, computed, inject } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
 import { CategoryService } from '../../application/category.service'
 import { CategoryFormComponent } from './category-form.component'
 import { CategoryTreeComponent } from './category-tree.component'
@@ -12,7 +13,7 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
 @Component({
   selector: 'app-categories-page',
   standalone: true,
-  imports: [TranslatePipe, CategoryFormComponent, CategoryTreeComponent],
+  imports: [TranslatePipe, Button, CategoryFormComponent, CategoryTreeComponent],
   styles: [
     `
       .categories-page {
@@ -38,18 +39,22 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
     <section class="categories-page">
       <div class="section-header">
         <h2 class="page-title">{{ 'category.title' | translate }}</h2>
-        <div class="page-actions">
-          <button class="btn btn-secondary" (click)="showForm.set(!showForm())">
-            {{ (showForm() ? 'category.cancel' : 'category.add') | translate }}
-          </button>
-        </div>
+        <p-button
+          [label]="
+            (showForm() || categoryBeingEdited() ? 'category.cancel' : 'category.add') | translate
+          "
+          [severity]="showForm() || categoryBeingEdited() ? 'secondary' : 'primary'"
+          [outlined]="!!(showForm() || categoryBeingEdited())"
+          (onClick)="toggleOrCancelForm()"
+        />
       </div>
 
-      @if (showForm()) {
+      @if (showForm() || categoryBeingEdited()) {
         <app-category-form
           [flatCategories]="flat()"
-          (saved)="onCreate($event)"
-          (cancelled)="showForm.set(false)"
+          [categoryToEdit]="categoryBeingEdited()"
+          (saved)="onSave($event)"
+          (cancelled)="cancelForm()"
         />
       }
 
@@ -61,7 +66,11 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
         </div>
       } @else {
         <div class="tree-section">
-          <app-category-tree [nodes]="tree()" (archive)="onArchive($event)" />
+          <app-category-tree
+            [nodes]="tree()"
+            (archive)="onArchive($event)"
+            (editRequested)="onEdit($event)"
+          />
         </div>
       }
     </section>
@@ -73,19 +82,40 @@ export class CategoriesPageComponent implements OnInit {
   tree = signal<CategoryTreeNode[]>([])
   loading = signal(true)
   showForm = signal(false)
+  categoryBeingEdited = signal<CategoryTreeNode | null>(null)
   flat = computed(() => flattenTree(this.tree()))
 
   async ngOnInit(): Promise<void> {
     await this.load()
   }
 
-  async onCreate(data: {
-    name: string
-    type: CategoryType
-    parentId: string | null
-  }): Promise<void> {
-    await this.svc.create(data)
+  onEdit(cat: CategoryTreeNode): void {
+    this.categoryBeingEdited.set(cat)
     this.showForm.set(false)
+  }
+
+  toggleOrCancelForm(): void {
+    if (this.showForm() || this.categoryBeingEdited()) {
+      this.cancelForm()
+    } else {
+      this.showForm.set(true)
+    }
+  }
+
+  cancelForm(): void {
+    this.showForm.set(false)
+    this.categoryBeingEdited.set(null)
+  }
+
+  async onSave(data: { name: string; type: CategoryType; parentId: string | null }): Promise<void> {
+    const editing = this.categoryBeingEdited()
+    if (editing) {
+      await this.svc.update(editing.id, data)
+      this.categoryBeingEdited.set(null)
+    } else {
+      await this.svc.create(data)
+      this.showForm.set(false)
+    }
     await this.load()
   }
 

@@ -10,13 +10,14 @@ import {
 } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
+import { InputNumber } from 'primeng/inputnumber'
 import { PracticeService } from '../../application/practice.service'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 
 @Component({
   selector: 'app-practice-execution',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, InputNumber],
   template: `
     <div class="execution-screen">
       <div class="execution-header">
@@ -90,7 +91,17 @@ import type { Practice, PlannedExercise } from '../../domain/practice'
             @if (currentExercise()!.snapshotBpm || currentExercise()!.snapshotVariationBpm) {
               <label>
                 {{ 'execution.actual_bpm' | translate }}
-                <input type="number" [(ngModel)]="actualBpm" min="20" max="400" />
+                <p-inputnumber
+                  [(ngModel)]="actualBpm"
+                  name="actualBpm"
+                  [showButtons]="true"
+                  buttonLayout="horizontal"
+                  [step]="5"
+                  [min]="20"
+                  [max]="400"
+                  incrementButtonIcon="pi pi-plus"
+                  decrementButtonIcon="pi pi-minus"
+                />
               </label>
             }
 

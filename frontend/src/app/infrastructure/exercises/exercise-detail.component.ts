@@ -1,15 +1,25 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { FormsModule } from '@angular/forms'
+import { Button } from 'primeng/button'
+import { ToggleSwitch } from 'primeng/toggleswitch'
 import { VariationService } from '../../application/variation.service'
 import { VariationListComponent } from './variation-list.component'
 import { VariationFormComponent } from './variation-form.component'
 import type { Exercise } from '../../domain/exercise'
-import type { Variation, CreateVariationInput } from '../../domain/variation'
+import type { Variation, CreateVariationInput, UpdateVariationInput } from '../../domain/variation'
 
 @Component({
   selector: 'app-exercise-detail',
   standalone: true,
-  imports: [TranslatePipe, VariationListComponent, VariationFormComponent],
+  imports: [
+    TranslatePipe,
+    FormsModule,
+    Button,
+    ToggleSwitch,
+    VariationListComponent,
+    VariationFormComponent,
+  ],
   styles: [
     `
       .detail-card {
@@ -123,9 +133,12 @@ import type { Variation, CreateVariationInput } from '../../domain/variation'
     <div class="card detail-card">
       <div class="detail-header">
         <h3 class="detail-title">{{ exercise.name }}</h3>
-        <button class="btn btn-ghost" (click)="closed.emit()">
-          {{ 'exercise.close' | translate }}
-        </button>
+        <p-button
+          [label]="'exercise.close' | translate"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="closed.emit()"
+        />
       </div>
 
       <div class="prop-row">
@@ -136,7 +149,7 @@ import type { Variation, CreateVariationInput } from '../../domain/variation'
       @if (exercise.description) {
         <div class="prop-row">
           <span class="prop-label">{{ 'exercise.description' | translate }}</span>
-          <span class="prop-value">{{ exercise.description }}</span>
+          <span class="prop-value rich-text" [innerHTML]="exercise.description"></span>
         </div>
       }
 
@@ -169,7 +182,7 @@ import type { Variation, CreateVariationInput } from '../../domain/variation'
       @if (exercise.notes) {
         <div class="prop-row">
           <span class="prop-label">{{ 'exercise.notes' | translate }}</span>
-          <span class="prop-value">{{ exercise.notes }}</span>
+          <span class="prop-value rich-text" [innerHTML]="exercise.notes"></span>
         </div>
       }
 
@@ -222,21 +235,53 @@ import type { Variation, CreateVariationInput } from '../../domain/variation'
       <div class="variations-header">
         <h4 class="variations-title">{{ 'variation.title' | translate }}</h4>
         <div style="display:flex; gap:10px; align-items:center;">
-          <label class="archived-toggle">
-            <input type="checkbox" [checked]="showArchived()" (change)="toggleArchived()" />
-            {{ 'variation.show_archived' | translate }}
-          </label>
-          <button class="btn btn-secondary btn-sm" (click)="showForm.set(!showForm())">
-            {{ (showForm() ? 'variation.cancel' : 'variation.add') | translate }}
-          </button>
+          <div style="display:flex;align-items:center;gap:6px">
+            <p-toggleswitch
+              [ngModel]="showArchived()"
+              (onChange)="toggleArchived()"
+              inputId="varArch"
+            />
+            <label for="varArch" style="font-size:13px;color:var(--text-secondary);cursor:pointer">
+              {{ 'variation.show_archived' | translate }}
+            </label>
+          </div>
+          @if (!variationBeingEdited()) {
+            <p-button
+              [label]="(showForm() ? 'variation.cancel' : 'variation.add') | translate"
+              size="small"
+              [severity]="showForm() ? 'secondary' : 'primary'"
+              [outlined]="showForm()"
+              (onClick)="showForm.set(!showForm())"
+            />
+          } @else {
+            <p-button
+              [label]="'variation.cancel' | translate"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="cancelVarForm()"
+            />
+          }
         </div>
       </div>
 
-      @if (showForm()) {
-        <app-variation-form (saved)="onCreate($event)" (cancelled)="showForm.set(false)" />
+      @if (showForm() && !variationBeingEdited()) {
+        <app-variation-form (saved)="onVariationSave($event)" (cancelled)="showForm.set(false)" />
       }
 
-      <app-variation-list [variations]="variations()" (archived)="onArchive($event)" />
+      @if (variationBeingEdited()) {
+        <app-variation-form
+          [variationToEdit]="variationBeingEdited()"
+          (saved)="onVariationSave($event)"
+          (cancelled)="cancelVarForm()"
+        />
+      }
+
+      <app-variation-list
+        [variations]="variations()"
+        (editRequested)="onEditVariation($event)"
+        (archived)="onArchive($event)"
+      />
     </div>
   `,
 })
@@ -249,6 +294,7 @@ export class ExerciseDetailComponent implements OnInit {
   variations = signal<Variation[]>([])
   showForm = signal(false)
   showArchived = signal(false)
+  variationBeingEdited = signal<Variation | null>(null)
 
   async ngOnInit(): Promise<void> {
     await this.loadVariations()
@@ -259,9 +305,24 @@ export class ExerciseDetailComponent implements OnInit {
     this.loadVariations()
   }
 
-  async onCreate(input: CreateVariationInput): Promise<void> {
-    await this.variationSvc.create(this.exercise.id, input)
+  onEditVariation(v: Variation): void {
+    this.variationBeingEdited.set(v)
     this.showForm.set(false)
+  }
+
+  cancelVarForm(): void {
+    this.variationBeingEdited.set(null)
+  }
+
+  async onVariationSave(input: CreateVariationInput | UpdateVariationInput): Promise<void> {
+    const editing = this.variationBeingEdited()
+    if (editing) {
+      await this.variationSvc.update(this.exercise.id, editing.id, input)
+      this.variationBeingEdited.set(null)
+    } else {
+      await this.variationSvc.create(this.exercise.id, input as CreateVariationInput)
+      this.showForm.set(false)
+    }
     await this.loadVariations()
   }
 

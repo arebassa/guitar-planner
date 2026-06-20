@@ -1,12 +1,14 @@
 import { Component, OnInit, inject, signal, input, output } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
+import { Tag } from 'primeng/tag'
 import { PracticeService } from '../../application/practice.service'
 import type { PracticeHistoryItem } from '../../domain/practice'
 
 @Component({
   selector: 'app-practice-history-detail',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Button, Tag],
   styles: [
     `
       .detail-header {
@@ -129,12 +131,19 @@ import type { PracticeHistoryItem } from '../../domain/practice'
   template: `
     <div class="page-content">
       <div class="detail-header">
-        <button class="back-btn" (click)="back.emit()">←</button>
+        <p-button
+          icon="pi pi-arrow-left"
+          severity="secondary"
+          [outlined]="true"
+          [rounded]="true"
+          (onClick)="back.emit()"
+        />
         <span class="detail-title">{{ 'history.detail.title' | translate }}</span>
         @if (practice()) {
-          <span class="badge badge-{{ stateBadge(practice()!.state) }}">
-            {{ 'practice.state.' + practice()!.state | translate }}
-          </span>
+          <p-tag
+            [value]="'practice.state.' + practice()!.state | translate"
+            [severity]="stateSeverity(practice()!.state)"
+          />
         }
       </div>
 
@@ -225,10 +234,10 @@ export class PracticeHistoryDetailComponent implements OnInit {
     }
   }
 
-  protected stateBadge(state: string): string {
+  protected stateSeverity(state: string): 'success' | 'warn' | 'secondary' {
     if (state === 'completed') return 'success'
-    if (state === 'partially_completed') return 'warning'
-    return 'neutral'
+    if (state === 'partially_completed') return 'warn'
+    return 'secondary'
   }
 
   protected stateIcon(state: string): string {

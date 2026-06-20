@@ -1,12 +1,14 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
+import { Tag } from 'primeng/tag'
 import { TemplateService } from '../../application/template.service'
 import type { PracticeTemplate, BlockWarning } from '../../domain/template'
 
 @Component({
   selector: 'app-template-detail',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Button, Tag],
   styles: [
     `
       .detail-header {
@@ -16,14 +18,12 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
         gap: 12px;
         margin-bottom: 16px;
       }
-
       .detail-title {
         font-size: 1.25rem;
         font-weight: 700;
         color: var(--text);
         margin: 0;
       }
-
       .prop-row {
         display: flex;
         align-items: baseline;
@@ -31,7 +31,6 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
         padding: 6px 0;
         border-bottom: 1px solid var(--border);
       }
-
       .prop-label {
         font-size: 0.78rem;
         color: var(--text-muted);
@@ -40,29 +39,23 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
         min-width: 150px;
         flex-shrink: 0;
       }
-
       .prop-value {
         color: var(--text);
         font-size: 0.95rem;
       }
-
       .prop-value.mono {
         font-family: var(--font-mono);
       }
-
       .section-title {
         font-size: 0.95rem;
         font-weight: 600;
         color: var(--text);
         margin: 16px 0 8px 0;
       }
-
       .block-list {
         display: flex;
         flex-direction: column;
-        gap: 0;
       }
-
       .block-item {
         display: flex;
         align-items: center;
@@ -71,23 +64,19 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
         padding: 10px 0;
         border-bottom: 1px solid var(--border);
       }
-
       .block-item:last-child {
         border-bottom: none;
       }
-
       .block-category {
         font-weight: 600;
         color: var(--text);
         flex: 1 1 auto;
       }
-
       .block-pct {
         font-family: var(--font-mono);
         font-size: 0.9rem;
         color: var(--text-secondary);
       }
-
       .warnings-section {
         margin-top: 16px;
         padding: 12px 14px;
@@ -95,14 +84,12 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
         border: 1px solid var(--danger);
         border-radius: var(--radius);
       }
-
       .warnings-title {
         font-size: 0.9rem;
         font-weight: 600;
         color: var(--danger);
         margin: 0 0 8px 0;
       }
-
       .warning-item {
         display: flex;
         align-items: center;
@@ -117,15 +104,18 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
     <div class="card">
       <div class="detail-header">
         <h3 class="detail-title">{{ template.name }}</h3>
-        <button class="btn btn-ghost" (click)="closed.emit()">
-          {{ 'template.close' | translate }}
-        </button>
+        <p-button
+          [label]="'template.close' | translate"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="closed.emit()"
+        />
       </div>
 
       @if (template.description) {
         <div class="prop-row">
           <span class="prop-label">{{ 'template.description' | translate }}</span>
-          <span class="prop-value">{{ template.description }}</span>
+          <span class="prop-value rich-text" [innerHTML]="template.description"></span>
         </div>
       }
 
@@ -159,14 +149,20 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
           <div class="block-item">
             <span class="block-category">{{ b.categoryName }}</span>
             <span class="block-pct">{{ b.durationPercent }}%</span>
-            <span class="badge badge-neutral">
-              {{ 'template.min' | translate }} {{ b.minExercises }} /
-              {{ 'template.max' | translate }} {{ b.maxExercises }}
-            </span>
+            <p-tag
+              severity="secondary"
+              [value]="
+                ('template.min' | translate) +
+                ' ' +
+                b.minExercises +
+                ' / ' +
+                ('template.max' | translate) +
+                ' ' +
+                b.maxExercises
+              "
+            />
             @if (b.inheritSubcategories) {
-              <span class="badge badge-primary">{{
-                'template.inherit_subcategories' | translate
-              }}</span>
+              <p-tag [value]="'template.inherit_subcategories' | translate" />
             }
           </div>
         }
@@ -177,7 +173,7 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
           <h4 class="warnings-title">{{ 'template.warnings' | translate }}</h4>
           @for (w of warnings(); track w.blockId) {
             <div class="warning-item">
-              <span class="badge badge-warning">{{ w.categoryName }}</span>
+              <p-tag [value]="w.categoryName" severity="warn" />
               <span
                 >{{ w.eligibleCount }}/{{ w.minExercises }}
                 {{ 'template.eligible_exercises' | translate }}</span

@@ -1,15 +1,27 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
+import { InputText } from 'primeng/inputtext'
+import { InputNumber } from 'primeng/inputnumber'
+import { Select } from 'primeng/select'
+import { Checkbox } from 'primeng/checkbox'
+import { Button } from 'primeng/button'
+import { Editor } from 'primeng/editor'
 import { CatalogService } from '../../application/catalog.service'
 import type { CatalogEntry } from '../../application/catalog.service'
 import type { CategoryTreeNode } from '../../domain/category'
 import type { CreateExerciseInput } from '../../application/exercise.service'
+import type { Exercise } from '../../domain/exercise'
+
+interface SelectOption {
+  value: string
+  labelKey: string
+}
 
 @Component({
   selector: 'app-exercise-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, InputText, InputNumber, Select, Checkbox, Button, Editor],
   styles: [
     `
       .form-title {
@@ -18,22 +30,19 @@ import type { CreateExerciseInput } from '../../application/exercise.service'
         color: var(--text);
         margin: 0 0 20px 0;
       }
-
-      .numeric-grid {
+      .grid2 {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 12px;
       }
-
-      .repertoire-fieldset {
+      .rep-fieldset {
         border: 1px solid var(--border);
         border-radius: var(--radius);
         padding: 14px 16px;
         margin-top: 4px;
         background: var(--primary-pale);
       }
-
-      .repertoire-fieldset legend {
+      .rep-fieldset legend {
         font-size: 0.8rem;
         font-weight: 600;
         color: var(--primary-dark);
@@ -41,33 +50,17 @@ import type { CreateExerciseInput } from '../../application/exercise.service'
         letter-spacing: 0.05em;
         padding: 0 6px;
       }
-
-      .category-group {
+      .category-list {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 8px;
         margin-top: 6px;
       }
-
-      .category-option {
+      .cat-row {
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 0.9rem;
-        color: var(--text);
-        cursor: pointer;
       }
-
-      .checkbox-field {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 0.9rem;
-        color: var(--text);
-        cursor: pointer;
-        padding: 8px 0;
-      }
-
       .form-actions {
         display: flex;
         gap: 10px;
@@ -80,136 +73,242 @@ import type { CreateExerciseInput } from '../../application/exercise.service'
   ],
   template: `
     <div class="card">
-      <h2 class="form-title">{{ 'exercise.new' | translate }}</h2>
+      <h2 class="form-title">
+        {{ (exerciseToEdit ? 'exercise.edit' : 'exercise.new') | translate }}
+      </h2>
 
       <form (ngSubmit)="submit()">
-        <div class="field">
+        <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.type' | translate }}</label>
-          <select [(ngModel)]="type" name="type" (ngModelChange)="onTypeChange($event)">
-            <option value="general">{{ 'exercise.type_general' | translate }}</option>
-            <option value="repertoire">{{ 'exercise.type_repertoire' | translate }}</option>
-          </select>
+          <p-select
+            [(ngModel)]="type"
+            name="type"
+            [options]="typeOptions"
+            optionValue="value"
+            (onChange)="onTypeChange($event.value)"
+          >
+            <ng-template #selectedItem let-opt>{{ opt.labelKey | translate }}</ng-template>
+            <ng-template #item let-opt>{{ opt.labelKey | translate }}</ng-template>
+          </p-select>
         </div>
 
-        <div class="field">
+        <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.name' | translate }}</label>
-          <input [(ngModel)]="name" name="name" required />
+          <input pInputText [(ngModel)]="name" name="name" required style="width:100%" />
         </div>
 
-        <div class="field">
+        <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.description' | translate }}</label>
-          <textarea [(ngModel)]="description" name="description"></textarea>
+          <p-editor [(ngModel)]="description" name="description" [style]="{ height: '140px' }">
+            <ng-template #header>
+              <span class="ql-formats">
+                <button type="button" class="ql-bold"></button>
+                <button type="button" class="ql-italic"></button>
+                <button type="button" class="ql-underline"></button>
+                <button type="button" class="ql-strike"></button>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-color"></select>
+                <select class="ql-background"></select>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-header">
+                  <option value="1"></option>
+                  <option value="2"></option>
+                  <option value="3"></option>
+                  <option selected></option>
+                </select>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-list" value="ordered"></button>
+                <button type="button" class="ql-list" value="bullet"></button>
+                <button type="button" class="ql-indent" value="-1"></button>
+                <button type="button" class="ql-indent" value="+1"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-blockquote"></button>
+                <button type="button" class="ql-code-block"></button>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-align"></select>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-link"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-clean"></button>
+              </span>
+            </ng-template>
+          </p-editor>
         </div>
 
-        <div class="numeric-grid">
+        <div class="grid2" style="margin-bottom:12px">
           <div class="field">
             <label>{{ 'exercise.difficulty' | translate }} (1–5)</label>
-            <input
-              type="number"
+            <p-inputnumber
               [(ngModel)]="difficulty"
               name="difficulty"
-              min="1"
-              max="5"
+              [min]="1"
+              [max]="5"
               required
             />
           </div>
-
           <div class="field">
             <label>{{ 'exercise.bpm' | translate }}</label>
-            <input
-              type="number"
+            <p-inputnumber
               [(ngModel)]="bpm"
               name="bpm"
-              style="font-family: var(--font-mono)"
+              [showButtons]="true"
+              buttonLayout="horizontal"
+              [step]="5"
+              [min]="20"
+              incrementButtonIcon="pi pi-plus"
+              decrementButtonIcon="pi pi-minus"
             />
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.manual_priority' | translate }}</label>
-          <select [(ngModel)]="manualPriority" name="manualPriority">
-            <option value="">{{ 'exercise.priority_none' | translate }}</option>
-            <option value="low">{{ 'exercise.priority_low' | translate }}</option>
-            <option value="normal">{{ 'exercise.priority_normal' | translate }}</option>
-            <option value="high">{{ 'exercise.priority_high' | translate }}</option>
-          </select>
+          <p-select
+            [(ngModel)]="manualPriority"
+            name="manualPriority"
+            [options]="priorityOptions"
+            optionValue="value"
+          >
+            <ng-template #selectedItem let-opt>{{ opt.labelKey | translate }}</ng-template>
+            <ng-template #item let-opt>{{ opt.labelKey | translate }}</ng-template>
+          </p-select>
         </div>
 
-        <div class="field">
-          <label class="checkbox-field">
-            <input type="checkbox" [(ngModel)]="favorite" name="favorite" />
+        <div class="field" style="margin-bottom:12px">
+          <p-checkbox [(ngModel)]="favorite" name="favorite" [binary]="true" inputId="fav" />
+          <label for="fav" style="margin-left:8px;cursor:pointer">
             {{ 'exercise.favorite' | translate }}
           </label>
         </div>
 
-        <div class="field">
+        <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.categories' | translate }}</label>
-          <div class="category-group">
+          <div class="category-list">
             @for (cat of flatCategories; track cat.id) {
-              <label class="category-option">
-                <input
-                  type="checkbox"
-                  [checked]="selectedCategoryIds.has(cat.id)"
-                  (change)="toggleCategory(cat.id)"
+              <div class="cat-row">
+                <p-checkbox
+                  [binary]="true"
+                  [ngModel]="selectedCategoryIds.has(cat.id)"
+                  [name]="'cat_' + cat.id"
+                  [inputId]="'cat_' + cat.id"
+                  (onChange)="toggleCategory(cat.id)"
                 />
-                {{ cat.name }}
-              </label>
+                <label [for]="'cat_' + cat.id" style="cursor:pointer">{{ cat.name }}</label>
+              </div>
             }
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.notes' | translate }}</label>
-          <textarea [(ngModel)]="notes" name="notes"></textarea>
+          <p-editor [(ngModel)]="notes" name="notes" [style]="{ height: '110px' }">
+            <ng-template #header>
+              <span class="ql-formats">
+                <button type="button" class="ql-bold"></button>
+                <button type="button" class="ql-italic"></button>
+                <button type="button" class="ql-underline"></button>
+                <button type="button" class="ql-strike"></button>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-color"></select>
+                <select class="ql-background"></select>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-header">
+                  <option value="1"></option>
+                  <option value="2"></option>
+                  <option value="3"></option>
+                  <option selected></option>
+                </select>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-list" value="ordered"></button>
+                <button type="button" class="ql-list" value="bullet"></button>
+                <button type="button" class="ql-indent" value="-1"></button>
+                <button type="button" class="ql-indent" value="+1"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-blockquote"></button>
+                <button type="button" class="ql-code-block"></button>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-align"></select>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-link"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-clean"></button>
+              </span>
+            </ng-template>
+          </p-editor>
         </div>
 
         @if (type === 'repertoire') {
-          <fieldset class="repertoire-fieldset">
+          <fieldset class="rep-fieldset" style="margin-bottom:12px">
             <legend>{{ 'exercise.repertoire_section' | translate }}</legend>
 
-            <div class="field">
+            <div class="field" style="margin-bottom:10px;margin-top:8px">
               <label>{{ 'exercise.title' | translate }}</label>
-              <input [(ngModel)]="title" name="title" />
+              <input pInputText [(ngModel)]="title" name="title" style="width:100%" />
             </div>
-
-            <div class="field">
+            <div class="field" style="margin-bottom:10px">
               <label>{{ 'exercise.artist_composer' | translate }}</label>
-              <input [(ngModel)]="artistComposer" name="artistComposer" />
+              <input
+                pInputText
+                [(ngModel)]="artistComposer"
+                name="artistComposer"
+                style="width:100%"
+              />
             </div>
-
-            <div class="field">
+            <div class="field" style="margin-bottom:10px">
               <label>{{ 'exercise.section' | translate }}</label>
-              <input [(ngModel)]="section" name="section" />
+              <input pInputText [(ngModel)]="section" name="section" style="width:100%" />
             </div>
-
-            <div class="field">
+            <div class="field" style="margin-bottom:10px">
               <label>{{ 'exercise.repertoire_status' | translate }}</label>
-              <select [(ngModel)]="repertoireStatusKey" name="repertoireStatusKey">
-                <option value="">{{ 'exercise.status_none' | translate }}</option>
-                @for (s of repertoireStatuses(); track s.key) {
-                  <option [value]="s.key">{{ s.i18nKey | translate }}</option>
-                }
-              </select>
+              <p-select
+                [(ngModel)]="repertoireStatusKey"
+                name="repertoireStatusKey"
+                [options]="repoStatusOptions()"
+                optionValue="value"
+              >
+                <ng-template #selectedItem let-opt>{{ opt.labelKey | translate }}</ng-template>
+                <ng-template #item let-opt>{{ opt.labelKey | translate }}</ng-template>
+              </p-select>
             </div>
-
-            <div class="numeric-grid">
+            <div class="grid2">
               <div class="field">
                 <label>{{ 'exercise.current_bpm' | translate }}</label>
-                <input
-                  type="number"
+                <p-inputnumber
                   [(ngModel)]="currentBpm"
                   name="currentBpm"
-                  style="font-family: var(--font-mono)"
+                  [showButtons]="true"
+                  buttonLayout="horizontal"
+                  [step]="5"
+                  [min]="20"
+                  incrementButtonIcon="pi pi-plus"
+                  decrementButtonIcon="pi pi-minus"
                 />
               </div>
-
               <div class="field">
                 <label>{{ 'exercise.target_bpm' | translate }}</label>
-                <input
-                  type="number"
+                <p-inputnumber
                   [(ngModel)]="targetBpm"
                   name="targetBpm"
-                  style="font-family: var(--font-mono)"
+                  [showButtons]="true"
+                  buttonLayout="horizontal"
+                  [step]="5"
+                  [min]="20"
+                  incrementButtonIcon="pi pi-plus"
+                  decrementButtonIcon="pi pi-minus"
                 />
               </div>
             </div>
@@ -217,12 +316,14 @@ import type { CreateExerciseInput } from '../../application/exercise.service'
         }
 
         <div class="form-actions">
-          <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">
-            {{ 'exercise.cancel' | translate }}
-          </button>
-          <button type="submit" class="btn btn-primary" [disabled]="!isValid()">
-            {{ 'exercise.save' | translate }}
-          </button>
+          <p-button
+            type="button"
+            [label]="'exercise.cancel' | translate"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="cancelled.emit()"
+          />
+          <p-button type="submit" [label]="'exercise.save' | translate" [disabled]="!isValid()" />
         </div>
       </form>
     </div>
@@ -230,6 +331,7 @@ import type { CreateExerciseInput } from '../../application/exercise.service'
 })
 export class ExerciseFormComponent implements OnInit {
   @Input() flatCategories: CategoryTreeNode[] = []
+  @Input() exerciseToEdit: Exercise | null = null
   @Output() saved = new EventEmitter<CreateExerciseInput>()
   @Output() cancelled = new EventEmitter<void>()
 
@@ -251,19 +353,55 @@ export class ExerciseFormComponent implements OnInit {
   currentBpm: number | null = null
   targetBpm: number | null = null
 
-  repertoireStatuses = signal<CatalogEntry[]>([])
+  repoStatusOptions = signal<SelectOption[]>([])
+
+  readonly typeOptions: SelectOption[] = [
+    { value: 'general', labelKey: 'exercise.type_general' },
+    { value: 'repertoire', labelKey: 'exercise.type_repertoire' },
+  ]
+
+  readonly priorityOptions: SelectOption[] = [
+    { value: '', labelKey: 'exercise.priority_none' },
+    { value: 'low', labelKey: 'exercise.priority_low' },
+    { value: 'normal', labelKey: 'exercise.priority_normal' },
+    { value: 'high', labelKey: 'exercise.priority_high' },
+  ]
 
   async ngOnInit(): Promise<void> {
-    if (this.flatCategories.length > 0) {
-      this.selectedCategoryIds.add(this.flatCategories[0].id)
+    if (this.exerciseToEdit) {
+      const ex = this.exerciseToEdit
+      this.type = ex.type
+      this.name = ex.name
+      this.description = ex.description ?? ''
+      this.difficulty = ex.difficulty
+      this.bpm = ex.bpm
+      this.manualPriority = ex.manualPriority ?? ''
+      this.favorite = ex.favorite
+      this.notes = ex.notes ?? ''
+      this.selectedCategoryIds = new Set(ex.categories.map((c) => c.id))
+      if (ex.type === 'repertoire') {
+        this.title = ex.title ?? ''
+        this.artistComposer = ex.artistComposer ?? ''
+        this.section = ex.section ?? ''
+        this.repertoireStatusKey = ex.repertoireStatusKey ?? ''
+        this.currentBpm = ex.currentBpm
+        this.targetBpm = ex.targetBpm
+        await this.onTypeChange('repertoire')
+      }
+    } else {
+      if (this.flatCategories.length > 0) {
+        this.selectedCategoryIds.add(this.flatCategories[0].id)
+      }
     }
   }
 
   async onTypeChange(newType: 'general' | 'repertoire'): Promise<void> {
-    if (newType === 'repertoire' && this.repertoireStatuses().length === 0) {
-      this.repertoireStatuses.set(
-        (await this.catalogSvc.getValues('repertoire_status')) as CatalogEntry[],
-      )
+    if (newType === 'repertoire' && this.repoStatusOptions().length === 0) {
+      const entries = (await this.catalogSvc.getValues('repertoire_status')) as CatalogEntry[]
+      this.repoStatusOptions.set([
+        { value: '', labelKey: 'exercise.status_none' },
+        ...entries.map((e) => ({ value: e.key, labelKey: e.i18nKey })),
+      ])
     }
   }
 
@@ -288,12 +426,12 @@ export class ExerciseFormComponent implements OnInit {
     if (!this.isValid()) return
     const input: CreateExerciseInput = {
       name: this.name.trim(),
-      description: this.description || null,
+      description: this.editorValue(this.description),
       difficulty: this.difficulty,
       bpm: this.bpm,
       manualPriority: (this.manualPriority || null) as never,
       favorite: this.favorite,
-      notes: this.notes || undefined,
+      notes: this.editorValue(this.notes) ?? undefined,
       categoryIds: [...this.selectedCategoryIds],
       type: this.type,
     }
@@ -306,7 +444,12 @@ export class ExerciseFormComponent implements OnInit {
       input.targetBpm = this.targetBpm
     }
     this.saved.emit(input)
-    this.reset()
+    if (!this.exerciseToEdit) this.reset()
+  }
+
+  private editorValue(html: string): string | null {
+    if (!html || html === '<p><br></p>') return null
+    return html
   }
 
   private reset(): void {

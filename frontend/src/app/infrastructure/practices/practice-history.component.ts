@@ -1,5 +1,8 @@
-import { Component, OnInit, inject, signal, output } from '@angular/core'
+import { Component, OnInit, inject, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { TableModule } from 'primeng/table'
+import { Tag } from 'primeng/tag'
+import { Paginator, type PaginatorState } from 'primeng/paginator'
 import { PracticeService } from '../../application/practice.service'
 import { PracticeHistoryDetailComponent } from './practice-history-detail.component'
 import type { PracticeHistoryItem, PaginatedHistory } from '../../domain/practice'
@@ -7,69 +10,7 @@ import type { PracticeHistoryItem, PaginatedHistory } from '../../domain/practic
 @Component({
   selector: 'app-practice-history',
   standalone: true,
-  imports: [TranslatePipe, PracticeHistoryDetailComponent],
-  styles: [
-    `
-      .history-row {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        padding: 14px 18px;
-        background: var(--bg-card);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        cursor: pointer;
-        transition:
-          border-color 0.15s,
-          box-shadow 0.15s;
-      }
-      .history-row:hover {
-        border-color: var(--border-strong);
-        box-shadow: var(--shadow-sm);
-      }
-      .history-date {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--text-secondary);
-        min-width: 90px;
-      }
-      .history-body {
-        flex: 1;
-        min-width: 0;
-      }
-      .history-meta {
-        font-size: 12px;
-        color: var(--text-muted);
-        margin-top: 3px;
-      }
-      .history-right {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-shrink: 0;
-      }
-      .history-rating {
-        font-size: 13px;
-        color: var(--text-secondary);
-      }
-      .pagination {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        padding: 16px 0;
-      }
-      .pagination-info {
-        font-size: 13px;
-        color: var(--text-muted);
-      }
-      .list-wrapper {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-    `,
-  ],
+  imports: [TranslatePipe, TableModule, Tag, Paginator, PracticeHistoryDetailComponent],
   template: `
     @if (selectedId()) {
       <app-practice-history-detail [practiceId]="selectedId()!" (back)="selectedId.set(null)" />
@@ -81,56 +22,51 @@ import type { PracticeHistoryItem, PaginatedHistory } from '../../domain/practic
 
         @if (loading()) {
           <p style="color:var(--text-muted)">{{ 'common.loading' | translate }}</p>
-        } @else if (result()?.items?.length === 0) {
+        } @else if (!result()?.items?.length) {
           <div class="empty-state">
             <div style="font-size:36px">📋</div>
             <p>{{ 'history.empty' | translate }}</p>
           </div>
         } @else {
-          <div class="list-wrapper">
-            @for (item of result()!.items; track item.id) {
-              <div class="history-row" (click)="selectedId.set(item.id)">
-                <div class="history-date">{{ formatDate(item.completedAt) }}</div>
-                <div class="history-body">
-                  <div class="history-meta">
-                    {{ formatSecs(item.effectivePracticeDuration) }}
-                    {{ 'history.effective' | translate }}
-                    ·
-                    {{ doneCount(item) }}/{{ item.plannedExercises.length }}
-                    {{ 'history.exercises_done' | translate }}
-                  </div>
-                </div>
-                <div class="history-right">
-                  @if (item.overallRating) {
-                    <span class="history-rating">★ {{ item.overallRating }}/5</span>
-                  }
-                  <span class="badge badge-{{ stateBadge(item.state) }}">
-                    {{ 'practice.state.' + item.state | translate }}
-                  </span>
-                  <span style="color:var(--text-muted);font-size:16px">›</span>
-                </div>
-              </div>
-            }
-          </div>
+          <p-table [value]="result()!.items" [tableStyle]="{ 'min-width': '40rem' }" stripedRows>
+            <ng-template #header>
+              <tr>
+                <th>{{ 'history.col.date' | translate }}</th>
+                <th>{{ 'history.col.duration' | translate }}</th>
+                <th>{{ 'history.col.exercises' | translate }}</th>
+                <th style="width:7rem">{{ 'history.col.rating' | translate }}</th>
+                <th style="width:9rem">{{ 'history.col.state' | translate }}</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-item>
+              <tr style="cursor:pointer" (click)="selectedId.set(item.id)">
+                <td style="font-weight:600">{{ formatDate(item.completedAt) }}</td>
+                <td>
+                  {{ formatSecs(item.effectivePracticeDuration) }}
+                  {{ 'history.effective' | translate }}
+                </td>
+                <td>
+                  {{ doneCount(item) }}/{{ item.plannedExercises.length }}
+                  {{ 'history.exercises_done' | translate }}
+                </td>
+                <td>{{ item.overallRating ? '★ ' + item.overallRating + '/5' : '—' }}</td>
+                <td>
+                  <p-tag
+                    [value]="'practice.state.' + item.state | translate"
+                    [severity]="stateSeverity(item.state)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
 
           @if (result()!.total > result()!.pageSize) {
-            <div class="pagination">
-              <button
-                class="btn btn-ghost btn-sm"
-                [disabled]="page() === 1"
-                (click)="loadPage(page() - 1)"
-              >
-                ←
-              </button>
-              <span class="pagination-info"> {{ page() }} / {{ totalPages() }} </span>
-              <button
-                class="btn btn-ghost btn-sm"
-                [disabled]="page() >= totalPages()"
-                (click)="loadPage(page() + 1)"
-              >
-                →
-              </button>
-            </div>
+            <p-paginator
+              [rows]="result()!.pageSize"
+              [totalRecords]="result()!.total"
+              [first]="(page() - 1) * result()!.pageSize"
+              (onPageChange)="onPageChange($event)"
+            />
           }
         }
       </div>
@@ -144,12 +80,6 @@ export class PracticeHistoryComponent implements OnInit {
   protected readonly loading = signal(true)
   protected readonly page = signal(1)
   protected readonly selectedId = signal<string | null>(null)
-
-  protected totalPages(): number {
-    const r = this.result()
-    if (!r) return 1
-    return Math.max(1, Math.ceil(r.total / r.pageSize))
-  }
 
   async ngOnInit(): Promise<void> {
     await this.loadPage(1)
@@ -165,10 +95,15 @@ export class PracticeHistoryComponent implements OnInit {
     }
   }
 
-  protected stateBadge(state: string): string {
+  onPageChange(event: PaginatorState): void {
+    const newPage = Math.floor((event.first ?? 0) / (event.rows ?? 20)) + 1
+    this.loadPage(newPage)
+  }
+
+  protected stateSeverity(state: string): 'success' | 'warn' | 'secondary' {
     if (state === 'completed') return 'success'
-    if (state === 'partially_completed') return 'warning'
-    return 'neutral'
+    if (state === 'partially_completed') return 'warn'
+    return 'secondary'
   }
 
   protected doneCount(item: PracticeHistoryItem): number {

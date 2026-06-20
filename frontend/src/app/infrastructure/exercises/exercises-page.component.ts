@@ -1,5 +1,8 @@
-import { Component, OnInit, signal, computed, inject, Input } from '@angular/core'
+import { Component, OnInit, signal, computed, inject } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { ToggleSwitch } from 'primeng/toggleswitch'
+import { FormsModule } from '@angular/forms'
+import { Button } from 'primeng/button'
 import { ExerciseService } from '../../application/exercise.service'
 import { CategoryService } from '../../application/category.service'
 import { ExerciseListComponent } from './exercise-list.component'
@@ -15,50 +18,83 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
 @Component({
   selector: 'app-exercises-page',
   standalone: true,
-  imports: [TranslatePipe, ExerciseListComponent, ExerciseFormComponent, ExerciseDetailComponent],
+  imports: [
+    TranslatePipe,
+    FormsModule,
+    ToggleSwitch,
+    Button,
+    ExerciseListComponent,
+    ExerciseFormComponent,
+    ExerciseDetailComponent,
+  ],
   template: `
-    <section>
-      <h2>{{ 'exercise.title' | translate }}</h2>
-
-      <div>
-        <label>
-          <input type="checkbox" [checked]="showArchived()" (change)="toggleArchived()" />
-          {{ 'exercise.show_archived' | translate }}
-        </label>
-        <label>
-          <input type="checkbox" [checked]="showFavorites()" (change)="toggleFavorites()" />
-          {{ 'exercise.only_favorites' | translate }}
-        </label>
+    <div class="page-content">
+      <div class="section-header">
+        <h1 class="page-title">{{ 'exercise.title' | translate }}</h1>
+        <p-button
+          [label]="
+            (showForm() || exerciseBeingEdited() ? 'exercise.cancel' : 'exercise.add') | translate
+          "
+          [severity]="showForm() || exerciseBeingEdited() ? 'secondary' : 'primary'"
+          [outlined]="!!(showForm() || exerciseBeingEdited())"
+          (onClick)="toggleOrCancelForm()"
+        />
       </div>
 
-      <button (click)="showForm.set(!showForm())">
-        {{ (showForm() ? 'exercise.cancel' : 'exercise.add') | translate }}
-      </button>
+      <div style="display:flex;gap:24px;align-items:center">
+        <div style="display:flex;align-items:center;gap:8px">
+          <p-toggleswitch
+            [(ngModel)]="showArchivedVal"
+            (onChange)="toggleArchived()"
+            inputId="archivedToggle"
+          />
+          <label
+            for="archivedToggle"
+            style="font-size:14px;color:var(--text-secondary);cursor:pointer"
+          >
+            {{ 'exercise.show_archived' | translate }}
+          </label>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <p-toggleswitch
+            [(ngModel)]="showFavoritesVal"
+            (onChange)="toggleFavorites()"
+            inputId="favToggle"
+          />
+          <label for="favToggle" style="font-size:14px;color:var(--text-secondary);cursor:pointer">
+            {{ 'exercise.only_favorites' | translate }}
+          </label>
+        </div>
+      </div>
 
-      @if (showForm()) {
+      @if (showForm() || exerciseBeingEdited()) {
         <app-exercise-form
           [flatCategories]="flatCategories()"
-          (saved)="onCreate($event)"
-          (cancelled)="showForm.set(false)"
+          [exerciseToEdit]="exerciseBeingEdited()"
+          (saved)="onSave($event)"
+          (cancelled)="cancelForm()"
         />
       }
 
-      @if (selectedExercise()) {
-        <app-exercise-detail
-          [exercise]="selectedExercise()!"
-          (closed)="selectedExercise.set(null)"
-        />
-      } @else if (loading()) {
-        <p>{{ 'common.loading' | translate }}</p>
-      } @else {
-        <app-exercise-list
-          [exercises]="exercises()"
-          (selected)="selectedExercise.set($event)"
-          (archived)="onArchive($event)"
-          (duplicated)="onDuplicate($event)"
-        />
+      @if (!exerciseBeingEdited()) {
+        @if (selectedExercise()) {
+          <app-exercise-detail
+            [exercise]="selectedExercise()!"
+            (closed)="selectedExercise.set(null)"
+          />
+        } @else if (loading()) {
+          <p style="color:var(--text-muted)">{{ 'common.loading' | translate }}</p>
+        } @else {
+          <app-exercise-list
+            [exercises]="exercises()"
+            (selected)="selectedExercise.set($event)"
+            (editRequested)="onEdit($event)"
+            (archived)="onArchive($event)"
+            (duplicated)="onDuplicate($event)"
+          />
+        }
       }
-    </section>
+    </div>
   `,
 })
 export class ExercisesPageComponent implements OnInit {
@@ -71,8 +107,12 @@ export class ExercisesPageComponent implements OnInit {
   showArchived = signal(false)
   showFavorites = signal(false)
   selectedExercise = signal<Exercise | null>(null)
+  exerciseBeingEdited = signal<Exercise | null>(null)
   categories = signal<CategoryTreeNode[]>([])
   flatCategories = computed(() => flattenTree(this.categories()))
+
+  showArchivedVal = false
+  showFavoritesVal = false
 
   async ngOnInit(): Promise<void> {
     const [_, cats] = await Promise.all([this.load(), this.categorySvc.getAll()])
@@ -80,18 +120,43 @@ export class ExercisesPageComponent implements OnInit {
   }
 
   toggleArchived(): void {
-    this.showArchived.update((v) => !v)
+    this.showArchived.set(this.showArchivedVal)
     this.load()
   }
 
   toggleFavorites(): void {
-    this.showFavorites.update((v) => !v)
+    this.showFavorites.set(this.showFavoritesVal)
     this.load()
   }
 
-  async onCreate(data: Parameters<ExerciseService['create']>[0]): Promise<void> {
-    await this.exerciseSvc.create(data)
+  onEdit(ex: Exercise): void {
+    this.exerciseBeingEdited.set(ex)
     this.showForm.set(false)
+    this.selectedExercise.set(null)
+  }
+
+  toggleOrCancelForm(): void {
+    if (this.showForm() || this.exerciseBeingEdited()) {
+      this.cancelForm()
+    } else {
+      this.showForm.set(true)
+    }
+  }
+
+  cancelForm(): void {
+    this.showForm.set(false)
+    this.exerciseBeingEdited.set(null)
+  }
+
+  async onSave(data: Parameters<ExerciseService['create']>[0]): Promise<void> {
+    const editing = this.exerciseBeingEdited()
+    if (editing) {
+      await this.exerciseSvc.update(editing.id, data)
+      this.exerciseBeingEdited.set(null)
+    } else {
+      await this.exerciseSvc.create(data)
+      this.showForm.set(false)
+    }
     await this.load()
   }
 

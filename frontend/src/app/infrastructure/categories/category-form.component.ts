@@ -1,31 +1,36 @@
-import { Component, EventEmitter, Input, Output, signal } from '@angular/core'
+import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
+import { InputText } from 'primeng/inputtext'
+import { Select } from 'primeng/select'
+import { Button } from 'primeng/button'
 import type { CategoryTreeNode, CategoryType } from '../../domain/category'
+
+interface SelectOption {
+  value: string
+  labelKey: string
+}
 
 @Component({
   selector: 'app-category-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, InputText, Select, Button],
   styles: [
     `
       .form-card {
         margin-bottom: 24px;
       }
-
       .form-title {
         font-size: 15px;
         font-weight: 600;
         color: var(--text);
         margin: 0 0 16px 0;
       }
-
       .fields {
         display: flex;
         flex-direction: column;
         gap: 16px;
       }
-
       .form-actions {
         display: flex;
         gap: 8px;
@@ -35,43 +40,70 @@ import type { CategoryTreeNode, CategoryType } from '../../domain/category'
   ],
   template: `
     <div class="card form-card">
-      <h3 class="form-title">{{ 'category.new_title' | translate }}</h3>
+      <h3 class="form-title">
+        {{ (categoryToEdit ? 'category.edit_title' : 'category.new_title') | translate }}
+      </h3>
       <form (ngSubmit)="submit()">
         <div class="fields">
           <div class="field">
             <label>{{ 'category.name' | translate }}</label>
-            <input [(ngModel)]="name" name="name" required />
+            <input pInputText [(ngModel)]="name" name="name" required style="width:100%" />
           </div>
           <div class="field">
             <label>{{ 'category.type' | translate }}</label>
-            <select [(ngModel)]="type" name="type">
-              <option value="exercise">{{ 'category.type_exercise' | translate }}</option>
-              <option value="tip">{{ 'category.type_tip' | translate }}</option>
-              <option value="shared">{{ 'category.type_shared' | translate }}</option>
-            </select>
+            <p-select [(ngModel)]="type" name="type" [options]="typeOptions" optionValue="value">
+              <ng-template #selectedItem let-opt>{{ opt.labelKey | translate }}</ng-template>
+              <ng-template #item let-opt>{{ opt.labelKey | translate }}</ng-template>
+            </p-select>
           </div>
-          <div class="field">
-            <label>{{ 'category.parent' | translate }}</label>
-            <select [(ngModel)]="parentId" name="parentId">
-              <option [value]="null">{{ 'category.no_parent' | translate }}</option>
-              @for (cat of flatCategories; track cat.id) {
-                <option [value]="cat.id">{{ cat.name }}</option>
-              }
-            </select>
-          </div>
+          @if (!categoryToEdit) {
+            <div class="field">
+              <label>{{ 'category.parent' | translate }}</label>
+              <p-select
+                [(ngModel)]="parentId"
+                name="parentId"
+                [options]="parentOptions"
+                optionValue="value"
+              >
+                <ng-template #selectedItem let-opt>{{ opt.label }}</ng-template>
+                <ng-template #item let-opt>{{ opt.label }}</ng-template>
+              </p-select>
+            </div>
+          }
         </div>
         <div class="form-actions">
-          <button class="btn btn-primary" type="submit">{{ 'category.save' | translate }}</button>
-          <button class="btn btn-ghost" type="button" (click)="cancelled.emit()">
-            {{ 'category.cancel' | translate }}
-          </button>
+          <p-button type="submit" [label]="'category.save' | translate" />
+          <p-button
+            type="button"
+            [label]="'category.cancel' | translate"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="cancelled.emit()"
+          />
         </div>
       </form>
     </div>
   `,
 })
 export class CategoryFormComponent {
-  @Input() flatCategories: CategoryTreeNode[] = []
+  @Input() set flatCategories(cats: CategoryTreeNode[]) {
+    this.parentOptions = [
+      { value: null as unknown as string, label: this._noParentLabel },
+      ...cats.map((c) => ({ value: c.id, label: c.name })),
+    ]
+  }
+  @Input() set categoryToEdit(cat: CategoryTreeNode | null) {
+    this._categoryToEdit = cat
+    if (cat) {
+      this.name = cat.name
+      this.type = cat.type
+      this.parentId = cat.parentId
+    }
+  }
+  get categoryToEdit(): CategoryTreeNode | null {
+    return this._categoryToEdit
+  }
+
   @Output() saved = new EventEmitter<{
     name: string
     type: CategoryType
@@ -79,14 +111,28 @@ export class CategoryFormComponent {
   }>()
   @Output() cancelled = new EventEmitter<void>()
 
+  private _categoryToEdit: CategoryTreeNode | null = null
+  private _noParentLabel = '—'
+
   name = ''
   type: CategoryType = 'exercise'
   parentId: string | null = null
+  parentOptions: { value: string | null; label: string }[] = [
+    { value: null, label: this._noParentLabel },
+  ]
+
+  readonly typeOptions: SelectOption[] = [
+    { value: 'exercise', labelKey: 'category.type_exercise' },
+    { value: 'tip', labelKey: 'category.type_tip' },
+    { value: 'shared', labelKey: 'category.type_shared' },
+  ]
 
   submit(): void {
     if (!this.name.trim()) return
     this.saved.emit({ name: this.name.trim(), type: this.type, parentId: this.parentId })
-    this.name = ''
-    this.parentId = null
+    if (!this._categoryToEdit) {
+      this.name = ''
+      this.parentId = null
+    }
   }
 }
