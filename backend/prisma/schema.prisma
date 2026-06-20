@@ -10,6 +10,7 @@ datasource db {
 model UserSettings {
   id                          String            @id @default(uuid())
   level                       String            // UserLevel: beginner | intermediate | advanced
+  weeklyGoalCount             Int               @default(3)
   defaultBpmProgressionStep   Int               @default(5)
   weakPointExecutionCount     Int               @default(5)
   masteryThreshold            Float             @default(0.85)
