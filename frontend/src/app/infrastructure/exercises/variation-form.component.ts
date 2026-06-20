@@ -1,16 +1,27 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core'
-import { FormsModule } from '@angular/forms'
-import { TranslatePipe } from '@ngx-translate/core'
+import { Component, EventEmitter, Input, OnInit, Output, ViewChild, inject } from '@angular/core'
+import { FormsModule, NgForm } from '@angular/forms'
+import { TranslateService, TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { InputNumber } from 'primeng/inputnumber'
 import { Button } from 'primeng/button'
 import { Editor } from 'primeng/editor'
+import { Tooltip } from 'primeng/tooltip'
+import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
 import type { CreateVariationInput, Variation } from '../../domain/variation'
 
 @Component({
   selector: 'app-variation-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, InputText, InputNumber, Button, Editor],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    InputText,
+    InputNumber,
+    Button,
+    Editor,
+    Tooltip,
+    ValidationSummaryComponent,
+  ],
   styles: [
     `
       .vform {
@@ -44,7 +55,7 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
       </h4>
       <div class="field">
         <label>{{ 'variation.name' | translate }}</label>
-        <input pInputText [(ngModel)]="name" name="name" required />
+        <input pInputText [(ngModel)]="name" name="name" id="field-var-name" required />
       </div>
       <div class="field">
         <label>{{ 'variation.description' | translate }}</label>
@@ -174,8 +185,15 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
           </ng-template>
         </p-editor>
       </div>
+      <app-validation-summary [items]="pendingValidations" />
       <div class="form-actions">
-        <p-button type="submit" [label]="'variation.save' | translate" [disabled]="!name.trim()" />
+        <span [pTooltip]="firstValidationMsg" tooltipPosition="top">
+          <p-button
+            type="submit"
+            [label]="'variation.save' | translate"
+            [disabled]="!name.trim()"
+          />
+        </span>
         <p-button
           type="button"
           [label]="'variation.cancel' | translate"
@@ -191,6 +209,23 @@ export class VariationFormComponent implements OnInit {
   @Input() variationToEdit: Variation | null = null
   @Output() saved = new EventEmitter<CreateVariationInput>()
   @Output() cancelled = new EventEmitter<void>()
+
+  @ViewChild(NgForm) protected ngForm?: NgForm
+  private readonly t = inject(TranslateService)
+
+  get pendingValidations(): ValidationItem[] {
+    const shouldShow = (this.ngForm?.dirty ?? false) || !!this.variationToEdit
+    if (!shouldShow) return []
+    const items: ValidationItem[] = []
+    if (!this.name.trim())
+      items.push({ key: 'validation.variation.name_required', fieldId: 'field-var-name' })
+    return items
+  }
+
+  get firstValidationMsg(): string | undefined {
+    const key = this.pendingValidations[0]?.key
+    return key ? this.t.instant(key) : undefined
+  }
 
   name = ''
   description = ''

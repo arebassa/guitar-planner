@@ -268,5 +268,25 @@
     "pattern": "Patrón",
     "fingering": "Digitación",
     "notes": "Notas"
+  },
+  "validation": {
+    "exercise": {
+      "name_required": "El nombre del ejercicio es obligatorio",
+      "difficulty_required": "La dificultad es obligatoria (1-5)",
+      "category_required": "Selecciona al menos una categoría"
+    },
+    "variation": {
+      "name_required": "El nombre de la variación es obligatorio"
+    },
+    "category": {
+      "name_required": "El nombre de la categoría es obligatorio"
+    },
+    "template": {
+      "name_required": "El nombre de la plantilla es obligatorio",
+      "duration_required": "La duración total es obligatoria",
+      "blocks_required": "Añade al menos un bloque",
+      "blocks_sum_100": "Los porcentajes de los bloques deben sumar exactamente 100%",
+      "blocks_minmax": "En cada bloque, el mínimo no puede superar el máximo"
+    }
   }
 }

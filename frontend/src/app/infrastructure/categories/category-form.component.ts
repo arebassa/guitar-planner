@@ -1,9 +1,11 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core'
-import { FormsModule } from '@angular/forms'
-import { TranslatePipe } from '@ngx-translate/core'
+import { Component, EventEmitter, Input, Output, ViewChild, inject } from '@angular/core'
+import { FormsModule, NgForm } from '@angular/forms'
+import { TranslateService, TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { Select } from 'primeng/select'
 import { Button } from 'primeng/button'
+import { Tooltip } from 'primeng/tooltip'
+import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
 import type { CategoryTreeNode, CategoryType } from '../../domain/category'
 
 interface SelectOption {
@@ -14,7 +16,15 @@ interface SelectOption {
 @Component({
   selector: 'app-category-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, InputText, Select, Button],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    InputText,
+    Select,
+    Button,
+    Tooltip,
+    ValidationSummaryComponent,
+  ],
   styles: [
     `
       .form-card {
@@ -47,7 +57,14 @@ interface SelectOption {
         <div class="fields">
           <div class="field">
             <label>{{ 'category.name' | translate }}</label>
-            <input pInputText [(ngModel)]="name" name="name" required style="width:100%" />
+            <input
+              pInputText
+              [(ngModel)]="name"
+              name="name"
+              id="field-cat-name"
+              required
+              style="width:100%"
+            />
           </div>
           <div class="field">
             <label>{{ 'category.type' | translate }}</label>
@@ -71,8 +88,15 @@ interface SelectOption {
             </div>
           }
         </div>
+        <app-validation-summary [items]="pendingValidations" />
         <div class="form-actions">
-          <p-button type="submit" [label]="'category.save' | translate" />
+          <span [pTooltip]="firstValidationMsg" tooltipPosition="top">
+            <p-button
+              type="submit"
+              [label]="'category.save' | translate"
+              [disabled]="!name.trim()"
+            />
+          </span>
           <p-button
             type="button"
             [label]="'category.cancel' | translate"
@@ -86,6 +110,22 @@ interface SelectOption {
   `,
 })
 export class CategoryFormComponent {
+  @ViewChild(NgForm) protected ngForm?: NgForm
+  private readonly t = inject(TranslateService)
+
+  get pendingValidations(): ValidationItem[] {
+    const shouldShow = (this.ngForm?.dirty ?? false) || !!this._categoryToEdit
+    if (!shouldShow) return []
+    const items: ValidationItem[] = []
+    if (!this.name.trim())
+      items.push({ key: 'validation.category.name_required', fieldId: 'field-cat-name' })
+    return items
+  }
+
+  get firstValidationMsg(): string | undefined {
+    const key = this.pendingValidations[0]?.key
+    return key ? this.t.instant(key) : undefined
+  }
   @Input() set flatCategories(cats: CategoryTreeNode[]) {
     this.parentOptions = [
       { value: null as unknown as string, label: this._noParentLabel },
