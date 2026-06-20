@@ -10,20 +10,144 @@ import type { PracticeTemplate } from '../../domain/template'
   selector: 'app-practice-stack',
   standalone: true,
   imports: [FormsModule, TranslatePipe],
-  template: `
-    <div>
-      <h2>{{ 'practice.title' | translate }}</h2>
+  styles: [
+    `
+      .stack-page {
+        padding: 24px;
+      }
 
-      <div>
+      .generate-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+      }
+
+      .generate-row label {
+        color: var(--text-secondary);
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .template-select {
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--bg-card);
+        color: var(--text);
+        font-size: 14px;
+        min-width: 200px;
+        outline: none;
+        cursor: pointer;
+      }
+
+      .template-select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-pale);
+      }
+
+      .count-input {
+        width: 64px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--bg-card);
+        color: var(--text);
+        font-size: 14px;
+        outline: none;
+        text-align: center;
+      }
+
+      .count-input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-pale);
+      }
+
+      .blocking-notice {
+        margin-bottom: 16px;
+        padding: 10px 14px;
+        background: var(--primary-pale);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+
+      .practice-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-bottom: 16px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+
+      .card-title {
+        font-weight: 600;
+        color: var(--text);
+        font-size: 15px;
+      }
+
+      .card-meta {
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+
+      .chips-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+        list-style: none;
+        padding: 0;
+        margin-top: 0;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+      }
+
+      .chip-reason {
+        color: var(--text-muted);
+        font-style: italic;
+        font-size: 11px;
+      }
+
+      .card-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+    `,
+  ],
+  template: `
+    <div class="stack-page">
+      <div class="section-header">
+        <h2 class="page-title">{{ 'practice.title' | translate }}</h2>
+      </div>
+
+      <div class="generate-row">
         <label>{{ 'practice.select_template' | translate }}</label>
-        <select (change)="onTemplateChange($event)">
+        <select class="template-select" (change)="onTemplateChange($event)">
           <option value="">— {{ 'practice.choose' | translate }} —</option>
           @for (t of templates(); track t.id) {
             <option [value]="t.id">{{ t.name }}</option>
           }
         </select>
-        <input type="number" [(ngModel)]="generateCount" min="1" max="10" style="width:60px" />
-        <button [disabled]="!selectedTemplateId()" (click)="generate()">
+        <input class="count-input" type="number" [(ngModel)]="generateCount" min="1" max="10" />
+        <button class="btn btn-primary" [disabled]="!selectedTemplateId()" (click)="generate()">
           {{ 'practice.generate' | translate }}
         </button>
       </div>
@@ -35,47 +159,61 @@ import type { PracticeTemplate } from '../../domain/template'
       }
 
       @if (practices().length === 0) {
-        <p>{{ 'practice.empty' | translate }}</p>
+        <div class="empty-state">
+          <p>{{ 'practice.empty' | translate }}</p>
+        </div>
       }
 
       @for (p of practices(); track p.id) {
         <div class="practice-card">
-          <div>
-            <strong>{{ 'practice.practice' | translate }} #{{ p.id.slice(0, 8) }}</strong>
-            <span> — {{ p.totalDurationMinutes }} {{ 'practice.minutes' | translate }}</span>
-            <span> — {{ p.plannedExercises.length }} {{ 'practice.exercises' | translate }}</span>
+          <div class="card-header">
+            <span class="card-title"
+              >{{ 'practice.practice' | translate }} #{{ p.id.slice(0, 8) }}</span
+            >
+            <span class="card-meta">
+              — {{ p.totalDurationMinutes }} {{ 'practice.minutes' | translate }}</span
+            >
+            <span class="card-meta">
+              — {{ p.plannedExercises.length }} {{ 'practice.exercises' | translate }}</span
+            >
             @if (p.isOutdated) {
-              <span class="outdated-badge"> ⚠ {{ 'practice.outdated' | translate }}</span>
+              <span class="badge badge-warning"> ⚠ {{ 'practice.outdated' | translate }}</span>
             }
             @if (p.regeneratedFromId) {
-              <span class="regen-badge"> ↺ {{ 'practice.regenerated' | translate }}</span>
+              <span class="badge badge-neutral"> ↺ {{ 'practice.regenerated' | translate }}</span>
             }
           </div>
 
-          <ul>
+          <ul class="chips-list">
             @for (pe of p.plannedExercises; track pe.id) {
-              <li>
+              <li class="badge badge-neutral chip">
                 {{ pe.snapshotExerciseName }}
                 @if (pe.snapshotVariationName) {
                   <em> — {{ pe.snapshotVariationName }}</em>
                 }
-                ({{ pe.snapshotDifficulty }}/5
-                @if (pe.snapshotBpm) {
-                  , {{ pe.snapshotBpm }} BPM
-                }
-                ) — {{ pe.plannedDurationMinutes }} min
-                <span class="reason">
-                  ({{ 'catalog.inclusion_reason.' + pe.inclusionReasonKey | translate }})
+                <span class="chip-reason">
+                  ({{ pe.snapshotDifficulty }}/5
+                  @if (pe.snapshotBpm) {
+                    , {{ pe.snapshotBpm }} BPM
+                  }
+                  — {{ pe.plannedDurationMinutes }} min —
+                  {{ 'catalog.inclusion_reason.' + pe.inclusionReasonKey | translate }})
                 </span>
               </li>
             }
           </ul>
 
-          <button [disabled]="!!blockingPractice()" (click)="start(p)">
-            {{ 'practice.start' | translate }}
-          </button>
-          <button (click)="regenerate(p.id)">{{ 'practice.regenerate' | translate }}</button>
-          <button (click)="discard(p.id)">{{ 'practice.discard' | translate }}</button>
+          <div class="card-actions">
+            <button class="btn btn-primary" [disabled]="!!blockingPractice()" (click)="start(p)">
+              {{ 'practice.start' | translate }}
+            </button>
+            <button class="btn btn-ghost btn-sm" (click)="regenerate(p.id)">
+              ↺ {{ 'practice.regenerate' | translate }}
+            </button>
+            <button class="btn btn-danger btn-sm" (click)="discard(p.id)">
+              ✕ {{ 'practice.discard' | translate }}
+            </button>
+          </div>
         </div>
       }
     </div>

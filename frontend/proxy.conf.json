@@ -13,5 +13,15 @@
     "target": "http://backend:3000",
     "secure": false,
     "changeOrigin": true
+  },
+  "/templates": {
+    "target": "http://backend:3000",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/practices": {
+    "target": "http://backend:3000",
+    "secure": false,
+    "changeOrigin": true
   }
 }

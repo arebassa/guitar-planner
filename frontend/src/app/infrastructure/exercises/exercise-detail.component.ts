@@ -10,79 +10,233 @@ import type { Variation, CreateVariationInput } from '../../domain/variation'
   selector: 'app-exercise-detail',
   standalone: true,
   imports: [TranslatePipe, VariationListComponent, VariationFormComponent],
+  styles: [
+    `
+      .detail-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+
+      .detail-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .detail-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text);
+        margin: 0;
+      }
+
+      .prop-row {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .prop-row:last-of-type {
+        border-bottom: none;
+      }
+
+      .prop-label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        min-width: 130px;
+        flex-shrink: 0;
+      }
+
+      .prop-value {
+        color: var(--text);
+        font-size: 0.95rem;
+      }
+
+      .prop-value.mono {
+        font-family: var(--font-mono);
+      }
+
+      .repertoire-section {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        margin: 12px 0;
+        background: var(--primary-pale);
+      }
+
+      .repertoire-section legend {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--primary-dark);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0 6px;
+      }
+
+      .section-divider {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 16px 0;
+      }
+
+      .variations-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .variations-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0;
+      }
+
+      .archived-toggle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        cursor: pointer;
+      }
+
+      .detail-footer {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: flex-end;
+      }
+    `,
+  ],
   template: `
-    <div>
-      <h3>{{ exercise.name }}</h3>
-      <p>{{ 'exercise.difficulty' | translate }}: {{ exercise.difficulty }}/5</p>
+    <div class="card detail-card">
+      <div class="detail-header">
+        <h3 class="detail-title">{{ exercise.name }}</h3>
+        <button class="btn btn-ghost" (click)="closed.emit()">
+          {{ 'exercise.close' | translate }}
+        </button>
+      </div>
+
+      <div class="prop-row">
+        <span class="prop-label">{{ 'exercise.difficulty' | translate }}</span>
+        <span class="prop-value">{{ exercise.difficulty }}/5</span>
+      </div>
+
       @if (exercise.description) {
-        <p>{{ exercise.description }}</p>
+        <div class="prop-row">
+          <span class="prop-label">{{ 'exercise.description' | translate }}</span>
+          <span class="prop-value">{{ exercise.description }}</span>
+        </div>
       }
+
       @if (exercise.bpm) {
-        <p>{{ 'exercise.bpm' | translate }}: {{ exercise.bpm }}</p>
+        <div class="prop-row">
+          <span class="prop-label">{{ 'exercise.bpm' | translate }}</span>
+          <span class="prop-value mono">{{ exercise.bpm }}</span>
+        </div>
       }
+
       @if (exercise.manualPriority) {
-        <p>
-          {{ 'exercise.manual_priority' | translate }}:
-          {{ 'exercise.priority_' + exercise.manualPriority | translate }}
-        </p>
+        <div class="prop-row">
+          <span class="prop-label">{{ 'exercise.manual_priority' | translate }}</span>
+          <span class="prop-value">{{
+            'exercise.priority_' + exercise.manualPriority | translate
+          }}</span>
+        </div>
       }
-      <p>{{ 'exercise.favorite' | translate }}: {{ exercise.favorite ? '★' : '—' }}</p>
-      <p>
-        {{ 'exercise.categories' | translate }}:
-        {{ exercise.categories.map((c) => c.name).join(', ') }}
-      </p>
+
+      <div class="prop-row">
+        <span class="prop-label">{{ 'exercise.favorite' | translate }}</span>
+        <span class="prop-value">{{ exercise.favorite ? '★' : '—' }}</span>
+      </div>
+
+      <div class="prop-row">
+        <span class="prop-label">{{ 'exercise.categories' | translate }}</span>
+        <span class="prop-value">{{ exercise.categories.map((c) => c.name).join(', ') }}</span>
+      </div>
+
       @if (exercise.notes) {
-        <p>{{ 'exercise.notes' | translate }}: {{ exercise.notes }}</p>
+        <div class="prop-row">
+          <span class="prop-label">{{ 'exercise.notes' | translate }}</span>
+          <span class="prop-value">{{ exercise.notes }}</span>
+        </div>
       }
 
       @if (exercise.type === 'repertoire') {
-        <fieldset>
+        <fieldset class="repertoire-section">
           <legend>{{ 'exercise.repertoire_section' | translate }}</legend>
           @if (exercise.title) {
-            <p>{{ 'exercise.title' | translate }}: {{ exercise.title }}</p>
+            <div class="prop-row">
+              <span class="prop-label">{{ 'exercise.title' | translate }}</span>
+              <span class="prop-value">{{ exercise.title }}</span>
+            </div>
           }
           @if (exercise.artistComposer) {
-            <p>{{ 'exercise.artist_composer' | translate }}: {{ exercise.artistComposer }}</p>
+            <div class="prop-row">
+              <span class="prop-label">{{ 'exercise.artist_composer' | translate }}</span>
+              <span class="prop-value">{{ exercise.artistComposer }}</span>
+            </div>
           }
           @if (exercise.section) {
-            <p>{{ 'exercise.section' | translate }}: {{ exercise.section }}</p>
+            <div class="prop-row">
+              <span class="prop-label">{{ 'exercise.section' | translate }}</span>
+              <span class="prop-value">{{ exercise.section }}</span>
+            </div>
           }
           @if (exercise.repertoireStatusKey) {
-            <p>
-              {{ 'exercise.repertoire_status' | translate }}:
-              {{ 'catalog.repertoire_status.' + exercise.repertoireStatusKey | translate }}
-            </p>
+            <div class="prop-row">
+              <span class="prop-label">{{ 'exercise.repertoire_status' | translate }}</span>
+              <span class="prop-value">{{
+                'catalog.repertoire_status.' + exercise.repertoireStatusKey | translate
+              }}</span>
+            </div>
           }
           @if (exercise.currentBpm) {
-            <p>{{ 'exercise.current_bpm' | translate }}: {{ exercise.currentBpm }}</p>
+            <div class="prop-row">
+              <span class="prop-label">{{ 'exercise.current_bpm' | translate }}</span>
+              <span class="prop-value mono">{{ exercise.currentBpm }}</span>
+            </div>
           }
           @if (exercise.targetBpm) {
-            <p>{{ 'exercise.target_bpm' | translate }}: {{ exercise.targetBpm }}</p>
+            <div class="prop-row">
+              <span class="prop-label">{{ 'exercise.target_bpm' | translate }}</span>
+              <span class="prop-value mono">{{ exercise.targetBpm }}</span>
+            </div>
           }
         </fieldset>
       }
 
-      <hr />
+      <hr class="section-divider" />
 
-      <h4>{{ 'variation.title' | translate }}</h4>
-
-      <label>
-        <input type="checkbox" [checked]="showArchived()" (change)="toggleArchived()" />
-        {{ 'variation.show_archived' | translate }}
-      </label>
-
-      <button (click)="showForm.set(!showForm())">
-        {{ (showForm() ? 'variation.cancel' : 'variation.add') | translate }}
-      </button>
+      <div class="variations-header">
+        <h4 class="variations-title">{{ 'variation.title' | translate }}</h4>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <label class="archived-toggle">
+            <input type="checkbox" [checked]="showArchived()" (change)="toggleArchived()" />
+            {{ 'variation.show_archived' | translate }}
+          </label>
+          <button class="btn btn-secondary btn-sm" (click)="showForm.set(!showForm())">
+            {{ (showForm() ? 'variation.cancel' : 'variation.add') | translate }}
+          </button>
+        </div>
+      </div>
 
       @if (showForm()) {
         <app-variation-form (saved)="onCreate($event)" (cancelled)="showForm.set(false)" />
       }
 
       <app-variation-list [variations]="variations()" (archived)="onArchive($event)" />
-
-      <hr />
-      <button (click)="closed.emit()">{{ 'exercise.close' | translate }}</button>
     </div>
   `,
 })

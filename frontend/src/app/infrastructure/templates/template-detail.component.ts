@@ -7,51 +7,185 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
   selector: 'app-template-detail',
   standalone: true,
   imports: [TranslatePipe],
-  template: `
-    <div>
-      <h3>{{ template.name }}</h3>
-      @if (template.description) {
-        <p>{{ template.description }}</p>
-      }
-      <p>
-        {{ 'template.total_duration' | translate }}: {{ template.totalDurationMinutes }}
-        {{ 'template.minutes' | translate }}
-      </p>
-      @if (template.restBetweenExercises) {
-        <p>{{ 'template.rest_duration' | translate }}: {{ template.restDurationSeconds }}s</p>
-      }
-      @if (template.longRestEveryNExercises) {
-        <p>
-          {{ 'template.long_rest_every' | translate }}: {{ template.longRestEveryNExercises }}
-          {{ 'template.exercises' | translate }}
-        </p>
+  styles: [
+    `
+      .detail-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
       }
 
-      <h4>{{ 'template.blocks' | translate }}</h4>
-      @for (b of template.blocks; track b.id) {
-        <div class="block-row">
-          <strong>{{ b.categoryName }}</strong>
-          — {{ b.durationPercent }}% — {{ 'template.min' | translate }} {{ b.minExercises }},
-          {{ 'template.max' | translate }} {{ b.maxExercises }}
-          @if (b.inheritSubcategories) {
-            <span> ({{ 'template.inherit_subcategories' | translate }})</span>
-          }
+      .detail-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text);
+        margin: 0;
+      }
+
+      .prop-row {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .prop-label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        min-width: 150px;
+        flex-shrink: 0;
+      }
+
+      .prop-value {
+        color: var(--text);
+        font-size: 0.95rem;
+      }
+
+      .prop-value.mono {
+        font-family: var(--font-mono);
+      }
+
+      .section-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--text);
+        margin: 16px 0 8px 0;
+      }
+
+      .block-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+
+      .block-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .block-item:last-child {
+        border-bottom: none;
+      }
+
+      .block-category {
+        font-weight: 600;
+        color: var(--text);
+        flex: 1 1 auto;
+      }
+
+      .block-pct {
+        font-family: var(--font-mono);
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+      }
+
+      .warnings-section {
+        margin-top: 16px;
+        padding: 12px 14px;
+        background: var(--danger-pale);
+        border: 1px solid var(--danger);
+        border-radius: var(--radius);
+      }
+
+      .warnings-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--danger);
+        margin: 0 0 8px 0;
+      }
+
+      .warning-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+        font-size: 0.88rem;
+        color: var(--text);
+      }
+    `,
+  ],
+  template: `
+    <div class="card">
+      <div class="detail-header">
+        <h3 class="detail-title">{{ template.name }}</h3>
+        <button class="btn btn-ghost" (click)="closed.emit()">
+          {{ 'template.close' | translate }}
+        </button>
+      </div>
+
+      @if (template.description) {
+        <div class="prop-row">
+          <span class="prop-label">{{ 'template.description' | translate }}</span>
+          <span class="prop-value">{{ template.description }}</span>
         </div>
       }
+
+      <div class="prop-row">
+        <span class="prop-label">{{ 'template.total_duration' | translate }}</span>
+        <span class="prop-value mono"
+          >{{ template.totalDurationMinutes }} {{ 'template.minutes' | translate }}</span
+        >
+      </div>
+
+      @if (template.restBetweenExercises) {
+        <div class="prop-row">
+          <span class="prop-label">{{ 'template.rest_duration' | translate }}</span>
+          <span class="prop-value mono">{{ template.restDurationSeconds }}s</span>
+        </div>
+      }
+
+      @if (template.longRestEveryNExercises) {
+        <div class="prop-row">
+          <span class="prop-label">{{ 'template.long_rest_every' | translate }}</span>
+          <span class="prop-value mono"
+            >{{ template.longRestEveryNExercises }} {{ 'template.exercises' | translate }}</span
+          >
+        </div>
+      }
+
+      <h4 class="section-title">{{ 'template.blocks' | translate }}</h4>
+
+      <div class="block-list">
+        @for (b of template.blocks; track b.id) {
+          <div class="block-item">
+            <span class="block-category">{{ b.categoryName }}</span>
+            <span class="block-pct">{{ b.durationPercent }}%</span>
+            <span class="badge badge-neutral">
+              {{ 'template.min' | translate }} {{ b.minExercises }} /
+              {{ 'template.max' | translate }} {{ b.maxExercises }}
+            </span>
+            @if (b.inheritSubcategories) {
+              <span class="badge badge-primary">{{
+                'template.inherit_subcategories' | translate
+              }}</span>
+            }
+          </div>
+        }
+      </div>
 
       @if (warnings().length > 0) {
-        <div class="warnings">
-          <h4>{{ 'template.warnings' | translate }}</h4>
+        <div class="warnings-section">
+          <h4 class="warnings-title">{{ 'template.warnings' | translate }}</h4>
           @for (w of warnings(); track w.blockId) {
-            <p class="warning">
-              {{ w.categoryName }}: {{ w.eligibleCount }}/{{ w.minExercises }}
-              {{ 'template.eligible_exercises' | translate }}
-            </p>
+            <div class="warning-item">
+              <span class="badge badge-warning">{{ w.categoryName }}</span>
+              <span
+                >{{ w.eligibleCount }}/{{ w.minExercises }}
+                {{ 'template.eligible_exercises' | translate }}</span
+              >
+            </div>
           }
         </div>
       }
-
-      <button (click)="closed.emit()">{{ 'template.close' | translate }}</button>
     </div>
   `,
 })

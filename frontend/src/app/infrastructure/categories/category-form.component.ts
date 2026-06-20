@@ -7,32 +7,67 @@ import type { CategoryTreeNode, CategoryType } from '../../domain/category'
   selector: 'app-category-form',
   standalone: true,
   imports: [FormsModule, TranslatePipe],
+  styles: [
+    `
+      .form-card {
+        margin-bottom: 24px;
+      }
+
+      .form-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0 0 16px 0;
+      }
+
+      .fields {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .form-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 20px;
+      }
+    `,
+  ],
   template: `
-    <form (ngSubmit)="submit()">
-      <div>
-        <label>{{ 'category.name' | translate }}</label>
-        <input [(ngModel)]="name" name="name" required />
-      </div>
-      <div>
-        <label>{{ 'category.type' | translate }}</label>
-        <select [(ngModel)]="type" name="type">
-          <option value="exercise">{{ 'category.type_exercise' | translate }}</option>
-          <option value="tip">{{ 'category.type_tip' | translate }}</option>
-          <option value="shared">{{ 'category.type_shared' | translate }}</option>
-        </select>
-      </div>
-      <div>
-        <label>{{ 'category.parent' | translate }}</label>
-        <select [(ngModel)]="parentId" name="parentId">
-          <option [value]="null">{{ 'category.no_parent' | translate }}</option>
-          @for (cat of flatCategories; track cat.id) {
-            <option [value]="cat.id">{{ cat.name }}</option>
-          }
-        </select>
-      </div>
-      <button type="submit">{{ 'category.save' | translate }}</button>
-      <button type="button" (click)="cancelled.emit()">{{ 'category.cancel' | translate }}</button>
-    </form>
+    <div class="card form-card">
+      <h3 class="form-title">{{ 'category.new_title' | translate }}</h3>
+      <form (ngSubmit)="submit()">
+        <div class="fields">
+          <div class="field">
+            <label>{{ 'category.name' | translate }}</label>
+            <input [(ngModel)]="name" name="name" required />
+          </div>
+          <div class="field">
+            <label>{{ 'category.type' | translate }}</label>
+            <select [(ngModel)]="type" name="type">
+              <option value="exercise">{{ 'category.type_exercise' | translate }}</option>
+              <option value="tip">{{ 'category.type_tip' | translate }}</option>
+              <option value="shared">{{ 'category.type_shared' | translate }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>{{ 'category.parent' | translate }}</label>
+            <select [(ngModel)]="parentId" name="parentId">
+              <option [value]="null">{{ 'category.no_parent' | translate }}</option>
+              @for (cat of flatCategories; track cat.id) {
+                <option [value]="cat.id">{{ cat.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ 'category.save' | translate }}</button>
+          <button class="btn btn-ghost" type="button" (click)="cancelled.emit()">
+            {{ 'category.cancel' | translate }}
+          </button>
+        </div>
+      </form>
+    </div>
   `,
 })
 export class CategoryFormComponent {
