@@ -32,10 +32,12 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
       <div class="section-header">
         <h1 class="page-title">{{ 'exercise.title' | translate }}</h1>
         <p-button
-          [label]="(showForm() ? 'exercise.cancel' : 'exercise.add') | translate"
-          [severity]="showForm() ? 'secondary' : 'primary'"
-          [outlined]="showForm()"
-          (onClick)="showForm.set(!showForm())"
+          [label]="
+            (showForm() || exerciseBeingEdited() ? 'exercise.cancel' : 'exercise.add') | translate
+          "
+          [severity]="showForm() || exerciseBeingEdited() ? 'secondary' : 'primary'"
+          [outlined]="!!(showForm() || exerciseBeingEdited())"
+          (onClick)="toggleOrCancelForm()"
         />
       </div>
 
@@ -65,28 +67,32 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
         </div>
       </div>
 
-      @if (showForm()) {
+      @if (showForm() || exerciseBeingEdited()) {
         <app-exercise-form
           [flatCategories]="flatCategories()"
-          (saved)="onCreate($event)"
-          (cancelled)="showForm.set(false)"
+          [exerciseToEdit]="exerciseBeingEdited()"
+          (saved)="onSave($event)"
+          (cancelled)="cancelForm()"
         />
       }
 
-      @if (selectedExercise()) {
-        <app-exercise-detail
-          [exercise]="selectedExercise()!"
-          (closed)="selectedExercise.set(null)"
-        />
-      } @else if (loading()) {
-        <p style="color:var(--text-muted)">{{ 'common.loading' | translate }}</p>
-      } @else {
-        <app-exercise-list
-          [exercises]="exercises()"
-          (selected)="selectedExercise.set($event)"
-          (archived)="onArchive($event)"
-          (duplicated)="onDuplicate($event)"
-        />
+      @if (!exerciseBeingEdited()) {
+        @if (selectedExercise()) {
+          <app-exercise-detail
+            [exercise]="selectedExercise()!"
+            (closed)="selectedExercise.set(null)"
+          />
+        } @else if (loading()) {
+          <p style="color:var(--text-muted)">{{ 'common.loading' | translate }}</p>
+        } @else {
+          <app-exercise-list
+            [exercises]="exercises()"
+            (selected)="selectedExercise.set($event)"
+            (editRequested)="onEdit($event)"
+            (archived)="onArchive($event)"
+            (duplicated)="onDuplicate($event)"
+          />
+        }
       }
     </div>
   `,
@@ -101,6 +107,7 @@ export class ExercisesPageComponent implements OnInit {
   showArchived = signal(false)
   showFavorites = signal(false)
   selectedExercise = signal<Exercise | null>(null)
+  exerciseBeingEdited = signal<Exercise | null>(null)
   categories = signal<CategoryTreeNode[]>([])
   flatCategories = computed(() => flattenTree(this.categories()))
 
@@ -122,9 +129,34 @@ export class ExercisesPageComponent implements OnInit {
     this.load()
   }
 
-  async onCreate(data: Parameters<ExerciseService['create']>[0]): Promise<void> {
-    await this.exerciseSvc.create(data)
+  onEdit(ex: Exercise): void {
+    this.exerciseBeingEdited.set(ex)
     this.showForm.set(false)
+    this.selectedExercise.set(null)
+  }
+
+  toggleOrCancelForm(): void {
+    if (this.showForm() || this.exerciseBeingEdited()) {
+      this.cancelForm()
+    } else {
+      this.showForm.set(true)
+    }
+  }
+
+  cancelForm(): void {
+    this.showForm.set(false)
+    this.exerciseBeingEdited.set(null)
+  }
+
+  async onSave(data: Parameters<ExerciseService['create']>[0]): Promise<void> {
+    const editing = this.exerciseBeingEdited()
+    if (editing) {
+      await this.exerciseSvc.update(editing.id, data)
+      this.exerciseBeingEdited.set(null)
+    } else {
+      await this.exerciseSvc.create(data)
+      this.showForm.set(false)
+    }
     await this.load()
   }
 

@@ -1,11 +1,11 @@
-import { Component, EventEmitter, Output } from '@angular/core'
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { Textarea } from 'primeng/textarea'
 import { InputNumber } from 'primeng/inputnumber'
 import { Button } from 'primeng/button'
-import type { CreateVariationInput } from '../../domain/variation'
+import type { CreateVariationInput, Variation } from '../../domain/variation'
 
 @Component({
   selector: 'app-variation-form',
@@ -18,6 +18,12 @@ import type { CreateVariationInput } from '../../domain/variation'
         flex-direction: column;
         gap: 12px;
         padding: 16px 0;
+      }
+      .vform-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0 0 4px 0;
       }
       .row2 {
         display: grid;
@@ -33,6 +39,9 @@ import type { CreateVariationInput } from '../../domain/variation'
   ],
   template: `
     <form class="vform" (ngSubmit)="submit()">
+      <h4 class="vform-title">
+        {{ (variationToEdit ? 'variation.edit' : 'variation.add') | translate }}
+      </h4>
       <div class="field">
         <label>{{ 'variation.name' | translate }}</label>
         <input pInputText [(ngModel)]="name" name="name" required />
@@ -92,7 +101,8 @@ import type { CreateVariationInput } from '../../domain/variation'
     </form>
   `,
 })
-export class VariationFormComponent {
+export class VariationFormComponent implements OnInit {
+  @Input() variationToEdit: Variation | null = null
   @Output() saved = new EventEmitter<CreateVariationInput>()
   @Output() cancelled = new EventEmitter<void>()
 
@@ -104,6 +114,20 @@ export class VariationFormComponent {
   pattern = ''
   fingering = ''
   notes = ''
+
+  ngOnInit(): void {
+    if (this.variationToEdit) {
+      const v = this.variationToEdit
+      this.name = v.name
+      this.description = v.description ?? ''
+      this.difficulty = v.difficulty
+      this.bpm = v.bpm
+      this.key = v.key ?? ''
+      this.pattern = v.pattern ?? ''
+      this.fingering = v.fingering ?? ''
+      this.notes = v.notes ?? ''
+    }
+  }
 
   submit(): void {
     if (!this.name.trim()) return
@@ -117,7 +141,7 @@ export class VariationFormComponent {
       fingering: this.fingering || null,
       notes: this.notes || null,
     })
-    this.reset()
+    if (!this.variationToEdit) this.reset()
   }
 
   private reset(): void {

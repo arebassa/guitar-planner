@@ -38,6 +38,13 @@ import type { CategoryTreeNode } from '../../domain/category'
         <span class="category-name">{{ node.name }}</span>
         <p-tag [value]="'category.type_' + node.type | translate" severity="secondary" />
         <p-button
+          [label]="'category.edit_btn' | translate"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="editRequested.emit(node)"
+        />
+        <p-button
           [label]="'category.archive' | translate"
           size="small"
           severity="danger"
@@ -46,7 +53,11 @@ import type { CategoryTreeNode } from '../../domain/category'
         />
         @if (node.children.length > 0) {
           <div class="children">
-            <app-category-tree [nodes]="node.children" (archive)="archive.emit($event)" />
+            <app-category-tree
+              [nodes]="node.children"
+              (archive)="archive.emit($event)"
+              (editRequested)="editRequested.emit($event)"
+            />
           </div>
         }
       </div>
@@ -56,4 +67,5 @@ import type { CategoryTreeNode } from '../../domain/category'
 export class CategoryTreeComponent {
   @Input() nodes: CategoryTreeNode[] = []
   @Output() archive = new EventEmitter<string>()
+  @Output() editRequested = new EventEmitter<CategoryTreeNode>()
 }

@@ -11,6 +11,7 @@ import { CatalogService } from '../../application/catalog.service'
 import type { CatalogEntry } from '../../application/catalog.service'
 import type { CategoryTreeNode } from '../../domain/category'
 import type { CreateExerciseInput } from '../../application/exercise.service'
+import type { Exercise } from '../../domain/exercise'
 
 interface SelectOption {
   value: string
@@ -72,7 +73,9 @@ interface SelectOption {
   ],
   template: `
     <div class="card">
-      <h2 class="form-title">{{ 'exercise.new' | translate }}</h2>
+      <h2 class="form-title">
+        {{ (exerciseToEdit ? 'exercise.edit' : 'exercise.new') | translate }}
+      </h2>
 
       <form (ngSubmit)="submit()">
         <div class="field" style="margin-bottom:12px">
@@ -233,6 +236,7 @@ interface SelectOption {
 })
 export class ExerciseFormComponent implements OnInit {
   @Input() flatCategories: CategoryTreeNode[] = []
+  @Input() exerciseToEdit: Exercise | null = null
   @Output() saved = new EventEmitter<CreateExerciseInput>()
   @Output() cancelled = new EventEmitter<void>()
 
@@ -269,8 +273,30 @@ export class ExerciseFormComponent implements OnInit {
   ]
 
   async ngOnInit(): Promise<void> {
-    if (this.flatCategories.length > 0) {
-      this.selectedCategoryIds.add(this.flatCategories[0].id)
+    if (this.exerciseToEdit) {
+      const ex = this.exerciseToEdit
+      this.type = ex.type
+      this.name = ex.name
+      this.description = ex.description ?? ''
+      this.difficulty = ex.difficulty
+      this.bpm = ex.bpm
+      this.manualPriority = ex.manualPriority ?? ''
+      this.favorite = ex.favorite
+      this.notes = ex.notes ?? ''
+      this.selectedCategoryIds = new Set(ex.categories.map((c) => c.id))
+      if (ex.type === 'repertoire') {
+        this.title = ex.title ?? ''
+        this.artistComposer = ex.artistComposer ?? ''
+        this.section = ex.section ?? ''
+        this.repertoireStatusKey = ex.repertoireStatusKey ?? ''
+        this.currentBpm = ex.currentBpm
+        this.targetBpm = ex.targetBpm
+        await this.onTypeChange('repertoire')
+      }
+    } else {
+      if (this.flatCategories.length > 0) {
+        this.selectedCategoryIds.add(this.flatCategories[0].id)
+      }
     }
   }
 
@@ -323,7 +349,7 @@ export class ExerciseFormComponent implements OnInit {
       input.targetBpm = this.targetBpm
     }
     this.saved.emit(input)
-    this.reset()
+    if (!this.exerciseToEdit) this.reset()
   }
 
   private reset(): void {

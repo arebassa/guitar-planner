@@ -25,7 +25,7 @@ import type { Exercise } from '../../domain/exercise'
               {{ 'exercise.difficulty' | translate }} <p-sortIcon field="difficulty" />
             </th>
             <th style="width:8rem">{{ 'exercise.categories' | translate }}</th>
-            <th style="width:14rem"></th>
+            <th style="width:18rem"></th>
           </tr>
         </ng-template>
         <ng-template #body let-ex>
@@ -58,6 +58,13 @@ import type { Exercise } from '../../domain/exercise'
                   (onClick)="selected.emit(ex)"
                 />
                 <p-button
+                  [label]="'exercise.edit_btn' | translate"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  (onClick)="editRequested.emit(ex)"
+                />
+                <p-button
                   [label]="'exercise.duplicate' | translate"
                   size="small"
                   severity="secondary"
@@ -84,6 +91,7 @@ import type { Exercise } from '../../domain/exercise'
 export class ExerciseListComponent {
   @Input() exercises: Exercise[] = []
   @Output() selected = new EventEmitter<Exercise>()
+  @Output() editRequested = new EventEmitter<Exercise>()
   @Output() archived = new EventEmitter<string>()
   @Output() duplicated = new EventEmitter<string>()
 }

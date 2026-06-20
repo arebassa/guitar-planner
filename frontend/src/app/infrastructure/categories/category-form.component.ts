@@ -40,7 +40,9 @@ interface SelectOption {
   ],
   template: `
     <div class="card form-card">
-      <h3 class="form-title">{{ 'category.new_title' | translate }}</h3>
+      <h3 class="form-title">
+        {{ (categoryToEdit ? 'category.edit_title' : 'category.new_title') | translate }}
+      </h3>
       <form (ngSubmit)="submit()">
         <div class="fields">
           <div class="field">
@@ -54,18 +56,20 @@ interface SelectOption {
               <ng-template #item let-opt>{{ opt.labelKey | translate }}</ng-template>
             </p-select>
           </div>
-          <div class="field">
-            <label>{{ 'category.parent' | translate }}</label>
-            <p-select
-              [(ngModel)]="parentId"
-              name="parentId"
-              [options]="parentOptions"
-              optionValue="value"
-            >
-              <ng-template #selectedItem let-opt>{{ opt.label }}</ng-template>
-              <ng-template #item let-opt>{{ opt.label }}</ng-template>
-            </p-select>
-          </div>
+          @if (!categoryToEdit) {
+            <div class="field">
+              <label>{{ 'category.parent' | translate }}</label>
+              <p-select
+                [(ngModel)]="parentId"
+                name="parentId"
+                [options]="parentOptions"
+                optionValue="value"
+              >
+                <ng-template #selectedItem let-opt>{{ opt.label }}</ng-template>
+                <ng-template #item let-opt>{{ opt.label }}</ng-template>
+              </p-select>
+            </div>
+          }
         </div>
         <div class="form-actions">
           <p-button type="submit" [label]="'category.save' | translate" />
@@ -88,6 +92,18 @@ export class CategoryFormComponent {
       ...cats.map((c) => ({ value: c.id, label: c.name })),
     ]
   }
+  @Input() set categoryToEdit(cat: CategoryTreeNode | null) {
+    this._categoryToEdit = cat
+    if (cat) {
+      this.name = cat.name
+      this.type = cat.type
+      this.parentId = cat.parentId
+    }
+  }
+  get categoryToEdit(): CategoryTreeNode | null {
+    return this._categoryToEdit
+  }
+
   @Output() saved = new EventEmitter<{
     name: string
     type: CategoryType
@@ -95,6 +111,7 @@ export class CategoryFormComponent {
   }>()
   @Output() cancelled = new EventEmitter<void>()
 
+  private _categoryToEdit: CategoryTreeNode | null = null
   private _noParentLabel = '—'
 
   name = ''
@@ -113,7 +130,9 @@ export class CategoryFormComponent {
   submit(): void {
     if (!this.name.trim()) return
     this.saved.emit({ name: this.name.trim(), type: this.type, parentId: this.parentId })
-    this.name = ''
-    this.parentId = null
+    if (!this._categoryToEdit) {
+      this.name = ''
+      this.parentId = null
+    }
   }
 }

@@ -1,4 +1,13 @@
-import { Component, EventEmitter, OnInit, Output, inject, signal, computed } from '@angular/core'
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  inject,
+  signal,
+  computed,
+} from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
@@ -10,7 +19,7 @@ import { Button } from 'primeng/button'
 import { CategoryService } from '../../application/category.service'
 import type { CategoryTreeNode } from '../../domain/category'
 import type { CreateTemplateInput } from '../../application/template.service'
-import type { BlockInput } from '../../domain/template'
+import type { BlockInput, PracticeTemplate } from '../../domain/template'
 
 interface BlockDraft {
   categoryId: string
@@ -143,7 +152,9 @@ interface BlockDraft {
   ],
   template: `
     <div class="card">
-      <h2 class="form-title">{{ 'template.new' | translate }}</h2>
+      <h2 class="form-title">
+        {{ (templateToEdit ? 'template.edit' : 'template.new') | translate }}
+      </h2>
 
       <form (ngSubmit)="submit()">
         <div class="field">
@@ -303,6 +314,7 @@ interface BlockDraft {
   `,
 })
 export class TemplateFormComponent implements OnInit {
+  @Input() templateToEdit: PracticeTemplate | null = null
   @Output() saved = new EventEmitter<CreateTemplateInput>()
   @Output() cancelled = new EventEmitter<void>()
 
@@ -326,7 +338,28 @@ export class TemplateFormComponent implements OnInit {
     const tree = await this.categorySvc.getAll()
     this.flatCategories = this.flattenTree(tree)
     this.categoryOptions = this.flatCategories.map((c) => ({ value: c.id, label: c.name }))
-    this.addBlock()
+
+    if (this.templateToEdit) {
+      const t = this.templateToEdit
+      this.name = t.name
+      this.description = t.description ?? ''
+      this.totalDurationMinutes = t.totalDurationMinutes
+      this.restBetweenExercises = t.restBetweenExercises
+      this.restDurationSeconds = t.restDurationSeconds
+      this.longRestEveryNExercises = t.longRestEveryNExercises
+      this.blocks.set(
+        t.blocks.map((b) => ({
+          categoryId: b.categoryId,
+          durationPercent: b.durationPercent,
+          minExercises: b.minExercises,
+          maxExercises: b.maxExercises,
+          inheritSubcategories: b.inheritSubcategories,
+          order: b.order,
+        })),
+      )
+    } else {
+      this.addBlock()
+    }
   }
 
   addBlock(): void {
@@ -381,7 +414,7 @@ export class TemplateFormComponent implements OnInit {
       ),
     }
     this.saved.emit(input)
-    this.reset()
+    if (!this.templateToEdit) this.reset()
   }
 
   private reset(): void {

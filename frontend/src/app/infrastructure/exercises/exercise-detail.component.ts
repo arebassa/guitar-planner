@@ -7,7 +7,7 @@ import { VariationService } from '../../application/variation.service'
 import { VariationListComponent } from './variation-list.component'
 import { VariationFormComponent } from './variation-form.component'
 import type { Exercise } from '../../domain/exercise'
-import type { Variation, CreateVariationInput } from '../../domain/variation'
+import type { Variation, CreateVariationInput, UpdateVariationInput } from '../../domain/variation'
 
 @Component({
   selector: 'app-exercise-detail',
@@ -245,21 +245,43 @@ import type { Variation, CreateVariationInput } from '../../domain/variation'
               {{ 'variation.show_archived' | translate }}
             </label>
           </div>
-          <p-button
-            [label]="(showForm() ? 'variation.cancel' : 'variation.add') | translate"
-            size="small"
-            [severity]="showForm() ? 'secondary' : 'primary'"
-            [outlined]="showForm()"
-            (onClick)="showForm.set(!showForm())"
-          />
+          @if (!variationBeingEdited()) {
+            <p-button
+              [label]="(showForm() ? 'variation.cancel' : 'variation.add') | translate"
+              size="small"
+              [severity]="showForm() ? 'secondary' : 'primary'"
+              [outlined]="showForm()"
+              (onClick)="showForm.set(!showForm())"
+            />
+          } @else {
+            <p-button
+              [label]="'variation.cancel' | translate"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="cancelVarForm()"
+            />
+          }
         </div>
       </div>
 
-      @if (showForm()) {
-        <app-variation-form (saved)="onCreate($event)" (cancelled)="showForm.set(false)" />
+      @if (showForm() && !variationBeingEdited()) {
+        <app-variation-form (saved)="onVariationSave($event)" (cancelled)="showForm.set(false)" />
       }
 
-      <app-variation-list [variations]="variations()" (archived)="onArchive($event)" />
+      @if (variationBeingEdited()) {
+        <app-variation-form
+          [variationToEdit]="variationBeingEdited()"
+          (saved)="onVariationSave($event)"
+          (cancelled)="cancelVarForm()"
+        />
+      }
+
+      <app-variation-list
+        [variations]="variations()"
+        (editRequested)="onEditVariation($event)"
+        (archived)="onArchive($event)"
+      />
     </div>
   `,
 })
@@ -272,6 +294,7 @@ export class ExerciseDetailComponent implements OnInit {
   variations = signal<Variation[]>([])
   showForm = signal(false)
   showArchived = signal(false)
+  variationBeingEdited = signal<Variation | null>(null)
 
   async ngOnInit(): Promise<void> {
     await this.loadVariations()
@@ -282,9 +305,24 @@ export class ExerciseDetailComponent implements OnInit {
     this.loadVariations()
   }
 
-  async onCreate(input: CreateVariationInput): Promise<void> {
-    await this.variationSvc.create(this.exercise.id, input)
+  onEditVariation(v: Variation): void {
+    this.variationBeingEdited.set(v)
     this.showForm.set(false)
+  }
+
+  cancelVarForm(): void {
+    this.variationBeingEdited.set(null)
+  }
+
+  async onVariationSave(input: CreateVariationInput | UpdateVariationInput): Promise<void> {
+    const editing = this.variationBeingEdited()
+    if (editing) {
+      await this.variationSvc.update(this.exercise.id, editing.id, input)
+      this.variationBeingEdited.set(null)
+    } else {
+      await this.variationSvc.create(this.exercise.id, input as CreateVariationInput)
+      this.showForm.set(false)
+    }
     await this.loadVariations()
   }
 

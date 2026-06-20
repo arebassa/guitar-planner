@@ -89,6 +89,13 @@ import type { PracticeTemplate } from '../../domain/template'
             />
             @if (!t.archived) {
               <p-button
+                [label]="'template.edit_btn' | translate"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="editRequested.emit(t)"
+              />
+              <p-button
                 [label]="'template.duplicate' | translate"
                 size="small"
                 severity="secondary"
@@ -112,6 +119,7 @@ import type { PracticeTemplate } from '../../domain/template'
 export class TemplateListComponent {
   @Input() templates: PracticeTemplate[] = []
   @Output() selected = new EventEmitter<PracticeTemplate>()
+  @Output() editRequested = new EventEmitter<PracticeTemplate>()
   @Output() duplicated = new EventEmitter<string>()
   @Output() archived = new EventEmitter<string>()
 }

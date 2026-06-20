@@ -20,7 +20,7 @@ import type { Variation } from '../../domain/variation'
             <th style="width:7rem">{{ 'variation.difficulty' | translate }}</th>
             <th style="width:6rem">{{ 'variation.bpm' | translate }}</th>
             <th style="width:6rem">{{ 'variation.key' | translate }}</th>
-            <th style="width:8rem"></th>
+            <th style="width:12rem"></th>
           </tr>
         </ng-template>
         <ng-template #body let-v>
@@ -39,15 +39,24 @@ import type { Variation } from '../../domain/variation'
             <td>{{ v.resolvedBpm ?? '—' }}</td>
             <td>{{ v.key ?? '—' }}</td>
             <td>
-              @if (!v.archived) {
+              <div style="display:flex;gap:6px;justify-content:flex-end">
                 <p-button
-                  [label]="'variation.archive' | translate"
+                  [label]="'variation.edit_btn' | translate"
                   size="small"
-                  severity="danger"
+                  severity="secondary"
                   [outlined]="true"
-                  (onClick)="archived.emit(v.id)"
+                  (onClick)="editRequested.emit(v)"
                 />
-              }
+                @if (!v.archived) {
+                  <p-button
+                    [label]="'variation.archive' | translate"
+                    size="small"
+                    severity="danger"
+                    [outlined]="true"
+                    (onClick)="archived.emit(v.id)"
+                  />
+                }
+              </div>
             </td>
           </tr>
         </ng-template>
@@ -57,5 +66,6 @@ import type { Variation } from '../../domain/variation'
 })
 export class VariationListComponent {
   @Input() variations: Variation[] = []
+  @Output() editRequested = new EventEmitter<Variation>()
   @Output() archived = new EventEmitter<string>()
 }
