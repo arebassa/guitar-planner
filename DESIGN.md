@@ -164,26 +164,31 @@ When a practice is `in_progress` or `paused`, show a persistent banner/chip just
 
 ### Which PrimeNG component for what
 
-| Use case                       | PrimeNG component                                                          |
-| ------------------------------ | -------------------------------------------------------------------------- |
-| Exercise / practice lists      | `p-table` (desktop) or `p-dataview` (mobile cards)                         |
-| Category tree                  | `p-tree`                                                                   |
-| Template block editor          | `p-orderlist` or custom drag-and-drop                                      |
-| Forms                          | `p-inputtext`, `p-select`, `p-inputnumber`, `p-textarea`, `p-togglebutton` |
-| Rating (1–5)                   | `p-rating`                                                                 |
-| Confirmation dialogs           | `p-confirmdialog` (singleton)                                              |
-| Notifications / toasts         | `p-toast` (singleton, top-right on desktop, top on mobile)                 |
-| Modals                         | `p-dialog` (`modal: true`, `draggable: false`)                             |
-| Side panels (filters, details) | `p-drawer`                                                                 |
-| Progress bars                  | `p-progressbar`                                                            |
-| Badges / state chips           | `p-tag`                                                                    |
-| Statistics charts              | `p-chart` (Chart.js: bar, line, doughnut)                                  |
-| Menus / dropdowns              | `p-menu`, `p-popover`                                                      |
-| Tabs                           | `p-tabs`                                                                   |
-| Accordion                      | `p-accordion`                                                              |
-| Steppers (onboarding, import)  | `p-stepper`                                                                |
-| Timer display                  | Custom component using `signal()`-driven countdown                         |
-| Mastery score bar              | `p-progressbar` with color-coded value                                     |
+| Use case                                       | PrimeNG component                                          |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| Exercise / practice lists                      | `p-table` (desktop) or `p-dataview` (mobile cards)         |
+| Category tree                                  | `p-tree`                                                   |
+| Template block editor                          | `p-orderlist` or custom drag-and-drop                      |
+| Single-line text inputs                        | `p-inputtext` (`pInputText` directive on `<input>`)        |
+| Number inputs                                  | `p-inputnumber`                                            |
+| Dropdowns / selects                            | `p-select`                                                 |
+| Rich text fields (description, notes, content) | `p-editor` (Quill) — never `p-textarea`                    |
+| Boolean toggles                                | `p-toggleswitch`                                           |
+| Multi-value checkboxes                         | `p-checkbox`                                               |
+| Rating (1–5)                                   | `p-rating`                                                 |
+| Confirmation dialogs                           | `p-confirmdialog` (singleton)                              |
+| Notifications / toasts                         | `p-toast` (singleton, top-right on desktop, top on mobile) |
+| Modals                                         | `p-dialog` (`modal: true`, `draggable: false`)             |
+| Side panels (filters, details)                 | `p-drawer`                                                 |
+| Progress bars                                  | `p-progressbar`                                            |
+| Badges / state chips                           | `p-tag`                                                    |
+| Statistics charts                              | `p-chart` (Chart.js: bar, line, doughnut)                  |
+| Menus / dropdowns                              | `p-menu`, `p-popover`                                      |
+| Tabs                                           | `p-tabs`                                                   |
+| Accordion                                      | `p-accordion`                                              |
+| Steppers (onboarding, import)                  | `p-stepper`                                                |
+| Timer display                                  | Custom component using `signal()`-driven countdown         |
+| Mastery score bar                              | `p-progressbar` with color-coded value                     |
 
 ### Button hierarchy
 
@@ -196,6 +201,61 @@ Every action has exactly one visual level. Never use two primary buttons side by
 | Danger    | `p-button severity="danger"`       | Destructive actions (archive, discard) |
 | Ghost     | `p-button text`                    | Inline actions, table row actions      |
 | Icon only | `p-button icon="..." rounded text` | Compact actions in lists               |
+
+### Rich text fields
+
+Use `p-editor` (PrimeNG's Quill wrapper) for any multi-line content field — description, notes, content, objectives. Never use `<textarea>` for these.
+
+**Toolbar standard** (use this template in every `p-editor`):
+
+```html
+<ng-template #header>
+  <span class="ql-formats">
+    <button type="button" class="ql-bold"></button>
+    <button type="button" class="ql-italic"></button>
+  </span>
+  <span class="ql-formats">
+    <button type="button" class="ql-list" value="ordered"></button>
+    <button type="button" class="ql-list" value="bullet"></button>
+  </span>
+  <span class="ql-formats">
+    <button type="button" class="ql-clean"></button>
+  </span>
+</ng-template>
+```
+
+The `type="button"` attribute on every toolbar button is mandatory — it prevents accidental form submission.
+
+**Saving**: Quill outputs `<p><br></p>` when the editor is cleared. Always pass the value through a helper before saving:
+
+```ts
+private editorValue(html: string): string | null {
+  if (!html || html === '<p><br></p>') return null
+  return html
+}
+```
+
+**Displaying stored HTML**: Render via `[innerHTML]` with the `.rich-text` CSS class:
+
+```html
+<span class="rich-text" [innerHTML]="item.description"></span>
+```
+
+The `.rich-text` class (defined in `styles.css`) normalises paragraph spacing, list indentation, bold, and italic so stored HTML looks consistent across all views.
+
+**Bundle note**: Quill is lazy-loaded automatically by Angular's bundler (~204 KB separate chunk). It does not affect initial bundle size.
+
+### CRUD edit pattern
+
+All management tables (exercises, variations, categories, templates, tips) expose an **Edit** action per row. The pattern is:
+
+1. Parent page holds `*BeingEdited = signal<Entity | null>(null)`.
+2. Clicking **Edit** in the list calls `onEdit(entity)` on the page, which sets the signal and clears the create form.
+3. The form component receives `@Input() *ToEdit: Entity | null = null`; when set, it pre-fills all fields in `ngOnInit()` and shows an "Edit …" title instead of "New …".
+4. The form emits a single `saved` output regardless of mode. The parent decides `create()` vs `update()` based on which signal is set.
+5. Cancel clears the signal via `cancelForm()`, restoring the default list view.
+
+Never use two separate form components or two separate outputs (`created` / `updated`) for the same entity — a single `saved` output keeps the parent template simple.
 
 ### State badges (`p-tag`)
 
@@ -270,7 +330,9 @@ Drill-down into subcategories via breadcrumb + category selector.
 
 ### Forms
 
-- All form fields use `p-floatlabel` (floating label pattern).
+- All single-line text fields use `pInputText` on a plain `<input>` element.
+- Multi-line rich text fields (description, notes, content) use `p-editor` — see the **Rich text fields** section under Component conventions.
+- Form labels are `<label>` elements placed above the field; the floating-label pattern (`p-floatlabel`) is preferred for compact layouts.
 - Required fields: no asterisk — required is the default; mark optional fields with `({{ 'form.optional' | translate }})`.
 - Validation: show errors only after the field has been touched (`(blur)` event). Use PrimeNG's `pInputText` invalid state.
 - Confirmation of destructive actions always via `p-confirmdialog`, never a toast.
@@ -326,4 +388,8 @@ Never use `window.confirm()`.
 - Do not use both a `p-dialog` and a `p-confirmdialog` for the same action — pick one pattern.
 - Do not mix PrimeNG components with third-party UI components (no Angular Material, no ng-bootstrap).
 - Do not use `p-table` on mobile without considering `p-dataview` as an alternative.
+- Do not use `<textarea>` or `p-textarea` for description, notes, or content fields — use `p-editor`.
+- Do not render stored rich text with `{{ value }}` — use `[innerHTML]="value"` with class `rich-text`.
+- Do not add `type="submit"` (or omit `type`) on Quill toolbar buttons — always `type="button"` to prevent form submission.
+- Do not use two `@Output()` events (`created` / `updated`) on form components — use a single `saved` output and let the parent decide.
 - Do not put business logic in components — components call `application/` services only.
