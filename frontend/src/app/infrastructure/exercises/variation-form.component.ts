@@ -80,6 +80,12 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
           <p-inputnumber
             [(ngModel)]="bpm"
             name="bpm"
+            [showButtons]="true"
+            buttonLayout="horizontal"
+            [step]="5"
+            [min]="20"
+            incrementButtonIcon="pi pi-plus"
+            decrementButtonIcon="pi pi-minus"
             [placeholder]="'variation.inherit' | translate"
           />
         </div>

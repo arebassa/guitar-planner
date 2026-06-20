@@ -164,31 +164,32 @@ When a practice is `in_progress` or `paused`, show a persistent banner/chip just
 
 ### Which PrimeNG component for what
 
-| Use case                                       | PrimeNG component                                          |
-| ---------------------------------------------- | ---------------------------------------------------------- |
-| Exercise / practice lists                      | `p-table` (desktop) or `p-dataview` (mobile cards)         |
-| Category tree                                  | `p-tree`                                                   |
-| Template block editor                          | `p-orderlist` or custom drag-and-drop                      |
-| Single-line text inputs                        | `p-inputtext` (`pInputText` directive on `<input>`)        |
-| Number inputs                                  | `p-inputnumber`                                            |
-| Dropdowns / selects                            | `p-select`                                                 |
-| Rich text fields (description, notes, content) | `p-editor` (Quill) — never `p-textarea`                    |
-| Boolean toggles                                | `p-toggleswitch`                                           |
-| Multi-value checkboxes                         | `p-checkbox`                                               |
-| Rating (1–5)                                   | `p-rating`                                                 |
-| Confirmation dialogs                           | `p-confirmdialog` (singleton)                              |
-| Notifications / toasts                         | `p-toast` (singleton, top-right on desktop, top on mobile) |
-| Modals                                         | `p-dialog` (`modal: true`, `draggable: false`)             |
-| Side panels (filters, details)                 | `p-drawer`                                                 |
-| Progress bars                                  | `p-progressbar`                                            |
-| Badges / state chips                           | `p-tag`                                                    |
-| Statistics charts                              | `p-chart` (Chart.js: bar, line, doughnut)                  |
-| Menus / dropdowns                              | `p-menu`, `p-popover`                                      |
-| Tabs                                           | `p-tabs`                                                   |
-| Accordion                                      | `p-accordion`                                              |
-| Steppers (onboarding, import)                  | `p-stepper`                                                |
-| Timer display                                  | Custom component using `signal()`-driven countdown         |
-| Mastery score bar                              | `p-progressbar` with color-coded value                     |
+| Use case                                       | PrimeNG component                                                                                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Exercise / practice lists                      | `p-table` (desktop) or `p-dataview` (mobile cards)                                                                                       |
+| Category tree                                  | `p-tree`                                                                                                                                 |
+| Template block editor                          | `p-orderlist` or custom drag-and-drop                                                                                                    |
+| Single-line text inputs                        | `p-inputtext` (`pInputText` directive on `<input>`)                                                                                      |
+| Number inputs (generic)                        | `p-inputnumber`                                                                                                                          |
+| BPM inputs (target, current, actual)           | `p-inputnumber` with `[showButtons]="true"` `buttonLayout="horizontal"` `[step]="5"` `[min]="20"` and `pi pi-plus` / `pi pi-minus` icons |
+| Dropdowns / selects                            | `p-select`                                                                                                                               |
+| Rich text fields (description, notes, content) | `p-editor` (Quill) — never `p-textarea`                                                                                                  |
+| Boolean toggles                                | `p-toggleswitch`                                                                                                                         |
+| Multi-value checkboxes                         | `p-checkbox`                                                                                                                             |
+| Rating (1–5)                                   | `p-rating`                                                                                                                               |
+| Confirmation dialogs                           | `p-confirmdialog` (singleton)                                                                                                            |
+| Notifications / toasts                         | `p-toast` (singleton, top-right on desktop, top on mobile)                                                                               |
+| Modals                                         | `p-dialog` (`modal: true`, `draggable: false`)                                                                                           |
+| Side panels (filters, details)                 | `p-drawer`                                                                                                                               |
+| Progress bars                                  | `p-progressbar`                                                                                                                          |
+| Badges / state chips                           | `p-tag`                                                                                                                                  |
+| Statistics charts                              | `p-chart` (Chart.js: bar, line, doughnut)                                                                                                |
+| Menus / dropdowns                              | `p-menu`, `p-popover`                                                                                                                    |
+| Tabs                                           | `p-tabs`                                                                                                                                 |
+| Accordion                                      | `p-accordion`                                                                                                                            |
+| Steppers (onboarding, import)                  | `p-stepper`                                                                                                                              |
+| Timer display                                  | Custom component using `signal()`-driven countdown                                                                                       |
+| Mastery score bar                              | `p-progressbar` with color-coded value                                                                                                   |
 
 ### Button hierarchy
 
@@ -392,4 +393,5 @@ Never use `window.confirm()`.
 - Do not render stored rich text with `{{ value }}` — use `[innerHTML]="value"` with class `rich-text`.
 - Do not add `type="submit"` (or omit `type`) on Quill toolbar buttons — always `type="button"` to prevent form submission.
 - Do not use two `@Output()` events (`created` / `updated`) on form components — use a single `saved` output and let the parent decide.
+- Do not use a plain `<input type="number">` for BPM fields — use `p-inputnumber` with horizontal stepper buttons and `[step]="5"`.
 - Do not put business logic in components — components call `application/` services only.

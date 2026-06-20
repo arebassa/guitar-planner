@@ -129,7 +129,16 @@ interface SelectOption {
           </div>
           <div class="field">
             <label>{{ 'exercise.bpm' | translate }}</label>
-            <p-inputnumber [(ngModel)]="bpm" name="bpm" />
+            <p-inputnumber
+              [(ngModel)]="bpm"
+              name="bpm"
+              [showButtons]="true"
+              buttonLayout="horizontal"
+              [step]="5"
+              [min]="20"
+              incrementButtonIcon="pi pi-plus"
+              decrementButtonIcon="pi pi-minus"
+            />
           </div>
         </div>
 
@@ -226,11 +235,29 @@ interface SelectOption {
             <div class="grid2">
               <div class="field">
                 <label>{{ 'exercise.current_bpm' | translate }}</label>
-                <p-inputnumber [(ngModel)]="currentBpm" name="currentBpm" />
+                <p-inputnumber
+                  [(ngModel)]="currentBpm"
+                  name="currentBpm"
+                  [showButtons]="true"
+                  buttonLayout="horizontal"
+                  [step]="5"
+                  [min]="20"
+                  incrementButtonIcon="pi pi-plus"
+                  decrementButtonIcon="pi pi-minus"
+                />
               </div>
               <div class="field">
                 <label>{{ 'exercise.target_bpm' | translate }}</label>
-                <p-inputnumber [(ngModel)]="targetBpm" name="targetBpm" />
+                <p-inputnumber
+                  [(ngModel)]="targetBpm"
+                  name="targetBpm"
+                  [showButtons]="true"
+                  buttonLayout="horizontal"
+                  [step]="5"
+                  [min]="20"
+                  incrementButtonIcon="pi pi-plus"
+                  decrementButtonIcon="pi pi-minus"
+                />
               </div>
             </div>
           </fieldset>
