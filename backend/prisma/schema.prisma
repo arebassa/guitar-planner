@@ -94,6 +94,7 @@ model Variation {
   fingering        String?
   state            String    // VariationState: proposed | accepted | rejected
   notes            String?
+  archived         Boolean   @default(false)
   successCriteria  SuccessCriterion[]
   plannedExercises PlannedExercise[]
   suggestedProgressions SuggestedProgression[]

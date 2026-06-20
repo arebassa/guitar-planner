@@ -1,0 +1,117 @@
+import type { PrismaClient } from '@prisma/client'
+import type {
+  VariationRepository,
+  CreateVariationData,
+  UpdateVariationData,
+} from '../../../domain/ports/variation.repository.js'
+import type { Variation } from '../../../domain/model/variation.entity.js'
+import type { VariationState } from '../../../domain/model/variation-state.js'
+
+type PrismaVariation = {
+  id: string
+  exerciseId: string
+  name: string
+  description: string | null
+  difficulty: number | null
+  bpm: number | null
+  key: string | null
+  pattern: string | null
+  fingering: string | null
+  state: string
+  notes: string | null
+  archived: boolean
+  createdAt: Date
+  updatedAt: Date
+}
+
+export class DatabaseVariationAdapter implements VariationRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async findById(id: string): Promise<Variation | null> {
+    const row = await this.prisma.variation.findUnique({ where: { id } })
+    return row ? this.toEntity(row) : null
+  }
+
+  async findByExerciseId(
+    exerciseId: string,
+    includeArchived = false,
+  ): Promise<ReadonlyArray<Variation>> {
+    const rows = await this.prisma.variation.findMany({
+      where: { exerciseId, ...(includeArchived ? {} : { archived: false }) },
+      orderBy: { createdAt: 'asc' },
+    })
+    return rows.map((r) => this.toEntity(r))
+  }
+
+  async create(data: CreateVariationData): Promise<Variation> {
+    const row = await this.prisma.variation.create({
+      data: {
+        id: data.id,
+        exerciseId: data.exerciseId,
+        name: data.name,
+        description: data.description ?? null,
+        difficulty: data.difficulty ?? null,
+        bpm: data.bpm ?? null,
+        key: data.key ?? null,
+        pattern: data.pattern ?? null,
+        fingering: data.fingering ?? null,
+        state: data.state,
+        notes: data.notes ?? null,
+      },
+    })
+    return this.toEntity(row)
+  }
+
+  async update(id: string, data: UpdateVariationData): Promise<Variation> {
+    const updateData: Record<string, unknown> = {}
+    if (data.name !== undefined) updateData['name'] = data.name
+    if (data.description !== undefined) updateData['description'] = data.description
+    if (data.difficulty !== undefined) updateData['difficulty'] = data.difficulty
+    if (data.bpm !== undefined) updateData['bpm'] = data.bpm
+    if (data.key !== undefined) updateData['key'] = data.key
+    if (data.pattern !== undefined) updateData['pattern'] = data.pattern
+    if (data.fingering !== undefined) updateData['fingering'] = data.fingering
+    if (data.notes !== undefined) updateData['notes'] = data.notes
+
+    const row = await this.prisma.variation.update({ where: { id }, data: updateData })
+    return this.toEntity(row)
+  }
+
+  async archive(id: string): Promise<Variation> {
+    const row = await this.prisma.variation.update({
+      where: { id },
+      data: { archived: true },
+    })
+    return this.toEntity(row)
+  }
+
+  async hasPendingPractices(id: string): Promise<boolean> {
+    const count = await this.prisma.plannedExercise.count({
+      where: {
+        variationId: id,
+        state: 'pending',
+        practice: { state: { in: ['pending', 'in_progress', 'paused'] } },
+      },
+    })
+    return count > 0
+  }
+
+  private toEntity(row: PrismaVariation): Variation {
+    return {
+      id: row.id,
+      exerciseId: row.exerciseId,
+      name: row.name,
+      description: row.description,
+      difficulty: row.difficulty,
+      bpm: row.bpm,
+      key: row.key,
+      pattern: row.pattern,
+      fingering: row.fingering,
+      state: row.state as VariationState,
+      notes: row.notes,
+      archived: row.archived,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }
+  }
+}

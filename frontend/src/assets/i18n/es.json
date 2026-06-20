@@ -67,5 +67,24 @@
     "favorite": "Favorito",
     "categories": "Categorías",
     "notes": "Notas"
+  },
+  "variation": {
+    "title": "Variaciones",
+    "add": "Nueva variación",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "archive": "Archivar",
+    "archived": "archivado",
+    "show_archived": "Mostrar archivadas",
+    "empty": "No hay variaciones.",
+    "inherit": "hereda del ejercicio",
+    "name": "Nombre",
+    "description": "Descripción",
+    "difficulty": "Dificultad",
+    "bpm": "BPM",
+    "key": "Tonalidad",
+    "pattern": "Patrón",
+    "fingering": "Digitación",
+    "notes": "Notas"
   }
 }

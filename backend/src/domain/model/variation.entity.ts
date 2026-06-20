@@ -1,0 +1,27 @@
+import type { VariationState } from './variation-state.js'
+
+export interface Variation {
+  readonly id: string
+  readonly exerciseId: string
+  readonly name: string
+  readonly description: string | null
+  readonly difficulty: number | null
+  readonly bpm: number | null
+  readonly key: string | null
+  readonly pattern: string | null
+  readonly fingering: string | null
+  readonly state: VariationState
+  readonly notes: string | null
+  readonly archived: boolean
+  readonly createdAt: Date
+  readonly updatedAt: Date
+}
+
+export interface ResolvedVariation extends Variation {
+  readonly resolvedDifficulty: number
+  readonly resolvedBpm: number | null
+}
+
+export function validateVariation(name: string): void {
+  if (!name.trim()) throw new Error('Variation name cannot be empty')
+}

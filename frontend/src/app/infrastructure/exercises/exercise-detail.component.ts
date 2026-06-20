@@ -1,11 +1,15 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core'
+import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { VariationService } from '../../application/variation.service'
+import { VariationListComponent } from './variation-list.component'
+import { VariationFormComponent } from './variation-form.component'
 import type { Exercise } from '../../domain/exercise'
+import type { Variation, CreateVariationInput } from '../../domain/variation'
 
 @Component({
   selector: 'app-exercise-detail',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, VariationListComponent, VariationFormComponent],
   template: `
     <div>
       <h3>{{ exercise.name }}</h3>
@@ -30,11 +34,62 @@ import type { Exercise } from '../../domain/exercise'
       @if (exercise.notes) {
         <p>{{ 'exercise.notes' | translate }}: {{ exercise.notes }}</p>
       }
+
+      <hr />
+
+      <h4>{{ 'variation.title' | translate }}</h4>
+
+      <label>
+        <input type="checkbox" [checked]="showArchived()" (change)="toggleArchived()" />
+        {{ 'variation.show_archived' | translate }}
+      </label>
+
+      <button (click)="showForm.set(!showForm())">
+        {{ (showForm() ? 'variation.cancel' : 'variation.add') | translate }}
+      </button>
+
+      @if (showForm()) {
+        <app-variation-form (saved)="onCreate($event)" (cancelled)="showForm.set(false)" />
+      }
+
+      <app-variation-list [variations]="variations()" (archived)="onArchive($event)" />
+
+      <hr />
       <button (click)="closed.emit()">{{ 'exercise.close' | translate }}</button>
     </div>
   `,
 })
-export class ExerciseDetailComponent {
+export class ExerciseDetailComponent implements OnInit {
   @Input() exercise!: Exercise
   @Output() closed = new EventEmitter<void>()
+
+  private readonly variationSvc = inject(VariationService)
+
+  variations = signal<Variation[]>([])
+  showForm = signal(false)
+  showArchived = signal(false)
+
+  async ngOnInit(): Promise<void> {
+    await this.loadVariations()
+  }
+
+  toggleArchived(): void {
+    this.showArchived.update((v) => !v)
+    this.loadVariations()
+  }
+
+  async onCreate(input: CreateVariationInput): Promise<void> {
+    await this.variationSvc.create(this.exercise.id, input)
+    this.showForm.set(false)
+    await this.loadVariations()
+  }
+
+  async onArchive(varId: string): Promise<void> {
+    await this.variationSvc.archive(this.exercise.id, varId)
+    await this.loadVariations()
+  }
+
+  private async loadVariations(): Promise<void> {
+    this.variations.set(await this.variationSvc.getAll(this.exercise.id, this.showArchived()))
+  }
 }

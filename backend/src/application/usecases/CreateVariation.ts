@@ -1,0 +1,45 @@
+import { randomUUID } from 'crypto'
+import { validateVariation } from '../../domain/model/variation.entity.js'
+import type { Variation } from '../../domain/model/variation.entity.js'
+import type { VariationRepository } from '../../domain/ports/variation.repository.js'
+import type { ExerciseRepository } from '../../domain/ports/exercise.repository.js'
+
+export interface CreateVariationInput {
+  exerciseId: string
+  name: string
+  description?: string | null
+  difficulty?: number | null
+  bpm?: number | null
+  key?: string | null
+  pattern?: string | null
+  fingering?: string | null
+  notes?: string | null
+}
+
+export class CreateVariation {
+  constructor(
+    private readonly repo: VariationRepository,
+    private readonly exerciseRepo: ExerciseRepository,
+  ) {}
+
+  async execute(input: CreateVariationInput): Promise<Variation> {
+    const exercise = await this.exerciseRepo.findById(input.exerciseId)
+    if (!exercise) throw Object.assign(new Error('Exercise not found'), { status: 404 })
+
+    validateVariation(input.name)
+
+    return this.repo.create({
+      id: randomUUID(),
+      exerciseId: input.exerciseId,
+      name: input.name,
+      description: input.description,
+      difficulty: input.difficulty,
+      bpm: input.bpm,
+      key: input.key,
+      pattern: input.pattern,
+      fingering: input.fingering,
+      state: 'accepted',
+      notes: input.notes,
+    })
+  }
+}
