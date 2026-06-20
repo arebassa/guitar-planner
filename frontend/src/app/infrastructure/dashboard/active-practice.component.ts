@@ -1,11 +1,12 @@
 import { Component, input, output } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
 import type { Practice } from '../../domain/practice'
 
 @Component({
   selector: 'app-active-practice',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Button],
   styles: [
     `
       .active-card {
@@ -61,9 +62,10 @@ import type { Practice } from '../../domain/practice'
         </div>
         <div class="active-meta">{{ practice().totalDurationMinutes }} min</div>
       </div>
-      <button class="btn btn-primary" (click)="resume.emit(practice())">
-        {{ 'dashboard.active.resume' | translate }}
-      </button>
+      <p-button
+        [label]="'dashboard.active.resume' | translate"
+        (onClick)="resume.emit(practice())"
+      />
     </div>
   `,
 })

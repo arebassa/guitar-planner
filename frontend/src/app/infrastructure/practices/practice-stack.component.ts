@@ -1,6 +1,10 @@
 import { Component, OnInit, inject, signal, output } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Select } from 'primeng/select'
+import { InputNumber } from 'primeng/inputnumber'
+import { Button } from 'primeng/button'
+import { Tag } from 'primeng/tag'
 import { PracticeService } from '../../application/practice.service'
 import { TemplateService } from '../../application/template.service'
 import type { Practice } from '../../domain/practice'
@@ -9,63 +13,21 @@ import type { PracticeTemplate } from '../../domain/template'
 @Component({
   selector: 'app-practice-stack',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, Select, InputNumber, Button, Tag],
   styles: [
     `
-      .stack-page {
-        padding: 24px;
-      }
-
       .generate-row {
         display: flex;
         align-items: center;
         gap: 12px;
         flex-wrap: wrap;
-        margin-bottom: 24px;
       }
-
       .generate-row label {
         color: var(--text-secondary);
         font-size: 14px;
         font-weight: 500;
       }
-
-      .template-select {
-        padding: 8px 12px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        background: var(--bg-card);
-        color: var(--text);
-        font-size: 14px;
-        min-width: 200px;
-        outline: none;
-        cursor: pointer;
-      }
-
-      .template-select:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px var(--primary-pale);
-      }
-
-      .count-input {
-        width: 64px;
-        padding: 8px 10px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        background: var(--bg-card);
-        color: var(--text);
-        font-size: 14px;
-        outline: none;
-        text-align: center;
-      }
-
-      .count-input:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px var(--primary-pale);
-      }
-
       .blocking-notice {
-        margin-bottom: 16px;
         padding: 10px 14px;
         background: var(--primary-pale);
         border: 1px solid var(--border);
@@ -73,16 +35,13 @@ import type { PracticeTemplate } from '../../domain/template'
         color: var(--text-secondary);
         font-size: 13px;
       }
-
       .practice-card {
         background: var(--bg-card);
         border: 1px solid var(--border);
         border-radius: var(--radius);
         padding: 20px;
-        margin-bottom: 16px;
         box-shadow: var(--shadow-sm);
       }
-
       .card-header {
         display: flex;
         align-items: center;
@@ -90,18 +49,15 @@ import type { PracticeTemplate } from '../../domain/template'
         flex-wrap: wrap;
         margin-bottom: 12px;
       }
-
       .card-title {
         font-weight: 600;
         color: var(--text);
         font-size: 15px;
       }
-
       .card-meta {
         color: var(--text-secondary);
         font-size: 13px;
       }
-
       .chips-list {
         display: flex;
         flex-wrap: wrap;
@@ -109,21 +65,12 @@ import type { PracticeTemplate } from '../../domain/template'
         margin-bottom: 16px;
         list-style: none;
         padding: 0;
-        margin-top: 0;
       }
-
-      .chip {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 4px;
-      }
-
       .chip-reason {
         color: var(--text-muted);
         font-style: italic;
         font-size: 11px;
       }
-
       .card-actions {
         display: flex;
         align-items: center;
@@ -133,23 +80,32 @@ import type { PracticeTemplate } from '../../domain/template'
     `,
   ],
   template: `
-    <div class="stack-page">
+    <div class="page-content">
       <div class="section-header">
-        <h2 class="page-title">{{ 'practice.title' | translate }}</h2>
+        <h1 class="page-title">{{ 'practice.title' | translate }}</h1>
       </div>
 
       <div class="generate-row">
         <label>{{ 'practice.select_template' | translate }}</label>
-        <select class="template-select" (change)="onTemplateChange($event)">
-          <option value="">— {{ 'practice.choose' | translate }} —</option>
-          @for (t of templates(); track t.id) {
-            <option [value]="t.id">{{ t.name }}</option>
-          }
-        </select>
-        <input class="count-input" type="number" [(ngModel)]="generateCount" min="1" max="10" />
-        <button class="btn btn-primary" [disabled]="!selectedTemplateId()" (click)="generate()">
-          {{ 'practice.generate' | translate }}
-        </button>
+        <p-select
+          [(ngModel)]="selectedTemplateId"
+          [options]="templateOptions()"
+          optionValue="value"
+          optionLabel="label"
+          [placeholder]="'practice.choose' | translate"
+          style="min-width:200px"
+        />
+        <p-inputnumber
+          [(ngModel)]="generateCount"
+          [min]="1"
+          [max]="10"
+          [inputStyle]="{ width: '64px', textAlign: 'center' }"
+        />
+        <p-button
+          [label]="'practice.generate' | translate"
+          [disabled]="!selectedTemplateId"
+          (onClick)="generate()"
+        />
       </div>
 
       @if (blockingPractice()) {
@@ -167,52 +123,72 @@ import type { PracticeTemplate } from '../../domain/template'
       @for (p of practices(); track p.id) {
         <div class="practice-card">
           <div class="card-header">
-            <span class="card-title"
-              >{{ 'practice.practice' | translate }} #{{ p.id.slice(0, 8) }}</span
+            <span class="card-title">
+              {{ 'practice.practice' | translate }} #{{ p.id.slice(0, 8) }}
+            </span>
+            <span class="card-meta"
+              >— {{ p.totalDurationMinutes }} {{ 'practice.minutes' | translate }}</span
             >
-            <span class="card-meta">
-              — {{ p.totalDurationMinutes }} {{ 'practice.minutes' | translate }}</span
-            >
-            <span class="card-meta">
-              — {{ p.plannedExercises.length }} {{ 'practice.exercises' | translate }}</span
+            <span class="card-meta"
+              >— {{ p.plannedExercises.length }} {{ 'practice.exercises' | translate }}</span
             >
             @if (p.isOutdated) {
-              <span class="badge badge-warning"> ⚠ {{ 'practice.outdated' | translate }}</span>
+              <p-tag
+                [value]="'practice.outdated' | translate"
+                severity="warn"
+                icon="pi pi-exclamation-triangle"
+              />
             }
             @if (p.regeneratedFromId) {
-              <span class="badge badge-neutral"> ↺ {{ 'practice.regenerated' | translate }}</span>
+              <p-tag [value]="'practice.regenerated' | translate" severity="secondary" />
             }
           </div>
 
           <ul class="chips-list">
             @for (pe of p.plannedExercises; track pe.id) {
-              <li class="badge badge-neutral chip">
-                {{ pe.snapshotExerciseName }}
-                @if (pe.snapshotVariationName) {
-                  <em> — {{ pe.snapshotVariationName }}</em>
-                }
-                <span class="chip-reason">
-                  ({{ pe.snapshotDifficulty }}/5
-                  @if (pe.snapshotBpm) {
-                    , {{ pe.snapshotBpm }} BPM
-                  }
-                  — {{ pe.plannedDurationMinutes }} min —
-                  {{ 'catalog.inclusion_reason.' + pe.inclusionReasonKey | translate }})
-                </span>
+              <li>
+                <p-tag severity="secondary">
+                  <span>
+                    {{ pe.snapshotExerciseName }}
+                    @if (pe.snapshotVariationName) {
+                      <em> — {{ pe.snapshotVariationName }}</em>
+                    }
+                    <span class="chip-reason">
+                      ({{ pe.snapshotDifficulty }}/5
+                      @if (pe.snapshotBpm) {
+                        , {{ pe.snapshotBpm }} BPM
+                      }
+                      — {{ pe.plannedDurationMinutes }} min —
+                      {{ 'catalog.inclusion_reason.' + pe.inclusionReasonKey | translate }})
+                    </span>
+                  </span>
+                </p-tag>
               </li>
             }
           </ul>
 
           <div class="card-actions">
-            <button class="btn btn-primary" [disabled]="!!blockingPractice()" (click)="start(p)">
-              {{ 'practice.start' | translate }}
-            </button>
-            <button class="btn btn-ghost btn-sm" (click)="regenerate(p.id)">
-              ↺ {{ 'practice.regenerate' | translate }}
-            </button>
-            <button class="btn btn-danger btn-sm" (click)="discard(p.id)">
-              ✕ {{ 'practice.discard' | translate }}
-            </button>
+            <p-button
+              [label]="'practice.start' | translate"
+              [disabled]="!!blockingPractice()"
+              (onClick)="start(p)"
+            />
+            <p-button
+              [label]="'practice.regenerate' | translate"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (onClick)="regenerate(p.id)"
+            />
+            <p-button
+              [label]="'practice.discard' | translate"
+              icon="pi pi-times"
+              severity="danger"
+              [outlined]="true"
+              size="small"
+              (onClick)="discard(p.id)"
+            />
           </div>
         </div>
       }
@@ -227,21 +203,19 @@ export class PracticeStackComponent implements OnInit {
 
   templates = signal<PracticeTemplate[]>([])
   practices = signal<Practice[]>([])
-  selectedTemplateId = signal<string>('')
   blockingPractice = signal<Practice | null>(null)
   generateCount = 1
+  selectedTemplateId = ''
+
+  templateOptions = signal<{ value: string; label: string }[]>([])
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.loadTemplates(), this.loadPractices()])
   }
 
-  onTemplateChange(event: Event): void {
-    this.selectedTemplateId.set((event.target as HTMLSelectElement).value)
-  }
-
   async generate(): Promise<void> {
-    if (!this.selectedTemplateId()) return
-    await this.practiceSvc.generate(this.selectedTemplateId(), this.generateCount)
+    if (!this.selectedTemplateId) return
+    await this.practiceSvc.generate(this.selectedTemplateId, this.generateCount)
     await this.loadPractices()
   }
 
@@ -262,9 +236,13 @@ export class PracticeStackComponent implements OnInit {
 
   private async loadTemplates(): Promise<void> {
     this.templates.set(await this.templateSvc.getAll())
+    this.templateOptions.set(this.templates().map((t) => ({ value: t.id, label: t.name })))
   }
 
   private async loadPractices(): Promise<void> {
     this.practices.set(await this.practiceSvc.getPending())
+    this.blockingPractice.set(
+      this.practices().find((p) => p.state === 'in_progress' || p.state === 'paused') ?? null,
+    )
   }
 }

@@ -1,105 +1,83 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { TableModule } from 'primeng/table'
+import { Button } from 'primeng/button'
+import { Tag } from 'primeng/tag'
 import type { Exercise } from '../../domain/exercise'
 
 @Component({
   selector: 'app-exercise-list',
   standalone: true,
-  imports: [TranslatePipe],
-  styles: [
-    `
-      .exercise-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-      }
-
-      .exercise-row {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-        background: var(--bg-card);
-        border-bottom: 1px solid var(--border);
-        padding: 14px 16px;
-      }
-
-      .exercise-row:last-child {
-        border-bottom: none;
-      }
-
-      .exercise-name {
-        font-weight: 700;
-        color: var(--text);
-        flex: 1 1 auto;
-        min-width: 140px;
-      }
-
-      .stars {
-        color: var(--warning);
-        letter-spacing: 1px;
-        font-size: 0.95rem;
-        white-space: nowrap;
-      }
-
-      .star-empty {
-        opacity: 0.25;
-      }
-
-      .favorite-star {
-        color: var(--warning);
-        font-size: 1.1rem;
-      }
-
-      .actions {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
-        margin-left: auto;
-      }
-    `,
-  ],
+  imports: [TranslatePipe, TableModule, Button, Tag],
   template: `
     @if (exercises.length === 0) {
       <div class="empty-state">
         <p>{{ 'exercise.empty' | translate }}</p>
       </div>
     } @else {
-      <ul class="exercise-list">
-        @for (ex of exercises; track ex.id) {
-          <li class="exercise-row">
-            <span class="exercise-name">{{ ex.name }}</span>
-
-            <span class="stars" [attr.aria-label]="ex.difficulty + '/5'">
-              @for (i of [1, 2, 3, 4, 5]; track i) {
-                <span [class.star-empty]="i > ex.difficulty">★</span>
+      <p-table [value]="exercises" [tableStyle]="{ 'min-width': '40rem' }" stripedRows>
+        <ng-template #header>
+          <tr>
+            <th pSortableColumn="name">
+              {{ 'exercise.name' | translate }} <p-sortIcon field="name" />
+            </th>
+            <th style="width:7rem" pSortableColumn="difficulty">
+              {{ 'exercise.difficulty' | translate }} <p-sortIcon field="difficulty" />
+            </th>
+            <th style="width:8rem">{{ 'exercise.categories' | translate }}</th>
+            <th style="width:14rem"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-ex>
+          <tr>
+            <td>
+              <span style="font-weight:600">{{ ex.name }}</span>
+              @if (ex.favorite) {
+                <span style="color:var(--warning);margin-left:6px" title="Favorito">★</span>
               }
-            </span>
-
-            @if (ex.favorite) {
-              <span class="favorite-star" [title]="'exercise.favorite' | translate">★</span>
-            }
-
-            @if (ex.categories[0]?.name) {
-              <span class="badge badge-neutral">{{ ex.categories[0].name }}</span>
-            }
-
-            <div class="actions">
-              <button class="btn btn-ghost btn-sm" (click)="selected.emit(ex)">
-                {{ 'exercise.detail' | translate }}
-              </button>
-              <button class="btn btn-ghost btn-sm" (click)="duplicated.emit(ex.id)">
-                {{ 'exercise.duplicate' | translate }}
-              </button>
-              @if (!ex.archived) {
-                <button class="btn btn-danger btn-sm" (click)="archived.emit(ex.id)">
-                  {{ 'exercise.archive' | translate }}
-                </button>
+            </td>
+            <td>
+              <span style="color:var(--warning)">
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                  <span [style.opacity]="i > ex.difficulty ? '0.25' : '1'">★</span>
+                }
+              </span>
+            </td>
+            <td>
+              @if (ex.categories[0]?.name) {
+                <p-tag [value]="ex.categories[0].name" severity="secondary" />
               }
-            </div>
-          </li>
-        }
-      </ul>
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;justify-content:flex-end">
+                <p-button
+                  [label]="'exercise.detail' | translate"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  (onClick)="selected.emit(ex)"
+                />
+                <p-button
+                  [label]="'exercise.duplicate' | translate"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  (onClick)="duplicated.emit(ex.id)"
+                />
+                @if (!ex.archived) {
+                  <p-button
+                    [label]="'exercise.archive' | translate"
+                    size="small"
+                    severity="danger"
+                    [outlined]="true"
+                    (onClick)="archived.emit(ex.id)"
+                  />
+                }
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
     }
   `,
 })

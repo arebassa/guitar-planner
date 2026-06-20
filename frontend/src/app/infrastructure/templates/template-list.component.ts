@@ -1,11 +1,13 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
+import { Tag } from 'primeng/tag'
 import type { PracticeTemplate } from '../../domain/template'
 
 @Component({
   selector: 'app-template-list',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Button, Tag],
   styles: [
     `
       .template-stack {
@@ -13,7 +15,6 @@ import type { PracticeTemplate } from '../../domain/template'
         flex-direction: column;
         gap: 12px;
       }
-
       .template-header {
         display: flex;
         align-items: center;
@@ -21,34 +22,27 @@ import type { PracticeTemplate } from '../../domain/template'
         flex-wrap: wrap;
         margin-bottom: 10px;
       }
-
       .template-name {
         font-size: 1.05rem;
         font-weight: 700;
         color: var(--text);
         flex: 1 1 auto;
       }
-
       .template-meta {
         display: flex;
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
         margin-bottom: 12px;
-      }
-
-      .meta-item {
         font-size: 0.85rem;
         color: var(--text-secondary);
       }
-
       .blocks-row {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
         margin-bottom: 14px;
       }
-
       .template-actions {
         display: flex;
         gap: 8px;
@@ -69,37 +63,45 @@ import type { PracticeTemplate } from '../../domain/template'
           <div class="template-header">
             <span class="template-name">{{ t.name }}</span>
             @if (t.archived) {
-              <span class="badge badge-neutral">{{ 'template.archived' | translate }}</span>
+              <p-tag [value]="'template.archived' | translate" severity="secondary" />
             }
           </div>
 
           <div class="template-meta">
-            <span class="meta-item"
-              >{{ t.totalDurationMinutes }} {{ 'template.minutes' | translate }}</span
-            >
-            <span class="meta-item">·</span>
-            <span class="meta-item"
-              >{{ t.blocks.length }} {{ 'template.blocks_count' | translate }}</span
-            >
+            <span>{{ t.totalDurationMinutes }} {{ 'template.minutes' | translate }}</span>
+            <span>·</span>
+            <span>{{ t.blocks.length }} {{ 'template.blocks_count' | translate }}</span>
           </div>
 
           <div class="blocks-row">
             @for (b of t.blocks; track b.id) {
-              <span class="badge badge-primary">{{ b.categoryName }}</span>
+              <p-tag [value]="b.categoryName" />
             }
           </div>
 
           <div class="template-actions">
-            <button class="btn btn-secondary btn-sm" (click)="selected.emit(t)">
-              {{ 'template.view' | translate }}
-            </button>
+            <p-button
+              [label]="'template.view' | translate"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="selected.emit(t)"
+            />
             @if (!t.archived) {
-              <button class="btn btn-ghost btn-sm" (click)="duplicated.emit(t.id)">
-                {{ 'template.duplicate' | translate }}
-              </button>
-              <button class="btn btn-danger btn-sm" (click)="archived.emit(t.id)">
-                {{ 'template.archive' | translate }}
-              </button>
+              <p-button
+                [label]="'template.duplicate' | translate"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="duplicated.emit(t.id)"
+              />
+              <p-button
+                [label]="'template.archive' | translate"
+                size="small"
+                severity="danger"
+                [outlined]="true"
+                (onClick)="archived.emit(t.id)"
+              />
             }
           </div>
         </div>

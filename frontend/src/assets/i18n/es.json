@@ -188,6 +188,13 @@
     },
     "detail": {
       "title": "Detalle de práctica"
+    },
+    "col": {
+      "date": "Fecha",
+      "duration": "Duración",
+      "exercises": "Ejercicios",
+      "rating": "Valoración",
+      "state": "Estado"
     }
   },
   "planned_exercise": {
@@ -232,7 +239,8 @@
     "content_placeholder": "Escribe un consejo para el guitarrista...",
     "shown": "Mostrado",
     "empty": "No hay consejos todavía. Crea el primero.",
-    "next": "Otro consejo"
+    "next": "Otro consejo",
+    "active_label": "Activo"
   },
   "variation": {
     "title": "Variaciones",

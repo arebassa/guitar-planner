@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, output } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
 import { DashboardService } from '../../application/dashboard.service'
 import { WeeklyGoalComponent } from './weekly-goal.component'
 import { ActivePracticeComponent } from './active-practice.component'
@@ -9,7 +10,7 @@ import type { Practice } from '../../domain/practice'
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [TranslatePipe, WeeklyGoalComponent, ActivePracticeComponent],
+  imports: [TranslatePipe, Button, WeeklyGoalComponent, ActivePracticeComponent],
   styles: [
     `
       .dashboard-sections {
@@ -109,9 +110,11 @@ import type { Practice } from '../../domain/practice'
                   </span>
                 }
               </p>
-              <button class="btn btn-primary btn-sm" (click)="goToPractices.emit()">
-                {{ 'dashboard.pending.manage' | translate }}
-              </button>
+              <p-button
+                [label]="'dashboard.pending.manage' | translate"
+                size="small"
+                (onClick)="goToPractices.emit()"
+              />
             </div>
             @if (data()!.pendingCount === 0) {
               <div class="empty-state" style="padding:24px">

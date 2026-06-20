@@ -1,12 +1,14 @@
 import { Component, input, computed } from '@angular/core'
 import { DecimalPipe } from '@angular/common'
 import { TranslatePipe } from '@ngx-translate/core'
+import { ProgressBar } from 'primeng/progressbar'
+import { Tag } from 'primeng/tag'
 import type { WeeklyStats } from '../../domain/dashboard'
 
 @Component({
   selector: 'app-weekly-goal',
   standalone: true,
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe, ProgressBar, Tag],
   styles: [
     `
       .goal-card {
@@ -30,44 +32,11 @@ import type { WeeklyStats } from '../../domain/dashboard'
         font-size: 13px;
         color: var(--text-muted);
       }
-      .bar-track {
-        height: 10px;
-        background: #f0ebe4;
-        border-radius: 10px;
-        overflow: hidden;
-        display: flex;
-      }
-      .bar-completed {
-        background: var(--success);
-        height: 100%;
-        border-radius: 10px 0 0 10px;
-        transition: width 0.4s ease;
-      }
-      .bar-partial {
-        background: var(--warning);
-        height: 100%;
-        transition: width 0.4s ease;
-      }
-      .bar-completed.full {
-        border-radius: 10px;
-      }
       .legend {
         display: flex;
-        gap: 16px;
+        gap: 12px;
         margin-top: 10px;
-      }
-      .legend-item {
-        display: flex;
         align-items: center;
-        gap: 6px;
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .legend-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        flex-shrink: 0;
       }
     `,
   ],
@@ -80,24 +49,17 @@ import type { WeeklyStats } from '../../domain/dashboard'
           {{ 'dashboard.practices' | translate }}
         </span>
       </div>
-      <div class="bar-track">
-        <div
-          class="bar-completed"
-          [class.full]="partialPct() === 0"
-          [style.width.%]="completedPct()"
-        ></div>
-        <div class="bar-partial" [style.width.%]="partialPct()"></div>
-      </div>
+      <p-progressbar [value]="progressPct()" [showValue]="false" style="height:10px" />
       <div class="legend">
-        <span class="legend-item">
-          <span class="legend-dot" style="background:var(--success)"></span>
-          {{ stats().completed }} {{ 'dashboard.completed' | translate }}
-        </span>
+        <p-tag
+          [value]="stats().completed + ' ' + ('dashboard.completed' | translate)"
+          severity="success"
+        />
         @if (stats().partial > 0) {
-          <span class="legend-item">
-            <span class="legend-dot" style="background:var(--warning)"></span>
-            {{ stats().partial }} {{ 'dashboard.partial' | translate }}
-          </span>
+          <p-tag
+            [value]="stats().partial + ' ' + ('dashboard.partial' | translate)"
+            severity="warn"
+          />
         }
       </div>
     </div>
@@ -110,13 +72,8 @@ export class WeeklyGoalComponent {
     () => this.stats().completed + this.stats().partialWeight,
   )
 
-  protected readonly completedPct = computed(() =>
-    this.stats().goal > 0 ? Math.min(100, (this.stats().completed / this.stats().goal) * 100) : 0,
-  )
-
-  protected readonly partialPct = computed(() => {
+  protected readonly progressPct = computed(() => {
     if (this.stats().goal <= 0) return 0
-    const raw = (this.stats().partialWeight / this.stats().goal) * 100
-    return Math.min(100 - this.completedPct(), raw)
+    return Math.min(100, (this.effectiveTotal() / this.stats().goal) * 100)
   })
 }

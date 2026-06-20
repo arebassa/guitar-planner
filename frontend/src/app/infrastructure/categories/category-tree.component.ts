@@ -1,11 +1,13 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
+import { Tag } from 'primeng/tag'
 import type { CategoryTreeNode } from '../../domain/category'
 
 @Component({
   selector: 'app-category-tree',
   standalone: true,
-  imports: [TranslatePipe, CategoryTreeComponent],
+  imports: [TranslatePipe, Button, Tag, CategoryTreeComponent],
   styles: [
     `
       .category-node {
@@ -15,7 +17,6 @@ import type { CategoryTreeNode } from '../../domain/category'
         padding: 8px 0;
         flex-wrap: wrap;
       }
-
       .category-name {
         font-weight: 600;
         color: var(--text);
@@ -23,7 +24,6 @@ import type { CategoryTreeNode } from '../../domain/category'
         flex: 1;
         min-width: 0;
       }
-
       .children {
         border-left: 2px solid var(--border);
         padding-left: 16px;
@@ -36,10 +36,14 @@ import type { CategoryTreeNode } from '../../domain/category'
     @for (node of nodes; track node.id) {
       <div class="category-node">
         <span class="category-name">{{ node.name }}</span>
-        <span class="badge badge-neutral">{{ 'category.type_' + node.type | translate }}</span>
-        <button class="btn btn-danger btn-sm" (click)="archive.emit(node.id)">
-          {{ 'category.archive' | translate }}
-        </button>
+        <p-tag [value]="'category.type_' + node.type | translate" severity="secondary" />
+        <p-button
+          [label]="'category.archive' | translate"
+          size="small"
+          severity="danger"
+          [outlined]="true"
+          (onClick)="archive.emit(node.id)"
+        />
         @if (node.children.length > 0) {
           <div class="children">
             <app-category-tree [nodes]="node.children" (archive)="archive.emit($event)" />

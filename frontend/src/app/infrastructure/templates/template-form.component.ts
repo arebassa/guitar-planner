@@ -1,6 +1,12 @@
 import { Component, EventEmitter, OnInit, Output, inject, signal, computed } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
+import { InputText } from 'primeng/inputtext'
+import { Textarea } from 'primeng/textarea'
+import { InputNumber } from 'primeng/inputnumber'
+import { Select } from 'primeng/select'
+import { Checkbox } from 'primeng/checkbox'
+import { Button } from 'primeng/button'
 import { CategoryService } from '../../application/category.service'
 import type { CategoryTreeNode } from '../../domain/category'
 import type { CreateTemplateInput } from '../../application/template.service'
@@ -18,7 +24,7 @@ interface BlockDraft {
 @Component({
   selector: 'app-template-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, InputText, Textarea, InputNumber, Select, Checkbox, Button],
   styles: [
     `
       .form-title {
@@ -142,53 +148,54 @@ interface BlockDraft {
       <form (ngSubmit)="submit()">
         <div class="field">
           <label>{{ 'template.name' | translate }}</label>
-          <input [(ngModel)]="name" name="name" required />
+          <input pInputText [(ngModel)]="name" name="name" required style="width:100%" />
         </div>
 
         <div class="field">
           <label>{{ 'template.description' | translate }}</label>
-          <textarea [(ngModel)]="description" name="description"></textarea>
+          <textarea
+            pTextarea
+            [(ngModel)]="description"
+            name="description"
+            rows="2"
+            style="width:100%"
+          ></textarea>
         </div>
 
         <div class="field">
           <label>{{ 'template.total_duration' | translate }}</label>
-          <input
-            type="number"
+          <p-inputnumber
             [(ngModel)]="totalDurationMinutes"
             name="totalDurationMinutes"
-            min="1"
+            [min]="1"
             required
-            style="font-family: var(--font-mono)"
           />
         </div>
 
-        <div class="field">
-          <label class="checkbox-field">
-            <input type="checkbox" [(ngModel)]="restBetweenExercises" name="restBetweenExercises" />
-            {{ 'template.rest_between' | translate }}
-          </label>
+        <div class="field" style="flex-direction:row;align-items:center;gap:8px;padding:8px 0">
+          <p-checkbox
+            [(ngModel)]="restBetweenExercises"
+            name="restBetweenExercises"
+            [binary]="true"
+            inputId="restToggle"
+          />
+          <label for="restToggle" style="cursor:pointer">{{
+            'template.rest_between' | translate
+          }}</label>
         </div>
 
         @if (restBetweenExercises) {
           <div class="field">
             <label>{{ 'template.rest_duration' | translate }}</label>
-            <input
-              type="number"
-              [(ngModel)]="restDurationSeconds"
-              name="restDurationSeconds"
-              min="0"
-              style="font-family: var(--font-mono)"
-            />
+            <p-inputnumber [(ngModel)]="restDurationSeconds" name="restDurationSeconds" [min]="0" />
           </div>
 
           <div class="field">
             <label>{{ 'template.long_rest_every' | translate }}</label>
-            <input
-              type="number"
+            <p-inputnumber
               [(ngModel)]="longRestEveryNExercises"
               name="longRestEveryNExercises"
-              min="1"
-              style="font-family: var(--font-mono)"
+              [min]="1"
             />
           </div>
         }
@@ -207,74 +214,89 @@ interface BlockDraft {
 
           @for (block of blocks(); track block.order) {
             <div class="block-row">
-              <select [(ngModel)]="block.categoryId" [name]="'catId_' + block.order">
-                <option value="">{{ 'template.select_category' | translate }}</option>
-                @for (cat of flatCategories; track cat.id) {
-                  <option [value]="cat.id">{{ cat.name }}</option>
-                }
-              </select>
+              <p-select
+                [(ngModel)]="block.categoryId"
+                [name]="'catId_' + block.order"
+                [options]="categoryOptions"
+                optionValue="value"
+                optionLabel="label"
+                style="flex:1 1 160px;min-width:120px"
+              />
 
-              <input
-                class="pct-input"
-                type="number"
+              <p-inputnumber
                 [(ngModel)]="block.durationPercent"
                 [name]="'pct_' + block.order"
-                min="1"
-                max="100"
+                [min]="1"
+                [max]="100"
+                [inputStyle]="{ width: '70px' }"
+                suffix="%"
               />
-              <span class="pct-suffix">%</span>
 
-              <label class="minmax-label">
-                {{ 'template.min' | translate }}
-                <input
-                  class="minmax-input"
-                  type="number"
-                  [(ngModel)]="block.minExercises"
-                  [name]="'min_' + block.order"
-                  min="1"
-                />
-              </label>
+              <span style="font-size:0.82rem;color:var(--text-secondary)">{{
+                'template.min' | translate
+              }}</span>
+              <p-inputnumber
+                [(ngModel)]="block.minExercises"
+                [name]="'min_' + block.order"
+                [min]="1"
+                [inputStyle]="{ width: '56px' }"
+              />
 
-              <label class="minmax-label">
-                {{ 'template.max' | translate }}
-                <input
-                  class="minmax-input"
-                  type="number"
-                  [(ngModel)]="block.maxExercises"
-                  [name]="'max_' + block.order"
-                  min="1"
-                />
-              </label>
+              <span style="font-size:0.82rem;color:var(--text-secondary)">{{
+                'template.max' | translate
+              }}</span>
+              <p-inputnumber
+                [(ngModel)]="block.maxExercises"
+                [name]="'max_' + block.order"
+                [min]="1"
+                [inputStyle]="{ width: '56px' }"
+              />
 
-              <label class="inherit-label">
-                <input
-                  type="checkbox"
-                  [(ngModel)]="block.inheritSubcategories"
-                  [name]="'inherit_' + block.order"
-                />
+              <p-checkbox
+                [(ngModel)]="block.inheritSubcategories"
+                [name]="'inherit_' + block.order"
+                [binary]="true"
+                [inputId]="'inherit_' + block.order"
+              />
+              <label
+                [for]="'inherit_' + block.order"
+                style="font-size:0.82rem;color:var(--text-secondary);cursor:pointer"
+              >
                 {{ 'template.inherit_subcategories' | translate }}
               </label>
 
-              <button type="button" class="btn btn-ghost btn-sm" (click)="removeBlock(block.order)">
-                ✕
-              </button>
+              <p-button
+                type="button"
+                icon="pi pi-times"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (onClick)="removeBlock(block.order)"
+              />
             </div>
           }
 
           <div class="add-block-row">
-            <button type="button" class="btn btn-secondary btn-sm" (click)="addBlock()">
-              {{ 'template.add_block' | translate }}
-            </button>
+            <p-button
+              type="button"
+              [label]="'template.add_block' | translate"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (onClick)="addBlock()"
+            />
           </div>
         </fieldset>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">
-            {{ 'template.cancel' | translate }}
-          </button>
-          <button type="submit" class="btn btn-primary" [disabled]="!isValid()">
-            {{ 'template.save' | translate }}
-          </button>
+          <p-button
+            type="button"
+            [label]="'template.cancel' | translate"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="cancelled.emit()"
+          />
+          <p-button type="submit" [label]="'template.save' | translate" [disabled]="!isValid()" />
         </div>
       </form>
     </div>
@@ -287,6 +309,7 @@ export class TemplateFormComponent implements OnInit {
   private readonly categorySvc = inject(CategoryService)
 
   flatCategories: CategoryTreeNode[] = []
+  categoryOptions: { value: string; label: string }[] = []
 
   name = ''
   description = ''
@@ -302,6 +325,7 @@ export class TemplateFormComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const tree = await this.categorySvc.getAll()
     this.flatCategories = this.flattenTree(tree)
+    this.categoryOptions = this.flatCategories.map((c) => ({ value: c.id, label: c.name }))
     this.addBlock()
   }
 

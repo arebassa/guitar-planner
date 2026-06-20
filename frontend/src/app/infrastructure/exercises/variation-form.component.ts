@@ -1,51 +1,94 @@
-import { Component, EventEmitter, Output, signal } from '@angular/core'
+import { Component, EventEmitter, Output } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
+import { InputText } from 'primeng/inputtext'
+import { Textarea } from 'primeng/textarea'
+import { InputNumber } from 'primeng/inputnumber'
+import { Button } from 'primeng/button'
 import type { CreateVariationInput } from '../../domain/variation'
 
 @Component({
   selector: 'app-variation-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, InputText, Textarea, InputNumber, Button],
+  styles: [
+    `
+      .vform {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 0;
+      }
+      .row2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .form-actions {
+        display: flex;
+        gap: 8px;
+        padding-top: 8px;
+      }
+    `,
+  ],
   template: `
-    <form (ngSubmit)="submit()">
-      <div>
+    <form class="vform" (ngSubmit)="submit()">
+      <div class="field">
         <label>{{ 'variation.name' | translate }}</label>
-        <input [(ngModel)]="name" name="name" required />
+        <input pInputText [(ngModel)]="name" name="name" required />
       </div>
-      <div>
+      <div class="field">
         <label>{{ 'variation.description' | translate }}</label>
-        <textarea [(ngModel)]="description" name="description"></textarea>
+        <textarea pTextarea [(ngModel)]="description" name="description" rows="2"></textarea>
       </div>
-      <div>
-        <label
-          >{{ 'variation.difficulty' | translate }} (1–5,
-          {{ 'variation.inherit' | translate }})</label
-        >
-        <input type="number" [(ngModel)]="difficulty" name="difficulty" min="1" max="5" />
+      <div class="row2">
+        <div class="field">
+          <label>{{ 'variation.difficulty' | translate }} (1–5)</label>
+          <p-inputnumber
+            [(ngModel)]="difficulty"
+            name="difficulty"
+            [min]="1"
+            [max]="5"
+            [placeholder]="'variation.inherit' | translate"
+          />
+        </div>
+        <div class="field">
+          <label>{{ 'variation.bpm' | translate }}</label>
+          <p-inputnumber
+            [(ngModel)]="bpm"
+            name="bpm"
+            [placeholder]="'variation.inherit' | translate"
+          />
+        </div>
       </div>
-      <div>
-        <label>{{ 'variation.bpm' | translate }} ({{ 'variation.inherit' | translate }})</label>
-        <input type="number" [(ngModel)]="bpm" name="bpm" />
+      <div class="row2">
+        <div class="field">
+          <label>{{ 'variation.key' | translate }}</label>
+          <input pInputText [(ngModel)]="key" name="key" />
+        </div>
+        <div class="field">
+          <label>{{ 'variation.pattern' | translate }}</label>
+          <input pInputText [(ngModel)]="pattern" name="pattern" />
+        </div>
       </div>
-      <div>
-        <label>{{ 'variation.key' | translate }}</label>
-        <input [(ngModel)]="key" name="key" />
-      </div>
-      <div>
-        <label>{{ 'variation.pattern' | translate }}</label>
-        <input [(ngModel)]="pattern" name="pattern" />
-      </div>
-      <div>
+      <div class="field">
         <label>{{ 'variation.fingering' | translate }}</label>
-        <input [(ngModel)]="fingering" name="fingering" />
+        <input pInputText [(ngModel)]="fingering" name="fingering" />
       </div>
-      <div>
+      <div class="field">
         <label>{{ 'variation.notes' | translate }}</label>
-        <textarea [(ngModel)]="notes" name="notes"></textarea>
+        <textarea pTextarea [(ngModel)]="notes" name="notes" rows="2"></textarea>
       </div>
-      <button type="submit" [disabled]="!name.trim()">{{ 'variation.save' | translate }}</button>
-      <button type="button" (click)="cancelled.emit()">{{ 'variation.cancel' | translate }}</button>
+      <div class="form-actions">
+        <p-button type="submit" [label]="'variation.save' | translate" [disabled]="!name.trim()" />
+        <p-button
+          type="button"
+          [label]="'variation.cancel' | translate"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="cancelled.emit()"
+        />
+      </div>
     </form>
   `,
 })

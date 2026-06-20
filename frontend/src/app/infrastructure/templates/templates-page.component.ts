@@ -1,5 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
+import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
+import { ToggleSwitch } from 'primeng/toggleswitch'
 import { TemplateService } from '../../application/template.service'
 import { TemplateListComponent } from './template-list.component'
 import { TemplateFormComponent } from './template-form.component'
@@ -9,19 +12,37 @@ import type { PracticeTemplate } from '../../domain/template'
 @Component({
   selector: 'app-templates-page',
   standalone: true,
-  imports: [TranslatePipe, TemplateListComponent, TemplateFormComponent, TemplateDetailComponent],
+  imports: [
+    TranslatePipe,
+    FormsModule,
+    Button,
+    ToggleSwitch,
+    TemplateListComponent,
+    TemplateFormComponent,
+    TemplateDetailComponent,
+  ],
   template: `
-    <div>
-      <h2>{{ 'template.title' | translate }}</h2>
+    <div class="page-content">
+      <div class="section-header">
+        <h1 class="page-title">{{ 'template.title' | translate }}</h1>
+        <p-button
+          [label]="(showForm() ? 'template.cancel' : 'template.add') | translate"
+          [severity]="showForm() ? 'secondary' : 'primary'"
+          [outlined]="showForm()"
+          (onClick)="showForm.set(!showForm())"
+        />
+      </div>
 
-      <label>
-        <input type="checkbox" [checked]="showArchived()" (change)="toggleArchived()" />
-        {{ 'template.show_archived' | translate }}
-      </label>
-
-      <button (click)="showForm.set(!showForm())">
-        {{ (showForm() ? 'template.cancel' : 'template.add') | translate }}
-      </button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <p-toggleswitch
+          [(ngModel)]="showArchivedVal"
+          (onChange)="toggleArchived()"
+          inputId="tplArch"
+        />
+        <label for="tplArch" style="font-size:14px;color:var(--text-secondary);cursor:pointer">
+          {{ 'template.show_archived' | translate }}
+        </label>
+      </div>
 
       @if (showForm()) {
         <app-template-form (saved)="onCreate($event)" (cancelled)="showForm.set(false)" />
@@ -47,13 +68,14 @@ export class TemplatesPageComponent implements OnInit {
   showForm = signal(false)
   showArchived = signal(false)
   selected = signal<PracticeTemplate | null>(null)
+  showArchivedVal = false
 
   async ngOnInit(): Promise<void> {
     await this.load()
   }
 
   toggleArchived(): void {
-    this.showArchived.update((v) => !v)
+    this.showArchived.set(this.showArchivedVal)
     this.load()
   }
 

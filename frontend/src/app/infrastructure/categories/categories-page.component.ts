@@ -1,5 +1,6 @@
 import { Component, OnInit, signal, computed, inject } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
 import { CategoryService } from '../../application/category.service'
 import { CategoryFormComponent } from './category-form.component'
 import { CategoryTreeComponent } from './category-tree.component'
@@ -12,7 +13,7 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
 @Component({
   selector: 'app-categories-page',
   standalone: true,
-  imports: [TranslatePipe, CategoryFormComponent, CategoryTreeComponent],
+  imports: [TranslatePipe, Button, CategoryFormComponent, CategoryTreeComponent],
   styles: [
     `
       .categories-page {
@@ -38,11 +39,12 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
     <section class="categories-page">
       <div class="section-header">
         <h2 class="page-title">{{ 'category.title' | translate }}</h2>
-        <div class="page-actions">
-          <button class="btn btn-secondary" (click)="showForm.set(!showForm())">
-            {{ (showForm() ? 'category.cancel' : 'category.add') | translate }}
-          </button>
-        </div>
+        <p-button
+          [label]="(showForm() ? 'category.cancel' : 'category.add') | translate"
+          [severity]="showForm() ? 'secondary' : 'primary'"
+          [outlined]="showForm()"
+          (onClick)="showForm.set(!showForm())"
+        />
       </div>
 
       @if (showForm()) {
