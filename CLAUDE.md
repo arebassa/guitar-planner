@@ -76,6 +76,27 @@ docker compose exec backend sh
 
 The `backend/` and `frontend/` directories are mounted as volumes — code changes on the host are immediately reflected inside the containers without rebuilding.
 
+## Issue workflow
+
+Every issue is implemented on its own feature branch and merged via PR. Never commit implementation work directly to `main`.
+
+```bash
+# 1. Create branch before touching any code
+git checkout -b feature/issue-N-short-description
+
+# 2. Implement, commit on the branch (pre-commit hooks run normally)
+
+# 3. Push and open PR
+git push -u origin feature/issue-N-short-description
+gh pr create --title "..." --body "..."
+
+# 4. Merge and delete branch
+gh pr merge <number> --merge --delete-branch
+
+# 5. Close the issue referencing the merge commit
+gh issue close N --comment "..."
+```
+
 ## Handoffs and retrospectives
 
 - Handoffs are saved in `handoffs/` — read the latest one at the start of each session.
