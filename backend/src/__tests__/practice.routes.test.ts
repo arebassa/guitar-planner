@@ -17,6 +17,8 @@ import { GetBlockWarnings } from '../application/usecases/GetBlockWarnings.js'
 import { DatabaseExecutionAdapter } from '../infrastructure/adapters/execution/database-execution.adapter.js'
 import { GeneratePractice } from '../application/usecases/GeneratePractice.js'
 import { GetPractices } from '../application/usecases/GetPractices.js'
+import { GetPracticeHistory } from '../application/usecases/GetPracticeHistory.js'
+import { GetPracticeById } from '../application/usecases/GetPracticeById.js'
 import { DiscardPractice } from '../application/usecases/DiscardPractice.js'
 import { RegeneratePractice } from '../application/usecases/RegeneratePractice.js'
 import { StartPractice } from '../application/usecases/StartPractice.js'
@@ -102,6 +104,8 @@ describe('Practice routes (integration)', () => {
     registerPracticeRoutes(app, {
       generate,
       getPending: new GetPractices(practiceRepo),
+      getHistory: new GetPracticeHistory(practiceRepo),
+      getById: new GetPracticeById(practiceRepo),
       discard: new DiscardPractice(practiceRepo),
       regenerate: new RegeneratePractice(practiceRepo, generate),
       start: new StartPractice(executionRepo),
@@ -215,6 +219,90 @@ describe('Practice routes (integration)', () => {
   it('DELETE /practices/:id returns 404 for unknown practice', async () => {
     const app = buildApp()
     const res = await app.inject({ method: 'DELETE', url: '/practices/nonexistent' })
+    expect(res.statusCode).toBe(404)
+  })
+
+  it('GET /practices?status=completed,partially_completed returns history with duration fields', async () => {
+    const app = buildApp()
+
+    // Generate and complete a practice
+    const genRes = await app.inject({
+      method: 'POST',
+      url: `/templates/${templateId}/practices`,
+    })
+    const practiceId = genRes.json()[0].id
+
+    await app.inject({ method: 'POST', url: `/practices/${practiceId}/start` })
+    const pe = genRes.json()[0].plannedExercises[0]
+    await app.inject({
+      method: 'POST',
+      url: `/practices/${practiceId}/planned-exercises/${pe.id}/execute`,
+      payload: { rating: 4, actualBpm: null, criteriaMet: null },
+    })
+    await app.inject({ method: 'POST', url: `/practices/${practiceId}/complete` })
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/practices?status=completed,partially_completed',
+    })
+    expect(res.statusCode).toBe(200)
+    const body = res.json()
+    expect(body).toHaveProperty('items')
+    expect(body).toHaveProperty('total')
+    expect(body).toHaveProperty('page')
+    expect(body).toHaveProperty('pageSize')
+    expect(body.items.length).toBeGreaterThan(0)
+
+    const practice = body.items.find((p: { id: string }) => p.id === practiceId)
+    expect(practice).toBeDefined()
+    expect(['completed', 'partially_completed']).toContain(practice.state)
+    expect(typeof practice.totalSessionDuration).toBe('number')
+    expect(typeof practice.effectivePracticeDuration).toBe('number')
+    expect(typeof practice.plannedRestTime).toBe('number')
+    expect(typeof practice.manualPauseTime).toBe('number')
+  })
+
+  it('GET /practices?status=... excludes pending, in_progress, paused practices', async () => {
+    const app = buildApp()
+
+    // generate a fresh pending practice
+    const genRes = await app.inject({
+      method: 'POST',
+      url: `/templates/${templateId}/practices`,
+    })
+    const pendingId = genRes.json()[0].id
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/practices?status=completed,partially_completed',
+    })
+    const ids = res.json().items.map((p: { id: string }) => p.id)
+    expect(ids).not.toContain(pendingId)
+
+    // Cleanup
+    await app.inject({ method: 'DELETE', url: `/practices/${pendingId}` })
+  })
+
+  it('GET /practices/:id returns practice with planned exercises', async () => {
+    const app = buildApp()
+
+    const genRes = await app.inject({
+      method: 'POST',
+      url: `/templates/${templateId}/practices`,
+    })
+    const practiceId = genRes.json()[0].id
+
+    const res = await app.inject({ method: 'GET', url: `/practices/${practiceId}` })
+    expect(res.statusCode).toBe(200)
+    const practice = res.json()
+    expect(practice.id).toBe(practiceId)
+    expect(Array.isArray(practice.plannedExercises)).toBe(true)
+    expect(practice.plannedExercises.length).toBeGreaterThan(0)
+  })
+
+  it('GET /practices/:id returns 404 for unknown id', async () => {
+    const app = buildApp()
+    const res = await app.inject({ method: 'GET', url: '/practices/nonexistent' })
     expect(res.statusCode).toBe(404)
   })
 })

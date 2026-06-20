@@ -1,4 +1,9 @@
-import type { Practice, PracticeWithMeta } from '../model/practice.entity.js'
+import type {
+  Practice,
+  PracticeWithMeta,
+  PracticeWithDurations,
+  PaginatedResult,
+} from '../model/practice.entity.js'
 
 export interface ExerciseForScoring {
   readonly id: string
@@ -56,5 +61,6 @@ export interface PracticeRepository {
   create(data: CreatePracticeData): Promise<Practice>
   findPending(): Promise<PracticeWithMeta[]>
   findById(id: string): Promise<Practice | null>
+  findHistory(page: number, pageSize: number): Promise<PaginatedResult<PracticeWithDurations>>
   discard(id: string): Promise<void>
 }

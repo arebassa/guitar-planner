@@ -9,7 +9,8 @@
     "categories": "Categorías",
     "exercises": "Ejercicios",
     "templates": "Plantillas",
-    "practices": "Prácticas"
+    "practices": "Prácticas",
+    "history": "Historial"
   },
   "catalog": {
     "repertoire_status": {
@@ -117,6 +118,13 @@
     "eligible_exercises": "ejercicios disponibles"
   },
   "practice": {
+    "state": {
+      "completed": "Completada",
+      "partially_completed": "Parcialmente completada",
+      "pending": "Pendiente",
+      "in_progress": "En progreso",
+      "paused": "Pausada"
+    },
     "title": "Prácticas pendientes",
     "select_template": "Plantilla",
     "choose": "Selecciona plantilla",
@@ -153,6 +161,34 @@
     "skip": "Saltar",
     "all_done": "Todos los ejercicios realizados.",
     "complete": "Completar práctica",
+    "state": {
+      "pending": "Pendiente",
+      "performed": "Realizado",
+      "skipped": "Saltado",
+      "not_performed": "No realizado"
+    }
+  },
+  "history": {
+    "title": "Historial de prácticas",
+    "empty": "No hay prácticas completadas todavía.",
+    "effective": "efectivos",
+    "exercises_done": "ejercicios",
+    "exercises": "Ejercicios",
+    "criterion": {
+      "met": "Criterio cumplido",
+      "not_met": "Criterio no cumplido"
+    },
+    "duration": {
+      "session": "Duración sesión",
+      "effective": "Práctica efectiva",
+      "rest": "Descanso planificado",
+      "pause": "Pausa manual"
+    },
+    "detail": {
+      "title": "Detalle de práctica"
+    }
+  },
+  "planned_exercise": {
     "state": {
       "pending": "Pendiente",
       "performed": "Realizado",

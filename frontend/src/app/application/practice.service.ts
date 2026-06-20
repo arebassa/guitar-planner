@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core'
 import { HttpClient } from '@angular/common/http'
 import { firstValueFrom } from 'rxjs'
-import type { Practice } from '../domain/practice'
+import type { Practice, PaginatedHistory, PracticeHistoryItem } from '../domain/practice'
 
 export interface ExecutePayload {
   rating: number
@@ -23,6 +23,18 @@ export class PracticeService {
 
   getPending(): Promise<Practice[]> {
     return firstValueFrom(this.http.get<Practice[]>('/practices'))
+  }
+
+  getHistory(page = 1, pageSize = 20): Promise<PaginatedHistory> {
+    return firstValueFrom(
+      this.http.get<PaginatedHistory>(
+        `/practices?status=completed,partially_completed&page=${page}&pageSize=${pageSize}`,
+      ),
+    )
+  }
+
+  getById(id: string): Promise<PracticeHistoryItem> {
+    return firstValueFrom(this.http.get<PracticeHistoryItem>(`/practices/${id}`))
   }
 
   discard(id: string): Promise<void> {

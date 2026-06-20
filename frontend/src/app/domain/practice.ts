@@ -48,3 +48,17 @@ export interface Practice {
   createdAt: string
   updatedAt: string
 }
+
+export interface PracticeHistoryItem extends Practice {
+  totalSessionDuration: number
+  plannedRestTime: number
+  manualPauseTime: number
+  effectivePracticeDuration: number
+}
+
+export interface PaginatedHistory {
+  items: PracticeHistoryItem[]
+  total: number
+  page: number
+  pageSize: number
+}

@@ -61,3 +61,17 @@ export interface Practice {
 export interface PracticeWithMeta extends Practice {
   readonly isOutdated: boolean
 }
+
+export interface PracticeWithDurations extends Practice {
+  readonly totalSessionDuration: number
+  readonly plannedRestTime: number
+  readonly manualPauseTime: number
+  readonly effectivePracticeDuration: number
+}
+
+export interface PaginatedResult<T> {
+  readonly items: T[]
+  readonly total: number
+  readonly page: number
+  readonly pageSize: number
+}
