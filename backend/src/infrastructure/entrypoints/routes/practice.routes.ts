@@ -3,12 +3,27 @@ import type { GeneratePractice } from '../../../application/usecases/GeneratePra
 import type { GetPractices } from '../../../application/usecases/GetPractices.js'
 import type { DiscardPractice } from '../../../application/usecases/DiscardPractice.js'
 import type { RegeneratePractice } from '../../../application/usecases/RegeneratePractice.js'
+import type { StartPractice } from '../../../application/usecases/StartPractice.js'
+import type { PausePractice } from '../../../application/usecases/PausePractice.js'
+import type { ResumePractice } from '../../../application/usecases/ResumePractice.js'
+import type { RecordExecution } from '../../../application/usecases/RecordExecution.js'
+import type { SkipExercise } from '../../../application/usecases/SkipExercise.js'
+import type { CompletePractice } from '../../../application/usecases/CompletePractice.js'
+import type { EndRest } from '../../../application/usecases/EndRest.js'
+import type { ExecuteData } from '../../../domain/ports/execution.repository.js'
 
 export interface PracticeUseCases {
   generate: GeneratePractice
   getPending: GetPractices
   discard: DiscardPractice
   regenerate: RegeneratePractice
+  start: StartPractice
+  pause: PausePractice
+  resume: ResumePractice
+  recordExecution: RecordExecution
+  skip: SkipExercise
+  complete: CompletePractice
+  endRest: EndRest
 }
 
 export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeUseCases): void {
@@ -53,4 +68,95 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
       return reply.status(status).send({ error: msg })
     }
   })
+
+  app.post<{ Params: { id: string } }>('/practices/:id/start', async (request, reply) => {
+    try {
+      const practice = await useCases.start.execute(request.params.id)
+      return reply.status(200).send(practice)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 400
+      return reply.status(status).send({ error: msg })
+    }
+  })
+
+  app.post<{ Params: { id: string } }>('/practices/:id/pause', async (request, reply) => {
+    try {
+      await useCases.pause.execute(request.params.id)
+      return reply.status(204).send()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 400
+      return reply.status(status).send({ error: msg })
+    }
+  })
+
+  app.post<{ Params: { id: string } }>('/practices/:id/resume', async (request, reply) => {
+    try {
+      await useCases.resume.execute(request.params.id)
+      return reply.status(204).send()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 400
+      return reply.status(status).send({ error: msg })
+    }
+  })
+
+  app.post<{ Params: { id: string } }>('/practices/:id/complete', async (request, reply) => {
+    try {
+      const practice = await useCases.complete.execute(request.params.id)
+      return reply.status(200).send(practice)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 400
+      return reply.status(status).send({ error: msg })
+    }
+  })
+
+  app.post<{ Params: { id: string; pexId: string }; Body: ExecuteData }>(
+    '/practices/:id/planned-exercises/:pexId/execute',
+    async (request, reply) => {
+      try {
+        const practice = await useCases.recordExecution.execute(
+          request.params.id,
+          request.params.pexId,
+          request.body,
+        )
+        return reply.status(200).send(practice)
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error'
+        const status = (err as { status?: number }).status ?? 400
+        return reply.status(status).send({ error: msg })
+      }
+    },
+  )
+
+  app.post<{ Params: { id: string; pexId: string } }>(
+    '/practices/:id/planned-exercises/:pexId/skip',
+    async (request, reply) => {
+      try {
+        const practice = await useCases.skip.execute(request.params.id, request.params.pexId)
+        return reply.status(200).send(practice)
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error'
+        const status = (err as { status?: number }).status ?? 400
+        return reply.status(status).send({ error: msg })
+      }
+    },
+  )
+
+  app.post<{ Params: { id: string }; Querystring: { skipped?: string } }>(
+    '/practices/:id/rest/end',
+    async (request, reply) => {
+      try {
+        const skipped = request.query.skipped === 'true'
+        await useCases.endRest.execute(request.params.id, skipped)
+        return reply.status(204).send()
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error'
+        const status = (err as { status?: number }).status ?? 400
+        return reply.status(status).send({ error: msg })
+      }
+    },
+  )
 }

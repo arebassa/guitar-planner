@@ -44,8 +44,12 @@ const basePractice: Practice = {
   state: 'pending',
   type: 'normal',
   totalDurationMinutes: 60,
+  overallRating: null,
+  notes: null,
   plannedExercises: [],
   regeneratedFromId: null,
+  startedAt: null,
+  completedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 }

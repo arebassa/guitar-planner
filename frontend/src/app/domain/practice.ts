@@ -1,3 +1,15 @@
+export interface Execution {
+  id: string
+  plannedExerciseId: string
+  rating: number
+  actualBpm: number | null
+  criteriaMet: boolean | null
+  notes: string | null
+  durationSeconds: number | null
+  createdAt: string
+  updatedAt: string
+}
+
 export interface PlannedExercise {
   id: string
   practiceId: string
@@ -15,6 +27,7 @@ export interface PlannedExercise {
   snapshotVariationName: string | null
   snapshotVariationBpm: number | null
   snapshotVariationDifficulty: number | null
+  execution: Execution | null
   createdAt: string
   updatedAt: string
 }
@@ -25,8 +38,12 @@ export interface Practice {
   state: string
   type: string
   totalDurationMinutes: number
+  overallRating: number | null
+  notes: string | null
   plannedExercises: PlannedExercise[]
   regeneratedFromId: string | null
+  startedAt: string | null
+  completedAt: string | null
   isOutdated?: boolean
   createdAt: string
   updatedAt: string
