@@ -10,6 +10,7 @@ import { PracticeHistoryComponent } from './infrastructure/practices/practice-hi
 import { TipsPageComponent } from './infrastructure/tips/tips-page.component'
 import { DashboardComponent } from './infrastructure/dashboard/dashboard.component'
 import { AppLayoutPrototypeComponent } from './infrastructure/app-layout.prototype'
+import { ExercisePrintComponent } from './infrastructure/exercises/exercise-print.component'
 import type { Practice } from './domain/practice'
 
 type View =
@@ -24,6 +25,11 @@ type View =
 // PROTOTYPE gates — remove when prototypes are resolved
 const isPrototype = new URLSearchParams(window.location.search).has('variant')
 const isLayoutPrototype = new URLSearchParams(window.location.search).has('layout')
+
+// Print route: /print/exercise/:id
+const _printMatch = window.location.pathname.match(/^\/print\/exercise\/(.+)$/)
+const isPrintRoute = !!_printMatch
+const printExerciseId = _printMatch?.[1] ?? null
 
 @Component({
   selector: 'app-root',
@@ -40,6 +46,7 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
     TipsPageComponent,
     DashboardComponent,
     AppLayoutPrototypeComponent,
+    ExercisePrintComponent,
   ],
   styles: [
     `
@@ -109,7 +116,9 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
     `,
   ],
   template: `
-    @if (isLayoutPrototype) {
+    @if (isPrintRoute) {
+      <app-exercise-print [exerciseId]="printExerciseId!" />
+    } @else if (isLayoutPrototype) {
       <app-layout-prototype />
     } @else if (activePractice() && isPrototype) {
       <app-practice-execution-prototype [practice]="activePractice()!" (done)="onExecutionDone()" />
@@ -196,6 +205,8 @@ export class AppComponent implements OnInit {
   readonly activePractice = signal<Practice | null>(null)
   protected readonly isPrototype = isPrototype
   protected readonly isLayoutPrototype = isLayoutPrototype
+  protected readonly isPrintRoute = isPrintRoute
+  protected readonly printExerciseId = printExerciseId
 
   constructor() {
     inject(TranslateService).use('es')

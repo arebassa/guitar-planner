@@ -20,6 +20,8 @@ export interface Exercise {
   readonly archived: boolean
   readonly temporaryBlockUntil: Date | null
   readonly type: ExerciseType
+  readonly payload: Record<string, unknown>
+  readonly url: string | null
   readonly categories: ReadonlyArray<Pick<Category, 'id' | 'name' | 'type'>>
   // Repertoire-specific (null when type = general)
   readonly title: string | null

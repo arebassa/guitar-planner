@@ -1,10 +1,12 @@
 import { randomUUID } from 'crypto'
 import { validateExercise } from '../../domain/model/exercise.entity.js'
 import type { Exercise } from '../../domain/model/exercise.entity.js'
-import type { ManualPriority } from '../../domain/model/manual-priority.js'
+import { EXERCISE_TYPE } from '../../domain/model/exercise-type.js'
 import type { ExerciseType } from '../../domain/model/exercise-type.js'
+import type { ManualPriority } from '../../domain/model/manual-priority.js'
 import type { ExerciseRepository } from '../../domain/ports/exercise.repository.js'
 import type { CatalogPort } from '../../domain/ports/catalog.port.js'
+import type { ExerciseTypeRegistry } from '../../domain/ports/exercise-type.port.js'
 
 export interface CreateExerciseInput {
   name: string
@@ -22,6 +24,8 @@ export interface CreateExerciseInput {
   favorite?: boolean
   temporaryBlockUntil?: Date | null
   type?: ExerciseType
+  payload?: Record<string, unknown>
+  url?: string | null
   categoryIds: string[]
   title?: string | null
   artistComposer?: string | null
@@ -35,10 +39,18 @@ export class CreateExercise {
   constructor(
     private readonly repo: ExerciseRepository,
     private readonly catalog: CatalogPort,
+    private readonly registry: ExerciseTypeRegistry,
   ) {}
 
   async execute(input: CreateExerciseInput): Promise<Exercise> {
     validateExercise(input.difficulty, input.categoryIds)
+
+    const type = input.type ?? EXERCISE_TYPE.FREE
+    const plugin = this.registry.resolve(type)
+
+    if (input.payload !== undefined) {
+      plugin.validatePayload(input.payload)
+    }
 
     if (input.repertoireStatusKey) {
       const statuses = await this.catalog.getValues('repertoire_status')
@@ -67,7 +79,9 @@ export class CreateExercise {
       bpmProgressionStep: input.bpmProgressionStep,
       favorite: input.favorite,
       temporaryBlockUntil: input.temporaryBlockUntil,
-      type: input.type ?? 'general',
+      type,
+      payload: input.payload ?? plugin.defaultPayload(),
+      url: input.url,
       categoryIds: input.categoryIds,
       title: input.title,
       artistComposer: input.artistComposer,

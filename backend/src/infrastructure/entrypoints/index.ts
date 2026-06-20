@@ -61,8 +61,15 @@ import { DatabaseDashboardAdapter } from '../adapters/dashboard/database-dashboa
 import { WeightedRandomTipSelector } from '../adapters/tips/weighted-random-tip-selector.js'
 import { WeightedScoringAdapter } from '../adapters/scoring/weighted-scoring.adapter.js'
 import { DEFAULT_SCORING_CONFIG } from '../adapters/scoring/ScoringConfig.js'
+import { ExerciseTypeRegistryAdapter } from '../adapters/exercise-type/exercise-type-registry.adapter.js'
+import { FreeExerciseTypePlugin } from '../adapters/exercise-type/free-exercise-type.plugin.js'
+import { RepertoireExerciseTypePlugin } from '../adapters/exercise-type/repertoire-exercise-type.plugin.js'
 
 const prisma = new PrismaClient()
+
+const exerciseTypeRegistry = new ExerciseTypeRegistryAdapter()
+exerciseTypeRegistry.register(new FreeExerciseTypePlugin())
+exerciseTypeRegistry.register(new RepertoireExerciseTypePlugin())
 
 const catalog = new DatabaseCatalogAdapter(prisma)
 const categoryRepo = new DatabaseCategoryAdapter(prisma)
@@ -89,7 +96,7 @@ registerCategoryRoutes(app, {
   getAll: new GetCategories(categoryRepo),
 })
 registerExerciseRoutes(app, {
-  create: new CreateExercise(exerciseRepo, catalog),
+  create: new CreateExercise(exerciseRepo, catalog, exerciseTypeRegistry),
   update: new UpdateExercise(exerciseRepo, catalog),
   archive: new ArchiveExercise(exerciseRepo),
   getAll: new GetExercises(exerciseRepo),

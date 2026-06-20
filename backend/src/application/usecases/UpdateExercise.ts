@@ -33,6 +33,29 @@ export class UpdateExercise {
       }
     }
 
-    return this.repo.update(id, input)
+    return this.repo.update(id, {
+      name: input.name,
+      description: input.description,
+      difficulty: input.difficulty,
+      bpm: input.bpm,
+      notes: input.notes,
+      manualPriority: input.manualPriority,
+      maintenanceFrequency: input.maintenanceFrequency,
+      fixedDuration: input.fixedDuration,
+      minDurationMinutes: input.minDurationMinutes,
+      maxDurationMinutes: input.maxDurationMinutes,
+      targetDurationMinutes: input.targetDurationMinutes,
+      bpmProgressionStep: input.bpmProgressionStep,
+      favorite: input.favorite,
+      temporaryBlockUntil: input.temporaryBlockUntil,
+      url: input.url,
+      categoryIds: input.categoryIds,
+      title: input.title,
+      artistComposer: input.artistComposer,
+      section: input.section,
+      repertoireStatusKey: input.repertoireStatusKey,
+      currentBpm: input.currentBpm,
+      targetBpm: input.targetBpm,
+    })
   }
 }

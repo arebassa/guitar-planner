@@ -18,6 +18,8 @@ export interface CreateExerciseData {
   favorite?: boolean
   temporaryBlockUntil?: Date | null
   type?: string
+  payload?: Record<string, unknown>
+  url?: string | null
   categoryIds: string[]
   title?: string | null
   artistComposer?: string | null
@@ -42,6 +44,7 @@ export interface UpdateExerciseData {
   bpmProgressionStep?: number | null
   favorite?: boolean
   temporaryBlockUntil?: Date | null
+  url?: string | null
   categoryIds?: string[]
   title?: string | null
   artistComposer?: string | null

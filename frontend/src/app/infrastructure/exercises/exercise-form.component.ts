@@ -199,6 +199,17 @@ interface SelectOption {
         </div>
 
         <div class="field" style="margin-bottom:12px">
+          <label>{{ 'exercise.url' | translate }}</label>
+          <input
+            pInputText
+            [(ngModel)]="url"
+            name="url"
+            style="width:100%"
+            [placeholder]="'exercise.url_placeholder' | translate"
+          />
+        </div>
+
+        <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.manual_priority' | translate }}</label>
           <p-select
             [(ngModel)]="manualPriority"
@@ -391,7 +402,8 @@ export class ExerciseFormComponent implements OnInit {
     return key ? this.t.instant(key) : undefined
   }
 
-  type: 'general' | 'repertoire' = 'general'
+  type = 'free'
+  url = ''
   name = ''
   description = ''
   difficulty = 3
@@ -410,7 +422,7 @@ export class ExerciseFormComponent implements OnInit {
   repoStatusOptions = signal<SelectOption[]>([])
 
   readonly typeOptions: SelectOption[] = [
-    { value: 'general', labelKey: 'exercise.type_general' },
+    { value: 'free', labelKey: 'exercise.type_free' },
     { value: 'repertoire', labelKey: 'exercise.type_repertoire' },
   ]
 
@@ -425,6 +437,7 @@ export class ExerciseFormComponent implements OnInit {
     if (this.exerciseToEdit) {
       const ex = this.exerciseToEdit
       this.type = ex.type
+      this.url = ex.url ?? ''
       this.name = ex.name
       this.description = ex.description ?? ''
       this.difficulty = ex.difficulty
@@ -449,7 +462,7 @@ export class ExerciseFormComponent implements OnInit {
     }
   }
 
-  async onTypeChange(newType: 'general' | 'repertoire'): Promise<void> {
+  async onTypeChange(newType: string): Promise<void> {
     if (newType === 'repertoire' && this.repoStatusOptions().length === 0) {
       const entries = (await this.catalogSvc.getValues('repertoire_status')) as CatalogEntry[]
       this.repoStatusOptions.set([
@@ -488,6 +501,7 @@ export class ExerciseFormComponent implements OnInit {
       notes: this.editorValue(this.notes) ?? undefined,
       categoryIds: [...this.selectedCategoryIds],
       type: this.type,
+      url: this.url.trim() || null,
     }
     if (this.type === 'repertoire') {
       input.title = this.title || null
@@ -507,7 +521,8 @@ export class ExerciseFormComponent implements OnInit {
   }
 
   private reset(): void {
-    this.type = 'general'
+    this.type = 'free'
+    this.url = ''
     this.name = ''
     this.description = ''
     this.difficulty = 3
