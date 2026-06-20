@@ -3,6 +3,9 @@ import { CreateExercise } from '../application/usecases/CreateExercise.js'
 import type { ExerciseRepository } from '../domain/ports/exercise.repository.js'
 import type { CatalogPort } from '../domain/ports/catalog.port.js'
 import type { Exercise } from '../domain/model/exercise.entity.js'
+import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise-type/exercise-type-registry.adapter.js'
+import { FreeExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/free-exercise-type.plugin.js'
+import { RepertoireExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/repertoire-exercise-type.plugin.js'
 
 function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseRepository {
   return {
@@ -27,7 +30,9 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
           favorite: data.favorite ?? false,
           archived: false,
           temporaryBlockUntil: data.temporaryBlockUntil ?? null,
-          type: data.type ?? 'general',
+          type: data.type ?? 'free',
+          payload: data.payload ?? {},
+          url: data.url ?? null,
           categories: [],
           title: data.title ?? null,
           artistComposer: data.artistComposer ?? null,
@@ -53,10 +58,17 @@ function makeCatalog(keys: string[] = []): CatalogPort {
   }
 }
 
+function makeRegistry() {
+  const registry = new ExerciseTypeRegistryAdapter()
+  registry.register(new FreeExerciseTypePlugin())
+  registry.register(new RepertoireExerciseTypePlugin())
+  return registry
+}
+
 describe('CreateExercise', () => {
   it('creates an exercise with valid difficulty', async () => {
     const repo = makeRepo()
-    const useCase = new CreateExercise(repo, makeCatalog())
+    const useCase = new CreateExercise(repo, makeCatalog(), makeRegistry())
 
     const result = await useCase.execute({
       name: 'Escala mayor',
@@ -71,7 +83,7 @@ describe('CreateExercise', () => {
   })
 
   it('throws when difficulty is missing', async () => {
-    const useCase = new CreateExercise(makeRepo(), makeCatalog())
+    const useCase = new CreateExercise(makeRepo(), makeCatalog(), makeRegistry())
 
     await expect(
       useCase.execute({ name: 'Test', difficulty: undefined as never, categoryIds: ['cat-1'] }),
@@ -79,7 +91,7 @@ describe('CreateExercise', () => {
   })
 
   it('throws when difficulty is out of range', async () => {
-    const useCase = new CreateExercise(makeRepo(), makeCatalog())
+    const useCase = new CreateExercise(makeRepo(), makeCatalog(), makeRegistry())
 
     await expect(
       useCase.execute({ name: 'Test', difficulty: 6, categoryIds: ['cat-1'] }),
@@ -87,7 +99,7 @@ describe('CreateExercise', () => {
   })
 
   it('throws when no categories provided', async () => {
-    const useCase = new CreateExercise(makeRepo(), makeCatalog())
+    const useCase = new CreateExercise(makeRepo(), makeCatalog(), makeRegistry())
 
     await expect(useCase.execute({ name: 'Test', difficulty: 2, categoryIds: [] })).rejects.toThrow(
       'at least one category',
@@ -96,7 +108,7 @@ describe('CreateExercise', () => {
 
   it('creates a repertoire exercise with valid status key', async () => {
     const repo = makeRepo()
-    const useCase = new CreateExercise(repo, makeCatalog(['reading', 'tempo']))
+    const useCase = new CreateExercise(repo, makeCatalog(['reading', 'tempo']), makeRegistry())
 
     const result = await useCase.execute({
       name: 'Romance',
@@ -118,7 +130,11 @@ describe('CreateExercise', () => {
   })
 
   it('throws 422 when repertoireStatusKey is invalid', async () => {
-    const useCase = new CreateExercise(makeRepo(), makeCatalog(['reading', 'tempo']))
+    const useCase = new CreateExercise(
+      makeRepo(),
+      makeCatalog(['reading', 'tempo']),
+      makeRegistry(),
+    )
 
     await expect(
       useCase.execute({

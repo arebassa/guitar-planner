@@ -10,6 +10,9 @@ import { ArchiveExercise } from '../application/usecases/ArchiveExercise.js'
 import { GetExercises } from '../application/usecases/GetExercises.js'
 import { GetExercise } from '../application/usecases/GetExercise.js'
 import { DuplicateExercise } from '../application/usecases/DuplicateExercise.js'
+import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise-type/exercise-type-registry.adapter.js'
+import { FreeExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/free-exercise-type.plugin.js'
+import { RepertoireExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/repertoire-exercise-type.plugin.js'
 
 let prisma: PrismaClient | null = null
 try {
@@ -89,9 +92,12 @@ describe('Exercise routes (integration)', () => {
   function buildApp() {
     const repo = new DatabaseExerciseAdapter(p)
     const catalog = new DatabaseCatalogAdapter(p)
+    const registry = new ExerciseTypeRegistryAdapter()
+    registry.register(new FreeExerciseTypePlugin())
+    registry.register(new RepertoireExerciseTypePlugin())
     const app = createApp()
     registerExerciseRoutes(app, {
-      create: new CreateExercise(repo, catalog),
+      create: new CreateExercise(repo, catalog, registry),
       update: new UpdateExercise(repo, catalog),
       archive: new ArchiveExercise(repo),
       getAll: new GetExercises(repo),

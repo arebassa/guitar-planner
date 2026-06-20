@@ -25,7 +25,9 @@ export interface Exercise {
   favorite: boolean
   archived: boolean
   temporaryBlockUntil: string | null
-  type: 'general' | 'repertoire'
+  type: string
+  payload: Record<string, unknown>
+  url: string | null
   categories: ExerciseCategory[]
   // Repertoire-specific (null when type = general)
   title: string | null

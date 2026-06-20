@@ -17,6 +17,9 @@ import { UpdateVariation } from '../application/usecases/UpdateVariation.js'
 import { ArchiveVariation } from '../application/usecases/ArchiveVariation.js'
 import { GetVariations } from '../application/usecases/GetVariations.js'
 import { GetVariation } from '../application/usecases/GetVariation.js'
+import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise-type/exercise-type-registry.adapter.js'
+import { FreeExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/free-exercise-type.plugin.js'
+import { RepertoireExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/repertoire-exercise-type.plugin.js'
 
 let prisma: PrismaClient | null = null
 try {
@@ -65,9 +68,12 @@ describe('Variation routes (integration)', () => {
     const exerciseRepo = new DatabaseExerciseAdapter(p)
     const variationRepo = new DatabaseVariationAdapter(p)
     const catalog = new DatabaseCatalogAdapter(p)
+    const registry = new ExerciseTypeRegistryAdapter()
+    registry.register(new FreeExerciseTypePlugin())
+    registry.register(new RepertoireExerciseTypePlugin())
     const app = createApp()
     registerExerciseRoutes(app, {
-      create: new CreateExercise(exerciseRepo, catalog),
+      create: new CreateExercise(exerciseRepo, catalog, registry),
       update: new UpdateExercise(exerciseRepo, catalog),
       archive: new ArchiveExercise(exerciseRepo),
       getAll: new GetExercises(exerciseRepo),

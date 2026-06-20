@@ -1,5 +1,5 @@
 export const EXERCISE_TYPE = {
-  GENERAL: 'general',
+  FREE: 'free',
   REPERTOIRE: 'repertoire',
 } as const
 

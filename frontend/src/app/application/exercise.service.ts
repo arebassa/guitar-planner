@@ -16,7 +16,8 @@ export interface CreateExerciseInput {
   targetDurationMinutes?: number | null
   favorite?: boolean
   categoryIds: string[]
-  type?: 'general' | 'repertoire'
+  type?: string
+  url?: string | null
   title?: string | null
   artistComposer?: string | null
   section?: string | null

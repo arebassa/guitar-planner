@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import type { PrismaClient } from '@prisma/client'
+import { Prisma, type PrismaClient } from '@prisma/client'
 import type {
   ExerciseRepository,
   CreateExerciseData,
@@ -27,6 +27,8 @@ type PrismaExercise = {
   archived: boolean
   temporaryBlockUntil: Date | null
   type: string
+  payload: unknown
+  url: string | null
   title: string | null
   artistComposer: string | null
   section: string | null
@@ -87,7 +89,9 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         bpmProgressionStep: data.bpmProgressionStep,
         favorite: data.favorite ?? false,
         temporaryBlockUntil: data.temporaryBlockUntil,
-        type: data.type ?? 'general',
+        type: data.type ?? 'free',
+        payload: (data.payload ?? {}) as Prisma.InputJsonValue,
+        url: data.url,
         title: data.title,
         artistComposer: data.artistComposer,
         section: data.section,
@@ -100,7 +104,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       },
       include,
     })
-    return this.toEntity(row)
+    return this.toEntity(row as unknown as PrismaExercise)
   }
 
   async update(id: string, data: UpdateExerciseData): Promise<Exercise> {
@@ -125,6 +129,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     if (data.favorite !== undefined) updateData['favorite'] = data.favorite
     if (data.temporaryBlockUntil !== undefined)
       updateData['temporaryBlockUntil'] = data.temporaryBlockUntil
+    if (data.url !== undefined) updateData['url'] = data.url
     if (data.title !== undefined) updateData['title'] = data.title
     if (data.artistComposer !== undefined) updateData['artistComposer'] = data.artistComposer
     if (data.section !== undefined) updateData['section'] = data.section
@@ -141,7 +146,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     }
 
     const row = await this.prisma.exercise.update({ where: { id }, data: updateData, include })
-    return this.toEntity(row)
+    return this.toEntity(row as unknown as PrismaExercise)
   }
 
   async archive(id: string): Promise<Exercise> {
@@ -150,7 +155,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       data: { archived: true },
       include,
     })
-    return this.toEntity(row)
+    return this.toEntity(row as unknown as PrismaExercise)
   }
 
   async duplicate(id: string): Promise<Exercise> {
@@ -176,6 +181,8 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         bpmProgressionStep: original.bpmProgressionStep,
         favorite: false,
         type: original.type,
+        payload: original.payload as Prisma.InputJsonValue,
+        url: original.url,
         title: original.title,
         artistComposer: original.artistComposer,
         section: original.section,
@@ -188,7 +195,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       },
       include,
     })
-    return this.toEntity(row)
+    return this.toEntity(row as unknown as PrismaExercise)
   }
 
   async hasPendingPractices(id: string): Promise<boolean> {
@@ -221,6 +228,8 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       archived: row.archived,
       temporaryBlockUntil: row.temporaryBlockUntil,
       type: row.type as Exercise['type'],
+      payload: (row.payload as Record<string, unknown>) ?? {},
+      url: row.url,
       categories: row.categories.map((ec) => ({
         ...ec.category,
         type: ec.category.type as Category['type'],

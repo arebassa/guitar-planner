@@ -53,11 +53,13 @@ model Exercise {
   favorite              Boolean            @default(false)
   archived              Boolean            @default(false)
   temporaryBlockUntil   DateTime?
-  type                  String             @default("general") // ExerciseType: general | repertoire
+  type                  String             @default("free") // ExerciseType: free | repertoire (plugin-based, ADR-0017)
+  payload               Json               @default("{}") @db.JsonB
+  url                   String?
 
   categories            ExerciseCategory[]
 
-  // Repertoire-specific fields (null when type = general)
+  // Repertoire-specific fields (null when type = free; preserved for future repertoire plugin)
   title                 String?
   artistComposer        String?
   section               String?
@@ -97,6 +99,7 @@ model Variation {
   fingering        String?
   state            String    // VariationState: proposed | accepted | rejected
   notes            String?
+  payload          Json      @default("{}") @db.JsonB
   archived         Boolean   @default(false)
   successCriteria  SuccessCriterion[]
   plannedExercises PlannedExercise[]
