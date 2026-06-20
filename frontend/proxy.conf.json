@@ -8,5 +8,10 @@
     "target": "http://backend:3000",
     "secure": false,
     "changeOrigin": true
+  },
+  "/exercises": {
+    "target": "http://backend:3000",
+    "secure": false,
+    "changeOrigin": true
   }
 }

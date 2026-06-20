@@ -1,0 +1,38 @@
+import type { CategoryType } from './category'
+
+export type ManualPriority = 'low' | 'normal' | 'high'
+
+export interface ExerciseCategory {
+  id: string
+  name: string
+  type: CategoryType
+}
+
+export interface Exercise {
+  id: string
+  name: string
+  description: string | null
+  difficulty: number
+  bpm: number | null
+  notes: string | null
+  manualPriority: ManualPriority | null
+  maintenanceFrequency: string | null
+  fixedDuration: boolean
+  minDurationMinutes: number | null
+  maxDurationMinutes: number | null
+  targetDurationMinutes: number | null
+  bpmProgressionStep: number | null
+  favorite: boolean
+  archived: boolean
+  temporaryBlockUntil: string | null
+  type: 'general' | 'repertoire'
+  categories: ExerciseCategory[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ExerciseFilters {
+  categoryId?: string
+  archived?: boolean
+  favorite?: boolean
+}

@@ -5,6 +5,10 @@
   "common": {
     "loading": "Cargando..."
   },
+  "nav": {
+    "categories": "Categorías",
+    "exercises": "Ejercicios"
+  },
   "catalog": {
     "repertoire_status": {
       "reading": "Lectura",
@@ -38,5 +42,30 @@
     "type_exercise": "Ejercicio",
     "type_tip": "Consejo",
     "type_shared": "Compartida"
+  },
+  "exercise": {
+    "title": "Ejercicios",
+    "add": "Nuevo ejercicio",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "close": "Cerrar",
+    "archive": "Archivar",
+    "duplicate": "Duplicar",
+    "detail": "Ver detalle",
+    "empty": "No hay ejercicios. Crea el primero.",
+    "show_archived": "Mostrar archivados",
+    "only_favorites": "Solo favoritos",
+    "name": "Nombre",
+    "description": "Descripción",
+    "difficulty": "Dificultad",
+    "bpm": "BPM",
+    "manual_priority": "Prioridad manual",
+    "priority_none": "Sin prioridad",
+    "priority_low": "Baja",
+    "priority_normal": "Normal",
+    "priority_high": "Alta",
+    "favorite": "Favorito",
+    "categories": "Categorías",
+    "notes": "Notas"
   }
 }

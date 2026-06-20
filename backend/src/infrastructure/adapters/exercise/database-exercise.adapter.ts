@@ -1,0 +1,177 @@
+import { randomUUID } from 'crypto'
+import type { PrismaClient } from '@prisma/client'
+import type { ExerciseRepository, CreateExerciseData, UpdateExerciseData, ExerciseFilters } from '../../../domain/ports/exercise.repository.js'
+import type { Exercise } from '../../../domain/model/exercise.entity.js'
+
+type PrismaExercise = {
+  id: string; name: string; description: string | null; difficulty: number
+  bpm: number | null; notes: string | null; manualPriority: string | null
+  maintenanceFrequency: string | null; fixedDuration: boolean
+  minDurationMinutes: number | null; maxDurationMinutes: number | null
+  targetDurationMinutes: number | null; bpmProgressionStep: number | null
+  favorite: boolean; archived: boolean; temporaryBlockUntil: Date | null
+  type: string; createdAt: Date; updatedAt: Date
+  categories: { category: { id: string; name: string; type: string } }[]
+}
+
+const include = {
+  categories: { select: { category: { select: { id: true, name: true, type: true } } } },
+}
+
+export class DatabaseExerciseAdapter implements ExerciseRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async findById(id: string): Promise<Exercise | null> {
+    const row = await this.prisma.exercise.findUnique({ where: { id }, include })
+    return row ? this.toEntity(row) : null
+  }
+
+  async findAll(filters: ExerciseFilters = {}): Promise<ReadonlyArray<Exercise>> {
+    const where: Record<string, unknown> = {}
+
+    if (filters.archived !== undefined) {
+      where['archived'] = filters.archived
+    } else {
+      where['archived'] = false
+    }
+
+    if (filters.favorite !== undefined) where['favorite'] = filters.favorite
+
+    if (filters.categoryId) {
+      where['categories'] = { some: { categoryId: filters.categoryId } }
+    }
+
+    const rows = await this.prisma.exercise.findMany({ where, include, orderBy: { name: 'asc' } })
+    return rows.map(r => this.toEntity(r))
+  }
+
+  async create(data: CreateExerciseData): Promise<Exercise> {
+    const row = await this.prisma.exercise.create({
+      data: {
+        id: data.id,
+        name: data.name,
+        description: data.description,
+        difficulty: data.difficulty,
+        bpm: data.bpm,
+        notes: data.notes,
+        manualPriority: data.manualPriority,
+        maintenanceFrequency: data.maintenanceFrequency,
+        fixedDuration: data.fixedDuration ?? false,
+        minDurationMinutes: data.minDurationMinutes,
+        maxDurationMinutes: data.maxDurationMinutes,
+        targetDurationMinutes: data.targetDurationMinutes,
+        bpmProgressionStep: data.bpmProgressionStep,
+        favorite: data.favorite ?? false,
+        temporaryBlockUntil: data.temporaryBlockUntil,
+        type: data.type ?? 'general',
+        categories: {
+          create: data.categoryIds.map(categoryId => ({ categoryId })),
+        },
+      },
+      include,
+    })
+    return this.toEntity(row)
+  }
+
+  async update(id: string, data: UpdateExerciseData): Promise<Exercise> {
+    const updateData: Record<string, unknown> = {}
+    if (data.name !== undefined) updateData['name'] = data.name
+    if (data.description !== undefined) updateData['description'] = data.description
+    if (data.difficulty !== undefined) updateData['difficulty'] = data.difficulty
+    if (data.bpm !== undefined) updateData['bpm'] = data.bpm
+    if (data.notes !== undefined) updateData['notes'] = data.notes
+    if (data.manualPriority !== undefined) updateData['manualPriority'] = data.manualPriority
+    if (data.maintenanceFrequency !== undefined) updateData['maintenanceFrequency'] = data.maintenanceFrequency
+    if (data.fixedDuration !== undefined) updateData['fixedDuration'] = data.fixedDuration
+    if (data.minDurationMinutes !== undefined) updateData['minDurationMinutes'] = data.minDurationMinutes
+    if (data.maxDurationMinutes !== undefined) updateData['maxDurationMinutes'] = data.maxDurationMinutes
+    if (data.targetDurationMinutes !== undefined) updateData['targetDurationMinutes'] = data.targetDurationMinutes
+    if (data.bpmProgressionStep !== undefined) updateData['bpmProgressionStep'] = data.bpmProgressionStep
+    if (data.favorite !== undefined) updateData['favorite'] = data.favorite
+    if (data.temporaryBlockUntil !== undefined) updateData['temporaryBlockUntil'] = data.temporaryBlockUntil
+
+    if (data.categoryIds !== undefined) {
+      updateData['categories'] = {
+        deleteMany: {},
+        create: data.categoryIds.map(categoryId => ({ categoryId })),
+      }
+    }
+
+    const row = await this.prisma.exercise.update({ where: { id }, data: updateData, include })
+    return this.toEntity(row)
+  }
+
+  async archive(id: string): Promise<Exercise> {
+    const row = await this.prisma.exercise.update({
+      where: { id }, data: { archived: true }, include,
+    })
+    return this.toEntity(row)
+  }
+
+  async duplicate(id: string): Promise<Exercise> {
+    const original = await this.prisma.exercise.findUniqueOrThrow({
+      where: { id }, include,
+    })
+    const newId = randomUUID()
+    const row = await this.prisma.exercise.create({
+      data: {
+        id: newId,
+        name: `${original.name} (copia)`,
+        description: original.description,
+        difficulty: original.difficulty,
+        bpm: original.bpm,
+        notes: original.notes,
+        manualPriority: original.manualPriority,
+        maintenanceFrequency: original.maintenanceFrequency,
+        fixedDuration: original.fixedDuration,
+        minDurationMinutes: original.minDurationMinutes,
+        maxDurationMinutes: original.maxDurationMinutes,
+        targetDurationMinutes: original.targetDurationMinutes,
+        bpmProgressionStep: original.bpmProgressionStep,
+        favorite: false,
+        type: original.type,
+        categories: {
+          create: original.categories.map(ec => ({ categoryId: ec.category.id })),
+        },
+      },
+      include,
+    })
+    return this.toEntity(row)
+  }
+
+  async hasPendingPractices(id: string): Promise<boolean> {
+    const count = await this.prisma.plannedExercise.count({
+      where: {
+        exerciseId: id,
+        state: 'pending',
+        practice: { state: { in: ['pending', 'in_progress', 'paused'] } },
+      },
+    })
+    return count > 0
+  }
+
+  private toEntity(row: PrismaExercise): Exercise {
+    return {
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      difficulty: row.difficulty,
+      bpm: row.bpm,
+      notes: row.notes,
+      manualPriority: row.manualPriority as Exercise['manualPriority'],
+      maintenanceFrequency: row.maintenanceFrequency,
+      fixedDuration: row.fixedDuration,
+      minDurationMinutes: row.minDurationMinutes,
+      maxDurationMinutes: row.maxDurationMinutes,
+      targetDurationMinutes: row.targetDurationMinutes,
+      bpmProgressionStep: row.bpmProgressionStep,
+      favorite: row.favorite,
+      archived: row.archived,
+      temporaryBlockUntil: row.temporaryBlockUntil,
+      type: row.type as Exercise['type'],
+      categories: row.categories.map(ec => ec.category),
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }
+  }
+}

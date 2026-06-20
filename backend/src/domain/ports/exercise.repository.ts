@@ -1,0 +1,56 @@
+import type { Exercise } from '../model/exercise.entity.js'
+import type { ManualPriority } from '../model/manual-priority.js'
+
+export interface CreateExerciseData {
+  id: string
+  name: string
+  description?: string | null
+  difficulty: number
+  bpm?: number | null
+  notes?: string | null
+  manualPriority?: ManualPriority | null
+  maintenanceFrequency?: string | null
+  fixedDuration?: boolean
+  minDurationMinutes?: number | null
+  maxDurationMinutes?: number | null
+  targetDurationMinutes?: number | null
+  bpmProgressionStep?: number | null
+  favorite?: boolean
+  temporaryBlockUntil?: Date | null
+  type?: string
+  categoryIds: string[]
+}
+
+export interface UpdateExerciseData {
+  name?: string
+  description?: string | null
+  difficulty?: number
+  bpm?: number | null
+  notes?: string | null
+  manualPriority?: ManualPriority | null
+  maintenanceFrequency?: string | null
+  fixedDuration?: boolean
+  minDurationMinutes?: number | null
+  maxDurationMinutes?: number | null
+  targetDurationMinutes?: number | null
+  bpmProgressionStep?: number | null
+  favorite?: boolean
+  temporaryBlockUntil?: Date | null
+  categoryIds?: string[]
+}
+
+export interface ExerciseFilters {
+  categoryId?: string
+  archived?: boolean
+  favorite?: boolean
+}
+
+export interface ExerciseRepository {
+  findById(id: string): Promise<Exercise | null>
+  findAll(filters?: ExerciseFilters): Promise<ReadonlyArray<Exercise>>
+  create(data: CreateExerciseData): Promise<Exercise>
+  update(id: string, data: UpdateExerciseData): Promise<Exercise>
+  archive(id: string): Promise<Exercise>
+  duplicate(id: string): Promise<Exercise>
+  hasPendingPractices(id: string): Promise<boolean>
+}

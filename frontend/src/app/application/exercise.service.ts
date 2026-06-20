@@ -1,0 +1,53 @@
+import { Injectable, inject } from '@angular/core'
+import { HttpClient } from '@angular/common/http'
+import { firstValueFrom } from 'rxjs'
+import type { Exercise, ExerciseFilters, ManualPriority } from '../domain/exercise'
+
+export interface CreateExerciseInput {
+  name: string
+  description?: string | null
+  difficulty: number
+  bpm?: number | null
+  notes?: string | null
+  manualPriority?: ManualPriority | null
+  fixedDuration?: boolean
+  minDurationMinutes?: number | null
+  maxDurationMinutes?: number | null
+  targetDurationMinutes?: number | null
+  favorite?: boolean
+  categoryIds: string[]
+}
+
+@Injectable({ providedIn: 'root' })
+export class ExerciseService {
+  private readonly http = inject(HttpClient)
+
+  getAll(filters: ExerciseFilters = {}): Promise<Exercise[]> {
+    const params = new URLSearchParams()
+    if (filters.categoryId) params.set('categoryId', filters.categoryId)
+    if (filters.archived !== undefined) params.set('archived', String(filters.archived))
+    if (filters.favorite !== undefined) params.set('favorite', String(filters.favorite))
+    const qs = params.toString()
+    return firstValueFrom(this.http.get<Exercise[]>(`/exercises${qs ? '?' + qs : ''}`))
+  }
+
+  getOne(id: string): Promise<Exercise> {
+    return firstValueFrom(this.http.get<Exercise>(`/exercises/${id}`))
+  }
+
+  create(data: CreateExerciseInput): Promise<Exercise> {
+    return firstValueFrom(this.http.post<Exercise>('/exercises', data))
+  }
+
+  update(id: string, data: Partial<CreateExerciseInput>): Promise<Exercise> {
+    return firstValueFrom(this.http.patch<Exercise>(`/exercises/${id}`, data))
+  }
+
+  archive(id: string): Promise<Exercise> {
+    return firstValueFrom(this.http.post<Exercise>(`/exercises/${id}/archive`, {}))
+  }
+
+  duplicate(id: string): Promise<Exercise> {
+    return firstValueFrom(this.http.post<Exercise>(`/exercises/${id}/duplicate`, {}))
+  }
+}

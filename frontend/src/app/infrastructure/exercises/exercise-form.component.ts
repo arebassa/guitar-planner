@@ -1,0 +1,122 @@
+import { Component, EventEmitter, Input, Output, OnInit } from '@angular/core'
+import { FormsModule } from '@angular/forms'
+import { TranslatePipe } from '@ngx-translate/core'
+import type { CategoryTreeNode } from '../../domain/category'
+import type { CreateExerciseInput } from '../../application/exercise.service'
+
+@Component({
+  selector: 'app-exercise-form',
+  standalone: true,
+  imports: [FormsModule, TranslatePipe],
+  template: `
+    <form (ngSubmit)="submit()">
+      <div>
+        <label>{{ 'exercise.name' | translate }}</label>
+        <input [(ngModel)]="name" name="name" required />
+      </div>
+      <div>
+        <label>{{ 'exercise.description' | translate }}</label>
+        <textarea [(ngModel)]="description" name="description"></textarea>
+      </div>
+      <div>
+        <label>{{ 'exercise.difficulty' | translate }} (1–5)</label>
+        <input type="number" [(ngModel)]="difficulty" name="difficulty" min="1" max="5" required />
+      </div>
+      <div>
+        <label>{{ 'exercise.bpm' | translate }}</label>
+        <input type="number" [(ngModel)]="bpm" name="bpm" />
+      </div>
+      <div>
+        <label>{{ 'exercise.manual_priority' | translate }}</label>
+        <select [(ngModel)]="manualPriority" name="manualPriority">
+          <option value="">{{ 'exercise.priority_none' | translate }}</option>
+          <option value="low">{{ 'exercise.priority_low' | translate }}</option>
+          <option value="normal">{{ 'exercise.priority_normal' | translate }}</option>
+          <option value="high">{{ 'exercise.priority_high' | translate }}</option>
+        </select>
+      </div>
+      <div>
+        <label>
+          <input type="checkbox" [(ngModel)]="favorite" name="favorite" />
+          {{ 'exercise.favorite' | translate }}
+        </label>
+      </div>
+      <div>
+        <label>{{ 'exercise.categories' | translate }}</label>
+        @for (cat of flatCategories; track cat.id) {
+          <label>
+            <input type="checkbox" [checked]="selectedCategoryIds.has(cat.id)"
+              (change)="toggleCategory(cat.id)" />
+            {{ cat.name }}
+          </label>
+        }
+      </div>
+      <div>
+        <label>{{ 'exercise.notes' | translate }}</label>
+        <textarea [(ngModel)]="notes" name="notes"></textarea>
+      </div>
+      <button type="submit" [disabled]="!isValid()">{{ 'exercise.save' | translate }}</button>
+      <button type="button" (click)="cancelled.emit()">{{ 'exercise.cancel' | translate }}</button>
+    </form>
+  `,
+})
+export class ExerciseFormComponent implements OnInit {
+  @Input() flatCategories: CategoryTreeNode[] = []
+  @Output() saved = new EventEmitter<CreateExerciseInput>()
+  @Output() cancelled = new EventEmitter<void>()
+
+  name = ''
+  description = ''
+  difficulty = 3
+  bpm: number | null = null
+  manualPriority = ''
+  favorite = false
+  notes = ''
+  selectedCategoryIds = new Set<string>()
+
+  ngOnInit(): void {
+    if (this.flatCategories.length > 0) {
+      this.selectedCategoryIds.add(this.flatCategories[0].id)
+    }
+  }
+
+  toggleCategory(id: string): void {
+    if (this.selectedCategoryIds.has(id)) {
+      this.selectedCategoryIds.delete(id)
+    } else {
+      this.selectedCategoryIds.add(id)
+    }
+  }
+
+  isValid(): boolean {
+    return this.name.trim().length > 0 &&
+      this.difficulty >= 1 && this.difficulty <= 5 &&
+      this.selectedCategoryIds.size > 0
+  }
+
+  submit(): void {
+    if (!this.isValid()) return
+    this.saved.emit({
+      name: this.name.trim(),
+      description: this.description || null,
+      difficulty: this.difficulty,
+      bpm: this.bpm,
+      manualPriority: (this.manualPriority || null) as never,
+      favorite: this.favorite,
+      notes: this.notes || undefined,
+      categoryIds: [...this.selectedCategoryIds],
+    })
+    this.reset()
+  }
+
+  private reset(): void {
+    this.name = ''
+    this.description = ''
+    this.difficulty = 3
+    this.bpm = null
+    this.manualPriority = ''
+    this.favorite = false
+    this.notes = ''
+    this.selectedCategoryIds = new Set()
+  }
+}

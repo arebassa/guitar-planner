@@ -1,0 +1,38 @@
+import type { ManualPriority } from './manual-priority.js'
+import type { ExerciseType } from './exercise-type.js'
+import type { Category } from './category.entity.js'
+
+export interface Exercise {
+  readonly id: string
+  readonly name: string
+  readonly description: string | null
+  readonly difficulty: number
+  readonly bpm: number | null
+  readonly notes: string | null
+  readonly manualPriority: ManualPriority | null
+  readonly maintenanceFrequency: string | null
+  readonly fixedDuration: boolean
+  readonly minDurationMinutes: number | null
+  readonly maxDurationMinutes: number | null
+  readonly targetDurationMinutes: number | null
+  readonly bpmProgressionStep: number | null
+  readonly favorite: boolean
+  readonly archived: boolean
+  readonly temporaryBlockUntil: Date | null
+  readonly type: ExerciseType
+  readonly categories: ReadonlyArray<Pick<Category, 'id' | 'name' | 'type'>>
+  readonly createdAt: Date
+  readonly updatedAt: Date
+}
+
+export function validateExercise(difficulty: number | undefined, categoryIds: string[]): void {
+  if (difficulty === undefined || difficulty === null) {
+    throw new Error('Difficulty is required')
+  }
+  if (difficulty < 1 || difficulty > 5) {
+    throw new Error('Difficulty must be between 1 and 5')
+  }
+  if (categoryIds.length === 0) {
+    throw new Error('Exercise must belong to at least one category')
+  }
+}

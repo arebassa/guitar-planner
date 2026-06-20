@@ -25,10 +25,14 @@ describe('Category routes (integration)', () => {
   const p = prisma
 
   beforeAll(async () => {
+    await p.exerciseCategory.deleteMany()
+    await p.exercise.deleteMany()
     await p.category.deleteMany()
   })
 
   afterAll(async () => {
+    await p.exerciseCategory.deleteMany()
+    await p.exercise.deleteMany()
     await p.category.deleteMany()
     await p.$disconnect()
   })

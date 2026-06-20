@@ -19,42 +19,46 @@ model UserSettings {
 }
 
 model Category {
-  id        String     @id @default(uuid())
+  id        String             @id @default(uuid())
   name      String
-  type      String     // CategoryType: exercise | tip | shared
+  type      String             // CategoryType: exercise | tip | shared
   parentId  String?
-  archived  Boolean    @default(false)
-  parent    Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children  Category[] @relation("CategoryHierarchy")
-  exercises Exercise[]
+  archived  Boolean            @default(false)
+  parent    Category?          @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children  Category[]         @relation("CategoryHierarchy")
+  exercises ExerciseCategory[]
   blocks    Block[]
   tips      Tip[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
 }
 
 model Exercise {
-  id                    String    @id @default(uuid())
+  id                    String             @id @default(uuid())
   name                  String
   description           String?
-  difficulty            Int       // 1–5
+  difficulty            Int                // 1–5
   bpm                   Int?
   notes                 String?
-  manualPriority        String?   // ManualPriority: low | normal | high
-  maintenanceFrequency  String?   // MaintenanceFrequency: low | medium | high
-  fixedDuration         Boolean   @default(false)
+  manualPriority        String?            // ManualPriority: low | normal | high
+  maintenanceFrequency  String?            // MaintenanceFrequency: low | medium | high
+  fixedDuration         Boolean            @default(false)
+  minDurationMinutes    Int?
+  maxDurationMinutes    Int?
   targetDurationMinutes Int?
   bpmProgressionStep    Int?
-  type                  String    @default("general") // ExerciseType: general | repertoire
+  favorite              Boolean            @default(false)
+  archived              Boolean            @default(false)
+  temporaryBlockUntil   DateTime?
+  type                  String             @default("general") // ExerciseType: general | repertoire
 
-  categoryId            String?
-  category              Category? @relation(fields: [categoryId], references: [id])
+  categories            ExerciseCategory[]
 
   // Repertoire-specific fields (null when type = general)
   title                 String?
   artistComposer        String?
   section               String?
-  repertoireStatusKey   String?   // CatalogValue key in 'repertoire_status'
+  repertoireStatusKey   String?            // CatalogValue key in 'repertoire_status'
   currentBpm            Int?
   targetBpm             Int?
 
@@ -66,6 +70,15 @@ model Exercise {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model ExerciseCategory {
+  exerciseId String
+  categoryId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@id([exerciseId, categoryId])
 }
 
 model Variation {
