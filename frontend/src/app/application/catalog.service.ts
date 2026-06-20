@@ -17,9 +17,7 @@ export class CatalogService {
     if (this.cache.has(catalog)) {
       return this.cache.get(catalog)!
     }
-    const entries = await firstValueFrom(
-      this.http.get<CatalogEntry[]>(`/catalogs/${catalog}`)
-    )
+    const entries = await firstValueFrom(this.http.get<CatalogEntry[]>(`/catalogs/${catalog}`))
     this.cache.set(catalog, entries)
     return entries
   }

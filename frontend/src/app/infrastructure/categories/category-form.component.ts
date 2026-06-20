@@ -37,7 +37,11 @@ import type { CategoryTreeNode, CategoryType } from '../../domain/category'
 })
 export class CategoryFormComponent {
   @Input() flatCategories: CategoryTreeNode[] = []
-  @Output() saved = new EventEmitter<{ name: string; type: CategoryType; parentId: string | null }>()
+  @Output() saved = new EventEmitter<{
+    name: string
+    type: CategoryType
+    parentId: string | null
+  }>()
   @Output() cancelled = new EventEmitter<void>()
 
   name = ''

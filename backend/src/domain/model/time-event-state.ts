@@ -5,4 +5,4 @@ export const TIME_EVENT_STATE = {
   CANCELLED: 'cancelled',
 } as const
 
-export type TimeEventState = typeof TIME_EVENT_STATE[keyof typeof TIME_EVENT_STATE]
+export type TimeEventState = (typeof TIME_EVENT_STATE)[keyof typeof TIME_EVENT_STATE]

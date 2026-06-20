@@ -5,4 +5,4 @@ export const PROGRESSION_STATE = {
   POSTPONED: 'postponed',
 } as const
 
-export type ProgressionState = typeof PROGRESSION_STATE[keyof typeof PROGRESSION_STATE]
+export type ProgressionState = (typeof PROGRESSION_STATE)[keyof typeof PROGRESSION_STATE]

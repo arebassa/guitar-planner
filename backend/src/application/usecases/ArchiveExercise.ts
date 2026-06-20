@@ -10,10 +10,9 @@ export class ArchiveExercise {
 
     const hasPending = await this.repo.hasPendingPractices(id)
     if (hasPending) {
-      throw Object.assign(
-        new Error('Cannot archive: exercise is part of a pending practice'),
-        { status: 409 },
-      )
+      throw Object.assign(new Error('Cannot archive: exercise is part of a pending practice'), {
+        status: 409,
+      })
     }
 
     return this.repo.archive(id)

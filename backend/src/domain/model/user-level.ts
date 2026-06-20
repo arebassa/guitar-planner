@@ -4,4 +4,4 @@ export const USER_LEVEL = {
   ADVANCED: 'advanced',
 } as const
 
-export type UserLevel = typeof USER_LEVEL[keyof typeof USER_LEVEL]
+export type UserLevel = (typeof USER_LEVEL)[keyof typeof USER_LEVEL]

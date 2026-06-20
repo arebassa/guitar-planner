@@ -6,4 +6,4 @@ export const IMPORT_STATE = {
   CANCELLED: 'cancelled',
 } as const
 
-export type ImportState = typeof IMPORT_STATE[keyof typeof IMPORT_STATE]
+export type ImportState = (typeof IMPORT_STATE)[keyof typeof IMPORT_STATE]

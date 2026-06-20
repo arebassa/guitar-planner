@@ -1,9 +1,6 @@
 export type CatalogName = 'repertoire_status' | 'inclusion_reason'
 
-export const CATALOG_NAMES: ReadonlyArray<CatalogName> = [
-  'repertoire_status',
-  'inclusion_reason',
-]
+export const CATALOG_NAMES: ReadonlyArray<CatalogName> = ['repertoire_status', 'inclusion_reason']
 
 export function isCatalogName(value: string): value is CatalogName {
   return (CATALOG_NAMES as ReadonlyArray<string>).includes(value)

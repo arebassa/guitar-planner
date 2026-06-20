@@ -10,14 +10,26 @@ import type { Exercise } from '../../domain/exercise'
     <div>
       <h3>{{ exercise.name }}</h3>
       <p>{{ 'exercise.difficulty' | translate }}: {{ exercise.difficulty }}/5</p>
-      @if (exercise.description) { <p>{{ exercise.description }}</p> }
-      @if (exercise.bpm) { <p>{{ 'exercise.bpm' | translate }}: {{ exercise.bpm }}</p> }
+      @if (exercise.description) {
+        <p>{{ exercise.description }}</p>
+      }
+      @if (exercise.bpm) {
+        <p>{{ 'exercise.bpm' | translate }}: {{ exercise.bpm }}</p>
+      }
       @if (exercise.manualPriority) {
-        <p>{{ 'exercise.manual_priority' | translate }}: {{ 'exercise.priority_' + exercise.manualPriority | translate }}</p>
+        <p>
+          {{ 'exercise.manual_priority' | translate }}:
+          {{ 'exercise.priority_' + exercise.manualPriority | translate }}
+        </p>
       }
       <p>{{ 'exercise.favorite' | translate }}: {{ exercise.favorite ? '★' : '—' }}</p>
-      <p>{{ 'exercise.categories' | translate }}: {{ exercise.categories.map(c => c.name).join(', ') }}</p>
-      @if (exercise.notes) { <p>{{ 'exercise.notes' | translate }}: {{ exercise.notes }}</p> }
+      <p>
+        {{ 'exercise.categories' | translate }}:
+        {{ exercise.categories.map((c) => c.name).join(', ') }}
+      </p>
+      @if (exercise.notes) {
+        <p>{{ 'exercise.notes' | translate }}: {{ exercise.notes }}</p>
+      }
       <button (click)="closed.emit()">{{ 'exercise.close' | translate }}</button>
     </div>
   `,

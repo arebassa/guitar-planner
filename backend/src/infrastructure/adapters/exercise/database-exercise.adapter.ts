@@ -1,16 +1,34 @@
 import { randomUUID } from 'crypto'
 import type { PrismaClient } from '@prisma/client'
-import type { ExerciseRepository, CreateExerciseData, UpdateExerciseData, ExerciseFilters } from '../../../domain/ports/exercise.repository.js'
+import type {
+  ExerciseRepository,
+  CreateExerciseData,
+  UpdateExerciseData,
+  ExerciseFilters,
+} from '../../../domain/ports/exercise.repository.js'
 import type { Exercise } from '../../../domain/model/exercise.entity.js'
+import type { Category } from '../../../domain/model/category.entity.js'
 
 type PrismaExercise = {
-  id: string; name: string; description: string | null; difficulty: number
-  bpm: number | null; notes: string | null; manualPriority: string | null
-  maintenanceFrequency: string | null; fixedDuration: boolean
-  minDurationMinutes: number | null; maxDurationMinutes: number | null
-  targetDurationMinutes: number | null; bpmProgressionStep: number | null
-  favorite: boolean; archived: boolean; temporaryBlockUntil: Date | null
-  type: string; createdAt: Date; updatedAt: Date
+  id: string
+  name: string
+  description: string | null
+  difficulty: number
+  bpm: number | null
+  notes: string | null
+  manualPriority: string | null
+  maintenanceFrequency: string | null
+  fixedDuration: boolean
+  minDurationMinutes: number | null
+  maxDurationMinutes: number | null
+  targetDurationMinutes: number | null
+  bpmProgressionStep: number | null
+  favorite: boolean
+  archived: boolean
+  temporaryBlockUntil: Date | null
+  type: string
+  createdAt: Date
+  updatedAt: Date
   categories: { category: { id: string; name: string; type: string } }[]
 }
 
@@ -42,7 +60,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     }
 
     const rows = await this.prisma.exercise.findMany({ where, include, orderBy: { name: 'asc' } })
-    return rows.map(r => this.toEntity(r))
+    return rows.map((r) => this.toEntity(r))
   }
 
   async create(data: CreateExerciseData): Promise<Exercise> {
@@ -65,7 +83,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         temporaryBlockUntil: data.temporaryBlockUntil,
         type: data.type ?? 'general',
         categories: {
-          create: data.categoryIds.map(categoryId => ({ categoryId })),
+          create: data.categoryIds.map((categoryId) => ({ categoryId })),
         },
       },
       include,
@@ -81,19 +99,25 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     if (data.bpm !== undefined) updateData['bpm'] = data.bpm
     if (data.notes !== undefined) updateData['notes'] = data.notes
     if (data.manualPriority !== undefined) updateData['manualPriority'] = data.manualPriority
-    if (data.maintenanceFrequency !== undefined) updateData['maintenanceFrequency'] = data.maintenanceFrequency
+    if (data.maintenanceFrequency !== undefined)
+      updateData['maintenanceFrequency'] = data.maintenanceFrequency
     if (data.fixedDuration !== undefined) updateData['fixedDuration'] = data.fixedDuration
-    if (data.minDurationMinutes !== undefined) updateData['minDurationMinutes'] = data.minDurationMinutes
-    if (data.maxDurationMinutes !== undefined) updateData['maxDurationMinutes'] = data.maxDurationMinutes
-    if (data.targetDurationMinutes !== undefined) updateData['targetDurationMinutes'] = data.targetDurationMinutes
-    if (data.bpmProgressionStep !== undefined) updateData['bpmProgressionStep'] = data.bpmProgressionStep
+    if (data.minDurationMinutes !== undefined)
+      updateData['minDurationMinutes'] = data.minDurationMinutes
+    if (data.maxDurationMinutes !== undefined)
+      updateData['maxDurationMinutes'] = data.maxDurationMinutes
+    if (data.targetDurationMinutes !== undefined)
+      updateData['targetDurationMinutes'] = data.targetDurationMinutes
+    if (data.bpmProgressionStep !== undefined)
+      updateData['bpmProgressionStep'] = data.bpmProgressionStep
     if (data.favorite !== undefined) updateData['favorite'] = data.favorite
-    if (data.temporaryBlockUntil !== undefined) updateData['temporaryBlockUntil'] = data.temporaryBlockUntil
+    if (data.temporaryBlockUntil !== undefined)
+      updateData['temporaryBlockUntil'] = data.temporaryBlockUntil
 
     if (data.categoryIds !== undefined) {
       updateData['categories'] = {
         deleteMany: {},
-        create: data.categoryIds.map(categoryId => ({ categoryId })),
+        create: data.categoryIds.map((categoryId) => ({ categoryId })),
       }
     }
 
@@ -103,14 +127,17 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
 
   async archive(id: string): Promise<Exercise> {
     const row = await this.prisma.exercise.update({
-      where: { id }, data: { archived: true }, include,
+      where: { id },
+      data: { archived: true },
+      include,
     })
     return this.toEntity(row)
   }
 
   async duplicate(id: string): Promise<Exercise> {
     const original = await this.prisma.exercise.findUniqueOrThrow({
-      where: { id }, include,
+      where: { id },
+      include,
     })
     const newId = randomUUID()
     const row = await this.prisma.exercise.create({
@@ -131,7 +158,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         favorite: false,
         type: original.type,
         categories: {
-          create: original.categories.map(ec => ({ categoryId: ec.category.id })),
+          create: original.categories.map((ec) => ({ categoryId: ec.category.id })),
         },
       },
       include,
@@ -169,7 +196,10 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       archived: row.archived,
       temporaryBlockUntil: row.temporaryBlockUntil,
       type: row.type as Exercise['type'],
-      categories: row.categories.map(ec => ec.category),
+      categories: row.categories.map((ec) => ({
+        ...ec.category,
+        type: ec.category.type as Category['type'],
+      })),
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }

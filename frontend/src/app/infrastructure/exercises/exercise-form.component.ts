@@ -45,8 +45,11 @@ import type { CreateExerciseInput } from '../../application/exercise.service'
         <label>{{ 'exercise.categories' | translate }}</label>
         @for (cat of flatCategories; track cat.id) {
           <label>
-            <input type="checkbox" [checked]="selectedCategoryIds.has(cat.id)"
-              (change)="toggleCategory(cat.id)" />
+            <input
+              type="checkbox"
+              [checked]="selectedCategoryIds.has(cat.id)"
+              (change)="toggleCategory(cat.id)"
+            />
             {{ cat.name }}
           </label>
         }
@@ -89,9 +92,12 @@ export class ExerciseFormComponent implements OnInit {
   }
 
   isValid(): boolean {
-    return this.name.trim().length > 0 &&
-      this.difficulty >= 1 && this.difficulty <= 5 &&
+    return (
+      this.name.trim().length > 0 &&
+      this.difficulty >= 1 &&
+      this.difficulty <= 5 &&
       this.selectedCategoryIds.size > 0
+    )
   }
 
   submit(): void {

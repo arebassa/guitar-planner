@@ -16,7 +16,10 @@ export class CategoryService {
     return firstValueFrom(this.http.post<Category>('/categories', data))
   }
 
-  update(id: string, data: { name?: string; type?: CategoryType; parentId?: string | null }): Promise<Category> {
+  update(
+    id: string,
+    data: { name?: string; type?: CategoryType; parentId?: string | null },
+  ): Promise<Category> {
     return firstValueFrom(this.http.patch<Category>(`/categories/${id}`, data))
   }
 

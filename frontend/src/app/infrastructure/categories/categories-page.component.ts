@@ -6,7 +6,7 @@ import { CategoryTreeComponent } from './category-tree.component'
 import type { CategoryTreeNode, CategoryType } from '../../domain/category'
 
 function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
-  return nodes.flatMap(n => [n, ...flattenTree(n.children)])
+  return nodes.flatMap((n) => [n, ...flattenTree(n.children)])
 }
 
 @Component({
@@ -51,7 +51,11 @@ export class CategoriesPageComponent implements OnInit {
     await this.load()
   }
 
-  async onCreate(data: { name: string; type: CategoryType; parentId: string | null }): Promise<void> {
+  async onCreate(data: {
+    name: string
+    type: CategoryType
+    parentId: string | null
+  }): Promise<void> {
     await this.svc.create(data)
     this.showForm.set(false)
     await this.load()

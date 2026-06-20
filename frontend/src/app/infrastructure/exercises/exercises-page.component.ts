@@ -9,7 +9,7 @@ import type { Exercise } from '../../domain/exercise'
 import type { CategoryTreeNode } from '../../domain/category'
 
 function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
-  return nodes.flatMap(n => [n, ...flattenTree(n.children)])
+  return nodes.flatMap((n) => [n, ...flattenTree(n.children)])
 }
 
 @Component({
@@ -80,12 +80,12 @@ export class ExercisesPageComponent implements OnInit {
   }
 
   toggleArchived(): void {
-    this.showArchived.update(v => !v)
+    this.showArchived.update((v) => !v)
     this.load()
   }
 
   toggleFavorites(): void {
-    this.showFavorites.update(v => !v)
+    this.showFavorites.update((v) => !v)
     this.load()
   }
 
@@ -107,10 +107,12 @@ export class ExercisesPageComponent implements OnInit {
 
   private async load(): Promise<void> {
     this.loading.set(true)
-    this.exercises.set(await this.exerciseSvc.getAll({
-      archived: this.showArchived() ? undefined : false,
-      favorite: this.showFavorites() ? true : undefined,
-    }))
+    this.exercises.set(
+      await this.exerciseSvc.getAll({
+        archived: this.showArchived() ? undefined : false,
+        favorite: this.showFavorites() ? true : undefined,
+      }),
+    )
     this.loading.set(false)
   }
 }

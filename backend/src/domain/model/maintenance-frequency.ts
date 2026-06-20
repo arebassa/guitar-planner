@@ -4,4 +4,5 @@ export const MAINTENANCE_FREQUENCY = {
   HIGH: 'high',
 } as const
 
-export type MaintenanceFrequency = typeof MAINTENANCE_FREQUENCY[keyof typeof MAINTENANCE_FREQUENCY]
+export type MaintenanceFrequency =
+  (typeof MAINTENANCE_FREQUENCY)[keyof typeof MAINTENANCE_FREQUENCY]

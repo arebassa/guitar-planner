@@ -1,6 +1,9 @@
 import { validateExercise } from '../../domain/model/exercise.entity.js'
 import type { Exercise } from '../../domain/model/exercise.entity.js'
-import type { ExerciseRepository, UpdateExerciseData } from '../../domain/ports/exercise.repository.js'
+import type {
+  ExerciseRepository,
+  UpdateExerciseData,
+} from '../../domain/ports/exercise.repository.js'
 
 export class UpdateExercise {
   constructor(private readonly repo: ExerciseRepository) {}
@@ -11,7 +14,7 @@ export class UpdateExercise {
 
     if (input.difficulty !== undefined || input.categoryIds !== undefined) {
       const difficulty = input.difficulty ?? exercise.difficulty
-      const categoryIds = input.categoryIds ?? exercise.categories.map(c => c.id)
+      const categoryIds = input.categoryIds ?? exercise.categories.map((c) => c.id)
       validateExercise(difficulty, categoryIds)
     }
 

@@ -3,4 +3,4 @@ export const EXERCISE_TYPE = {
   REPERTOIRE: 'repertoire',
 } as const
 
-export type ExerciseType = typeof EXERCISE_TYPE[keyof typeof EXERCISE_TYPE]
+export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE]

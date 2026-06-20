@@ -6,4 +6,4 @@ export const PRACTICE_STATE = {
   PARTIALLY_COMPLETED: 'partially_completed',
 } as const
 
-export type PracticeState = typeof PRACTICE_STATE[keyof typeof PRACTICE_STATE]
+export type PracticeState = (typeof PRACTICE_STATE)[keyof typeof PRACTICE_STATE]

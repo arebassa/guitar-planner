@@ -61,7 +61,8 @@ describe('Exercise routes (integration)', () => {
   it('POST /exercises creates an exercise', async () => {
     const app = buildApp()
     const res = await app.inject({
-      method: 'POST', url: '/exercises',
+      method: 'POST',
+      url: '/exercises',
       payload: { name: 'Escala mayor', difficulty: 3, categoryIds: [categoryId] },
     })
     expect(res.statusCode).toBe(201)
@@ -85,15 +86,20 @@ describe('Exercise routes (integration)', () => {
     const app = buildApp()
     const res = await app.inject({ method: 'GET', url: `/exercises?categoryId=${categoryId}` })
     expect(res.statusCode).toBe(200)
-    expect(res.json().every((e: { categories: { id: string }[] }) =>
-      e.categories.some(c => c.id === categoryId),
-    )).toBe(true)
+    expect(
+      res
+        .json()
+        .every((e: { categories: { id: string }[] }) =>
+          e.categories.some((c) => c.id === categoryId),
+        ),
+    ).toBe(true)
   })
 
   it('GET /exercises/:id returns full detail', async () => {
     const app = buildApp()
     const created = await app.inject({
-      method: 'POST', url: '/exercises',
+      method: 'POST',
+      url: '/exercises',
       payload: { name: 'Arpegio', difficulty: 4, categoryIds: [categoryId] },
     })
     const { id } = created.json()
@@ -106,13 +112,15 @@ describe('Exercise routes (integration)', () => {
   it('PATCH /exercises/:id updates fields', async () => {
     const app = buildApp()
     const created = await app.inject({
-      method: 'POST', url: '/exercises',
+      method: 'POST',
+      url: '/exercises',
       payload: { name: 'Old', difficulty: 2, categoryIds: [categoryId] },
     })
     const { id } = created.json()
 
     const res = await app.inject({
-      method: 'PATCH', url: `/exercises/${id}`,
+      method: 'PATCH',
+      url: `/exercises/${id}`,
       payload: { name: 'New', difficulty: 5 },
     })
     expect(res.statusCode).toBe(200)
@@ -123,7 +131,8 @@ describe('Exercise routes (integration)', () => {
   it('POST /exercises/:id/archive archives the exercise', async () => {
     const app = buildApp()
     const created = await app.inject({
-      method: 'POST', url: '/exercises',
+      method: 'POST',
+      url: '/exercises',
       payload: { name: 'To Archive', difficulty: 1, categoryIds: [categoryId] },
     })
     const { id } = created.json()
@@ -148,7 +157,8 @@ describe('Exercise routes (integration)', () => {
   it('POST /exercises/:id/duplicate creates an independent copy', async () => {
     const app = buildApp()
     const created = await app.inject({
-      method: 'POST', url: '/exercises',
+      method: 'POST',
+      url: '/exercises',
       payload: { name: 'Original', difficulty: 3, categoryIds: [categoryId] },
     })
     const { id } = created.json()

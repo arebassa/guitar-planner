@@ -1,5 +1,9 @@
 import type { PrismaClient } from '@prisma/client'
-import type { CategoryRepository, CreateCategoryData, UpdateCategoryData } from '../../../domain/ports/category.repository.js'
+import type {
+  CategoryRepository,
+  CreateCategoryData,
+  UpdateCategoryData,
+} from '../../../domain/ports/category.repository.js'
 import type { Category } from '../../../domain/model/category.entity.js'
 
 export class DatabaseCategoryAdapter implements CategoryRepository {
@@ -15,7 +19,7 @@ export class DatabaseCategoryAdapter implements CategoryRepository {
       where: includeArchived ? undefined : { archived: false },
       orderBy: { name: 'asc' },
     })
-    return rows.map(r => this.toEntity(r))
+    return rows.map((r) => this.toEntity(r))
   }
 
   async create(data: CreateCategoryData): Promise<Category> {
@@ -44,8 +48,13 @@ export class DatabaseCategoryAdapter implements CategoryRepository {
   }
 
   private toEntity(row: {
-    id: string; name: string; type: string; parentId: string | null
-    archived: boolean; createdAt: Date; updatedAt: Date
+    id: string
+    name: string
+    type: string
+    parentId: string | null
+    archived: boolean
+    createdAt: Date
+    updatedAt: Date
   }): Category {
     return {
       id: row.id,

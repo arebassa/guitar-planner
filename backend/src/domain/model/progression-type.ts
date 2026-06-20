@@ -4,4 +4,4 @@ export const PROGRESSION_TYPE = {
   NEW_VARIATION: 'new_variation',
 } as const
 
-export type ProgressionType = typeof PROGRESSION_TYPE[keyof typeof PROGRESSION_TYPE]
+export type ProgressionType = (typeof PROGRESSION_TYPE)[keyof typeof PROGRESSION_TYPE]

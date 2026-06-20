@@ -52,7 +52,8 @@ describe('Category routes (integration)', () => {
   it('POST /categories creates a root category', async () => {
     const app = buildApp()
     const res = await app.inject({
-      method: 'POST', url: '/categories',
+      method: 'POST',
+      url: '/categories',
       payload: { name: 'Técnica', type: 'exercise', parentId: null },
     })
     expect(res.statusCode).toBe(201)
@@ -66,14 +67,16 @@ describe('Category routes (integration)', () => {
     const app = buildApp()
     // Create parent first
     const createParent = await app.inject({
-      method: 'POST', url: '/categories',
+      method: 'POST',
+      url: '/categories',
       payload: { name: 'Parent', type: 'exercise', parentId: null },
     })
     const parent = createParent.json()
 
     // Create child
     await app.inject({
-      method: 'POST', url: '/categories',
+      method: 'POST',
+      url: '/categories',
       payload: { name: 'Child', type: 'exercise', parentId: parent.id },
     })
 
@@ -91,13 +94,15 @@ describe('Category routes (integration)', () => {
   it('PATCH /categories/:id updates name', async () => {
     const app = buildApp()
     const created = await app.inject({
-      method: 'POST', url: '/categories',
+      method: 'POST',
+      url: '/categories',
       payload: { name: 'Old Name', type: 'exercise', parentId: null },
     })
     const { id } = created.json()
 
     const res = await app.inject({
-      method: 'PATCH', url: `/categories/${id}`,
+      method: 'PATCH',
+      url: `/categories/${id}`,
       payload: { name: 'New Name' },
     })
     expect(res.statusCode).toBe(200)
@@ -107,7 +112,8 @@ describe('Category routes (integration)', () => {
   it('POST /categories/:id/archive archives a category', async () => {
     const app = buildApp()
     const created = await app.inject({
-      method: 'POST', url: '/categories',
+      method: 'POST',
+      url: '/categories',
       payload: { name: 'To Archive', type: 'exercise', parentId: null },
     })
     const { id } = created.json()
@@ -122,7 +128,8 @@ describe('Category routes (integration)', () => {
     // Archive all then create one active
     await p.category.updateMany({ data: { archived: true } })
     await app.inject({
-      method: 'POST', url: '/categories',
+      method: 'POST',
+      url: '/categories',
       payload: { name: 'Active', type: 'exercise', parentId: null },
     })
 
@@ -142,19 +149,22 @@ describe('Category routes (integration)', () => {
     const app = buildApp()
     // Create: root → child
     const createRoot = await app.inject({
-      method: 'POST', url: '/categories',
+      method: 'POST',
+      url: '/categories',
       payload: { name: 'Root', type: 'exercise', parentId: null },
     })
     const root = createRoot.json()
     const createChild = await app.inject({
-      method: 'POST', url: '/categories',
+      method: 'POST',
+      url: '/categories',
       payload: { name: 'Child', type: 'exercise', parentId: root.id },
     })
     const child = createChild.json()
 
     // Try to set root's parent to child → cycle
     const res = await app.inject({
-      method: 'PATCH', url: `/categories/${root.id}`,
+      method: 'PATCH',
+      url: `/categories/${root.id}`,
       payload: { parentId: child.id },
     })
     expect(res.statusCode).toBe(422)

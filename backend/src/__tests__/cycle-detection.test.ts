@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { wouldCreateCycle, type CategoryNode } from '../domain/services/cycle-detection.service.js'
 
 const categories: CategoryNode[] = [
-  { id: 'root',   parentId: null  },
-  { id: 'child',  parentId: 'root' },
-  { id: 'grand',  parentId: 'child' },
+  { id: 'root', parentId: null },
+  { id: 'child', parentId: 'root' },
+  { id: 'grand', parentId: 'child' },
 ]
 
 describe('wouldCreateCycle', () => {

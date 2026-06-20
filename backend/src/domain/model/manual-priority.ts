@@ -4,4 +4,4 @@ export const MANUAL_PRIORITY = {
   HIGH: 'high',
 } as const
 
-export type ManualPriority = typeof MANUAL_PRIORITY[keyof typeof MANUAL_PRIORITY]
+export type ManualPriority = (typeof MANUAL_PRIORITY)[keyof typeof MANUAL_PRIORITY]

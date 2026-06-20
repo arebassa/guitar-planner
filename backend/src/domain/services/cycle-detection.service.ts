@@ -11,7 +11,7 @@ export function wouldCreateCycle(
   if (proposedParentId === null) return false
   if (proposedParentId === categoryId) return true
 
-  const byId = new Map(allCategories.map(c => [c.id, c]))
+  const byId = new Map(allCategories.map((c) => [c.id, c]))
   const visited = new Set<string>()
   let current = byId.get(proposedParentId)
 

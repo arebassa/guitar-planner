@@ -15,7 +15,9 @@ import type { Exercise } from '../../domain/exercise'
           <li>
             <strong>{{ ex.name }}</strong>
             <span> — {{ 'exercise.difficulty' | translate }}: {{ ex.difficulty }}/5</span>
-            @if (ex.favorite) { <span> ★</span> }
+            @if (ex.favorite) {
+              <span> ★</span>
+            }
             <span> [{{ ex.categories[0]?.name }}]</span>
             <button (click)="selected.emit(ex)">{{ 'exercise.detail' | translate }}</button>
             <button (click)="duplicated.emit(ex.id)">{{ 'exercise.duplicate' | translate }}</button>

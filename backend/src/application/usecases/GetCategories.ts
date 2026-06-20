@@ -14,11 +14,8 @@ export class GetCategories {
   }
 }
 
-function buildTree(
-  flat: ReadonlyArray<Category>,
-  parentId: string | null,
-): CategoryTreeNode[] {
+function buildTree(flat: ReadonlyArray<Category>, parentId: string | null): CategoryTreeNode[] {
   return flat
-    .filter(c => c.parentId === parentId)
-    .map(c => ({ ...c, children: buildTree(flat, c.id) }))
+    .filter((c) => c.parentId === parentId)
+    .map((c) => ({ ...c, children: buildTree(flat, c.id) }))
 }

@@ -18,7 +18,7 @@ export class CreateCategory {
 
     if (input.parentId !== null) {
       const existing = await this.repo.findAll()
-      const parentExists = existing.some(c => c.id === input.parentId)
+      const parentExists = existing.some((c) => c.id === input.parentId)
       if (!parentExists) throw new Error('Parent category not found')
     }
 

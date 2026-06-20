@@ -5,12 +5,26 @@ import type { Exercise } from '../domain/model/exercise.entity.js'
 
 function makeExercise(id = 'ex-1'): Exercise {
   return {
-    id, name: 'Test', description: null, difficulty: 3,
-    bpm: null, notes: null, manualPriority: null, maintenanceFrequency: null,
-    fixedDuration: false, minDurationMinutes: null, maxDurationMinutes: null,
-    targetDurationMinutes: null, bpmProgressionStep: null,
-    favorite: false, archived: false, temporaryBlockUntil: null,
-    type: 'general', categories: [], createdAt: new Date(), updatedAt: new Date(),
+    id,
+    name: 'Test',
+    description: null,
+    difficulty: 3,
+    bpm: null,
+    notes: null,
+    manualPriority: null,
+    maintenanceFrequency: null,
+    fixedDuration: false,
+    minDurationMinutes: null,
+    maxDurationMinutes: null,
+    targetDurationMinutes: null,
+    bpmProgressionStep: null,
+    favorite: false,
+    archived: false,
+    temporaryBlockUntil: null,
+    type: 'general',
+    categories: [],
+    createdAt: new Date(),
+    updatedAt: new Date(),
   }
 }
 

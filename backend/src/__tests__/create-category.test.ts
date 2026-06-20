@@ -7,15 +7,18 @@ function makeRepo(overrides: Partial<CategoryRepository> = {}): CategoryReposito
   return {
     findById: vi.fn(),
     findAll: vi.fn(async () => []),
-    create: vi.fn(async (data) => ({
-      id: data.id,
-      name: data.name,
-      type: data.type,
-      parentId: data.parentId,
-      archived: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }) as Category),
+    create: vi.fn(
+      async (data) =>
+        ({
+          id: data.id,
+          name: data.name,
+          type: data.type,
+          parentId: data.parentId,
+          archived: false,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }) as Category,
+    ),
     update: vi.fn(),
     archive: vi.fn(),
     ...overrides,
@@ -38,8 +41,13 @@ describe('CreateCategory', () => {
 
   it('creates a child category under an existing parent', async () => {
     const parent: Category = {
-      id: 'parent-id', name: 'Parent', type: 'exercise',
-      parentId: null, archived: false, createdAt: new Date(), updatedAt: new Date(),
+      id: 'parent-id',
+      name: 'Parent',
+      type: 'exercise',
+      parentId: null,
+      archived: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     }
     const repo = makeRepo({
       findAll: vi.fn(async () => [parent]),
@@ -55,15 +63,17 @@ describe('CreateCategory', () => {
     const repo = makeRepo()
     const useCase = new CreateCategory(repo)
 
-    await expect(useCase.execute({ name: '  ', type: 'exercise', parentId: null }))
-      .rejects.toThrow('Category name cannot be empty')
+    await expect(useCase.execute({ name: '  ', type: 'exercise', parentId: null })).rejects.toThrow(
+      'Category name cannot be empty',
+    )
   })
 
   it('throws when parentId does not exist', async () => {
     const repo = makeRepo({ findAll: vi.fn(async () => []) })
     const useCase = new CreateCategory(repo)
 
-    await expect(useCase.execute({ name: 'Child', type: 'exercise', parentId: 'nonexistent' }))
-      .rejects.toThrow('Parent category not found')
+    await expect(
+      useCase.execute({ name: 'Child', type: 'exercise', parentId: 'nonexistent' }),
+    ).rejects.toThrow('Parent category not found')
   })
 })

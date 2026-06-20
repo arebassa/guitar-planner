@@ -7,29 +7,32 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
   return {
     findById: vi.fn(),
     findAll: vi.fn(async () => []),
-    create: vi.fn(async (data) => ({
-      id: 'new-id',
-      name: data.name,
-      description: data.description ?? null,
-      difficulty: data.difficulty,
-      bpm: data.bpm ?? null,
-      notes: data.notes ?? null,
-      manualPriority: data.manualPriority ?? null,
-      maintenanceFrequency: data.maintenanceFrequency ?? null,
-      fixedDuration: data.fixedDuration ?? false,
-      minDurationMinutes: data.minDurationMinutes ?? null,
-      maxDurationMinutes: data.maxDurationMinutes ?? null,
-      targetDurationMinutes: data.targetDurationMinutes ?? null,
-      bpmProgressionStep: data.bpmProgressionStep ?? null,
-      favorite: data.favorite ?? false,
-      archived: false,
-      temporaryBlockUntil: data.temporaryBlockUntil ?? null,
-      type: 'general',
-      categoryIds: data.categoryIds,
-      categories: [],
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }) as Exercise),
+    create: vi.fn(
+      async (data) =>
+        ({
+          id: 'new-id',
+          name: data.name,
+          description: data.description ?? null,
+          difficulty: data.difficulty,
+          bpm: data.bpm ?? null,
+          notes: data.notes ?? null,
+          manualPriority: data.manualPriority ?? null,
+          maintenanceFrequency: data.maintenanceFrequency ?? null,
+          fixedDuration: data.fixedDuration ?? false,
+          minDurationMinutes: data.minDurationMinutes ?? null,
+          maxDurationMinutes: data.maxDurationMinutes ?? null,
+          targetDurationMinutes: data.targetDurationMinutes ?? null,
+          bpmProgressionStep: data.bpmProgressionStep ?? null,
+          favorite: data.favorite ?? false,
+          archived: false,
+          temporaryBlockUntil: data.temporaryBlockUntil ?? null,
+          type: 'general',
+          categoryIds: data.categoryIds,
+          categories: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }) as Exercise,
+    ),
     update: vi.fn(),
     archive: vi.fn(),
     duplicate: vi.fn(),
@@ -77,8 +80,8 @@ describe('CreateExercise', () => {
     const repo = makeRepo()
     const useCase = new CreateExercise(repo)
 
-    await expect(
-      useCase.execute({ name: 'Test', difficulty: 2, categoryIds: [] }),
-    ).rejects.toThrow('at least one category')
+    await expect(useCase.execute({ name: 'Test', difficulty: 2, categoryIds: [] })).rejects.toThrow(
+      'at least one category',
+    )
   })
 })

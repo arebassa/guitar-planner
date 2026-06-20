@@ -22,7 +22,7 @@ export class UpdateCategory {
         throw Object.assign(new Error('Setting this parent would create a cycle'), { status: 422 })
       }
       if (input.parentId !== null) {
-        const parentExists = all.some(c => c.id === input.parentId)
+        const parentExists = all.some((c) => c.id === input.parentId)
         if (!parentExists) throw new Error('Parent category not found')
       }
     }

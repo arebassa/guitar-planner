@@ -4,4 +4,4 @@ export const CATEGORY_TYPE = {
   SHARED: 'shared',
 } as const
 
-export type CategoryType = typeof CATEGORY_TYPE[keyof typeof CATEGORY_TYPE]
+export type CategoryType = (typeof CATEGORY_TYPE)[keyof typeof CATEGORY_TYPE]

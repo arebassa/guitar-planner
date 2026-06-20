@@ -4,4 +4,4 @@ export const VARIATION_STATE = {
   REJECTED: 'rejected',
 } as const
 
-export type VariationState = typeof VARIATION_STATE[keyof typeof VARIATION_STATE]
+export type VariationState = (typeof VARIATION_STATE)[keyof typeof VARIATION_STATE]
