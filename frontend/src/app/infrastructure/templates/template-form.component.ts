@@ -4,18 +4,21 @@ import {
   Input,
   OnInit,
   Output,
+  ViewChild,
   inject,
   signal,
   computed,
 } from '@angular/core'
-import { FormsModule } from '@angular/forms'
-import { TranslatePipe } from '@ngx-translate/core'
+import { FormsModule, NgForm } from '@angular/forms'
+import { TranslateService, TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { InputNumber } from 'primeng/inputnumber'
 import { Editor } from 'primeng/editor'
 import { Select } from 'primeng/select'
 import { Checkbox } from 'primeng/checkbox'
 import { Button } from 'primeng/button'
+import { Tooltip } from 'primeng/tooltip'
+import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
 import { CategoryService } from '../../application/category.service'
 import type { CategoryTreeNode } from '../../domain/category'
 import type { CreateTemplateInput } from '../../application/template.service'
@@ -33,7 +36,18 @@ interface BlockDraft {
 @Component({
   selector: 'app-template-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, InputText, InputNumber, Select, Checkbox, Button, Editor],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    InputText,
+    InputNumber,
+    Select,
+    Checkbox,
+    Button,
+    Editor,
+    Tooltip,
+    ValidationSummaryComponent,
+  ],
   styles: [
     `
       .form-title {
@@ -159,7 +173,14 @@ interface BlockDraft {
       <form (ngSubmit)="submit()">
         <div class="field">
           <label>{{ 'template.name' | translate }}</label>
-          <input pInputText [(ngModel)]="name" name="name" required style="width:100%" />
+          <input
+            pInputText
+            [(ngModel)]="name"
+            name="name"
+            id="field-tpl-name"
+            required
+            style="width:100%"
+          />
         </div>
 
         <div class="field">
@@ -212,6 +233,7 @@ interface BlockDraft {
           <p-inputnumber
             [(ngModel)]="totalDurationMinutes"
             name="totalDurationMinutes"
+            inputId="field-tpl-duration"
             [min]="1"
             required
           />
@@ -333,6 +355,7 @@ interface BlockDraft {
           </div>
         </fieldset>
 
+        <app-validation-summary [items]="pendingValidations" />
         <div class="form-actions">
           <p-button
             type="button"
@@ -341,7 +364,9 @@ interface BlockDraft {
             [outlined]="true"
             (onClick)="cancelled.emit()"
           />
-          <p-button type="submit" [label]="'template.save' | translate" [disabled]="!isValid()" />
+          <span [pTooltip]="firstValidationMsg" tooltipPosition="top">
+            <p-button type="submit" [label]="'template.save' | translate" [disabled]="!isValid()" />
+          </span>
         </div>
       </form>
     </div>
@@ -352,7 +377,10 @@ export class TemplateFormComponent implements OnInit {
   @Output() saved = new EventEmitter<CreateTemplateInput>()
   @Output() cancelled = new EventEmitter<void>()
 
+  @ViewChild(NgForm) protected ngForm?: NgForm
   private readonly categorySvc = inject(CategoryService)
+  private readonly t = inject(TranslateService)
+  private _initialized = false
 
   flatCategories: CategoryTreeNode[] = []
   categoryOptions: { value: string; label: string }[] = []
@@ -365,8 +393,30 @@ export class TemplateFormComponent implements OnInit {
   longRestEveryNExercises: number | null = null
 
   blocks = signal<BlockDraft[]>([])
+  blocksDirty = signal(false)
   totalPercent = computed(() => this.blocks().reduce((s, b) => s + (b.durationPercent || 0), 0))
   percentageOk = computed(() => Math.round(this.totalPercent() * 100) === 10000)
+
+  get pendingValidations(): ValidationItem[] {
+    const shouldShow = (this.ngForm?.dirty ?? false) || this.blocksDirty() || !!this.templateToEdit
+    if (!shouldShow) return []
+    const items: ValidationItem[] = []
+    if (!this.name.trim())
+      items.push({ key: 'validation.template.name_required', fieldId: 'field-tpl-name' })
+    if (this.totalDurationMinutes <= 0)
+      items.push({ key: 'validation.template.duration_required', fieldId: 'field-tpl-duration' })
+    if (this.blocks().length === 0) items.push({ key: 'validation.template.blocks_required' })
+    if (!this.percentageOk() && this.blocks().length > 0)
+      items.push({ key: 'validation.template.blocks_sum_100' })
+    if (this.blocks().some((b) => b.minExercises > b.maxExercises))
+      items.push({ key: 'validation.template.blocks_minmax' })
+    return items
+  }
+
+  get firstValidationMsg(): string | undefined {
+    const key = this.pendingValidations[0]?.key
+    return key ? this.t.instant(key) : undefined
+  }
 
   async ngOnInit(): Promise<void> {
     const tree = await this.categorySvc.getAll()
@@ -394,6 +444,7 @@ export class TemplateFormComponent implements OnInit {
     } else {
       this.addBlock()
     }
+    this._initialized = true
   }
 
   addBlock(): void {
@@ -409,12 +460,14 @@ export class TemplateFormComponent implements OnInit {
         order,
       },
     ])
+    if (this._initialized) this.blocksDirty.set(true)
   }
 
   removeBlock(order: number): void {
     this.blocks.update((bs) =>
       bs.filter((b) => b.order !== order).map((b, i) => ({ ...b, order: i + 1 })),
     )
+    this.blocksDirty.set(true)
   }
 
   isValid(): boolean {

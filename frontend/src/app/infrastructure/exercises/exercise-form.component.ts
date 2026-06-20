@@ -1,12 +1,23 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
-import { FormsModule } from '@angular/forms'
-import { TranslatePipe } from '@ngx-translate/core'
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core'
+import { FormsModule, NgForm } from '@angular/forms'
+import { TranslateService, TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { InputNumber } from 'primeng/inputnumber'
 import { Select } from 'primeng/select'
 import { Checkbox } from 'primeng/checkbox'
 import { Button } from 'primeng/button'
 import { Editor } from 'primeng/editor'
+import { Tooltip } from 'primeng/tooltip'
+import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
 import { CatalogService } from '../../application/catalog.service'
 import type { CatalogEntry } from '../../application/catalog.service'
 import type { CategoryTreeNode } from '../../domain/category'
@@ -21,7 +32,18 @@ interface SelectOption {
 @Component({
   selector: 'app-exercise-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, InputText, InputNumber, Select, Checkbox, Button, Editor],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    InputText,
+    InputNumber,
+    Select,
+    Checkbox,
+    Button,
+    Editor,
+    Tooltip,
+    ValidationSummaryComponent,
+  ],
   styles: [
     `
       .form-title {
@@ -94,7 +116,14 @@ interface SelectOption {
 
         <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.name' | translate }}</label>
-          <input pInputText [(ngModel)]="name" name="name" required style="width:100%" />
+          <input
+            pInputText
+            [(ngModel)]="name"
+            name="name"
+            id="field-ex-name"
+            required
+            style="width:100%"
+          />
         </div>
 
         <div class="field" style="margin-bottom:12px">
@@ -148,6 +177,7 @@ interface SelectOption {
             <p-inputnumber
               [(ngModel)]="difficulty"
               name="difficulty"
+              inputId="field-ex-difficulty"
               [min]="1"
               [max]="5"
               required
@@ -315,6 +345,7 @@ interface SelectOption {
           </fieldset>
         }
 
+        <app-validation-summary [items]="pendingValidations" />
         <div class="form-actions">
           <p-button
             type="button"
@@ -323,7 +354,9 @@ interface SelectOption {
             [outlined]="true"
             (onClick)="cancelled.emit()"
           />
-          <p-button type="submit" [label]="'exercise.save' | translate" [disabled]="!isValid()" />
+          <span [pTooltip]="firstValidationMsg" tooltipPosition="top">
+            <p-button type="submit" [label]="'exercise.save' | translate" [disabled]="!isValid()" />
+          </span>
         </div>
       </form>
     </div>
@@ -335,7 +368,28 @@ export class ExerciseFormComponent implements OnInit {
   @Output() saved = new EventEmitter<CreateExerciseInput>()
   @Output() cancelled = new EventEmitter<void>()
 
+  @ViewChild(NgForm) protected ngForm?: NgForm
+
   private readonly catalogSvc = inject(CatalogService)
+  private readonly t = inject(TranslateService)
+
+  get pendingValidations(): ValidationItem[] {
+    const shouldShow = (this.ngForm?.dirty ?? false) || !!this.exerciseToEdit
+    if (!shouldShow) return []
+    const items: ValidationItem[] = []
+    if (!this.name.trim())
+      items.push({ key: 'validation.exercise.name_required', fieldId: 'field-ex-name' })
+    if (this.difficulty < 1 || this.difficulty > 5)
+      items.push({ key: 'validation.exercise.difficulty_required', fieldId: 'field-ex-difficulty' })
+    if (this.selectedCategoryIds.size === 0)
+      items.push({ key: 'validation.exercise.category_required' })
+    return items
+  }
+
+  get firstValidationMsg(): string | undefined {
+    const key = this.pendingValidations[0]?.key
+    return key ? this.t.instant(key) : undefined
+  }
 
   type: 'general' | 'repertoire' = 'general'
   name = ''
