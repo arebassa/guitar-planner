@@ -2,15 +2,15 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
-import { Textarea } from 'primeng/textarea'
 import { InputNumber } from 'primeng/inputnumber'
 import { Button } from 'primeng/button'
+import { Editor } from 'primeng/editor'
 import type { CreateVariationInput, Variation } from '../../domain/variation'
 
 @Component({
   selector: 'app-variation-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, InputText, Textarea, InputNumber, Button],
+  imports: [FormsModule, TranslatePipe, InputText, InputNumber, Button, Editor],
   styles: [
     `
       .vform {
@@ -48,7 +48,21 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
       </div>
       <div class="field">
         <label>{{ 'variation.description' | translate }}</label>
-        <textarea pTextarea [(ngModel)]="description" name="description" rows="2"></textarea>
+        <p-editor [(ngModel)]="description" name="description" [style]="{ height: '110px' }">
+          <ng-template #header>
+            <span class="ql-formats">
+              <button type="button" class="ql-bold"></button>
+              <button type="button" class="ql-italic"></button>
+            </span>
+            <span class="ql-formats">
+              <button type="button" class="ql-list" value="ordered"></button>
+              <button type="button" class="ql-list" value="bullet"></button>
+            </span>
+            <span class="ql-formats">
+              <button type="button" class="ql-clean"></button>
+            </span>
+          </ng-template>
+        </p-editor>
       </div>
       <div class="row2">
         <div class="field">
@@ -86,7 +100,21 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
       </div>
       <div class="field">
         <label>{{ 'variation.notes' | translate }}</label>
-        <textarea pTextarea [(ngModel)]="notes" name="notes" rows="2"></textarea>
+        <p-editor [(ngModel)]="notes" name="notes" [style]="{ height: '110px' }">
+          <ng-template #header>
+            <span class="ql-formats">
+              <button type="button" class="ql-bold"></button>
+              <button type="button" class="ql-italic"></button>
+            </span>
+            <span class="ql-formats">
+              <button type="button" class="ql-list" value="ordered"></button>
+              <button type="button" class="ql-list" value="bullet"></button>
+            </span>
+            <span class="ql-formats">
+              <button type="button" class="ql-clean"></button>
+            </span>
+          </ng-template>
+        </p-editor>
       </div>
       <div class="form-actions">
         <p-button type="submit" [label]="'variation.save' | translate" [disabled]="!name.trim()" />
@@ -133,15 +161,20 @@ export class VariationFormComponent implements OnInit {
     if (!this.name.trim()) return
     this.saved.emit({
       name: this.name.trim(),
-      description: this.description || null,
+      description: this.editorValue(this.description),
       difficulty: this.difficulty,
       bpm: this.bpm,
       key: this.key || null,
       pattern: this.pattern || null,
       fingering: this.fingering || null,
-      notes: this.notes || null,
+      notes: this.editorValue(this.notes),
     })
     if (!this.variationToEdit) this.reset()
+  }
+
+  private editorValue(html: string): string | null {
+    if (!html || html === '<p><br></p>') return null
+    return html
   }
 
   private reset(): void {

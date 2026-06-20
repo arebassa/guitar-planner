@@ -115,7 +115,7 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
       @if (template.description) {
         <div class="prop-row">
           <span class="prop-label">{{ 'template.description' | translate }}</span>
-          <span class="prop-value">{{ template.description }}</span>
+          <span class="prop-value rich-text" [innerHTML]="template.description"></span>
         </div>
       }
 

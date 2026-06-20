@@ -149,7 +149,7 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
       @if (exercise.description) {
         <div class="prop-row">
           <span class="prop-label">{{ 'exercise.description' | translate }}</span>
-          <span class="prop-value">{{ exercise.description }}</span>
+          <span class="prop-value rich-text" [innerHTML]="exercise.description"></span>
         </div>
       }
 
@@ -182,7 +182,7 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
       @if (exercise.notes) {
         <div class="prop-row">
           <span class="prop-label">{{ 'exercise.notes' | translate }}</span>
-          <span class="prop-value">{{ exercise.notes }}</span>
+          <span class="prop-value rich-text" [innerHTML]="exercise.notes"></span>
         </div>
       }
 

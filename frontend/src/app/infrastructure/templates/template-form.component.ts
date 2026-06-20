@@ -11,8 +11,8 @@ import {
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
-import { Textarea } from 'primeng/textarea'
 import { InputNumber } from 'primeng/inputnumber'
+import { Editor } from 'primeng/editor'
 import { Select } from 'primeng/select'
 import { Checkbox } from 'primeng/checkbox'
 import { Button } from 'primeng/button'
@@ -33,7 +33,7 @@ interface BlockDraft {
 @Component({
   selector: 'app-template-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, InputText, Textarea, InputNumber, Select, Checkbox, Button],
+  imports: [FormsModule, TranslatePipe, InputText, InputNumber, Select, Checkbox, Button, Editor],
   styles: [
     `
       .form-title {
@@ -164,13 +164,21 @@ interface BlockDraft {
 
         <div class="field">
           <label>{{ 'template.description' | translate }}</label>
-          <textarea
-            pTextarea
-            [(ngModel)]="description"
-            name="description"
-            rows="2"
-            style="width:100%"
-          ></textarea>
+          <p-editor [(ngModel)]="description" name="description" [style]="{ height: '110px' }">
+            <ng-template #header>
+              <span class="ql-formats">
+                <button type="button" class="ql-bold"></button>
+                <button type="button" class="ql-italic"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-list" value="ordered"></button>
+                <button type="button" class="ql-list" value="bullet"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-clean"></button>
+              </span>
+            </ng-template>
+          </p-editor>
         </div>
 
         <div class="field">
@@ -397,7 +405,7 @@ export class TemplateFormComponent implements OnInit {
     if (!this.isValid()) return
     const input: CreateTemplateInput = {
       name: this.name.trim(),
-      description: this.description || null,
+      description: this.editorValue(this.description),
       totalDurationMinutes: this.totalDurationMinutes,
       restBetweenExercises: this.restBetweenExercises,
       restDurationSeconds: this.restDurationSeconds,
@@ -415,6 +423,11 @@ export class TemplateFormComponent implements OnInit {
     }
     this.saved.emit(input)
     if (!this.templateToEdit) this.reset()
+  }
+
+  private editorValue(html: string): string | null {
+    if (!html || html === '<p><br></p>') return null
+    return html
   }
 
   private reset(): void {

@@ -2,11 +2,11 @@ import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
-import { Textarea } from 'primeng/textarea'
 import { InputNumber } from 'primeng/inputnumber'
 import { Select } from 'primeng/select'
 import { Checkbox } from 'primeng/checkbox'
 import { Button } from 'primeng/button'
+import { Editor } from 'primeng/editor'
 import { CatalogService } from '../../application/catalog.service'
 import type { CatalogEntry } from '../../application/catalog.service'
 import type { CategoryTreeNode } from '../../domain/category'
@@ -21,7 +21,7 @@ interface SelectOption {
 @Component({
   selector: 'app-exercise-form',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, InputText, Textarea, InputNumber, Select, Checkbox, Button],
+  imports: [FormsModule, TranslatePipe, InputText, InputNumber, Select, Checkbox, Button, Editor],
   styles: [
     `
       .form-title {
@@ -99,13 +99,21 @@ interface SelectOption {
 
         <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.description' | translate }}</label>
-          <textarea
-            pTextarea
-            [(ngModel)]="description"
-            name="description"
-            rows="3"
-            style="width:100%"
-          ></textarea>
+          <p-editor [(ngModel)]="description" name="description" [style]="{ height: '140px' }">
+            <ng-template #header>
+              <span class="ql-formats">
+                <button type="button" class="ql-bold"></button>
+                <button type="button" class="ql-italic"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-list" value="ordered"></button>
+                <button type="button" class="ql-list" value="bullet"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-clean"></button>
+              </span>
+            </ng-template>
+          </p-editor>
         </div>
 
         <div class="grid2" style="margin-bottom:12px">
@@ -165,13 +173,21 @@ interface SelectOption {
 
         <div class="field" style="margin-bottom:12px">
           <label>{{ 'exercise.notes' | translate }}</label>
-          <textarea
-            pTextarea
-            [(ngModel)]="notes"
-            name="notes"
-            rows="2"
-            style="width:100%"
-          ></textarea>
+          <p-editor [(ngModel)]="notes" name="notes" [style]="{ height: '110px' }">
+            <ng-template #header>
+              <span class="ql-formats">
+                <button type="button" class="ql-bold"></button>
+                <button type="button" class="ql-italic"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-list" value="ordered"></button>
+                <button type="button" class="ql-list" value="bullet"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-clean"></button>
+              </span>
+            </ng-template>
+          </p-editor>
         </div>
 
         @if (type === 'repertoire') {
@@ -331,12 +347,12 @@ export class ExerciseFormComponent implements OnInit {
     if (!this.isValid()) return
     const input: CreateExerciseInput = {
       name: this.name.trim(),
-      description: this.description || null,
+      description: this.editorValue(this.description),
       difficulty: this.difficulty,
       bpm: this.bpm,
       manualPriority: (this.manualPriority || null) as never,
       favorite: this.favorite,
-      notes: this.notes || undefined,
+      notes: this.editorValue(this.notes) ?? undefined,
       categoryIds: [...this.selectedCategoryIds],
       type: this.type,
     }
@@ -350,6 +366,11 @@ export class ExerciseFormComponent implements OnInit {
     }
     this.saved.emit(input)
     if (!this.exerciseToEdit) this.reset()
+  }
+
+  private editorValue(html: string): string | null {
+    if (!html || html === '<p><br></p>') return null
+    return html
   }
 
   private reset(): void {

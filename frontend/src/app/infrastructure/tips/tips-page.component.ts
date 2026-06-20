@@ -4,21 +4,16 @@ import { TranslatePipe } from '@ngx-translate/core'
 import { TableModule } from 'primeng/table'
 import { Button } from 'primeng/button'
 import { ToggleSwitch } from 'primeng/toggleswitch'
-import { Textarea } from 'primeng/textarea'
+import { Editor } from 'primeng/editor'
 import { TipService } from '../../application/tip.service'
 import type { Tip } from '../../domain/tip'
 
 @Component({
   selector: 'app-tips-page',
   standalone: true,
-  imports: [TranslatePipe, FormsModule, TableModule, Button, ToggleSwitch, Textarea],
+  imports: [TranslatePipe, FormsModule, TableModule, Button, ToggleSwitch, Editor],
   styles: [
     `
-      .form-card textarea {
-        min-height: 80px;
-        resize: vertical;
-        width: 100%;
-      }
       .edit-cell {
         display: flex;
         flex-direction: column;
@@ -43,22 +38,30 @@ import type { Tip } from '../../domain/tip'
       </div>
 
       @if (showForm()) {
-        <div class="card form-card">
+        <div class="card">
           <div class="field">
             <label>{{ 'tip.content' | translate }}</label>
-            <textarea
-              pTextarea
-              [(ngModel)]="draft.content"
-              [placeholder]="'tip.content_placeholder' | translate"
-              rows="3"
-              style="width:100%"
-            ></textarea>
+            <p-editor [(ngModel)]="draft.content" name="draftContent" [style]="{ height: '150px' }">
+              <ng-template #header>
+                <span class="ql-formats">
+                  <button type="button" class="ql-bold"></button>
+                  <button type="button" class="ql-italic"></button>
+                </span>
+                <span class="ql-formats">
+                  <button type="button" class="ql-list" value="ordered"></button>
+                  <button type="button" class="ql-list" value="bullet"></button>
+                </span>
+                <span class="ql-formats">
+                  <button type="button" class="ql-clean"></button>
+                </span>
+              </ng-template>
+            </p-editor>
           </div>
           <div style="display:flex;gap:10px;margin-top:14px">
             <p-button
               [label]="'tip.save' | translate"
               (onClick)="save()"
-              [disabled]="!draft.content.trim()"
+              [disabled]="isEditorEmpty(draft.content)"
             />
             <p-button
               [label]="'tip.cancel' | translate"
@@ -92,18 +95,31 @@ import type { Tip } from '../../domain/tip'
               <td>
                 @if (editingId() === tip.id) {
                   <div class="edit-cell">
-                    <textarea
-                      pTextarea
+                    <p-editor
                       [(ngModel)]="editContent"
-                      rows="2"
-                      style="width:100%"
-                    ></textarea>
+                      [name]="'editContent_' + tip.id"
+                      [style]="{ height: '120px' }"
+                    >
+                      <ng-template #header>
+                        <span class="ql-formats">
+                          <button type="button" class="ql-bold"></button>
+                          <button type="button" class="ql-italic"></button>
+                        </span>
+                        <span class="ql-formats">
+                          <button type="button" class="ql-list" value="ordered"></button>
+                          <button type="button" class="ql-list" value="bullet"></button>
+                        </span>
+                        <span class="ql-formats">
+                          <button type="button" class="ql-clean"></button>
+                        </span>
+                      </ng-template>
+                    </p-editor>
                     <div class="edit-actions">
                       <p-button
                         [label]="'tip.save' | translate"
                         size="small"
                         (onClick)="saveEdit(tip.id)"
-                        [disabled]="!editContent.trim()"
+                        [disabled]="isEditorEmpty(editContent)"
                       />
                       <p-button
                         [label]="'tip.cancel' | translate"
@@ -115,7 +131,7 @@ import type { Tip } from '../../domain/tip'
                     </div>
                   </div>
                 } @else {
-                  {{ tip.content }}
+                  <span class="rich-text" [innerHTML]="tip.content"></span>
                 }
               </td>
               <td style="color:var(--text-muted)">{{ tip.timesShown }}</td>
@@ -176,9 +192,14 @@ export class TipsPageComponent implements OnInit {
     }
   }
 
+  protected isEditorEmpty(html: string): boolean {
+    if (!html || html === '<p><br></p>') return true
+    return html.replace(/<[^>]*>/g, '').trim() === ''
+  }
+
   async save(): Promise<void> {
-    if (!this.draft.content.trim()) return
-    await this.svc.create({ content: this.draft.content.trim() })
+    if (this.isEditorEmpty(this.draft.content)) return
+    await this.svc.create({ content: this.draft.content })
     this.draft = { content: '' }
     this.showForm.set(false)
     await this.reload()
@@ -195,8 +216,8 @@ export class TipsPageComponent implements OnInit {
   }
 
   async saveEdit(id: string): Promise<void> {
-    if (!this.editContent.trim()) return
-    await this.svc.update(id, { content: this.editContent.trim() })
+    if (this.isEditorEmpty(this.editContent)) return
+    await this.svc.update(id, { content: this.editContent })
     this.editingId.set(null)
     await this.reload()
   }
