@@ -19,117 +19,265 @@ interface BlockDraft {
   selector: 'app-template-form',
   standalone: true,
   imports: [FormsModule, TranslatePipe],
-  template: `
-    <form (ngSubmit)="submit()">
-      <div>
-        <label>{{ 'template.name' | translate }}</label>
-        <input [(ngModel)]="name" name="name" required />
-      </div>
-      <div>
-        <label>{{ 'template.description' | translate }}</label>
-        <textarea [(ngModel)]="description" name="description"></textarea>
-      </div>
-      <div>
-        <label>{{ 'template.total_duration' | translate }}</label>
-        <input
-          type="number"
-          [(ngModel)]="totalDurationMinutes"
-          name="totalDurationMinutes"
-          min="1"
-          required
-        />
-      </div>
-      <div>
-        <label>
-          <input type="checkbox" [(ngModel)]="restBetweenExercises" name="restBetweenExercises" />
-          {{ 'template.rest_between' | translate }}
-        </label>
-      </div>
-      @if (restBetweenExercises) {
-        <div>
-          <label>{{ 'template.rest_duration' | translate }}</label>
-          <input
-            type="number"
-            [(ngModel)]="restDurationSeconds"
-            name="restDurationSeconds"
-            min="0"
-          />
-        </div>
-        <div>
-          <label>{{ 'template.long_rest_every' | translate }}</label>
-          <input
-            type="number"
-            [(ngModel)]="longRestEveryNExercises"
-            name="longRestEveryNExercises"
-            min="1"
-          />
-        </div>
+  styles: [
+    `
+      .form-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--text);
+        margin: 0 0 20px 0;
       }
 
-      <fieldset>
-        <legend>{{ 'template.blocks' | translate }}</legend>
+      .checkbox-field {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.9rem;
+        color: var(--text);
+        cursor: pointer;
+        padding: 8px 0;
+      }
 
-        <div [class.percent-error]="!percentageOk()">
-          {{ 'template.total_percent' | translate }}: {{ totalPercent() }}%
-          @if (!percentageOk()) {
-            <span class="error"> — {{ 'template.percent_must_be_100' | translate }}</span>
-          }
+      .blocks-fieldset {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        margin: 8px 0 4px 0;
+      }
+
+      .blocks-fieldset legend {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        padding: 0 6px;
+      }
+
+      .percent-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.88rem;
+        color: var(--text-secondary);
+        margin-bottom: 12px;
+        font-family: var(--font-mono);
+      }
+
+      .percent-status.error {
+        color: var(--danger);
+      }
+
+      .percent-error-msg {
+        font-family: inherit;
+        font-size: 0.82rem;
+      }
+
+      .block-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .block-row:last-of-type {
+        border-bottom: none;
+      }
+
+      .block-row select {
+        flex: 1 1 160px;
+        min-width: 120px;
+      }
+
+      .block-row .pct-input {
+        width: 70px;
+        font-family: var(--font-mono);
+      }
+
+      .block-row .minmax-input {
+        width: 56px;
+        font-family: var(--font-mono);
+      }
+
+      .minmax-label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+      }
+
+      .inherit-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+        cursor: pointer;
+      }
+
+      .pct-suffix {
+        font-size: 0.88rem;
+        color: var(--text-muted);
+      }
+
+      .add-block-row {
+        margin-top: 12px;
+      }
+
+      .form-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+    `,
+  ],
+  template: `
+    <div class="card">
+      <h2 class="form-title">{{ 'template.new' | translate }}</h2>
+
+      <form (ngSubmit)="submit()">
+        <div class="field">
+          <label>{{ 'template.name' | translate }}</label>
+          <input [(ngModel)]="name" name="name" required />
         </div>
 
-        @for (block of blocks(); track block.order) {
-          <div class="block-row">
-            <select [(ngModel)]="block.categoryId" [name]="'catId_' + block.order">
-              <option value="">{{ 'template.select_category' | translate }}</option>
-              @for (cat of flatCategories; track cat.id) {
-                <option [value]="cat.id">{{ cat.name }}</option>
-              }
-            </select>
+        <div class="field">
+          <label>{{ 'template.description' | translate }}</label>
+          <textarea [(ngModel)]="description" name="description"></textarea>
+        </div>
+
+        <div class="field">
+          <label>{{ 'template.total_duration' | translate }}</label>
+          <input
+            type="number"
+            [(ngModel)]="totalDurationMinutes"
+            name="totalDurationMinutes"
+            min="1"
+            required
+            style="font-family: var(--font-mono)"
+          />
+        </div>
+
+        <div class="field">
+          <label class="checkbox-field">
+            <input type="checkbox" [(ngModel)]="restBetweenExercises" name="restBetweenExercises" />
+            {{ 'template.rest_between' | translate }}
+          </label>
+        </div>
+
+        @if (restBetweenExercises) {
+          <div class="field">
+            <label>{{ 'template.rest_duration' | translate }}</label>
             <input
               type="number"
-              [(ngModel)]="block.durationPercent"
-              [name]="'pct_' + block.order"
+              [(ngModel)]="restDurationSeconds"
+              name="restDurationSeconds"
+              min="0"
+              style="font-family: var(--font-mono)"
+            />
+          </div>
+
+          <div class="field">
+            <label>{{ 'template.long_rest_every' | translate }}</label>
+            <input
+              type="number"
+              [(ngModel)]="longRestEveryNExercises"
+              name="longRestEveryNExercises"
               min="1"
-              max="100"
-              style="width:70px"
-            />%
-            <label>
-              {{ 'template.min' | translate }}
-              <input
-                type="number"
-                [(ngModel)]="block.minExercises"
-                [name]="'min_' + block.order"
-                min="1"
-                style="width:50px"
-              />
-            </label>
-            <label>
-              {{ 'template.max' | translate }}
-              <input
-                type="number"
-                [(ngModel)]="block.maxExercises"
-                [name]="'max_' + block.order"
-                min="1"
-                style="width:50px"
-              />
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                [(ngModel)]="block.inheritSubcategories"
-                [name]="'inherit_' + block.order"
-              />
-              {{ 'template.inherit_subcategories' | translate }}
-            </label>
-            <button type="button" (click)="removeBlock(block.order)">✕</button>
+              style="font-family: var(--font-mono)"
+            />
           </div>
         }
 
-        <button type="button" (click)="addBlock()">{{ 'template.add_block' | translate }}</button>
-      </fieldset>
+        <fieldset class="blocks-fieldset">
+          <legend>{{ 'template.blocks' | translate }}</legend>
 
-      <button type="submit" [disabled]="!isValid()">{{ 'template.save' | translate }}</button>
-      <button type="button" (click)="cancelled.emit()">{{ 'template.cancel' | translate }}</button>
-    </form>
+          <div class="percent-status" [class.error]="!percentageOk()">
+            {{ 'template.total_percent' | translate }}: {{ totalPercent() }}%
+            @if (!percentageOk()) {
+              <span class="percent-error-msg">
+                — {{ 'template.percent_must_be_100' | translate }}</span
+              >
+            }
+          </div>
+
+          @for (block of blocks(); track block.order) {
+            <div class="block-row">
+              <select [(ngModel)]="block.categoryId" [name]="'catId_' + block.order">
+                <option value="">{{ 'template.select_category' | translate }}</option>
+                @for (cat of flatCategories; track cat.id) {
+                  <option [value]="cat.id">{{ cat.name }}</option>
+                }
+              </select>
+
+              <input
+                class="pct-input"
+                type="number"
+                [(ngModel)]="block.durationPercent"
+                [name]="'pct_' + block.order"
+                min="1"
+                max="100"
+              />
+              <span class="pct-suffix">%</span>
+
+              <label class="minmax-label">
+                {{ 'template.min' | translate }}
+                <input
+                  class="minmax-input"
+                  type="number"
+                  [(ngModel)]="block.minExercises"
+                  [name]="'min_' + block.order"
+                  min="1"
+                />
+              </label>
+
+              <label class="minmax-label">
+                {{ 'template.max' | translate }}
+                <input
+                  class="minmax-input"
+                  type="number"
+                  [(ngModel)]="block.maxExercises"
+                  [name]="'max_' + block.order"
+                  min="1"
+                />
+              </label>
+
+              <label class="inherit-label">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="block.inheritSubcategories"
+                  [name]="'inherit_' + block.order"
+                />
+                {{ 'template.inherit_subcategories' | translate }}
+              </label>
+
+              <button type="button" class="btn btn-ghost btn-sm" (click)="removeBlock(block.order)">
+                ✕
+              </button>
+            </div>
+          }
+
+          <div class="add-block-row">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="addBlock()">
+              {{ 'template.add_block' | translate }}
+            </button>
+          </div>
+        </fieldset>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">
+            {{ 'template.cancel' | translate }}
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="!isValid()">
+            {{ 'template.save' | translate }}
+          </button>
+        </div>
+      </form>
+    </div>
   `,
 })
 export class TemplateFormComponent implements OnInit {

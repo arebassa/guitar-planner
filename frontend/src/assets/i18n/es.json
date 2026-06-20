@@ -32,6 +32,7 @@
   },
   "category": {
     "title": "Categorías",
+    "new_title": "Nueva categoría",
     "add": "Nueva categoría",
     "cancel": "Cancelar",
     "save": "Guardar",
@@ -47,6 +48,7 @@
   },
   "exercise": {
     "title": "Ejercicios",
+    "new": "Nuevo ejercicio",
     "add": "Nuevo ejercicio",
     "cancel": "Cancelar",
     "save": "Guardar",
@@ -83,6 +85,7 @@
   },
   "template": {
     "title": "Plantillas de práctica",
+    "new": "Nueva plantilla",
     "add": "Nueva plantilla",
     "cancel": "Cancelar",
     "save": "Guardar",

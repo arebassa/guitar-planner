@@ -13,13 +13,37 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
   selector: 'app-categories-page',
   standalone: true,
   imports: [TranslatePipe, CategoryFormComponent, CategoryTreeComponent],
-  template: `
-    <section>
-      <h2>{{ 'category.title' | translate }}</h2>
+  styles: [
+    `
+      .categories-page {
+        padding: 24px;
+      }
 
-      <button (click)="showForm.set(!showForm())">
-        {{ (showForm() ? 'category.cancel' : 'category.add') | translate }}
-      </button>
+      .page-actions {
+        margin-bottom: 20px;
+      }
+
+      .tree-section {
+        padding: 4px 0;
+      }
+
+      .loading-text {
+        color: var(--text-muted);
+        font-size: 14px;
+        padding: 12px 0;
+      }
+    `,
+  ],
+  template: `
+    <section class="categories-page">
+      <div class="section-header">
+        <h2 class="page-title">{{ 'category.title' | translate }}</h2>
+        <div class="page-actions">
+          <button class="btn btn-secondary" (click)="showForm.set(!showForm())">
+            {{ (showForm() ? 'category.cancel' : 'category.add') | translate }}
+          </button>
+        </div>
+      </div>
 
       @if (showForm()) {
         <app-category-form
@@ -30,11 +54,15 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
       }
 
       @if (loading()) {
-        <p>{{ 'common.loading' | translate }}</p>
+        <p class="loading-text">{{ 'common.loading' | translate }}</p>
       } @else if (tree().length === 0) {
-        <p>{{ 'category.empty' | translate }}</p>
+        <div class="empty-state">
+          <p>{{ 'category.empty' | translate }}</p>
+        </div>
       } @else {
-        <app-category-tree [nodes]="tree()" (archive)="onArchive($event)" />
+        <div class="tree-section">
+          <app-category-tree [nodes]="tree()" (archive)="onArchive($event)" />
+        </div>
       }
     </section>
   `,
