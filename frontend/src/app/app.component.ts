@@ -7,10 +7,11 @@ import { PracticeStackComponent } from './infrastructure/practices/practice-stac
 import { PracticeExecutionComponent } from './infrastructure/practices/practice-execution.component'
 import { PracticeExecutionPrototypeComponent } from './infrastructure/practices/practice-execution.prototype'
 import { PracticeHistoryComponent } from './infrastructure/practices/practice-history.component'
+import { TipsPageComponent } from './infrastructure/tips/tips-page.component'
 import { AppLayoutPrototypeComponent } from './infrastructure/app-layout.prototype'
 import type { Practice } from './domain/practice'
 
-type View = 'categories' | 'exercises' | 'templates' | 'practices' | 'history'
+type View = 'categories' | 'exercises' | 'templates' | 'practices' | 'history' | 'tips'
 
 // PROTOTYPE gates — remove when prototypes are resolved
 const isPrototype = new URLSearchParams(window.location.search).has('variant')
@@ -28,6 +29,7 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
     PracticeExecutionComponent,
     PracticeExecutionPrototypeComponent,
     PracticeHistoryComponent,
+    TipsPageComponent,
     AppLayoutPrototypeComponent,
   ],
   styles: [
@@ -144,6 +146,9 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
             >
               {{ 'nav.history' | translate }}
             </button>
+            <button class="tab" [class.active]="view() === 'tips'" (click)="navigateTo('tips')">
+              {{ 'nav.tips' | translate }}
+            </button>
           </div>
         </nav>
         <main class="page-content">
@@ -155,6 +160,8 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
             <app-templates-page />
           } @else if (view() === 'history') {
             <app-practice-history />
+          } @else if (view() === 'tips') {
+            <app-tips-page />
           } @else {
             <app-practice-stack (startExecution)="onStartExecution($event)" />
           }

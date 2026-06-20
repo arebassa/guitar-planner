@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "Tip" ADD COLUMN     "active" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN     "lastShown" TIMESTAMP(3),
+ADD COLUMN     "timesShown" INTEGER NOT NULL DEFAULT 0;

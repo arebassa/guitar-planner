@@ -23,5 +23,10 @@
     "target": "http://backend:3000",
     "secure": false,
     "changeOrigin": true
+  },
+  "/tips": {
+    "target": "http://backend:3000",
+    "secure": false,
+    "changeOrigin": true
   }
 }

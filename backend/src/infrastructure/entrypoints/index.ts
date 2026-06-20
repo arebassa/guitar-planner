@@ -47,7 +47,15 @@ import { RecordExecution } from '../../application/usecases/RecordExecution.js'
 import { SkipExercise } from '../../application/usecases/SkipExercise.js'
 import { CompletePractice } from '../../application/usecases/CompletePractice.js'
 import { EndRest } from '../../application/usecases/EndRest.js'
+import { CreateTip } from '../../application/usecases/CreateTip.js'
+import { UpdateTip } from '../../application/usecases/UpdateTip.js'
+import { DeleteTip } from '../../application/usecases/DeleteTip.js'
+import { GetTips } from '../../application/usecases/GetTips.js'
+import { GetNextTip } from '../../application/usecases/GetNextTip.js'
+import { registerTipRoutes } from './routes/tip.routes.js'
 import { DatabaseExecutionAdapter } from '../adapters/execution/database-execution.adapter.js'
+import { DatabaseTipAdapter } from '../adapters/tips/database-tip.adapter.js'
+import { WeightedRandomTipSelector } from '../adapters/tips/weighted-random-tip-selector.js'
 import { WeightedScoringAdapter } from '../adapters/scoring/weighted-scoring.adapter.js'
 import { DEFAULT_SCORING_CONFIG } from '../adapters/scoring/ScoringConfig.js'
 
@@ -101,6 +109,16 @@ registerTemplateRoutes(app, {
   getOne: new GetTemplate(templateRepo),
   getBlockWarnings: new GetBlockWarnings(templateRepo),
 })
+const tipRepo = new DatabaseTipAdapter(prisma)
+const tipSelector = new WeightedRandomTipSelector()
+registerTipRoutes(app, {
+  create: new CreateTip(tipRepo),
+  update: new UpdateTip(tipRepo),
+  delete: new DeleteTip(tipRepo),
+  getAll: new GetTips(tipRepo),
+  getNext: new GetNextTip(tipRepo, tipSelector),
+})
+
 registerPracticeRoutes(app, {
   generate: generatePractice,
   getPending: new GetPractices(practiceRepo),
