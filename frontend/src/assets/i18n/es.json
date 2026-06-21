@@ -487,6 +487,13 @@
       "blocks_required": "Añade al menos un bloque",
       "blocks_sum_100": "Los porcentajes de los bloques deben sumar exactamente 100%",
       "blocks_minmax": "En cada bloque, el mínimo no puede superar el máximo"
+    },
+    "strumming_pattern": {
+      "name_required": "El nombre del patrón es obligatorio"
+    },
+    "chord_progression": {
+      "name_required": "El nombre de la progresión es obligatorio",
+      "chords_required": "Añade al menos dos acordes"
     }
   }
 }
