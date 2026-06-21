@@ -437,6 +437,7 @@ interface ChordRef {
                 styleClass="w-full"
               >
                 <ng-template #item let-chord>{{ chord.name }}</ng-template>
+                <ng-template #selecteditem let-chord>{{ chord.name }}</ng-template>
               </p-autoComplete>
             </div>
 
