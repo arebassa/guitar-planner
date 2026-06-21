@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, output } from '@angular/core'
+import { Component, OnInit, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Select } from 'primeng/select'
@@ -7,6 +7,7 @@ import { Button } from 'primeng/button'
 import { Tag } from 'primeng/tag'
 import { PracticeService } from '../../application/practice.service'
 import { TemplateService } from '../../application/template.service'
+import { ActivePracticeService } from '../../application/active-practice.service'
 import type { Practice } from '../../domain/practice'
 import type { PracticeTemplate } from '../../domain/template'
 
@@ -196,10 +197,9 @@ import type { PracticeTemplate } from '../../domain/template'
   `,
 })
 export class PracticeStackComponent implements OnInit {
-  readonly startExecution = output<Practice>()
-
   private readonly practiceSvc = inject(PracticeService)
   private readonly templateSvc = inject(TemplateService)
+  private readonly activePracticeSvc = inject(ActivePracticeService)
 
   templates = signal<PracticeTemplate[]>([])
   practices = signal<Practice[]>([])
@@ -221,7 +221,7 @@ export class PracticeStackComponent implements OnInit {
 
   async start(practice: Practice): Promise<void> {
     const started = await this.practiceSvc.start(practice.id)
-    this.startExecution.emit(started)
+    this.activePracticeSvc.start(started)
   }
 
   async regenerate(id: string): Promise<void> {

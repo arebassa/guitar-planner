@@ -1,10 +1,12 @@
 import { ApplicationConfig } from '@angular/core'
 import { provideHttpClient } from '@angular/common/http'
+import { provideRouter } from '@angular/router'
 import { provideTranslateService } from '@ngx-translate/core'
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader'
 import { providePrimeNG } from 'primeng/config'
 import { definePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
+import { routes } from './app.routes'
 
 const GuitarPreset = definePreset(Aura, {
   semantic: {
@@ -27,6 +29,7 @@ const GuitarPreset = definePreset(Aura, {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideHttpClient(),
+    provideRouter(routes),
     provideTranslateService({ lang: 'es' }),
     provideTranslateHttpLoader({ prefix: '/assets/i18n/', suffix: '.json' }),
     providePrimeNG({
