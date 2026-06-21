@@ -14,6 +14,9 @@ import { PracticeHistoryComponent } from './infrastructure/practices/practice-hi
 import { TipsPageComponent } from './infrastructure/tips/tips-page.component'
 import { TipNewPageComponent } from './infrastructure/tips/tip-new-page.component'
 import { TipEditPageComponent } from './infrastructure/tips/tip-edit-page.component'
+import { LibraryChordsPageComponent } from './infrastructure/library/library-chords-page.component'
+import { LibraryStrummingPatternsPageComponent } from './infrastructure/library/library-strumming-patterns-page.component'
+import { LibraryChordProgressionsPageComponent } from './infrastructure/library/library-chord-progressions-page.component'
 
 export const routes: Routes = [
   {
@@ -51,6 +54,14 @@ export const routes: Routes = [
           { path: '', component: TipsPageComponent },
           { path: 'new', component: TipNewPageComponent },
           { path: ':id/edit', component: TipEditPageComponent },
+        ],
+      },
+      {
+        path: 'library',
+        children: [
+          { path: 'chords', component: LibraryChordsPageComponent },
+          { path: 'strumming-patterns', component: LibraryStrummingPatternsPageComponent },
+          { path: 'chord-progressions', component: LibraryChordProgressionsPageComponent },
         ],
       },
     ],

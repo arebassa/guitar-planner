@@ -3,16 +3,27 @@
     "title": "Guitar Planner"
   },
   "common": {
-    "loading": "Cargando..."
+    "loading": "Cargando...",
+    "coming_soon": "Próximamente..."
   },
   "nav": {
     "dashboard": "Inicio",
-    "categories": "Categorías",
-    "exercises": "Ejercicios",
+    "practice": "Practicar",
+    "session": "Sesión",
+    "history_stats": "Historial y estadísticas",
+    "plan": "Planificar",
     "templates": "Plantillas",
+    "categories": "Categorías",
+    "library": "Biblioteca",
+    "exercises": "Ejercicios",
+    "chords": "Acordes",
+    "strumming_patterns": "Rasgueos",
+    "chord_progressions": "Progresiones",
+    "tips": "Consejos",
+    "settings": "Ajustes",
+    "appearance": "Apariencia",
     "practices": "Prácticas",
-    "history": "Historial",
-    "tips": "Consejos"
+    "history": "Historial"
   },
   "catalog": {
     "repertoire_status": {
