@@ -18,6 +18,7 @@ import { Button } from 'primeng/button'
 import { Editor } from 'primeng/editor'
 import { Tooltip } from 'primeng/tooltip'
 import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
+import { ExerciseAttachmentPanelComponent } from './exercise-attachment-panel.component'
 import { CatalogService } from '../../application/catalog.service'
 import type { CatalogEntry } from '../../application/catalog.service'
 import type { CategoryTreeNode } from '../../domain/category'
@@ -43,6 +44,7 @@ interface SelectOption {
     Editor,
     Tooltip,
     ValidationSummaryComponent,
+    ExerciseAttachmentPanelComponent,
   ],
   styles: [
     `
@@ -354,6 +356,10 @@ interface SelectOption {
               </div>
             </div>
           </fieldset>
+        }
+
+        @if (exerciseToEdit) {
+          <app-exercise-attachment-panel [exerciseId]="exerciseToEdit.id" />
         }
 
         <app-validation-summary [items]="pendingValidations" />
