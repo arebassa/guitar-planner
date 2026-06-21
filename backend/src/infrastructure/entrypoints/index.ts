@@ -65,6 +65,7 @@ import { ExerciseTypeRegistryAdapter } from '../adapters/exercise-type/exercise-
 import { FreeExerciseTypePlugin } from '../adapters/exercise-type/free-exercise-type.plugin.js'
 import { RepertoireExerciseTypePlugin } from '../adapters/exercise-type/repertoire-exercise-type.plugin.js'
 import { ChordChangesExerciseTypePlugin } from '../adapters/exercise-type/chord-changes-exercise-type.plugin.js'
+import { StrummingExerciseTypePlugin } from '../adapters/exercise-type/strumming-exercise-type.plugin.js'
 import { DatabaseAttachmentAdapter } from '../adapters/attachment/database-attachment.adapter.js'
 import { DiskFileStorageAdapter } from '../adapters/attachment/disk-file-storage.adapter.js'
 import { UploadAttachment } from '../../application/usecases/UploadAttachment.js'
@@ -81,6 +82,7 @@ const exerciseTypeRegistry = new ExerciseTypeRegistryAdapter()
 exerciseTypeRegistry.register(new FreeExerciseTypePlugin())
 exerciseTypeRegistry.register(new RepertoireExerciseTypePlugin())
 exerciseTypeRegistry.register(new ChordChangesExerciseTypePlugin())
+exerciseTypeRegistry.register(new StrummingExerciseTypePlugin())
 
 const catalog = new DatabaseCatalogAdapter(prisma)
 const categoryRepo = new DatabaseCategoryAdapter(prisma)

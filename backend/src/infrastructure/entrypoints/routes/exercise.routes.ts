@@ -38,6 +38,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
           : undefined,
         categoryIds: body['categoryIds'] as string[],
         type: body['type'] as never,
+        payload: body['payload'] as Record<string, unknown> | undefined,
         url: body['url'] as string | undefined,
         title: body['title'] as string | undefined,
         artistComposer: body['artistComposer'] as string | undefined,
@@ -96,6 +97,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
           : body['temporaryBlockUntil'] === null
             ? null
             : undefined,
+        payload: body['payload'] as Record<string, unknown> | undefined,
         url: body['url'] as string | undefined,
         categoryIds: body['categoryIds'] as string[] | undefined,
         title: body['title'] as string | undefined,

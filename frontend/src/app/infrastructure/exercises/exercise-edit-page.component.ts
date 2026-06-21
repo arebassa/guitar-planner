@@ -52,7 +52,7 @@ const KNOWN_TYPES = new Set([
           <app-free-exercise-form [exerciseInput]="exercise()" />
         }
         @case ('strumming') {
-          <app-strumming-exercise-form />
+          <app-strumming-exercise-form [exerciseInput]="exercise()" />
         }
         @case ('chord_changes') {
           <app-chord-changes-exercise-form [exerciseInput]="exercise()" />

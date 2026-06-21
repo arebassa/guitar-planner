@@ -101,7 +101,25 @@
       "advanced": "Avanzado",
       "attachments": "Archivos adjuntos",
       "variations": "Variaciones",
-      "chord_changes": "Chord Changes"
+      "chord_changes": "Chord Changes",
+      "strumming": "Rasgueo"
+    },
+    "strumming": {
+      "new_title": "Nuevo ejercicio — Rasgueo",
+      "time_signature": "Compás",
+      "subdivision": "Subdivisión",
+      "bars": "Compases",
+      "generation_mode": "Modo de generación",
+      "repetitions": "Repeticiones",
+      "add_variation": "Añadir variación",
+      "stroke": {
+        "down": "Abajo",
+        "up": "Arriba",
+        "muted": "Apagado",
+        "accent_down": "Acento abajo",
+        "accent_up": "Acento arriba",
+        "rest": "Silencio"
+      }
     },
     "field": {
       "name": "Nombre",

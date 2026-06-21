@@ -48,6 +48,7 @@ export class UpdateExercise {
       bpmProgressionStep: input.bpmProgressionStep,
       favorite: input.favorite,
       temporaryBlockUntil: input.temporaryBlockUntil,
+      payload: input.payload,
       url: input.url,
       categoryIds: input.categoryIds,
       title: input.title,
