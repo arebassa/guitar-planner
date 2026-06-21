@@ -129,6 +129,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     if (data.favorite !== undefined) updateData['favorite'] = data.favorite
     if (data.temporaryBlockUntil !== undefined)
       updateData['temporaryBlockUntil'] = data.temporaryBlockUntil
+    if (data.payload !== undefined) updateData['payload'] = data.payload as Prisma.InputJsonValue
     if (data.url !== undefined) updateData['url'] = data.url
     if (data.title !== undefined) updateData['title'] = data.title
     if (data.artistComposer !== undefined) updateData['artistComposer'] = data.artistComposer

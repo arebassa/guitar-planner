@@ -44,6 +44,7 @@ export interface UpdateExerciseData {
   bpmProgressionStep?: number | null
   favorite?: boolean
   temporaryBlockUntil?: Date | null
+  payload?: Record<string, unknown>
   url?: string | null
   categoryIds?: string[]
   title?: string | null
