@@ -5,7 +5,7 @@ COPY package*.json ./
 RUN npm install
 COPY prisma ./prisma
 RUN npx prisma generate
-CMD ["npm", "run", "dev"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && npm run dev"]
 
 FROM node:20-alpine AS builder
 WORKDIR /app
