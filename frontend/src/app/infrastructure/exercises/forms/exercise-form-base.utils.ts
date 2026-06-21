@@ -1,0 +1,79 @@
+import { FormControl, FormGroup, Validators } from '@angular/forms'
+import type { AbstractControl } from '@angular/forms'
+import type { TreeNode } from 'primeng/api'
+import type { CategoryTreeNode } from '../../../domain/category'
+
+export interface BaseFormControls {
+  name: FormControl<string>
+  difficulty: FormControl<number | null>
+  categoryIds: FormControl<TreeNode[]>
+  bpm: FormControl<number | null>
+  successCriterion: FormControl<string | null>
+  url: FormControl<string | null>
+  notes: FormControl<string | null>
+  manualPriority: FormControl<string | null>
+  favorite: FormControl<boolean>
+  temporaryBlockUntil: FormControl<Date | null>
+}
+
+export function atLeastOneValidator() {
+  return (control: AbstractControl) => {
+    const val = control.value as TreeNode[]
+    return val && val.length > 0 ? null : { required: true }
+  }
+}
+
+export function createBaseExerciseFormControls(): BaseFormControls {
+  return {
+    name: new FormControl('', { validators: [Validators.required], nonNullable: true }),
+    difficulty: new FormControl<number | null>(null, [Validators.required]),
+    categoryIds: new FormControl<TreeNode[]>([], {
+      validators: [atLeastOneValidator()],
+      nonNullable: true,
+    }),
+    bpm: new FormControl<number | null>(null),
+    successCriterion: new FormControl<string | null>(null),
+    url: new FormControl<string | null>(null),
+    notes: new FormControl<string | null>(null),
+    manualPriority: new FormControl<string | null>(null),
+    favorite: new FormControl(false, { nonNullable: true }),
+    temporaryBlockUntil: new FormControl<Date | null>(null),
+  }
+}
+
+export function extractBaseExercisePayload(form: FormGroup) {
+  const categoryIds = ((form.get('categoryIds')?.value ?? []) as TreeNode[])
+    .map((n) => n['key'] as string)
+    .filter(Boolean)
+  const tempBlock = form.get('temporaryBlockUntil')?.value as Date | null
+  return {
+    name: ((form.get('name')?.value as string) ?? '').trim(),
+    description: (form.get('successCriterion')?.value as string | null) ?? null,
+    difficulty: form.get('difficulty')?.value as number,
+    bpm: (form.get('bpm')?.value as number | null) ?? null,
+    notes: (form.get('notes')?.value as string | null) ?? null,
+    manualPriority: ((form.get('manualPriority')?.value as string | null) ?? null) as never,
+    favorite: (form.get('favorite')?.value as boolean) ?? false,
+    temporaryBlockUntil: tempBlock ? tempBlock.toISOString() : null,
+    url: (form.get('url')?.value as string | null) ?? null,
+    categoryIds,
+  }
+}
+
+export function toTreeNodes(cats: CategoryTreeNode[]): TreeNode[] {
+  return cats.map((cat) => ({
+    key: cat.id,
+    label: cat.name,
+    data: cat,
+    children: toTreeNodes(cat.children),
+  }))
+}
+
+export function findNodesByIds(nodes: TreeNode[], ids: Set<string>): TreeNode[] {
+  const result: TreeNode[] = []
+  for (const node of nodes) {
+    if (node['key'] && ids.has(node['key'] as string)) result.push(node)
+    if (node.children?.length) result.push(...findNodesByIds(node.children, ids))
+  }
+  return result
+}
