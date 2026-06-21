@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms'
 import { Button } from 'primeng/button'
 import { ExerciseService } from '../../application/exercise.service'
 import { CategoryService } from '../../application/category.service'
+import { AttachmentService } from '../../application/attachment.service'
 import { ExerciseListComponent } from './exercise-list.component'
 import { ExerciseFormComponent } from './exercise-form.component'
 import { ExerciseDetailComponent } from './exercise-detail.component'
@@ -100,6 +101,7 @@ function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
 export class ExercisesPageComponent implements OnInit {
   private readonly exerciseSvc = inject(ExerciseService)
   private readonly categorySvc = inject(CategoryService)
+  private readonly attachmentSvc = inject(AttachmentService)
 
   exercises = signal<Exercise[]>([])
   loading = signal(true)
@@ -148,13 +150,19 @@ export class ExercisesPageComponent implements OnInit {
     this.exerciseBeingEdited.set(null)
   }
 
-  async onSave(data: Parameters<ExerciseService['create']>[0]): Promise<void> {
+  async onSave(event: {
+    data: Parameters<ExerciseService['create']>[0]
+    files: File[]
+  }): Promise<void> {
     const editing = this.exerciseBeingEdited()
     if (editing) {
-      await this.exerciseSvc.update(editing.id, data)
+      await this.exerciseSvc.update(editing.id, event.data)
       this.exerciseBeingEdited.set(null)
     } else {
-      await this.exerciseSvc.create(data)
+      const created = await this.exerciseSvc.create(event.data)
+      for (const file of event.files) {
+        await this.attachmentSvc.upload(created.id, file)
+      }
       this.showForm.set(false)
     }
     await this.load()
