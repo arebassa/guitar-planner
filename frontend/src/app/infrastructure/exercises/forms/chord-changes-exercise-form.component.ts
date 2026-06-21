@@ -559,7 +559,9 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   }
 
   searchChords(event: { query: string }): void {
-    this.chordSearchResults.set(this.chordService.search(event.query))
+    this.chordService.search(event.query).then((results) => {
+      this.chordSearchResults.set(results)
+    })
   }
 
   onChordSelected(event: { value: Chord }): void {

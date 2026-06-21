@@ -4,7 +4,8 @@
   },
   "common": {
     "loading": "Cargando...",
-    "coming_soon": "Próximamente..."
+    "coming_soon": "Próximamente...",
+    "error": "Error"
   },
   "nav": {
     "dashboard": "Inicio",
@@ -364,6 +365,57 @@
     "next": "Otro consejo",
     "active_label": "Activo"
   },
+  "library": {
+    "chord": {
+      "title": "Acordes",
+      "new": "Nuevo acorde",
+      "empty": "No hay acordes. Crea el primero.",
+      "search_placeholder": "Buscar acorde...",
+      "save_error": "Error al guardar el acorde",
+      "delete_error": "Error al eliminar el acorde",
+      "delete_confirm": "¿Eliminar el acorde «{{name}}»?",
+      "load_error": "Error al cargar los acordes",
+      "field": {
+        "name": "Nombre del acorde"
+      }
+    },
+    "strumming_pattern": {
+      "title": "Patrones de rasgueo",
+      "new": "Nuevo patrón",
+      "empty": "No hay patrones de rasgueo. Crea el primero.",
+      "delete_in_use": "Este patrón está usado por ejercicios existentes",
+      "save_error": "Error al guardar el patrón",
+      "delete_error": "Error al eliminar el patrón",
+      "delete_confirm": "¿Eliminar el patrón «{{name}}»?",
+      "load_error": "Error al cargar los patrones",
+      "pick": "Patrón de rasgueo",
+      "pick_placeholder": "Buscar patrón...",
+      "create_inline": "Crear nuevo patrón",
+      "save_and_use": "Guardar y usar",
+      "field": {
+        "name": "Nombre del patrón"
+      }
+    },
+    "chord_progression": {
+      "title": "Progresiones de acordes",
+      "new": "Nueva progresión",
+      "empty": "No hay progresiones. Crea la primera.",
+      "load_from": "Cargar desde progresión",
+      "save_as": "Guardar como progresión",
+      "save_and_continue": "Guardar y continuar",
+      "loaded_from": "Cargado desde progresión",
+      "save_error": "Error al guardar la progresión",
+      "delete_error": "Error al eliminar la progresión",
+      "delete_confirm": "¿Eliminar la progresión «{{name}}»?",
+      "load_error": "Error al cargar las progresiones",
+      "field": {
+        "name": "Nombre de la progresión",
+        "chords": "Acordes",
+        "chords_placeholder": "Buscar acorde...",
+        "key": "Tonalidad (opcional)"
+      }
+    }
+  },
   "attachment": {
     "title": "Archivos adjuntos",
     "upload": "Subir archivo",
@@ -409,7 +461,9 @@
     "cancel": "Cancelar",
     "back": "Volver",
     "edit": "Editar",
-    "archive": "Archivar"
+    "archive": "Archivar",
+    "change": "Cambiar",
+    "delete": "Eliminar"
   },
   "validation": {
     "exercise": {
