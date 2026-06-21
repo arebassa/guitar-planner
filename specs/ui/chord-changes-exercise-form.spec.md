@@ -169,6 +169,8 @@ p-card
       (onSelect): onChordSelected($event)
       (onUnselect): onChordRemoved($event)
       placeholder: i18n: 'exercise.chord_changes.chords_placeholder'
+      // Item template required — without it PrimeNG renders [object Object]
+      ng-template #item let-chord → {{ chord.name }}
     // Footer of autocomplete panel when no match:
     // p-button [text] label: 'exercise.chord_changes.create_chord' | translate
     // (onClick): openCreateChordDialog()

@@ -435,7 +435,9 @@ interface ChordRef {
                 (onUnselect)="onChordRemoved($event)"
                 [placeholder]="'exercise.chord_changes.chords_placeholder' | translate"
                 styleClass="w-full"
-              />
+              >
+                <ng-template #item let-chord>{{ chord.name }}</ng-template>
+              </p-autoComplete>
             </div>
 
             <!-- Sequence type -->
