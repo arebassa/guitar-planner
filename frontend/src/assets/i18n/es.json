@@ -251,6 +251,14 @@
     "next": "Otro consejo",
     "active_label": "Activo"
   },
+  "attachment": {
+    "title": "Archivos adjuntos",
+    "upload": "Subir archivo",
+    "empty": "Sin archivos adjuntos.",
+    "upload_error": "Error al subir el archivo.",
+    "delete_error": "Error al eliminar el archivo.",
+    "load_error": "Error al cargar los archivos."
+  },
   "variation": {
     "title": "Variaciones",
     "add": "Nueva variación",

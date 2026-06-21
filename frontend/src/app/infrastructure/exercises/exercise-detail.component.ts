@@ -6,6 +6,7 @@ import { ToggleSwitch } from 'primeng/toggleswitch'
 import { VariationService } from '../../application/variation.service'
 import { VariationListComponent } from './variation-list.component'
 import { VariationFormComponent } from './variation-form.component'
+import { ExerciseAttachmentPanelComponent } from './exercise-attachment-panel.component'
 import type { Exercise } from '../../domain/exercise'
 import type { Variation, CreateVariationInput, UpdateVariationInput } from '../../domain/variation'
 
@@ -19,6 +20,7 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
     ToggleSwitch,
     VariationListComponent,
     VariationFormComponent,
+    ExerciseAttachmentPanelComponent,
   ],
   styles: [
     `
@@ -229,6 +231,8 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
           }
         </fieldset>
       }
+
+      <app-exercise-attachment-panel [exerciseId]="exercise.id" />
 
       <hr class="section-divider" />
 
