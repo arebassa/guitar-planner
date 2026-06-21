@@ -61,22 +61,27 @@ p-card
     input pInputText id="field-name"
       [formControl]: form.controls.name
       (blur): isTouched.set(true)
-    label: i18n: 'exercise.field.name'
+    label for="field-name": i18n: 'exercise.field.name'
 
-  p-selectbutton id="field-difficulty"
-    [options]: [1, 2, 3, 4, 5]
-    [formControl]: form.controls.difficulty
-    aria-label: 'exercise.field.difficulty' | translate
+  div.fields-grid
+    div.field
+      label for="field-difficulty": i18n: 'exercise.field.difficulty'
+      p-selectbutton id="field-difficulty"
+        [options]: [1, 2, 3, 4, 5]
+        [formControl]: form.controls.difficulty
 
-  p-treeSelect id="field-categories"
-    [options]: categories
-    [formControl]: form.controls.categoryIds
-    selectionMode: "multiple"
-    display: "chip"
-    placeholder: i18n: 'exercise.field.categories_placeholder'
+    div.field
+      label for="field-categories": i18n: 'exercise.field.categories'
+      p-treeSelect id="field-categories"
+        [options]: categories
+        [formControl]: form.controls.categoryIds
+        selectionMode: "multiple"
+        display: "chip"
+        placeholder: i18n: 'exercise.field.categories_placeholder'
 ```
 
 **Field layout:** nombre full-width; dificultad y categorías en `.fields-grid` (2 columnas desktop).
+**Nota de etiquetas:** `p-selectbutton` y `p-treeselect` no son compatibles con `p-floatlabel` — usar `<label>` fija encima según la convención de DESIGN.md.
 
 ### Section 2 — Propiedades [base]
 
@@ -85,12 +90,16 @@ p-card
   header: i18n: 'exercise.section.properties'
 
   div.fields-grid
-    p-floatlabel
+    div.field
+      label for="field-bpm": i18n: 'exercise.field.bpm'
       p-inputnumber id="field-bpm"
         [formControl]: form.controls.bpm
+        [showButtons]: true
+        buttonLayout: "stacked"
+        [step]: 5
         [min]: 20
         [max]: 300
-      label: i18n: 'exercise.field.bpm'
+        suffix: " bpm"
 
   p-floatlabel
     textarea pInputTextarea id="field-success-criterion"
@@ -104,13 +113,16 @@ p-card
       [formControl]: form.controls.url
     label: i18n: 'exercise.field.url'
 
-  p-editor id="field-notes"
-    [formControl]: form.controls.notes
-    [style]: { height: '120px' }
-    ng-template#header → toolbar estándar (bold, italic, ordered list, bullet list, clean)
+  div.field
+    label for="field-notes": i18n: 'exercise.field.notes'
+    p-editor id="field-notes"
+      [formControl]: form.controls.notes
+      [style]: { height: '120px' }
+      ng-template#header → toolbar completo (ver DESIGN.md § Rich text fields)
 ```
 
 **Field layout:** BPM en `.fields-grid` (2 columnas desktop); criterio de éxito, URL y notas full-width.
+**Nota de etiquetas:** `p-inputnumber` con `buttonLayout="stacked"` y `p-editor` no son compatibles con `p-floatlabel` — usar `<label>` fija encima con `div.field`.
 
 ### Section 3 — Avanzado [base] (colapsable)
 
@@ -120,13 +132,15 @@ p-accordion [value]: null
     header: i18n: 'exercise.section.advanced'
 
     div.fields-grid
-      p-selectbutton id="field-manual-priority"
-        [options]: [
-          { label: 'exercise.priority.low' | translate,    value: 'low'    },
-          { label: 'exercise.priority.normal' | translate, value: 'normal' },
-          { label: 'exercise.priority.high' | translate,   value: 'high'   }
-        ]
-        [formControl]: form.controls.manualPriority
+      div.field
+        label for="field-manual-priority": i18n: 'exercise.field.manual_priority'
+        p-selectbutton id="field-manual-priority"
+          [options]: [
+            { label: 'exercise.priority.low' | translate,    value: 'low'    },
+            { label: 'exercise.priority.normal' | translate, value: 'normal' },
+            { label: 'exercise.priority.high' | translate,   value: 'high'   }
+          ]
+          [formControl]: form.controls.manualPriority
 
       p-togglebutton id="field-favorite"
         [formControl]: form.controls.favorite
@@ -140,25 +154,33 @@ p-accordion [value]: null
           [formControl]: form.controls.temporaryBlockUntil
           [minDate]: today
           dateFormat: "dd/mm/yy"
+          appendTo: "body"
         label: i18n: 'exercise.field.temporary_block_until'
 ```
 
 **Field layout:** los 3 campos en `.fields-grid` (2 columnas desktop), excepto en mobile donde van en columna única.
+**Nota de etiquetas:** `p-selectbutton` no es compatible con `p-floatlabel` — usar `<label>` fija encima.
 
 ### Section 4 — Adjuntos [base]
+
+El panel de adjuntos es visible en ambos modos (crear y editar). Ver ADR-0021.
 
 ```
 p-card
   header: i18n: 'exercise.section.attachments'
 
-  @if isEditMode()
-    app-exercise-attachment-panel
-      [exerciseId]: exercise()!.id
-
-  @if !isEditMode()
-    p-message [severity]: "info"
-      text: i18n: 'exercise.attachments.save_first'
+  app-exercise-attachment-panel
+    [exerciseId]: exercise()?.id ?? null   // null = modo staging (crear)
 ```
+
+**Modo crear (staging):** cuando `exerciseId` es `null`, el panel almacena los archivos seleccionados en memoria (`stagedFiles = signal<File[]>([])`), mostrando previsualizaciones con blob URLs. Al guardar el ejercicio (`onSave()`), tras el `exerciseService.create()` exitoso se itera sobre los staged files y se llama `attachmentService.upload(newId, file)` por cada uno.
+
+**Modo editar:** cuando `exerciseId` está presente, el panel sube los archivos inmediatamente (comportamiento actual).
+
+El componente `ExerciseAttachmentPanelComponent` debe exponer:
+
+- `@Input() exerciseId: string | null = null`
+- `getStagedFiles(): File[]` — retorna los archivos pendientes de subir (solo relevante en modo staging)
 
 ### Section 5 — Variaciones [base]
 
@@ -202,13 +224,17 @@ p-card
           (blur): (no-op — variation form has no isTouched guard)
         label: i18n: 'variation.field.name'
 
-      p-floatlabel
+      div.field
+        label for="field-var-bpm": i18n: 'variation.field.bpm'
         p-inputnumber id="field-var-bpm"
           [formControl]: variationForm.controls.bpm
+          [showButtons]: true
+          buttonLayout: "stacked"
+          [step]: 5
           [min]: 20
           [max]: 300
-        label: i18n: 'variation.field.bpm'
-        // placeholder shown as p-floatlabel hint: 'variation.field.bpm_placeholder'
+          suffix: " bpm"
+          placeholder: i18n: 'variation.field.bpm_placeholder'
 
       div.form-actions
         p-button [outlined] [severity]: "secondary"
@@ -281,7 +307,7 @@ En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la car
 ## Empty states
 
 - **Sin variaciones**: `p-message severity="info"` con `i18n: 'exercise.variations.empty'`. El botón "Añadir variación" siempre visible independientemente.
-- **Adjuntos en modo creación**: `p-message severity="info"` con `i18n: 'exercise.attachments.save_first'`. El panel de carga solo aparece en modo edición.
+- **Adjuntos en modo creación**: el panel está visible pero en modo staging. No hay mensaje "guarda primero" — el usuario puede seleccionar archivos antes de guardar y se subirán automáticamente tras la creación.
 
 ## CSS classes (component-scoped)
 
@@ -366,43 +392,44 @@ En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la car
 
 Todas las claves deben añadirse a `frontend/src/assets/i18n/es.json`:
 
-| Key                                     | Spanish                                                  |
-| --------------------------------------- | -------------------------------------------------------- |
-| `exercise.free.new_title`               | Nuevo ejercicio — Libre                                  |
-| `exercise.section.identification`       | Identificación                                           |
-| `exercise.section.properties`           | Propiedades                                              |
-| `exercise.section.advanced`             | Avanzado                                                 |
-| `exercise.section.attachments`          | Archivos adjuntos                                        |
-| `exercise.section.variations`           | Variaciones                                              |
-| `exercise.field.name`                   | Nombre                                                   |
-| `exercise.field.difficulty`             | Dificultad                                               |
-| `exercise.field.categories_placeholder` | Seleccionar categorías...                                |
-| `exercise.field.bpm`                    | BPM                                                      |
-| `exercise.field.success_criterion`      | Criterio de éxito                                        |
-| `exercise.field.url`                    | URL de referencia                                        |
-| `exercise.field.notes`                  | Notas                                                    |
-| `exercise.priority.low`                 | Baja                                                     |
-| `exercise.priority.normal`              | Normal                                                   |
-| `exercise.priority.high`                | Alta                                                     |
-| `exercise.field.temporary_block_until`  | Bloqueado hasta                                          |
-| `exercise.field.favorite_on`            | Favorito                                                 |
-| `exercise.field.favorite_off`           | Favorito                                                 |
-| `exercise.attachments.save_first`       | Guarda el ejercicio primero para poder adjuntar archivos |
-| `exercise.variations.empty`             | Este ejercicio aún no tiene variaciones                  |
-| `exercise.load_error`                   | Error al cargar el ejercicio                             |
-| `exercise.free.add_variation`           | Añadir variación                                         |
-| `variation.field.name`                  | Nombre                                                   |
-| `variation.field.bpm`                   | BPM                                                      |
-| `variation.field.bpm_placeholder`       | Hereda del ejercicio                                     |
-| `variation.inherited`                   | Heredado                                                 |
-| `variation.state.proposed`              | Propuesto                                                |
-| `variation.state.accepted`              | Aceptado                                                 |
-| `variation.state.rejected`              | Rechazado                                                |
-| `action.save`                           | Guardar                                                  |
-| `action.cancel`                         | Cancelar                                                 |
-| `action.back`                           | Volver                                                   |
-| `action.edit`                           | Editar                                                   |
-| `action.archive`                        | Archivar                                                 |
+| Key                                     | Spanish                                 |
+| --------------------------------------- | --------------------------------------- |
+| `exercise.free.new_title`               | Nuevo ejercicio — Libre                 |
+| `exercise.section.identification`       | Identificación                          |
+| `exercise.section.properties`           | Propiedades                             |
+| `exercise.section.advanced`             | Avanzado                                |
+| `exercise.section.attachments`          | Archivos adjuntos                       |
+| `exercise.section.variations`           | Variaciones                             |
+| `exercise.field.name`                   | Nombre                                  |
+| `exercise.field.difficulty`             | Dificultad                              |
+| `exercise.field.categories`             | Categorías                              |
+| `exercise.field.categories_placeholder` | Seleccionar categorías...               |
+| `exercise.field.manual_priority`        | Prioridad manual                        |
+| `exercise.field.bpm`                    | BPM                                     |
+| `exercise.field.success_criterion`      | Criterio de éxito                       |
+| `exercise.field.url`                    | URL de referencia                       |
+| `exercise.field.notes`                  | Notas                                   |
+| `exercise.priority.low`                 | Baja                                    |
+| `exercise.priority.normal`              | Normal                                  |
+| `exercise.priority.high`                | Alta                                    |
+| `exercise.field.temporary_block_until`  | Bloqueado hasta                         |
+| `exercise.field.favorite_on`            | Favorito                                |
+| `exercise.field.favorite_off`           | Favorito                                |
+| `exercise.variations.empty`             | Este ejercicio aún no tiene variaciones |
+| `exercise.load_error`                   | Error al cargar el ejercicio            |
+| `exercise.free.add_variation`           | Añadir variación                        |
+| `variation.field.name`                  | Nombre                                  |
+| `variation.field.bpm`                   | BPM                                     |
+| `variation.field.bpm_placeholder`       | Hereda del ejercicio                    |
+| `variation.inherited`                   | Heredado                                |
+| `variation.state.proposed`              | Propuesto                               |
+| `variation.state.accepted`              | Aceptado                                |
+| `variation.state.rejected`              | Rechazado                               |
+| `action.save`                           | Guardar                                 |
+| `action.cancel`                         | Cancelar                                |
+| `action.back`                           | Volver                                  |
+| `action.edit`                           | Editar                                  |
+| `action.archive`                        | Archivar                                |
 
 ## Validation
 

@@ -89,7 +89,9 @@
     "field": {
       "name": "Nombre",
       "difficulty": "Dificultad",
+      "categories": "Categorías",
       "categories_placeholder": "Seleccionar categorías...",
+      "manual_priority": "Prioridad manual",
       "bpm": "BPM",
       "success_criterion": "Criterio de éxito",
       "url": "URL de referencia",
