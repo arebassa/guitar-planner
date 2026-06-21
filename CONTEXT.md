@@ -144,3 +144,15 @@ _Avoid_: Printer, view, formatter.
 **generationMode**:
 A field on Exercise types that support content generation (Strumming, Chord Changes, Chord Progression). Values: `fixed` (content is defined and stored by the user) or `random` (content is generated at Practice generation time using stored `randomConstraints`, then captured in the Functional Snapshot). Types that do not support generation (Scales, Repertoire, Free) always behave as `fixed`.
 _Avoid_: Mode, generation type.
+
+**Chord**:
+A named chord entity in the Chord Library (e.g., Am, G7, Cmaj7, G/B). Has a unique ID, a display name, and zero or more ChordFingerings. Can be system-provided (Initial Content) or user-created. Referenced by Chord Changes and any other ExerciseType that works with specific chord names. The payload of those types stores chord IDs, not raw strings, to enable future fingering selection without migration. See ADR-0021.
+_Avoid_: Note, scale degree (a Chord is a specific named voicing, not an abstract degree).
+
+**ChordFingering**:
+A specific way to finger a Chord on the guitar fretboard. Multiple ChordFingerings can exist for the same Chord. V1: optional image attachment. V2+: structured fret/finger data. When an exercise references a Chord, the user may optionally select a ChordFingering to associate with that reference. If no ChordFingering is selected, the chord is practiced with any fingering the user chooses.
+_Avoid_: Chord voicing (use as informal synonym only), chord diagram.
+
+**ChordLibrary**:
+The global catalog of all Chords and their ChordFingerings available in the application. Initialized with common chords as Initial Content. Users can add new Chords and (V2+) new ChordFingerings. Accessible via a dedicated page (`/chord-library`) and as an inline picker in any form that references Chords. Shared across all ExerciseTypes — not specific to Chord Changes. See ADR-0021.
+_Avoid_: Chord catalog, chord database.
