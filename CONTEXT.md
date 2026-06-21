@@ -150,9 +150,9 @@ A named chord entity in the Chord Library (e.g., Am, G7, Cmaj7, G/B). Has a uniq
 _Avoid_: Note, scale degree (a Chord is a specific named voicing, not an abstract degree).
 
 **ChordFingering**:
-A specific way to finger a Chord on the guitar fretboard. Multiple ChordFingerings can exist for the same Chord. V1: optional image attachment. V2+: structured fret/finger data. When an exercise references a Chord, the user may optionally select a ChordFingering to associate with that reference. If no ChordFingering is selected, the chord is practiced with any fingering the user chooses.
-_Avoid_: Chord voicing (use as informal synonym only), chord diagram.
+A specific way to finger a Chord on the guitar fretboard. Multiple ChordFingerings can exist for the same Chord. Stored as structured data (`fingeringData JSONB`: string states open/muted/fret, optional barre, `startFret`) with a required `label` (e.g. "Posición abierta", "Cejilla 5ª posición"). Rendered as an SVG diagram via `svguitar` — no image file is stored. Created via an interactive fret grid editor: click to press/mute/open each string, double-click a row to activate barre. Common fingerings are pre-populated from `@tombatossals/chords-db` as Initial Content. When an exercise references a Chord, the user may optionally select a ChordFingering; if none is selected, the chord is practiced with any fingering the user chooses. See ADR-0024.
+_Avoid_: Chord voicing (use as informal synonym only), chord diagram (the diagram is a rendering of a ChordFingering, not the entity itself).
 
 **ChordLibrary**:
-The global catalog of all Chords and their ChordFingerings available in the application. Initialized with common chords as Initial Content. Users can add new Chords and (V2+) new ChordFingerings. Accessible via a dedicated page (`/chord-library`) and as an inline picker in any form that references Chords. Shared across all ExerciseTypes — not specific to Chord Changes. See ADR-0021.
+The global catalog of all Chords and their ChordFingerings available in the application. Initialized with common chords and fingerings as Initial Content (seeded from `@tombatossals/chords-db`). Users can add new Chords and new ChordFingerings. Accessible at `/library/chords` and as an inline picker in any form that references Chords. Shared across all ExerciseTypes — not specific to Chord Changes. See ADR-0021, ADR-0023.
 _Avoid_: Chord catalog, chord database.
