@@ -265,15 +265,19 @@ import type { CategoryTreeNode } from '../../../domain/category'
         <p-card [header]="'exercise.section.properties' | translate">
           <div style="display: flex; flex-direction: column; gap: 16px;">
             <div class="fields-grid">
-              <p-floatlabel>
+              <div class="field">
+                <label for="field-bpm">{{ 'exercise.field.bpm' | translate }}</label>
                 <p-inputnumber
                   id="field-bpm"
                   [formControl]="form.controls.bpm"
+                  [showButtons]="true"
+                  buttonLayout="stacked"
+                  [step]="5"
                   [min]="20"
                   [max]="300"
+                  suffix=" bpm"
                 />
-                <label for="field-bpm">{{ 'exercise.field.bpm' | translate }}</label>
-              </p-floatlabel>
+              </div>
             </div>
 
             <p-floatlabel>
@@ -310,12 +314,39 @@ import type { CategoryTreeNode } from '../../../domain/category'
               >
                 <ng-template #header>
                   <span class="ql-formats">
+                    <select class="ql-header">
+                      <option value="1"></option>
+                      <option value="2"></option>
+                      <option value="3"></option>
+                      <option selected></option>
+                    </select>
+                  </span>
+                  <span class="ql-formats">
                     <button type="button" class="ql-bold"></button>
                     <button type="button" class="ql-italic"></button>
+                    <button type="button" class="ql-underline"></button>
+                    <button type="button" class="ql-strike"></button>
                   </span>
                   <span class="ql-formats">
                     <button type="button" class="ql-list" value="ordered"></button>
                     <button type="button" class="ql-list" value="bullet"></button>
+                    <button type="button" class="ql-indent" value="-1"></button>
+                    <button type="button" class="ql-indent" value="+1"></button>
+                  </span>
+                  <span class="ql-formats">
+                    <button type="button" class="ql-blockquote"></button>
+                    <button type="button" class="ql-code-block"></button>
+                  </span>
+                  <span class="ql-formats">
+                    <select class="ql-align"></select>
+                  </span>
+                  <span class="ql-formats">
+                    <select class="ql-color"></select>
+                    <select class="ql-background"></select>
+                  </span>
+                  <span class="ql-formats">
+                    <button type="button" class="ql-link"></button>
+                    <button type="button" class="ql-image"></button>
                   </span>
                   <span class="ql-formats">
                     <button type="button" class="ql-clean"></button>
@@ -440,15 +471,20 @@ import type { CategoryTreeNode } from '../../../domain/category'
                     <label for="field-var-name">{{ 'variation.field.name' | translate }}</label>
                   </p-floatlabel>
 
-                  <p-floatlabel>
+                  <div class="field">
+                    <label for="field-var-bpm">{{ 'variation.field.bpm' | translate }}</label>
                     <p-inputnumber
                       id="field-var-bpm"
                       [formControl]="variationForm.controls.bpm"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      [step]="5"
                       [min]="20"
                       [max]="300"
+                      suffix=" bpm"
+                      [placeholder]="'variation.field.bpm_placeholder' | translate"
                     />
-                    <label for="field-var-bpm">{{ 'variation.field.bpm' | translate }}</label>
-                  </p-floatlabel>
+                  </div>
 
                   <div class="form-actions">
                     <p-button
