@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, computed, inject, signal } from '@angular/core'
+import { Component, Input, OnInit, ViewChild, computed, inject, signal } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms'
 import { Router } from '@angular/router'
@@ -31,6 +31,7 @@ import { ExerciseAttachmentPanelComponent } from '../exercise-attachment-panel.c
 import { ExerciseService } from '../../../application/exercise.service'
 import { CategoryService } from '../../../application/category.service'
 import { VariationService } from '../../../application/variation.service'
+import { AttachmentService } from '../../../application/attachment.service'
 import type { Exercise } from '../../../domain/exercise'
 import type { Variation, VariationState } from '../../../domain/variation'
 import type { CategoryTreeNode } from '../../../domain/category'
@@ -235,14 +236,17 @@ import type { CategoryTreeNode } from '../../../domain/category'
             </p-floatlabel>
 
             <div class="fields-grid">
-              <p-selectbutton
-                id="field-difficulty"
-                [options]="difficultyOptions"
-                [formControl]="form.controls.difficulty"
-                [ariaLabel]="'exercise.field.difficulty' | translate"
-              />
+              <div class="field">
+                <label for="field-difficulty">{{ 'exercise.field.difficulty' | translate }}</label>
+                <p-selectbutton
+                  id="field-difficulty"
+                  [options]="difficultyOptions"
+                  [formControl]="form.controls.difficulty"
+                />
+              </div>
 
-              <p-floatlabel>
+              <div class="field">
+                <label for="field-categories">{{ 'exercise.field.categories' | translate }}</label>
                 <p-treeselect
                   id="field-categories"
                   [options]="categoryTreeNodes"
@@ -252,10 +256,7 @@ import type { CategoryTreeNode } from '../../../domain/category'
                   [placeholder]="'exercise.field.categories_placeholder' | translate"
                   styleClass="w-full"
                 />
-                <label for="field-categories">{{
-                  'exercise.field.categories_placeholder' | translate
-                }}</label>
-              </p-floatlabel>
+              </div>
             </div>
           </div>
         </p-card>
@@ -300,25 +301,28 @@ import type { CategoryTreeNode } from '../../../domain/category'
               <label for="field-url">{{ 'exercise.field.url' | translate }}</label>
             </p-floatlabel>
 
-            <p-editor
-              id="field-notes"
-              [formControl]="form.controls.notes"
-              [style]="{ height: '120px' }"
-            >
-              <ng-template #header>
-                <span class="ql-formats">
-                  <button type="button" class="ql-bold"></button>
-                  <button type="button" class="ql-italic"></button>
-                </span>
-                <span class="ql-formats">
-                  <button type="button" class="ql-list" value="ordered"></button>
-                  <button type="button" class="ql-list" value="bullet"></button>
-                </span>
-                <span class="ql-formats">
-                  <button type="button" class="ql-clean"></button>
-                </span>
-              </ng-template>
-            </p-editor>
+            <div class="field">
+              <label for="field-notes">{{ 'exercise.field.notes' | translate }}</label>
+              <p-editor
+                id="field-notes"
+                [formControl]="form.controls.notes"
+                [style]="{ height: '120px' }"
+              >
+                <ng-template #header>
+                  <span class="ql-formats">
+                    <button type="button" class="ql-bold"></button>
+                    <button type="button" class="ql-italic"></button>
+                  </span>
+                  <span class="ql-formats">
+                    <button type="button" class="ql-list" value="ordered"></button>
+                    <button type="button" class="ql-list" value="bullet"></button>
+                  </span>
+                  <span class="ql-formats">
+                    <button type="button" class="ql-clean"></button>
+                  </span>
+                </ng-template>
+              </p-editor>
+            </div>
           </div>
         </p-card>
 
@@ -328,13 +332,18 @@ import type { CategoryTreeNode } from '../../../domain/category'
             <p-accordion-header>{{ 'exercise.section.advanced' | translate }}</p-accordion-header>
             <p-accordion-content>
               <div class="fields-grid" style="margin-top: 16px;">
-                <p-selectbutton
-                  id="field-manual-priority"
-                  [options]="priorityOptions"
-                  [formControl]="form.controls.manualPriority"
-                >
-                  <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
-                </p-selectbutton>
+                <div class="field">
+                  <label for="field-manual-priority">{{
+                    'exercise.field.manual_priority' | translate
+                  }}</label>
+                  <p-selectbutton
+                    id="field-manual-priority"
+                    [options]="priorityOptions"
+                    [formControl]="form.controls.manualPriority"
+                  >
+                    <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
+                  </p-selectbutton>
+                </div>
 
                 <p-togglebutton
                   id="field-favorite"
@@ -363,11 +372,7 @@ import type { CategoryTreeNode } from '../../../domain/category'
 
         <!-- Section 4: Adjuntos -->
         <p-card [header]="'exercise.section.attachments' | translate">
-          @if (isEditMode()) {
-            <app-exercise-attachment-panel [exerciseId]="exercise()!.id" />
-          } @else {
-            <p-message severity="info" [text]="'exercise.attachments.save_first' | translate" />
-          }
+          <app-exercise-attachment-panel #attachmentPanel [exerciseId]="exercise()?.id ?? null" />
         </p-card>
 
         <!-- Section 5: Variaciones (edit mode only) -->
@@ -469,8 +474,10 @@ import type { CategoryTreeNode } from '../../../domain/category'
 })
 export class FreeExerciseFormComponent implements OnInit {
   @Input() exerciseInput: Exercise | null = null
+  @ViewChild('attachmentPanel') private readonly attachmentPanel?: ExerciseAttachmentPanelComponent
 
   private readonly route = inject(ActivatedRoute)
+  private readonly attachmentService = inject(AttachmentService)
   private readonly router = inject(Router)
   private readonly exerciseService = inject(ExerciseService)
   private readonly categoryService = inject(CategoryService)
@@ -490,7 +497,7 @@ export class FreeExerciseFormComponent implements OnInit {
 
   readonly today = new Date()
 
-  readonly difficultyOptions = [1, 2, 3, 4, 5]
+  readonly difficultyOptions = [1, 2, 3, 4, 5].map((n) => ({ label: String(n), value: n }))
 
   readonly priorityOptions = [
     { label: 'exercise.priority.low', value: 'low' },
@@ -587,7 +594,11 @@ export class FreeExerciseFormComponent implements OnInit {
       if (this.isEditMode()) {
         await this.exerciseService.update(this.exercise()!.id, payload)
       } else {
-        await this.exerciseService.create(payload)
+        const created = await this.exerciseService.create(payload)
+        const staged = this.attachmentPanel?.getStagedFiles() ?? []
+        for (const file of staged) {
+          await this.attachmentService.upload(created.id, file)
+        }
       }
       this.router.navigate(['/exercises'])
     } catch {

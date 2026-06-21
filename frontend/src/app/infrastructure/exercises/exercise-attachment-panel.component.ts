@@ -1,8 +1,16 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core'
+import { Component, Input, OnDestroy, OnInit, inject, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { ButtonModule } from 'primeng/button'
 import { AttachmentService } from '../../application/attachment.service'
 import type { ExerciseAttachment } from '../../domain/exercise-attachment'
+
+interface DisplayAttachment {
+  id: string
+  filename: string
+  mimeType: string
+  size: number
+  url: string
+}
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'])
 
@@ -160,43 +168,81 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp
     </div>
   `,
 })
-export class ExerciseAttachmentPanelComponent implements OnInit {
-  @Input() exerciseId!: string
+export class ExerciseAttachmentPanelComponent implements OnInit, OnDestroy {
+  @Input() exerciseId: string | null = null
 
   private readonly svc = inject(AttachmentService)
 
-  attachments = signal<ExerciseAttachment[]>([])
+  attachments = signal<DisplayAttachment[]>([])
   uploading = signal(false)
   error = signal<string | null>(null)
 
+  private readonly _stagedFiles: File[] = []
+  private readonly _blobUrls: string[] = []
+
   async ngOnInit(): Promise<void> {
-    await this.load()
+    if (this.exerciseId) await this.load()
+  }
+
+  ngOnDestroy(): void {
+    for (const url of this._blobUrls) URL.revokeObjectURL(url)
   }
 
   async onFileSelected(event: Event): Promise<void> {
     const file = (event.target as HTMLInputElement).files?.[0]
     if (!file) return
-    this.uploading.set(true)
     this.error.set(null)
-    try {
-      const attachment = await this.svc.upload(this.exerciseId, file)
-      this.attachments.update((list) => [...list, attachment])
-    } catch {
-      this.error.set('attachment.upload_error')
-    } finally {
-      this.uploading.set(false)
-      ;(event.target as HTMLInputElement).value = ''
+
+    if (!this.exerciseId) {
+      const blobUrl = URL.createObjectURL(file)
+      this._blobUrls.push(blobUrl)
+      this._stagedFiles.push(file)
+      this.attachments.update((list) => [
+        ...list,
+        {
+          id: `staged-${Date.now()}`,
+          filename: file.name,
+          mimeType: file.type,
+          size: file.size,
+          url: blobUrl,
+        },
+      ])
+    } else {
+      this.uploading.set(true)
+      try {
+        const attachment = await this.svc.upload(this.exerciseId, file)
+        this.attachments.update((list) => [...list, attachment])
+      } catch {
+        this.error.set('attachment.upload_error')
+      } finally {
+        this.uploading.set(false)
+      }
+    }
+    ;(event.target as HTMLInputElement).value = ''
+  }
+
+  async onDelete(attachment: DisplayAttachment): Promise<void> {
+    this.error.set(null)
+    if (!this.exerciseId) {
+      const idx = this._stagedFiles.findIndex((_, i) => this._blobUrls[i] === attachment.url)
+      if (idx !== -1) {
+        URL.revokeObjectURL(this._blobUrls[idx])
+        this._blobUrls.splice(idx, 1)
+        this._stagedFiles.splice(idx, 1)
+      }
+      this.attachments.update((list) => list.filter((a) => a.id !== attachment.id))
+    } else {
+      try {
+        await this.svc.delete(this.exerciseId, attachment.id)
+        this.attachments.update((list) => list.filter((a) => a.id !== attachment.id))
+      } catch {
+        this.error.set('attachment.delete_error')
+      }
     }
   }
 
-  async onDelete(attachment: ExerciseAttachment): Promise<void> {
-    this.error.set(null)
-    try {
-      await this.svc.delete(this.exerciseId, attachment.id)
-      this.attachments.update((list) => list.filter((a) => a.id !== attachment.id))
-    } catch {
-      this.error.set('attachment.delete_error')
-    }
+  getStagedFiles(): File[] {
+    return [...this._stagedFiles]
   }
 
   isImage(mimeType: string): boolean {
@@ -211,7 +257,8 @@ export class ExerciseAttachmentPanelComponent implements OnInit {
 
   private async load(): Promise<void> {
     try {
-      this.attachments.set(await this.svc.getAll(this.exerciseId))
+      const items = await this.svc.getAll(this.exerciseId!)
+      this.attachments.set(items)
     } catch {
       this.error.set('attachment.load_error')
     }

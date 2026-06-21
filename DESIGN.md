@@ -333,7 +333,27 @@ Drill-down into subcategories via breadcrumb + category selector.
 
 - All single-line text fields use `pInputText` on a plain `<input>` element.
 - Multi-line rich text fields (description, notes, content) use `p-editor` — see the **Rich text fields** section under Component conventions.
-- Form labels are `<label>` elements placed above the field; the floating-label pattern (`p-floatlabel`) is preferred for compact layouts.
+- Form labels are `<label>` elements placed above the field; the floating-label pattern (`p-floatlabel`) is preferred for compact layouts but only works with native input elements.
+- **`p-floatlabel` compatibility**: use only with `input[pInputText]`, `p-inputnumber`, `p-datepicker`, and `textarea[pInputTextarea]`. For `p-selectbutton`, `p-togglebutton`, `p-editor`, and `p-treeselect` use a plain `<label>` above the field wrapped in a `<div class="field">`.
+
+  ```html
+  <!-- ✅ FloatLabel — works for native inputs -->
+  <p-floatlabel>
+    <input pInputText id="field-name" [formControl]="form.controls.name" />
+    <label for="field-name">{{ 'exercise.field.name' | translate }}</label>
+  </p-floatlabel>
+
+  <!-- ✅ Regular label — required for SelectButton, Editor, TreeSelect -->
+  <div class="field">
+    <label for="field-difficulty">{{ 'exercise.field.difficulty' | translate }}</label>
+    <p-selectbutton
+      id="field-difficulty"
+      [options]="[1,2,3,4,5]"
+      [formControl]="form.controls.difficulty"
+    />
+  </div>
+  ```
+
 - Required fields: no asterisk — required is the default; mark optional fields with `({{ 'form.optional' | translate }})`.
 - Validation: show errors only after the field has been touched (`(blur)` event). Use PrimeNG's `pInputText` invalid state.
 - Confirmation of destructive actions always via `p-confirmdialog`, never a toast.
