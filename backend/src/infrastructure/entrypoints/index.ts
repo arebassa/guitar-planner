@@ -76,10 +76,16 @@ import { UploadAttachment } from '../../application/usecases/UploadAttachment.js
 import { DeleteAttachment } from '../../application/usecases/DeleteAttachment.js'
 import { GetAttachments } from '../../application/usecases/GetAttachments.js'
 import { registerAttachmentRoutes } from './routes/attachment.routes.js'
+import { registerChordRoutes } from './routes/chord.routes.js'
 import { registerStrummingPatternRoutes } from './routes/strumming-pattern.routes.js'
 import { registerChordProgressionRoutes } from './routes/chord-progression.routes.js'
+import { DatabaseChordAdapter } from '../adapters/chord/database-chord.adapter.js'
 import { DatabaseStrummingPatternAdapter } from '../adapters/strumming-pattern/database-strumming-pattern.adapter.js'
 import { DatabaseChordProgressionAdapter } from '../adapters/chord-progression/database-chord-progression.adapter.js'
+import { CreateChord } from '../../application/usecases/CreateChord.js'
+import { UpdateChord } from '../../application/usecases/UpdateChord.js'
+import { DeleteChord } from '../../application/usecases/DeleteChord.js'
+import { GetChords } from '../../application/usecases/GetChords.js'
 import { CreateStrummingPattern } from '../../application/usecases/CreateStrummingPattern.js'
 import { UpdateStrummingPattern } from '../../application/usecases/UpdateStrummingPattern.js'
 import { DeleteStrummingPattern } from '../../application/usecases/DeleteStrummingPattern.js'
@@ -93,6 +99,7 @@ import { GetChordProgression } from '../../application/usecases/GetChordProgress
 
 const prisma = new PrismaClient()
 
+const chordRepo = new DatabaseChordAdapter(prisma)
 const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 
@@ -190,6 +197,13 @@ registerAttachmentRoutes(app, {
   upload: new UploadAttachment(attachmentRepo, exerciseRepo, fileStorage),
   delete: new DeleteAttachment(attachmentRepo, fileStorage),
   getAll: new GetAttachments(attachmentRepo, fileStorage),
+})
+
+registerChordRoutes(app, {
+  create: new CreateChord(chordRepo),
+  update: new UpdateChord(chordRepo),
+  delete: new DeleteChord(chordRepo),
+  getAll: new GetChords(chordRepo),
 })
 
 registerStrummingPatternRoutes(app, {

@@ -267,6 +267,62 @@ const exerciseDefs: ExDef[] = [
   },
 ]
 
+// ─── Chords ────────────────────────────────────────────────────────────────────
+
+const COMMON_CHORD_NAMES = [
+  'Am',
+  'Am7',
+  'Am9',
+  'Amaj7',
+  'A',
+  'A7',
+  'A9',
+  'Asus2',
+  'Asus4',
+  'Bm',
+  'Bm7',
+  'Bmaj7',
+  'B',
+  'B7',
+  'C',
+  'C7',
+  'C9',
+  'Cmaj7',
+  'Csus2',
+  'Csus4',
+  'Dm',
+  'Dm7',
+  'Dmaj7',
+  'D',
+  'D7',
+  'D9',
+  'Dsus2',
+  'Dsus4',
+  'Em',
+  'Em7',
+  'Emaj7',
+  'E',
+  'E7',
+  'E9',
+  'F',
+  'F7',
+  'Fmaj7',
+  'Gm',
+  'Gm7',
+  'G',
+  'G7',
+  'G9',
+  'Gmaj7',
+  'Gsus2',
+  'Gsus4',
+]
+
+// Use the same slug IDs as the old frontend ChordService for backward compat
+const chordDefs = COMMON_CHORD_NAMES.map((name) => ({
+  id: name.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+  name,
+}))
+
 // ─── Tips ──────────────────────────────────────────────────────────────────────
 
 type TipDef = { content: string; categoryKey: string }
@@ -310,6 +366,10 @@ async function main() {
   // 1. Catalog values (always idempotent)
   await prisma.catalogValue.createMany({ data: catalogValues, skipDuplicates: true })
   console.log(`✓ ${catalogValues.length} catalog values`)
+
+  // Chords (always idempotent)
+  await prisma.chord.createMany({ data: chordDefs, skipDuplicates: true })
+  console.log(`✓ ${chordDefs.length} chords`)
 
   // 2–5. Domain data — skip entirely if already seeded
   const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
