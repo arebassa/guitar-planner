@@ -126,7 +126,7 @@ type ExDef = {
   name: string
   difficulty: number
   bpm?: number
-  successCriterion?: string
+  successCriterionText?: string
   categoryKeys: string[]
 }
 
@@ -136,14 +136,14 @@ const exerciseDefs: ExDef[] = [
     name: 'Ejercicio cromático (1-2-3-4)',
     difficulty: 1,
     bpm: 60,
-    successCriterion: 'Todos los dedos caen limpios sin tensión a 80 bpm',
+    successCriterionText: 'Todos los dedos caen limpios sin tensión a 80 bpm',
     categoryKeys: ['mano_izquierda'],
   },
   {
     name: 'Ligados ascendentes y descendentes',
     difficulty: 3,
     bpm: 80,
-    successCriterion: 'Sonido uniforme entre notas picadas y ligadas',
+    successCriterionText: 'Sonido uniforme entre notas picadas y ligadas',
     categoryKeys: ['mano_izquierda', 'tecnica'],
   },
   {
@@ -156,7 +156,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Trémolo p-a-m-i',
     difficulty: 4,
     bpm: 72,
-    successCriterion: 'Pulso uniforme, notas diferenciadas a 100 bpm',
+    successCriterionText: 'Pulso uniforme, notas diferenciadas a 100 bpm',
     categoryKeys: ['mano_derecha'],
   },
   {
@@ -170,7 +170,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Sincronización manos (escala Do mayor)',
     difficulty: 2,
     bpm: 70,
-    successCriterion: 'Sin notas dobles ni retardos a 100 bpm',
+    successCriterionText: 'Sin notas dobles ni retardos a 100 bpm',
     categoryKeys: ['coordinacion', 'escala_mayor'],
   },
   // Escalas
@@ -178,7 +178,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Escala mayor — posición 1 (Do)',
     difficulty: 2,
     bpm: 80,
-    successCriterion: 'Limpia a 120 bpm con metrónomo',
+    successCriterionText: 'Limpia a 120 bpm con metrónomo',
     categoryKeys: ['escala_mayor'],
   },
   {
@@ -204,7 +204,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Arpegio Am7 — patrón p-i-m-a',
     difficulty: 3,
     bpm: 60,
-    successCriterion: 'Notas claras, sin silenciar cuerdas adyacentes',
+    successCriterionText: 'Notas claras, sin silenciar cuerdas adyacentes',
     categoryKeys: ['arpegios'],
   },
   {
@@ -217,14 +217,14 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Cambios de acorde abierto (G-C-D-Em)',
     difficulty: 2,
-    successCriterion: '4 cambios por minuto sin pausas',
+    successCriterionText: '4 cambios por minuto sin pausas',
     categoryKeys: ['acordes_abiertos'],
   },
   {
     name: 'Cejilla F mayor',
     difficulty: 4,
     bpm: 60,
-    successCriterion: 'Las 6 cuerdas suenan limpias',
+    successCriterionText: 'Las 6 cuerdas suenan limpias',
     categoryKeys: ['cejillas'],
   },
   {
@@ -242,7 +242,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Rasgueo básico D-DU-UDU',
     difficulty: 1,
     bpm: 80,
-    successCriterion: 'Ritmo constante sin parar a 120 bpm',
+    successCriterionText: 'Ritmo constante sin parar a 120 bpm',
     categoryKeys: ['rasgueo'],
   },
   {
@@ -262,7 +262,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Independencia pulgar-dedos',
     difficulty: 3,
     bpm: 70,
-    successCriterion: 'Melodía en agudos y bajo simultáneos sin arrastrar',
+    successCriterionText: 'Melodía en agudos y bajo simultáneos sin arrastrar',
     categoryKeys: ['fingerstyle', 'coordinacion'],
   },
 ]
@@ -341,7 +341,11 @@ async function main() {
         name: ex.name,
         difficulty: ex.difficulty,
         bpm: ex.bpm ?? null,
-        description: ex.successCriterion ?? null,
+        successCriteria: {
+          version: 1,
+          type: 'free',
+          content: ex.successCriterionText ?? null,
+        },
         type: 'free',
         payload: { version: 1 },
         categories: { create: categoryIds.map((categoryId) => ({ categoryId })) },
