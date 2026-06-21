@@ -72,6 +72,7 @@ model Exercise {
   progressionRules      ProgressionRule[]
   plannedExercises      PlannedExercise[]
   suggestedProgressions SuggestedProgression[]
+  attachments           ExerciseAttachment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -272,6 +273,17 @@ model CatalogValue {
 
   @@unique([catalog, key])
   @@index([catalog, sortOrder])
+}
+
+model ExerciseAttachment {
+  id         String   @id @default(uuid())
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  filename   String
+  filePath   String
+  mimeType   String
+  size       Int
+  createdAt  DateTime @default(now())
 }
 
 model ImportOperation {

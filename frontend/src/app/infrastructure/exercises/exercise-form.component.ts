@@ -2,6 +2,7 @@ import {
   Component,
   EventEmitter,
   Input,
+  OnDestroy,
   OnInit,
   Output,
   ViewChild,
@@ -18,6 +19,7 @@ import { Button } from 'primeng/button'
 import { Editor } from 'primeng/editor'
 import { Tooltip } from 'primeng/tooltip'
 import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
+import { ExerciseAttachmentPanelComponent } from './exercise-attachment-panel.component'
 import { CatalogService } from '../../application/catalog.service'
 import type { CatalogEntry } from '../../application/catalog.service'
 import type { CategoryTreeNode } from '../../domain/category'
@@ -43,6 +45,7 @@ interface SelectOption {
     Editor,
     Tooltip,
     ValidationSummaryComponent,
+    ExerciseAttachmentPanelComponent,
   ],
   styles: [
     `
@@ -90,6 +93,73 @@ interface SelectOption {
         margin-top: 24px;
         padding-top: 16px;
         border-top: 1px solid var(--border);
+      }
+      .staged-section {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+      .staged-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .staged-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0;
+      }
+      .staged-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .staged-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      .staged-preview {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+      .staged-icon {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        flex-shrink: 0;
+      }
+      .staged-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .staged-name {
+        font-size: 0.88rem;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .staged-meta {
+        font-size: 0.76rem;
+        color: var(--text-muted);
+      }
+      .staged-empty {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        font-style: italic;
       }
     `,
   ],
@@ -356,6 +426,54 @@ interface SelectOption {
           </fieldset>
         }
 
+        @if (exerciseToEdit) {
+          <app-exercise-attachment-panel [exerciseId]="exerciseToEdit.id" />
+        } @else {
+          <div class="staged-section">
+            <div class="staged-header">
+              <h4 class="staged-title">{{ 'attachment.title' | translate }}</h4>
+              <p-button
+                [label]="'attachment.upload' | translate"
+                severity="secondary"
+                size="small"
+                (click)="stageInput.click()"
+              />
+              <input
+                #stageInput
+                type="file"
+                style="display:none"
+                accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,application/pdf"
+                (change)="onStageFile($event)"
+              />
+            </div>
+            <div class="staged-list">
+              @if (stagedFiles().length === 0) {
+                <span class="staged-empty">{{ 'attachment.empty' | translate }}</span>
+              }
+              @for (f of stagedFiles(); track f.name + f.size) {
+                <div class="staged-item">
+                  @if (isImageFile(f)) {
+                    <img [src]="blobUrl(f)" [alt]="f.name" class="staged-preview" />
+                  } @else {
+                    <div class="staged-icon">📄</div>
+                  }
+                  <div class="staged-info">
+                    <div class="staged-name">{{ f.name }}</div>
+                    <div class="staged-meta">{{ formatSize(f.size) }}</div>
+                  </div>
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [text]="true"
+                    size="small"
+                    (click)="removeStagedFile(f)"
+                  />
+                </div>
+              }
+            </div>
+          </div>
+        }
+
         <app-validation-summary [items]="pendingValidations" />
         <div class="form-actions">
           <p-button
@@ -373,10 +491,10 @@ interface SelectOption {
     </div>
   `,
 })
-export class ExerciseFormComponent implements OnInit {
+export class ExerciseFormComponent implements OnInit, OnDestroy {
   @Input() flatCategories: CategoryTreeNode[] = []
   @Input() exerciseToEdit: Exercise | null = null
-  @Output() saved = new EventEmitter<CreateExerciseInput>()
+  @Output() saved = new EventEmitter<{ data: CreateExerciseInput; files: File[] }>()
   @Output() cancelled = new EventEmitter<void>()
 
   @ViewChild(NgForm) protected ngForm?: NgForm
@@ -420,6 +538,8 @@ export class ExerciseFormComponent implements OnInit {
   targetBpm: number | null = null
 
   repoStatusOptions = signal<SelectOption[]>([])
+  stagedFiles = signal<File[]>([])
+  private readonly blobUrls = new Map<File, string>()
 
   readonly typeOptions: SelectOption[] = [
     { value: 'free', labelKey: 'exercise.type_free' },
@@ -511,13 +631,50 @@ export class ExerciseFormComponent implements OnInit {
       input.currentBpm = this.currentBpm
       input.targetBpm = this.targetBpm
     }
-    this.saved.emit(input)
+    this.saved.emit({ data: input, files: this.stagedFiles() })
     if (!this.exerciseToEdit) this.reset()
   }
 
   private editorValue(html: string): string | null {
     if (!html || html === '<p><br></p>') return null
     return html
+  }
+
+  onStageFile(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0]
+    if (!file) return
+    this.stagedFiles.update((list) => [...list, file])
+    ;(event.target as HTMLInputElement).value = ''
+  }
+
+  removeStagedFile(file: File): void {
+    const url = this.blobUrls.get(file)
+    if (url) {
+      URL.revokeObjectURL(url)
+      this.blobUrls.delete(file)
+    }
+    this.stagedFiles.update((list) => list.filter((f) => f !== file))
+  }
+
+  blobUrl(file: File): string {
+    if (!this.blobUrls.has(file)) {
+      this.blobUrls.set(file, URL.createObjectURL(file))
+    }
+    return this.blobUrls.get(file)!
+  }
+
+  isImageFile(file: File): boolean {
+    return file.type.startsWith('image/')
+  }
+
+  formatSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  }
+
+  ngOnDestroy(): void {
+    this.blobUrls.forEach((url) => URL.revokeObjectURL(url))
   }
 
   private reset(): void {
@@ -537,5 +694,8 @@ export class ExerciseFormComponent implements OnInit {
     this.repertoireStatusKey = ''
     this.currentBpm = null
     this.targetBpm = null
+    this.blobUrls.forEach((url) => URL.revokeObjectURL(url))
+    this.blobUrls.clear()
+    this.stagedFiles.set([])
   }
 }

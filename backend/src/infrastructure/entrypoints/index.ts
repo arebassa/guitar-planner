@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client'
-import { createApp } from './app.js'
+import { createApp, UPLOADS_ROOT } from './app.js'
 import { registerCatalogRoutes } from './routes/catalog.routes.js'
 import { registerCategoryRoutes } from './routes/category.routes.js'
 import { registerExerciseRoutes } from './routes/exercise.routes.js'
@@ -64,8 +64,17 @@ import { DEFAULT_SCORING_CONFIG } from '../adapters/scoring/ScoringConfig.js'
 import { ExerciseTypeRegistryAdapter } from '../adapters/exercise-type/exercise-type-registry.adapter.js'
 import { FreeExerciseTypePlugin } from '../adapters/exercise-type/free-exercise-type.plugin.js'
 import { RepertoireExerciseTypePlugin } from '../adapters/exercise-type/repertoire-exercise-type.plugin.js'
+import { DatabaseAttachmentAdapter } from '../adapters/attachment/database-attachment.adapter.js'
+import { DiskFileStorageAdapter } from '../adapters/attachment/disk-file-storage.adapter.js'
+import { UploadAttachment } from '../../application/usecases/UploadAttachment.js'
+import { DeleteAttachment } from '../../application/usecases/DeleteAttachment.js'
+import { GetAttachments } from '../../application/usecases/GetAttachments.js'
+import { registerAttachmentRoutes } from './routes/attachment.routes.js'
 
 const prisma = new PrismaClient()
+
+const fileStorage = new DiskFileStorageAdapter(UPLOADS_ROOT)
+const attachmentRepo = new DatabaseAttachmentAdapter(prisma)
 
 const exerciseTypeRegistry = new ExerciseTypeRegistryAdapter()
 exerciseTypeRegistry.register(new FreeExerciseTypePlugin())
@@ -145,6 +154,12 @@ registerPracticeRoutes(app, {
   skip: new SkipExercise(executionRepo),
   complete: new CompletePractice(executionRepo),
   endRest: new EndRest(executionRepo),
+})
+
+registerAttachmentRoutes(app, {
+  upload: new UploadAttachment(attachmentRepo, exerciseRepo, fileStorage),
+  delete: new DeleteAttachment(attachmentRepo, fileStorage),
+  getAll: new GetAttachments(attachmentRepo, fileStorage),
 })
 
 await app.listen({ port: 3000, host: '0.0.0.0' })
