@@ -34,7 +34,7 @@ Full-page form for creating and editing an Exercise of type `chord_changes`. Sho
 ### Sticky header
 
 ```
-div.sticky-header [position: sticky; top: 0; z-index: 100; background: var(--surface-card)]
+div.sticky-header [position: sticky; top: var(--topnav-height, 56px); z-index: 99; background: var(--surface-card)]
   div.sticky-header__bar
     p-button [text] [icon: pi-arrow-left]
       i18n: —
@@ -169,6 +169,8 @@ p-card
       (onSelect): onChordSelected($event)
       (onUnselect): onChordRemoved($event)
       placeholder: i18n: 'exercise.chord_changes.chords_placeholder'
+      // Item template required — without it PrimeNG renders [object Object]
+      ng-template #item let-chord → {{ chord.name }}
     // Footer of autocomplete panel when no match:
     // p-button [text] label: 'exercise.chord_changes.create_chord' | translate
     // (onClick): openCreateChordDialog()
@@ -342,8 +344,8 @@ Define these in the component's `styles` property (ViewEncapsulation.Emulated):
 ```css
 .sticky-header {
   position: sticky;
-  top: 0;
-  z-index: 100;
+  top: var(--topnav-height, 56px); /* sits below the app nav bar */
+  z-index: 99;
   background: var(--surface-card);
   border-bottom: 1px solid var(--surface-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);

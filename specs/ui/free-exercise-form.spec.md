@@ -314,8 +314,8 @@ En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la car
 ```css
 .sticky-header {
   position: sticky;
-  top: 0;
-  z-index: 100;
+  top: var(--topnav-height, 56px); /* sits below the app nav bar */
+  z-index: 99;
   background: var(--surface-card);
   border-bottom: 1px solid var(--surface-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);

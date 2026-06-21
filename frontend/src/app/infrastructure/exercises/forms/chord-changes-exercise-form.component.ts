@@ -79,8 +79,8 @@ interface ChordRef {
     `
       .sticky-header {
         position: sticky;
-        top: 0;
-        z-index: 100;
+        top: var(--topnav-height, 56px);
+        z-index: 99;
         background: var(--surface-card);
         border-bottom: 1px solid var(--surface-border);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
@@ -435,7 +435,10 @@ interface ChordRef {
                 (onUnselect)="onChordRemoved($event)"
                 [placeholder]="'exercise.chord_changes.chords_placeholder' | translate"
                 styleClass="w-full"
-              />
+              >
+                <ng-template #item let-chord>{{ chord.name }}</ng-template>
+                <ng-template #selecteditem let-chord>{{ chord.name }}</ng-template>
+              </p-autoComplete>
             </div>
 
             <!-- Sequence type -->

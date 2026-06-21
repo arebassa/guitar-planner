@@ -273,6 +273,27 @@ The `.rich-text` class (defined in `styles.css`) normalises paragraph spacing, l
 
 **Bundle note**: Quill is lazy-loaded automatically by Angular's bundler (~204 KB separate chunk). It does not affect initial bundle size.
 
+### Exercise type selection dialog
+
+When the user creates a new exercise, show a `p-dialog` with a 2-column grid of type cards before navigating to the form. This dialog is a standalone component (`app-exercise-type-select-dialog`) with `@Input() visible` + `@Output() visibleChange` (banana-in-a-box compatible) and `@Output() typeSelected`.
+
+Each card shows:
+
+- A PrimeIcon representative of the type (`pi-pencil`, `pi-wave-pulse`, `pi-arrows-h`, `pi-list`, `pi-sort-alt`, `pi-book`)
+- The type name (`exercise.type_*`)
+- A one-line description (`exercise.type_desc_*`)
+
+On click the card emits the type string, the parent navigates to `/exercises/new/:type`, and the dialog closes. The parent wires it as:
+
+```html
+<app-exercise-type-select-dialog
+  [(visible)]="showTypeDialog"
+  (typeSelected)="router.navigate(['/exercises', 'new', $event])"
+/>
+```
+
+The dialog is non-draggable, modal, `width: 560px; max-width: 95vw`. Type grid: `1fr 1fr` on desktop, single column below 480px. See `specs/ui/exercise-type-select-dialog.spec.md` for the complete spec.
+
 ### CRUD edit pattern
 
 All management tables (exercises, variations, categories, templates, tips) expose an **Edit** action per row. The pattern is:
@@ -363,6 +384,17 @@ Drill-down into subcategories via breadcrumb + category selector.
 - Form labels are `<label>` elements placed above the field; the floating-label pattern (`p-floatlabel`) is preferred for compact layouts but only works with native input elements.
 - **`p-floatlabel` compatibility**: use only with `input[pInputText]`, `p-inputnumber`, `p-datepicker`, and `textarea[pInputTextarea]`. For `p-selectbutton`, `p-togglebutton`, `p-editor`, and `p-treeselect` use a plain `<label>` above the field wrapped in a `<div class="field">`.
 - **`p-datepicker` inside constrained containers**: always add `appendTo="body"` when the datepicker is inside a grid cell, card, or any container with `overflow: hidden` — without it the calendar overlay is clipped by the parent boundary.
+
+- **Sticky form headers below the nav bar**: The app nav (`app-shell`) is `position: sticky; top: 0; z-index: 100; height: 56px`. Form sticky headers must use `top: var(--topnav-height, 56px)` and `z-index: 99` so they sit below the nav instead of overlapping it. The `--topnav-height` CSS variable is defined in `styles.css`.
+
+  ```css
+  /* ✅ Correct sticky header positioning */
+  .sticky-header {
+    position: sticky;
+    top: var(--topnav-height, 56px);
+    z-index: 99;
+  }
+  ```
 
   ```html
   <!-- ✅ FloatLabel — works for native inputs -->
