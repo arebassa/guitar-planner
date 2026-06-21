@@ -4,40 +4,41 @@
 
 - **Type**: page
 - **Selector**: app-chord-changes-exercise-form
-- **File**: frontend/src/app/infrastructure/exercises/chord-changes/chord-changes-exercise-form.component.ts
+- **File**: frontend/src/app/infrastructure/exercises/forms/chord-changes-exercise-form.component.ts
 - **Route (create)**: /exercises/new/chord-changes
-- **Route (edit)**: /exercises/:id/edit
+- **Route (edit)**: /exercises/:id/edit (when exercise.type === 'chord_changes')
 
 ## Purpose
 
-Full-page form for creating and editing an Exercise of type `chord_changes`. Shows common base fields first, then type-specific Chord Changes fields, then variations.
+Full-page form for creating and editing an Exercise of type `chord_changes`. Shows common base fields first (via `ExerciseFormBaseFieldsComponent`), then type-specific Chord Changes fields, then variations.
 
 ## State
 
 - `exercise = signal<Exercise | null>(null)` — null when creating, populated when editing
 - `isEditMode = computed(() => this.exercise() !== null)`
-- `form: FormGroup` — reactive form for all fields
+- `form = new FormGroup({ ...createBaseExerciseFormControls(), sequenceType, generationMode, randomSequenceLength })` — base controls + chord-changes-specific controls
 - `isTouched = signal(false)` — true after the user interacts with any field
 - `pendingValidations = computed<ValidationItem[]>(...)` — items for app-validation-summary
 - `chordSearchResults = signal<Chord[]>([])` — autocomplete results
-- `selectedChords = signal<ChordRef[]>([])` — list of selected chord references
+- `selectedChords = signal<ChordRef[]>([])` — list of selected chord references (`{ chordId: string; fingeringId: null }`)
+- `fixedSequence = signal<ChordRef[]>([])` — ordered sequence for fixed generation mode
 - `showVariationForm = signal(false)` — toggles inline variation form
 - `variationToEdit = signal<Variation | null>(null)` — null when adding, populated when editing
-- `categories: CategoryTreeNode[]` — injected via CategoryService
 - `exerciseService = inject(ExerciseService)`
 - `chordService = inject(ChordService)`
-- `categoryService = inject(CategoryService)`
 - `router = inject(Router)`
+- `@ViewChild('baseFields') baseFields: ExerciseFormBaseFieldsComponent` — used on save to collect staged attachments via `baseFields.getStagedFiles()`
+
+Category loading, difficulty/priority options, and form filling on edit are handled entirely by `ExerciseFormBaseFieldsComponent`. Do not inject `CategoryService` here.
 
 ## Template
 
 ### Sticky header
 
 ```
-div.sticky-header [position: sticky; top: var(--topnav-height, 56px); z-index: 99; background: var(--surface-card)]
+div.sticky-header
   div.sticky-header__bar
     p-button [text] [icon: pi-arrow-left]
-      i18n: —
       aria-label: 'action.back' | translate
       (onClick): navigateBack()
 
@@ -45,111 +46,52 @@ div.sticky-header [position: sticky; top: var(--topnav-height, 56px); z-index: 9
       @if isEditMode()  → exercise().name
       @else             → i18n: 'exercise.chord_changes.new_title'
 
-    p-button [primary]
-      label: i18n: 'action.save'
-      [disabled]: form.invalid || !isTouched()
-      (onClick): onSave()
+    @if loading()
+      p-skeleton width="80px" height="36px"
+    @else
+      p-button [primary]
+        label: i18n: 'action.save'
+        [disabled]: form.invalid || !isTouched()
+        (onClick): onSave()
 
   app-validation-summary
     [items]: pendingValidations()
     visible: isTouched() && form.invalid
 ```
 
-### Section 1 — Identificación
+### Sections 1–4 — Base fields (shared)
 
 ```
-p-card
-  header: i18n: 'exercise.section.identification'
-
-  p-floatlabel
-    input pInputText id="field-name"
-      [formControl]: form.controls.name
-      (blur): isTouched.set(true)
-    label: i18n: 'exercise.field.name'
-
-  p-selectbutton id="field-difficulty"
-    [options]: [1, 2, 3, 4, 5]
-    [formControl]: form.controls.difficulty
-    aria-label: 'exercise.field.difficulty' | translate
-
-  p-treeSelect id="field-categories"
-    [options]: categories
-    [formControl]: form.controls.categoryIds
-    selectionMode: "multiple"
-    display: "chip"
-    placeholder: i18n: 'exercise.field.categories_placeholder'
+app-exercise-form-base-fields #baseFields
+  [form]: form
+  [exerciseId]: exercise()?.id ?? null
+  [exerciseToFill]: exercise()
+  (touched): isTouched.set(true)
 ```
 
-### Section 2 — Propiedades
+These four sections (Identificación, Propiedades, Avanzado, Adjuntos) are rendered entirely by `ExerciseFormBaseFieldsComponent`. The component manages:
+
+- Category tree loading via `CategoryService`
+- Difficulty and priority option lists
+- Filling the base form controls when `exerciseToFill` changes (reactive `effect()` in the child's constructor)
+- Staging file uploads in create mode; call `baseFields.getStagedFiles()` in `onSave()` to retrieve them
+
+The chord-changes-specific controls (`sequenceType`, `generationMode`, `randomSequenceLength`) live in the form of the parent component and are filled by `fillTypeFields(ex)` called in the parent's `ngOnInit`.
+
+### Loading state
 
 ```
-p-card
-  header: i18n: 'exercise.section.properties'
-
-  p-floatlabel
-    p-inputnumber id="field-bpm"
-      [formControl]: form.controls.bpm
-      [min]: 20
-      [max]: 300
-    label: i18n: 'exercise.field.bpm'
-
-  p-floatlabel
-    textarea pInputTextarea id="field-success-criterion" [rows]: 2 [autoResize]: true
-      [formControl]: form.controls.successCriterion
-    label: i18n: 'exercise.field.success_criterion'
-
-  p-floatlabel
-    input pInputText id="field-url" type="url"
-      [formControl]: form.controls.url
-    label: i18n: 'exercise.field.url'
-
-  p-floatlabel
-    p-editor id="field-notes"
-      [formControl]: form.controls.notes
-      [style]: { height: '120px' }
-    label: i18n: 'exercise.field.notes'
+@if loading()
+  div.page-content
+    p-skeleton height="200px" styleClass="w-full"  // × 5 placeholders (4 base + 1 chord changes)
 ```
 
-### Section 3 — Avanzado (colapsable)
+### Error state
 
 ```
-p-accordion [value]: null
-  p-accordion-panel
-    header: i18n: 'exercise.section.advanced'
-
-    p-selectbutton id="field-manual-priority"
-      [options]: [{label: 'exercise.priority.low' | translate, value: 'low'},
-                  {label: 'exercise.priority.normal' | translate, value: 'normal'},
-                  {label: 'exercise.priority.high' | translate, value: 'high'}]
-      [formControl]: form.controls.manualPriority
-
-    p-togglebutton id="field-favorite"
-      [formControl]: form.controls.favorite
-      onLabel: i18n: 'exercise.field.favorite_on'
-      offLabel: i18n: 'exercise.field.favorite_off'
-      onIcon: "pi pi-heart-fill"
-      offIcon: "pi pi-heart"
-
-    p-floatlabel
-      p-datepicker id="field-temporary-block"
-        [formControl]: form.controls.temporaryBlockUntil
-        [minDate]: today
-        dateFormat: "dd/mm/yy"
-      label: i18n: 'exercise.field.temporary_block_until'
-```
-
-### Section 4 — Adjuntos
-
-```
-p-card
-  header: i18n: 'exercise.section.attachments'
-
-  app-exercise-attachment-panel
-    [exerciseId]: exercise()?.id
-    visible: isEditMode()
-
-  p-message [severity]: "info" [visible]: !isEditMode()
-    text: i18n: 'exercise.attachments.save_first'
+@if loadError()
+  div.page-content
+    p-message severity="error" [text]: 'exercise.load_error' | translate
 ```
 
 ### Section 5 — Chord Changes
@@ -159,7 +101,7 @@ p-card
   header: i18n: 'exercise.section.chord_changes'
 
   // Chord picker
-  div.field-group
+  div.field
     label: i18n: 'exercise.chord_changes.chords'
     p-autoComplete id="field-chords"
       [suggestions]: chordSearchResults()
@@ -169,27 +111,27 @@ p-card
       (onSelect): onChordSelected($event)
       (onUnselect): onChordRemoved($event)
       placeholder: i18n: 'exercise.chord_changes.chords_placeholder'
-      // Item template required — without it PrimeNG renders [object Object]
       ng-template #item let-chord → {{ chord.name }}
-    // Footer of autocomplete panel when no match:
-    // p-button [text] label: 'exercise.chord_changes.create_chord' | translate
-    // (onClick): openCreateChordDialog()
 
   // Sequence type
-  p-selectbutton id="field-sequence-type"
-    [options]: [{label: 'exercise.chord_changes.sequential' | translate, value: 'sequential'},
-                {label: 'exercise.chord_changes.random_order' | translate, value: 'random'}]
-    [formControl]: form.controls.sequenceType
+  div.field
+    label: i18n: 'exercise.chord_changes.sequence_type'
+    p-selectbutton id="field-sequence-type"
+      [options]: [{label: 'exercise.chord_changes.sequential' | translate, value: 'sequential'},
+                  {label: 'exercise.chord_changes.random_order' | translate, value: 'random'}]
+      [formControl]: form.controls.sequenceType
 
   // Generation mode
-  p-selectbutton id="field-generation-mode"
-    [options]: [{label: 'exercise.generation.fixed' | translate, value: 'fixed'},
-                {label: 'exercise.generation.random' | translate, value: 'random'}]
-    [formControl]: form.controls.generationMode
+  div.field
+    label: i18n: 'exercise.strumming.generation_mode'
+    p-selectbutton id="field-generation-mode"
+      [options]: [{label: 'exercise.generation.fixed' | translate, value: 'fixed'},
+                  {label: 'exercise.generation.random' | translate, value: 'random'}]
+      [formControl]: form.controls.generationMode
 
   // Conditional: fixed sequence editor
   @if form.controls.generationMode.value === 'fixed'
-    div.field-group
+    div.field
       label: i18n: 'exercise.chord_changes.sequence'
       p-orderlist id="field-sequence"
         [value]: fixedSequence()
@@ -206,14 +148,17 @@ p-card
       label: i18n: 'exercise.chord_changes.sequence_length'
 ```
 
-### Section 6 — Variaciones
+### Section 6 — Variaciones (edit mode only)
 
 ```
 p-card
   header: i18n: 'exercise.section.variations'
 
-  // List of existing variations
-  @for variation of exercise()?.variations ?? []
+  @if (variations().length === 0)
+    p-message [severity]: "info"
+      text: i18n: 'exercise.variations.empty'
+
+  @for variation of variations(); track variation.id
     p-card.variation-card
       header:
         span {{ variation.name }}
@@ -221,15 +166,14 @@ p-card
               [value]: 'variation.state.' + variation.state | translate
       content:
         span BPM: {{ variation.bpm ?? ('variation.inherited' | translate) }}
-        span i18n: 'exercise.chord_changes.beats_per_chord': {{ variation.payload.beatsPerChord }}
-        span i18n: 'exercise.chord_changes.sequence_length': {{ variation.payload.sequenceLength }}
-      footer:
+        span {{ 'exercise.chord_changes.beats_per_chord' | translate }}: {{ variation.payload['beatsPerChord'] ?? '—' }}
+        span {{ 'exercise.chord_changes.sequence_length' | translate }}: {{ variation.payload['sequenceLength'] ?? '—' }}
+      footer.variation-card__footer:
         p-button [text] icon="pi pi-pencil" (onClick): editVariation(variation)
           aria-label: 'action.edit' | translate
         p-button [text] [severity]: "danger" icon="pi pi-archive" (onClick): archiveVariation(variation)
           aria-label: 'action.archive' | translate
 
-  // Add / edit variation inline form
   @if !showVariationForm()
     p-button [outlined] icon="pi pi-plus"
       label: i18n: 'exercise.chord_changes.add_variation'
@@ -242,12 +186,12 @@ p-card
           [formControl]: variationForm.controls.name
         label: i18n: 'variation.field.name'
 
-      p-floatlabel
+      div.field
+        label for="field-var-bpm": i18n: 'variation.field.bpm'
         p-inputnumber id="field-var-bpm"
           [formControl]: variationForm.controls.bpm
           [min]: 20 [max]: 300
           placeholder: i18n: 'variation.field.bpm_placeholder'
-        label: i18n: 'variation.field.bpm'
 
       p-floatlabel
         p-inputnumber id="field-var-beats-per-chord"
@@ -274,77 +218,61 @@ p-card
 ## Interactions
 
 - **navigateBack()**: `router.navigate(['/exercises'])`
-- **onSave()**: calls `exerciseService.create(payload)` or `exerciseService.update(id, payload)` depending on `isEditMode()`. On success: navigate to `/exercises`. On error: `p-toast` severity `error`.
+- **onSave()**: calls `exerciseService.create(payload)` or `exerciseService.update(id, payload)` depending on `isEditMode()`. In create mode: after creation iterates over `baseFields.getStagedFiles()` and uploads each. On success: navigate to `/exercises`. On error: `p-toast` severity `error`.
+- **fillTypeFields(ex)**: called in `ngOnInit` after loading the exercise; fills `sequenceType`, `generationMode`, `randomSequenceLength`, `selectedChords`, and `fixedSequence` from `ex.payload`.
 - **searchChords($event)**: calls `chordService.search($event.query)` → updates `chordSearchResults()`
 - **onChordSelected($event)**: appends `{ chordId: $event.id, fingeringId: null }` to `selectedChords()`
 - **onChordRemoved($event)**: removes entry from `selectedChords()` where `chordId === $event.id`
-- **openCreateChordDialog()**: opens inline mini-form (name only). On confirm: calls `chordService.create(name)` → adds result to `selectedChords()`
 - **onSequenceReorder($event)**: updates `fixedSequence()` signal with reordered list
 - **editVariation(v)**: sets `variationToEdit(v)`, `showVariationForm.set(true)`, populates `variationForm`
-- **archiveVariation(v)**: `p-confirmdialog` → on confirm calls `exerciseService.archiveVariation(v.id)`
+- **archiveVariation(v)**: `p-confirmdialog` → on confirm calls `variationService.archive(exerciseId, v.id)`
 - **cancelVariationForm()**: `showVariationForm.set(false)`, `variationToEdit.set(null)`, resets `variationForm`
-- **saveVariation()**: calls `exerciseService.createVariation()` or `exerciseService.updateVariation()`. On success: refreshes `exercise()`, resets form.
+- **saveVariation()**: calls `variationService.create()` or `variationService.update()`. On success: refreshes variations, resets form.
+- **variationStateSeverity(state)**: `proposed` → `secondary`, `accepted` → `success`, `rejected` → `danger`.
 
 ## Layout
 
 ### Page structure
 
-Single column, full width, max-width: none. Content padding: `24px` on desktop, `16px` on mobile. Sections stacked vertically with `gap: 24px`.
+Columna única, sin max-width. Secciones apiladas con `gap: 24px`, envueltas en `div.page-content`.
 
 ### Sticky header
 
-Height: `auto`. Two rows:
+Dos filas: `sticky-header__bar` (flex, space-between, padding 12px 24px) y validation summary. Background `var(--surface-card)`, border-bottom, box-shadow.
 
-- Row 1 (`sticky-header__bar`): `display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; gap: 16px`. Title takes remaining space (`flex: 1; text-align: center`).
-- Row 2 (validation summary): `padding: 0 24px 12px`. Hidden when `items` is empty.
-  Background: `var(--surface-card)`. Border-bottom: `1px solid var(--surface-border)`. Box-shadow: `0 2px 8px rgba(0,0,0,0.15)`.
+### Grid fields
 
-### Section cards (p-card)
-
-Full width. Internal padding: `24px`. Fields inside each card stacked vertically with `gap: 16px`.
-
-### Field layout per breakpoint
-
-- **mobile (< 768px)**: single column, fields at 100% width.
-- **desktop (≥ 768px)**: two-column grid (`display: grid; grid-template-columns: 1fr 1fr; gap: 16px`) for short fields (BPM, difficulty, manual priority, temporary block). Full-width for long fields (name, success criterion, notes, chord picker, sequence editor).
-
-### Variation cards
-
-`display: flex; flex-direction: column; gap: 8px`. Card footer: `display: flex; gap: 8px; justify-content: flex-end`. On mobile: stack 1 column. On desktop: max-width `480px`.
+`.fields-grid` para las secciones base lo gestiona `ExerciseFormBaseFieldsComponent`. La sección Chord Changes no tiene campos en grid — todos full-width.
 
 ## Responsive
 
-| Element                           | Mobile (< 768px)             | Desktop (≥ 768px)              |
-| --------------------------------- | ---------------------------- | ------------------------------ |
-| Page padding                      | 16px                         | 24px                           |
-| Sticky header title               | Truncated with ellipsis      | Full text                      |
-| Section cards                     | Full-width, no border-radius | Full-width, border-radius: 8px |
-| Short fields (BPM, difficulty...) | 100% width                   | 2-column grid                  |
-| p-selectbutton (difficulty 1–5)   | Compact, numbers only        | Numbers only                   |
-| Variation cards                   | Full-width                   | max-width: 480px               |
-| Variation inline form             | Full-width                   | max-width: 480px               |
+| Element               | Mobile (< 768px)             | Desktop (≥ 768px)              |
+| --------------------- | ---------------------------- | ------------------------------ |
+| Page padding          | 16px                         | 24px                           |
+| Sticky header title   | Truncated with ellipsis      | Full text                      |
+| Section cards         | Full-width, no border-radius | Full-width, border-radius: 8px |
+| Variation cards       | Full-width                   | max-width: 480px               |
+| Variation inline form | Full-width                   | max-width: 480px               |
 
 ## Loading state
 
 In edit mode, the component fetches the exercise on `ngOnInit`. While loading:
 
-- Show `p-skeleton` for each section card: one block at full width, `height: 200px`, per section.
-- Do not show the sticky header save button (replace with skeleton).
-- On error: show a full-width `p-message severity="error"` with `i18n: 'exercise.load_error'` and a retry button.
+- Show `p-skeleton height="200px"` full-width for each section placeholder.
+- Replace the sticky header save button with a skeleton.
+- On error: `p-message severity="error"` with `i18n: 'exercise.load_error'`.
 
 ## Empty states
 
-- **No variations yet**: below the section header, show `p-message severity="info"` with text `i18n: 'exercise.variations.empty'`. The "Add variation" button is always visible regardless.
-- **Attachments in create mode**: section shows `p-message severity="info"` with `i18n: 'exercise.attachments.save_first'` instead of the upload panel. The upload panel only shows in edit mode (exercise has an ID).
+- **Sin variaciones**: `p-message severity="info"` con `i18n: 'exercise.variations.empty'`. El botón "Añadir variación" siempre visible.
+- **Adjuntos en modo creación**: el panel de adjuntos usa staging (el usuario puede seleccionar archivos antes de guardar). Los archivos se suben automáticamente tras la creación. No hay mensaje "guarda primero".
 
 ## CSS classes (component-scoped)
-
-Define these in the component's `styles` property (ViewEncapsulation.Emulated):
 
 ```css
 .sticky-header {
   position: sticky;
-  top: var(--topnav-height, 56px); /* sits below the app nav bar */
+  top: var(--topnav-height, 56px);
   z-index: 99;
   background: var(--surface-card);
   border-bottom: 1px solid var(--surface-border);
@@ -372,20 +300,7 @@ Define these in the component's `styles` property (ViewEncapsulation.Emulated):
   padding: 24px;
 }
 
-.fields-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-@media (max-width: 767px) {
-  .page-content {
-    padding: 16px;
-  }
-  .fields-grid {
-    grid-template-columns: 1fr;
-  }
-}
+/* .fields-grid lives in ExerciseFormBaseFieldsComponent, not here */
 
 .variation-card {
   max-width: 480px;
@@ -412,66 +327,59 @@ Define these in the component's `styles` property (ViewEncapsulation.Emulated):
   gap: 8px;
   justify-content: flex-end;
 }
+
+@media (max-width: 767px) {
+  .page-content {
+    padding: 16px;
+  }
+  .variation-card,
+  .variation-form {
+    max-width: 100%;
+  }
+}
 ```
 
 ## i18n keys
 
-All keys must be added to `frontend/src/assets/i18n/es.json` under their namespace:
+Las claves de los campos base (nombre, dificultad, categorías, BPM, etc.) las gestiona `ExerciseFormBaseFieldsComponent`. Las claves propias de este componente son:
 
-| Key                                         | Spanish                                                  |
-| ------------------------------------------- | -------------------------------------------------------- |
-| `exercise.chord_changes.new_title`          | Nuevo ejercicio — Chord Changes                          |
-| `exercise.section.identification`           | Identificación                                           |
-| `exercise.section.properties`               | Propiedades                                              |
-| `exercise.section.advanced`                 | Avanzado                                                 |
-| `exercise.section.attachments`              | Archivos adjuntos                                        |
-| `exercise.section.chord_changes`            | Chord Changes                                            |
-| `exercise.section.variations`               | Variaciones                                              |
-| `exercise.field.name`                       | Nombre                                                   |
-| `exercise.field.bpm`                        | BPM                                                      |
-| `exercise.field.success_criterion`          | Criterio de éxito                                        |
-| `exercise.field.url`                        | URL de referencia                                        |
-| `exercise.field.notes`                      | Notas                                                    |
-| `exercise.field.categories_placeholder`     | Seleccionar categorías...                                |
-| `exercise.field.difficulty`                 | Dificultad                                               |
-| `exercise.field.temporary_block_until`      | Bloqueado hasta                                          |
-| `exercise.field.favorite_on`                | Favorito                                                 |
-| `exercise.field.favorite_off`               | Favorito                                                 |
-| `exercise.priority.low`                     | Baja                                                     |
-| `exercise.priority.normal`                  | Normal                                                   |
-| `exercise.priority.high`                    | Alta                                                     |
-| `exercise.generation.fixed`                 | Definida                                                 |
-| `exercise.generation.random`                | Aleatoria                                                |
-| `exercise.chord_changes.chords`             | Acordes                                                  |
-| `exercise.chord_changes.chords_placeholder` | Buscar o añadir acorde...                                |
-| `exercise.chord_changes.create_chord`       | Crear acorde «{name}»                                    |
-| `exercise.chord_changes.sequential`         | Secuencial                                               |
-| `exercise.chord_changes.random_order`       | Orden aleatorio                                          |
-| `exercise.chord_changes.sequence`           | Secuencia de cambios                                     |
-| `exercise.chord_changes.sequence_length`    | Longitud de secuencia                                    |
-| `exercise.chord_changes.beats_per_chord`    | Pulsos por acorde                                        |
-| `exercise.chord_changes.add_variation`      | Añadir variación                                         |
-| `exercise.attachments.save_first`           | Guarda el ejercicio primero para poder adjuntar archivos |
-| `exercise.load_error`                       | Error al cargar el ejercicio                             |
-| `exercise.variations.empty`                 | Este ejercicio aún no tiene variaciones                  |
-| `variation.field.name`                      | Nombre                                                   |
-| `variation.field.bpm`                       | BPM                                                      |
-| `variation.field.bpm_placeholder`           | Hereda del ejercicio                                     |
-| `variation.inherited`                       | Heredado                                                 |
-| `variation.state.proposed`                  | Propuesto                                                |
-| `variation.state.accepted`                  | Aceptado                                                 |
-| `variation.state.rejected`                  | Rechazado                                                |
-| `action.save`                               | Guardar                                                  |
-| `action.cancel`                             | Cancelar                                                 |
-| `action.back`                               | Volver                                                   |
-| `action.edit`                               | Editar                                                   |
-| `action.archive`                            | Archivar                                                 |
+| Key                                         | Spanish                                 |
+| ------------------------------------------- | --------------------------------------- |
+| `exercise.chord_changes.new_title`          | Nuevo ejercicio — Chord Changes         |
+| `exercise.section.chord_changes`            | Chord Changes                           |
+| `exercise.chord_changes.chords`             | Acordes                                 |
+| `exercise.chord_changes.chords_placeholder` | Buscar o añadir acorde...               |
+| `exercise.chord_changes.create_chord`       | Crear acorde «{name}»                   |
+| `exercise.chord_changes.sequence_type`      | Tipo de secuencia                       |
+| `exercise.chord_changes.sequential`         | Secuencial                              |
+| `exercise.chord_changes.random_order`       | Orden aleatorio                         |
+| `exercise.chord_changes.sequence`           | Secuencia de cambios                    |
+| `exercise.chord_changes.sequence_length`    | Longitud de secuencia                   |
+| `exercise.chord_changes.beats_per_chord`    | Pulsos por acorde                       |
+| `exercise.chord_changes.add_variation`      | Añadir variación                        |
+| `exercise.generation.fixed`                 | Definida                                |
+| `exercise.generation.random`                | Aleatoria                               |
+| `exercise.section.variations`               | Variaciones                             |
+| `exercise.variations.empty`                 | Este ejercicio aún no tiene variaciones |
+| `exercise.load_error`                       | Error al cargar el ejercicio            |
+| `variation.field.name`                      | Nombre                                  |
+| `variation.field.bpm`                       | BPM                                     |
+| `variation.field.bpm_placeholder`           | Hereda del ejercicio                    |
+| `variation.inherited`                       | Heredado                                |
+| `variation.state.proposed`                  | Propuesto                               |
+| `variation.state.accepted`                  | Aceptado                                |
+| `variation.state.rejected`                  | Rechazado                               |
+| `action.save`                               | Guardar                                 |
+| `action.cancel`                             | Cancelar                                |
+| `action.back`                               | Volver                                  |
+| `action.edit`                               | Editar                                  |
+| `action.archive`                            | Archivar                                |
 
 ## Validation
 
 Items para `<app-validation-summary>` (visible cuando `isTouched() && form.invalid`):
 
-- `{ key: 'validation.exercise.name_required', fieldId: 'field-name' }` — cuando `form.controls.name` está vacío
-- `{ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' }` — cuando `form.controls.difficulty` es null
-- `{ key: 'validation.exercise.categories_required', fieldId: 'field-categories' }` — cuando `form.controls.categoryIds` está vacío
-- `{ key: 'validation.chord_changes.chords_required', fieldId: 'field-chords' }` — cuando `selectedChords()` tiene menos de 2 acordes
+- `{ key: 'validation.exercise.name_required', fieldId: 'field-name' }` — nombre vacío
+- `{ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' }` — difficulty null
+- `{ key: 'validation.exercise.categories_required', fieldId: 'field-categories' }` — sin categorías
+- `{ key: 'validation.chord_changes.chords_required', fieldId: 'field-chords' }` — menos de 2 acordes seleccionados

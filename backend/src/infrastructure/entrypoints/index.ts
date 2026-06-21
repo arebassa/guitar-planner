@@ -66,6 +66,10 @@ import { FreeExerciseTypePlugin } from '../adapters/exercise-type/free-exercise-
 import { RepertoireExerciseTypePlugin } from '../adapters/exercise-type/repertoire-exercise-type.plugin.js'
 import { ChordChangesExerciseTypePlugin } from '../adapters/exercise-type/chord-changes-exercise-type.plugin.js'
 import { StrummingExerciseTypePlugin } from '../adapters/exercise-type/strumming-exercise-type.plugin.js'
+import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
+import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
+import { RepetitionsCriterionPlugin } from '../adapters/success-criterion/repetitions-criterion.plugin.js'
+import { ConsecutiveRepetitionsCriterionPlugin } from '../adapters/success-criterion/consecutive-repetitions-criterion.plugin.js'
 import { DatabaseAttachmentAdapter } from '../adapters/attachment/database-attachment.adapter.js'
 import { DiskFileStorageAdapter } from '../adapters/attachment/disk-file-storage.adapter.js'
 import { UploadAttachment } from '../../application/usecases/UploadAttachment.js'
@@ -83,6 +87,11 @@ exerciseTypeRegistry.register(new FreeExerciseTypePlugin())
 exerciseTypeRegistry.register(new RepertoireExerciseTypePlugin())
 exerciseTypeRegistry.register(new ChordChangesExerciseTypePlugin())
 exerciseTypeRegistry.register(new StrummingExerciseTypePlugin())
+
+const criterionRegistry = new SuccessCriterionRegistryAdapter()
+criterionRegistry.register(new BpmTargetCriterionPlugin())
+criterionRegistry.register(new RepetitionsCriterionPlugin())
+criterionRegistry.register(new ConsecutiveRepetitionsCriterionPlugin())
 
 const catalog = new DatabaseCatalogAdapter(prisma)
 const categoryRepo = new DatabaseCategoryAdapter(prisma)
@@ -109,8 +118,8 @@ registerCategoryRoutes(app, {
   getAll: new GetCategories(categoryRepo),
 })
 registerExerciseRoutes(app, {
-  create: new CreateExercise(exerciseRepo, catalog, exerciseTypeRegistry),
-  update: new UpdateExercise(exerciseRepo, catalog),
+  create: new CreateExercise(exerciseRepo, catalog, exerciseTypeRegistry, criterionRegistry),
+  update: new UpdateExercise(exerciseRepo, catalog, criterionRegistry),
   archive: new ArchiveExercise(exerciseRepo),
   getAll: new GetExercises(exerciseRepo),
   getOne: new GetExercise(exerciseRepo),

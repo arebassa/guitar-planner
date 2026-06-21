@@ -62,7 +62,7 @@ const eligibleExercise: ExerciseForScoring = {
   manualPriority: null,
   temporaryBlockUntil: null,
   acceptedVariation: null,
-  successCriteria: [],
+  successCriteria: null,
 }
 
 function makeTemplateRepo(overrides: Partial<TemplateRepository> = {}): TemplateRepository {

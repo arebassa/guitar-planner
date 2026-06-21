@@ -33,7 +33,7 @@ export interface PlannedExercise {
   readonly snapshotDifficulty: number
   readonly snapshotBpm: number | null
   readonly snapshotCategoryName: string | null
-  readonly snapshotSuccessCriterion: string | null
+  readonly snapshotSuccessCriteria: Record<string, unknown> | null
   readonly snapshotVariationName: string | null
   readonly snapshotVariationBpm: number | null
   readonly snapshotVariationDifficulty: number | null

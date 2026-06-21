@@ -32,7 +32,7 @@ function makeExerciseRepo(exercise: Exercise | null): ExerciseRepository {
 const baseExercise: Exercise = {
   id: 'ex-1',
   name: 'Test Exercise',
-  description: null,
+  successCriteria: null,
   difficulty: 3,
   bpm: 120,
   notes: null,

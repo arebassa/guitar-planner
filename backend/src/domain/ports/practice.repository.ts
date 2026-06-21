@@ -4,6 +4,7 @@ import type {
   PracticeWithDurations,
   PaginatedResult,
 } from '../model/practice.entity.js'
+import type { SuccessCriterion } from '../model/success-criterion.js'
 
 export interface ExerciseForScoring {
   readonly id: string
@@ -18,7 +19,7 @@ export interface ExerciseForScoring {
     readonly difficulty: number | null
     readonly bpm: number | null
   } | null
-  readonly successCriteria: string[]
+  readonly successCriteria: SuccessCriterion | null
 }
 
 export interface ExerciseHistory {
@@ -38,7 +39,7 @@ export interface CreatePlannedExerciseData {
   snapshotDifficulty: number
   snapshotBpm: number | null
   snapshotCategoryName: string | null
-  snapshotSuccessCriterion: string | null
+  snapshotSuccessCriteria: SuccessCriterion | null
   snapshotVariationName: string | null
   snapshotVariationBpm: number | null
   snapshotVariationDifficulty: number | null

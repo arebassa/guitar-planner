@@ -196,7 +196,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       snapshotDifficulty: number
       snapshotBpm: number | null
       snapshotCategoryName: string | null
-      snapshotSuccessCriterion: string | null
+      snapshotSuccessCriteria: unknown
       snapshotVariationName: string | null
       snapshotVariationBpm: number | null
       snapshotVariationDifficulty: number | null
@@ -242,7 +242,8 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
           snapshotDifficulty: pe.snapshotDifficulty,
           snapshotBpm: pe.snapshotBpm,
           snapshotCategoryName: pe.snapshotCategoryName,
-          snapshotSuccessCriterion: pe.snapshotSuccessCriterion,
+          snapshotSuccessCriteria:
+            (pe.snapshotSuccessCriteria as Record<string, unknown> | null) ?? null,
           snapshotVariationName: pe.snapshotVariationName,
           snapshotVariationBpm: pe.snapshotVariationBpm,
           snapshotVariationDifficulty: pe.snapshotVariationDifficulty,

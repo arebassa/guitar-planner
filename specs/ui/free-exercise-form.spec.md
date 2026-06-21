@@ -4,7 +4,7 @@
 
 - **Type**: page
 - **Selector**: app-free-exercise-form
-- **File**: frontend/src/app/infrastructure/exercises/free/free-exercise-form.component.ts
+- **File**: frontend/src/app/infrastructure/exercises/forms/free-exercise-form.component.ts
 - **Route (create)**: /exercises/new/free
 - **Route (edit)**: /exercises/:id/edit
 
@@ -16,15 +16,16 @@ Full-page form for creating and editing an Exercise of type `free`. Shows only b
 
 - `exercise = signal<Exercise | null>(null)` — null when creating, populated when editing
 - `isEditMode = computed(() => this.exercise() !== null)`
-- `form: FormGroup` — reactive form for all fields
+- `form = new FormGroup({ ...createBaseExerciseFormControls() })` — base controls via shared util; no type-specific controls for `free`
 - `isTouched = signal(false)` — true after the user interacts with any field
 - `pendingValidations = computed<ValidationItem[]>(...)` — items for app-validation-summary
 - `showVariationForm = signal(false)` — toggles inline variation form
 - `variationToEdit = signal<Variation | null>(null)` — null when adding, populated when editing
-- `categories: CategoryTreeNode[]` — loaded via CategoryService on init
 - `exerciseService = inject(ExerciseService)`
-- `categoryService = inject(CategoryService)`
 - `router = inject(Router)`
+- `@ViewChild('baseFields') baseFields: ExerciseFormBaseFieldsComponent` — used on save to collect staged attachments via `baseFields.getStagedFiles()`
+
+Category loading, difficulty/priority options, and form filling on edit are handled entirely by `ExerciseFormBaseFieldsComponent`. Do not inject `CategoryService` here.
 
 ## Template
 
@@ -41,168 +42,73 @@ div.sticky-header
       @if isEditMode()  → exercise().name
       @else             → i18n: 'exercise.free.new_title'
 
-    p-button [primary]
-      label: i18n: 'action.save'
-      [disabled]: form.invalid || !isTouched()
-      (onClick): onSave()
+    @if loading()
+      p-skeleton width="80px" height="36px"
+    @else
+      p-button [primary]
+        label: i18n: 'action.save'
+        [disabled]: form.invalid || !isTouched()
+        (onClick): onSave()
 
   app-validation-summary
     [items]: pendingValidations()
     visible: isTouched() && form.invalid
 ```
 
-### Section 1 — Identificación [base]
+### Sections 1–4 — Base fields (shared)
 
 ```
-p-card
-  header: i18n: 'exercise.section.identification'
-
-  p-floatlabel
-    input pInputText id="field-name"
-      [formControl]: form.controls.name
-      (blur): isTouched.set(true)
-    label for="field-name": i18n: 'exercise.field.name'
-
-  div.fields-grid
-    div.field
-      label for="field-difficulty": i18n: 'exercise.field.difficulty'
-      p-selectbutton id="field-difficulty"
-        [options]: [1, 2, 3, 4, 5]
-        [formControl]: form.controls.difficulty
-
-    div.field
-      label for="field-categories": i18n: 'exercise.field.categories'
-      p-treeSelect id="field-categories"
-        [options]: categories
-        [formControl]: form.controls.categoryIds
-        selectionMode: "multiple"
-        display: "chip"
-        placeholder: i18n: 'exercise.field.categories_placeholder'
+app-exercise-form-base-fields #baseFields
+  [form]: form
+  [exerciseId]: exercise()?.id ?? null
+  [exerciseToFill]: exercise()
+  (touched): isTouched.set(true)
 ```
 
-**Field layout:** nombre full-width; dificultad y categorías en `.fields-grid` (2 columnas desktop).
-**Nota de etiquetas:** `p-selectbutton` y `p-treeselect` no son compatibles con `p-floatlabel` — usar `<label>` fija encima según la convención de DESIGN.md.
+These four sections (Identificación, Propiedades, Avanzado, Adjuntos) are rendered entirely by `ExerciseFormBaseFieldsComponent`. The component manages:
 
-### Section 2 — Propiedades [base]
+- Category tree loading via `CategoryService`
+- Difficulty and priority option lists
+- Filling the form when `exerciseToFill` changes (reactive `effect()` in the child's constructor)
+- Staging file uploads in create mode; call `baseFields.getStagedFiles()` in `onSave()` to retrieve them
 
-```
-p-card
-  header: i18n: 'exercise.section.properties'
+See `frontend/src/app/infrastructure/exercises/forms/exercise-form-base-fields.component.ts` for the full spec of these sections.
 
-  div.fields-grid
-    div.field
-      label for="field-bpm": i18n: 'exercise.field.bpm'
-      p-inputnumber id="field-bpm"
-        [formControl]: form.controls.bpm
-        [showButtons]: true
-        buttonLayout: "stacked"
-        [step]: 5
-        [min]: 20
-        [max]: 300
-        suffix: " bpm"
-
-  p-floatlabel
-    textarea pInputTextarea id="field-success-criterion"
-      [formControl]: form.controls.successCriterion
-      [rows]: 2
-      [autoResize]: true
-    label: i18n: 'exercise.field.success_criterion'
-
-  p-floatlabel
-    input pInputText id="field-url" type="url"
-      [formControl]: form.controls.url
-    label: i18n: 'exercise.field.url'
-
-  div.field
-    label for="field-notes": i18n: 'exercise.field.notes'
-    p-editor id="field-notes"
-      [formControl]: form.controls.notes
-      [style]: { height: '120px' }
-      ng-template#header → toolbar completo (ver DESIGN.md § Rich text fields)
-```
-
-**Field layout:** BPM en `.fields-grid` (2 columnas desktop); criterio de éxito, URL y notas full-width.
-**Nota de etiquetas:** `p-inputnumber` con `buttonLayout="stacked"` y `p-editor` no son compatibles con `p-floatlabel` — usar `<label>` fija encima con `div.field`.
-
-### Section 3 — Avanzado [base] (colapsable)
+### Loading state
 
 ```
-p-accordion [value]: null
-  p-accordion-panel
-    header: i18n: 'exercise.section.advanced'
-
-    div.fields-grid
-      div.field
-        label for="field-manual-priority": i18n: 'exercise.field.manual_priority'
-        p-selectbutton id="field-manual-priority"
-          [options]: [
-            { label: 'exercise.priority.low' | translate,    value: 'low'    },
-            { label: 'exercise.priority.normal' | translate, value: 'normal' },
-            { label: 'exercise.priority.high' | translate,   value: 'high'   }
-          ]
-          [formControl]: form.controls.manualPriority
-
-      p-togglebutton id="field-favorite"
-        [formControl]: form.controls.favorite
-        onLabel: i18n: 'exercise.field.favorite_on'
-        offLabel: i18n: 'exercise.field.favorite_off'
-        onIcon: "pi pi-heart-fill"
-        offIcon: "pi pi-heart"
-
-      p-floatlabel
-        p-datepicker id="field-temporary-block"
-          [formControl]: form.controls.temporaryBlockUntil
-          [minDate]: today
-          dateFormat: "dd/mm/yy"
-          appendTo: "body"
-        label: i18n: 'exercise.field.temporary_block_until'
+@if loading()
+  div.page-content
+    p-skeleton height="200px" styleClass="w-full"  // × 4 placeholders
 ```
 
-**Field layout:** los 3 campos en `.fields-grid` (2 columnas desktop), excepto en mobile donde van en columna única.
-**Nota de etiquetas:** `p-selectbutton` no es compatible con `p-floatlabel` — usar `<label>` fija encima.
-
-### Section 4 — Adjuntos [base]
-
-El panel de adjuntos es visible en ambos modos (crear y editar). Ver ADR-0021.
+### Error state
 
 ```
-p-card
-  header: i18n: 'exercise.section.attachments'
-
-  app-exercise-attachment-panel
-    [exerciseId]: exercise()?.id ?? null   // null = modo staging (crear)
+@if loadError()
+  div.page-content
+    p-message severity="error" [text]: 'exercise.load_error' | translate
 ```
 
-**Modo crear (staging):** cuando `exerciseId` es `null`, el panel almacena los archivos seleccionados en memoria (`stagedFiles = signal<File[]>([])`), mostrando previsualizaciones con blob URLs. Al guardar el ejercicio (`onSave()`), tras el `exerciseService.create()` exitoso se itera sobre los staged files y se llama `attachmentService.upload(newId, file)` por cada uno.
-
-**Modo editar:** cuando `exerciseId` está presente, el panel sube los archivos inmediatamente (comportamiento actual).
-
-El componente `ExerciseAttachmentPanelComponent` debe exponer:
-
-- `@Input() exerciseId: string | null = null`
-- `getStagedFiles(): File[]` — retorna los archivos pendientes de subir (solo relevante en modo staging)
-
-### Section 5 — Variaciones [base]
+### Section 5 — Variaciones (edit mode only)
 
 ```
 p-card
   header: i18n: 'exercise.section.variations'
 
-  @if (exercise()?.variations ?? []).length === 0
+  @if (variations().length === 0)
     p-message [severity]: "info"
       text: i18n: 'exercise.variations.empty'
 
-  @for variation of exercise()?.variations ?? []
+  @for variation of variations(); track variation.id
     p-card.variation-card
       header:
         span {{ variation.name }}
         p-tag
           [severity]: variationStateSeverity(variation.state)
           [value]: 'variation.state.' + variation.state | translate
-
       content:
         span BPM: {{ variation.bpm ?? ('variation.inherited' | translate) }}
-
       footer.variation-card__footer:
         p-button [text] icon="pi pi-pencil"
           aria-label: 'action.edit' | translate
@@ -221,7 +127,6 @@ p-card
       p-floatlabel
         input pInputText id="field-var-name"
           [formControl]: variationForm.controls.name
-          (blur): (no-op — variation form has no isTouched guard)
         label: i18n: 'variation.field.name'
 
       div.field
@@ -249,12 +154,12 @@ p-card
 ## Interactions
 
 - **navigateBack()**: `router.navigate(['/exercises'])`
-- **onSave()**: si `isEditMode()` llama `exerciseService.update(exercise().id, payload)`; si no, `exerciseService.create(payload)`. El payload es `{ type: 'free', payload: { version: 1 }, ...campos base }`. En éxito: `router.navigate(['/exercises'])`. En error: `p-toast severity="error"`.
+- **onSave()**: si `isEditMode()` llama `exerciseService.update(exercise().id, payload)`; si no, `exerciseService.create(payload)`. El payload es `{ type: 'free', payload: { version: 1 }, ...campos base }`. En crear: itera sobre `baseFields.getStagedFiles()` y llama `attachmentService.upload(newId, file)` por cada uno. En éxito: `router.navigate(['/exercises'])`. En error: `p-toast severity="error"`.
 - **editVariation(v)**: `variationToEdit.set(v)`, `showVariationForm.set(true)`, rellena `variationForm` con `v.name` y `v.bpm`.
-- **archiveVariation(v)**: abre `p-confirmdialog`. En confirmación: `exerciseService.archiveVariation(v.id)`. En éxito: refresca `exercise()`. En error: `p-toast severity="error"`.
+- **archiveVariation(v)**: abre `p-confirmdialog`. En confirmación: `variationService.archive(exerciseId, v.id)`. En éxito: refresca variaciones. En error: `p-toast severity="error"`.
 - **cancelVariationForm()**: `showVariationForm.set(false)`, `variationToEdit.set(null)`, `variationForm.reset()`.
-- **saveVariation()**: si `variationToEdit()` llama `exerciseService.updateVariation(variationToEdit().id, payload)`; si no, `exerciseService.createVariation(exercise().id, payload)`. El payload de variación es `{ version: 1 }` (sin campos específicos de tipo). En éxito: refresca `exercise()`, llama `cancelVariationForm()`. En error: `p-toast severity="error"`.
-- **variationStateSeverity(state)**: retorna la severidad para `p-tag` según la tabla estándar (`proposed` → `secondary`, `accepted` → `success`, `rejected` → `danger`).
+- **saveVariation()**: si `variationToEdit()` llama `variationService.update(...)`; si no, `variationService.create(exercise().id, payload)`. El payload de variación es `{ version: 1 }`. En éxito: refresca variaciones, llama `cancelVariationForm()`. En error: `p-toast severity="error"`.
+- **variationStateSeverity(state)**: `proposed` → `secondary`, `accepted` → `success`, `rejected` → `danger`.
 
 ## Layout
 
@@ -275,46 +180,36 @@ Background: `var(--surface-card)`. Border-bottom: `1px solid var(--surface-borde
 
 Full-width. Padding interno: `24px`. Campos con `gap: 16px`.
 
-### Field layout per breakpoint
-
-- **Mobile (< 768px)**: columna única, todos los campos al 100%.
-- **Desktop (≥ 768px)**: `.fields-grid` (2 columnas) para campos cortos: dificultad, BPM, prioridad manual, favorito, bloqueo temporal. Full-width para: nombre, criterio de éxito, URL, notas.
-
-### Variation cards
-
-`display: flex; flex-direction: column; gap: 8px`. Mobile: full-width. Desktop: `max-width: 480px`.
+El layout de dos columnas (`.fields-grid`) dentro de las secciones base lo gestiona `ExerciseFormBaseFieldsComponent`.
 
 ## Responsive
 
-| Elemento                           | Mobile (< 768px)              | Desktop (≥ 768px)              |
-| ---------------------------------- | ----------------------------- | ------------------------------ |
-| Page padding                       | 16px                          | 24px                           |
-| Título sticky header               | Truncado con ellipsis         | Texto completo                 |
-| Section cards                      | Full-width, sin border-radius | Full-width, border-radius: 8px |
-| Campos cortos (BPM, dificultad...) | 100% width                    | Grid 2 columnas                |
-| `p-selectbutton` dificultad 1–5    | Compacto, solo números        | Solo números                   |
-| Tarjetas de variación              | Full-width                    | max-width: 480px               |
-| Formulario inline variación        | Full-width                    | max-width: 480px               |
+| Elemento              | Mobile (< 768px)      | Desktop (≥ 768px) |
+| --------------------- | --------------------- | ----------------- |
+| Page padding          | 16px                  | 24px              |
+| Título sticky header  | Truncado con ellipsis | Texto completo    |
+| Tarjetas de variación | Full-width            | max-width: 480px  |
+| Formulario variación  | Full-width            | max-width: 480px  |
 
 ## Loading state
 
 En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la carga:
 
-- Mostrar un `p-skeleton` por sección, `height: 200px`, full-width.
-- Ocultar el botón Guardar del sticky header (sustituir por skeleton).
-- En error de carga: `p-message severity="error"` full-width con `i18n: 'exercise.load_error'` y botón "Reintentar" que llama al método de carga.
+- Mostrar cuatro `p-skeleton` `height: 200px` full-width (uno por sección base).
+- Sustituir el botón Guardar del sticky header por un skeleton.
+- En error de carga: `p-message severity="error"` con `i18n: 'exercise.load_error'`.
 
 ## Empty states
 
-- **Sin variaciones**: `p-message severity="info"` con `i18n: 'exercise.variations.empty'`. El botón "Añadir variación" siempre visible independientemente.
-- **Adjuntos en modo creación**: el panel está visible pero en modo staging. No hay mensaje "guarda primero" — el usuario puede seleccionar archivos antes de guardar y se subirán automáticamente tras la creación.
+- **Sin variaciones**: `p-message severity="info"` con `i18n: 'exercise.variations.empty'`. El botón "Añadir variación" siempre visible.
+- **Adjuntos en modo creación**: el panel de adjuntos usa staging (el usuario puede seleccionar archivos antes de guardar). Los archivos se suben automáticamente tras la creación. No hay mensaje "guarda primero".
 
 ## CSS classes (component-scoped)
 
 ```css
 .sticky-header {
   position: sticky;
-  top: var(--topnav-height, 56px); /* sits below the app nav bar */
+  top: var(--topnav-height, 56px);
   z-index: 99;
   background: var(--surface-card);
   border-bottom: 1px solid var(--surface-border);
@@ -333,6 +228,11 @@ En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la car
   flex: 1;
   text-align: center;
   margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .page-content {
@@ -342,11 +242,7 @@ En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la car
   padding: 24px;
 }
 
-.fields-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
+/* .fields-grid lives in ExerciseFormBaseFieldsComponent, not here */
 
 .variation-card {
   max-width: 480px;
@@ -378,9 +274,6 @@ En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la car
   .page-content {
     padding: 16px;
   }
-  .fields-grid {
-    grid-template-columns: 1fr;
-  }
   .variation-card,
   .variation-form {
     max-width: 100%;
@@ -390,51 +283,32 @@ En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la car
 
 ## i18n keys
 
-Todas las claves deben añadirse a `frontend/src/assets/i18n/es.json`:
+Las claves de los campos base (nombre, dificultad, categorías, BPM, etc.) las gestiona `ExerciseFormBaseFieldsComponent` y están documentadas en su propio spec. Las claves propias de este componente son:
 
-| Key                                     | Spanish                                 |
-| --------------------------------------- | --------------------------------------- |
-| `exercise.free.new_title`               | Nuevo ejercicio — Libre                 |
-| `exercise.section.identification`       | Identificación                          |
-| `exercise.section.properties`           | Propiedades                             |
-| `exercise.section.advanced`             | Avanzado                                |
-| `exercise.section.attachments`          | Archivos adjuntos                       |
-| `exercise.section.variations`           | Variaciones                             |
-| `exercise.field.name`                   | Nombre                                  |
-| `exercise.field.difficulty`             | Dificultad                              |
-| `exercise.field.categories`             | Categorías                              |
-| `exercise.field.categories_placeholder` | Seleccionar categorías...               |
-| `exercise.field.manual_priority`        | Prioridad manual                        |
-| `exercise.field.bpm`                    | BPM                                     |
-| `exercise.field.success_criterion`      | Criterio de éxito                       |
-| `exercise.field.url`                    | URL de referencia                       |
-| `exercise.field.notes`                  | Notas                                   |
-| `exercise.priority.low`                 | Baja                                    |
-| `exercise.priority.normal`              | Normal                                  |
-| `exercise.priority.high`                | Alta                                    |
-| `exercise.field.temporary_block_until`  | Bloqueado hasta                         |
-| `exercise.field.favorite_on`            | Favorito                                |
-| `exercise.field.favorite_off`           | Favorito                                |
-| `exercise.variations.empty`             | Este ejercicio aún no tiene variaciones |
-| `exercise.load_error`                   | Error al cargar el ejercicio            |
-| `exercise.free.add_variation`           | Añadir variación                        |
-| `variation.field.name`                  | Nombre                                  |
-| `variation.field.bpm`                   | BPM                                     |
-| `variation.field.bpm_placeholder`       | Hereda del ejercicio                    |
-| `variation.inherited`                   | Heredado                                |
-| `variation.state.proposed`              | Propuesto                               |
-| `variation.state.accepted`              | Aceptado                                |
-| `variation.state.rejected`              | Rechazado                               |
-| `action.save`                           | Guardar                                 |
-| `action.cancel`                         | Cancelar                                |
-| `action.back`                           | Volver                                  |
-| `action.edit`                           | Editar                                  |
-| `action.archive`                        | Archivar                                |
+| Key                               | Spanish                                 |
+| --------------------------------- | --------------------------------------- |
+| `exercise.free.new_title`         | Nuevo ejercicio — Libre                 |
+| `exercise.free.add_variation`     | Añadir variación                        |
+| `exercise.section.variations`     | Variaciones                             |
+| `exercise.variations.empty`       | Este ejercicio aún no tiene variaciones |
+| `exercise.load_error`             | Error al cargar el ejercicio            |
+| `variation.field.name`            | Nombre                                  |
+| `variation.field.bpm`             | BPM                                     |
+| `variation.field.bpm_placeholder` | Hereda del ejercicio                    |
+| `variation.inherited`             | Heredado                                |
+| `variation.state.proposed`        | Propuesto                               |
+| `variation.state.accepted`        | Aceptado                                |
+| `variation.state.rejected`        | Rechazado                               |
+| `action.save`                     | Guardar                                 |
+| `action.cancel`                   | Cancelar                                |
+| `action.back`                     | Volver                                  |
+| `action.edit`                     | Editar                                  |
+| `action.archive`                  | Archivar                                |
 
 ## Validation
 
 Items para `<app-validation-summary>` (visible cuando `isTouched() && form.invalid`):
 
-- `{ key: 'validation.exercise.name_required', fieldId: 'field-name' }` — cuando `form.controls.name` está vacío
-- `{ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' }` — cuando `form.controls.difficulty` es null
-- `{ key: 'validation.exercise.categories_required', fieldId: 'field-categories' }` — cuando `form.controls.categoryIds` está vacío
+- `{ key: 'validation.exercise.name_required', fieldId: 'field-name' }` — cuando `name` está vacío
+- `{ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' }` — cuando `difficulty` es null
+- `{ key: 'validation.exercise.categories_required', fieldId: 'field-categories' }` — cuando `categoryIds` está vacío

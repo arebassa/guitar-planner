@@ -21,7 +21,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
     try {
       const exercise = await useCases.create.execute({
         name: body['name'] as string,
-        description: body['description'] as string | undefined,
+        successCriteria: body['successCriteria'] as never,
         difficulty: body['difficulty'] as number,
         bpm: body['bpm'] as number | undefined,
         notes: body['notes'] as string | undefined,
@@ -80,7 +80,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
     try {
       return await useCases.update.execute(request.params.id, {
         name: body['name'] as string | undefined,
-        description: body['description'] as string | undefined,
+        successCriteria: body['successCriteria'] as never,
         difficulty: body['difficulty'] as number | undefined,
         bpm: body['bpm'] as number | undefined,
         notes: body['notes'] as string | undefined,
