@@ -22,22 +22,29 @@ import {
   ValidationItem,
 } from '../../shared/validation-summary.component'
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
+import { ChordProgressionFormComponent } from '../../library/chord-progression-form.component'
 import { AttachmentService } from '../../../application/attachment.service'
 import { ExerciseService } from '../../../application/exercise.service'
 import { VariationService } from '../../../application/variation.service'
 import { ChordService } from '../../../application/chord.service'
+import { ChordProgressionService } from '../../../application/chord-progression.service'
 import type { Exercise } from '../../../domain/exercise'
 import type { Variation, VariationState } from '../../../domain/variation'
 import type { Chord } from '../../../domain/chord'
+import type { ChordProgression } from '../../../domain/chord-progression'
 import {
   atLeastOneValidator,
   createBaseExerciseFormControls,
   extractBaseExercisePayload,
 } from './exercise-form-base.utils'
+import {
+  createChordProgressionFormControls,
+  extractChordProgressionPayload,
+} from '../../library/chord-progression-form.utils'
 
 interface ChordRef {
   chordId: string
-  fingeringId: null
+  fingeringId: string | null
 }
 
 @Component({
@@ -61,6 +68,7 @@ interface ChordRef {
     OrderList,
     ValidationSummaryComponent,
     ExerciseFormBaseFieldsComponent,
+    ChordProgressionFormComponent,
   ],
   styles: [
     `
@@ -126,6 +134,27 @@ interface ChordRef {
         padding: 16px;
         border: 1px solid var(--surface-border);
         border-radius: 8px;
+      }
+      .chord-library-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 4px;
+      }
+      .inline-progression-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        background: var(--surface-ground);
+      }
+      .inline-form-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
       }
       .form-actions {
         display: flex;
@@ -223,6 +252,7 @@ interface ChordRef {
                 [suggestions]="chordSearchResults()"
                 field="name"
                 [multiple]="true"
+                [(ngModel)]="chordAutocompleteModel"
                 (completeMethod)="searchChords($event)"
                 (onSelect)="onChordSelected($event)"
                 (onUnselect)="onChordRemoved($event)"
@@ -232,7 +262,66 @@ interface ChordRef {
                 <ng-template #item let-chord>{{ chord.name }}</ng-template>
                 <ng-template #selecteditem let-chord>{{ chord.name }}</ng-template>
               </p-autoComplete>
+
+              <div class="chord-library-actions">
+                <p-button
+                  [text]="true"
+                  icon="pi pi-download"
+                  [label]="'library.chord_progression.load_from' | translate"
+                  (onClick)="openProgressionPicker()"
+                />
+                @if (selectedChords().length >= 2) {
+                  <p-button
+                    [text]="true"
+                    icon="pi pi-save"
+                    [label]="'library.chord_progression.save_as' | translate"
+                    (onClick)="openSaveAsProgression()"
+                  />
+                }
+                @if (sourceProgressionId()) {
+                  <p-tag
+                    [value]="'library.chord_progression.loaded_from' | translate"
+                    severity="secondary"
+                  />
+                }
+              </div>
+
+              @if (loadingFromProgression()) {
+                <p-autoComplete
+                  id="field-progression-picker"
+                  [suggestions]="progressionSearchResults()"
+                  field="name"
+                  (completeMethod)="searchProgressions($event)"
+                  (onSelect)="onProgressionSelected($event)"
+                  [placeholder]="'library.chord_progression.load_from' | translate"
+                  styleClass="w-full"
+                >
+                  <ng-template #item let-p>{{ p.name }}</ng-template>
+                </p-autoComplete>
+              }
             </div>
+
+            @if (savingAsProgression()) {
+              <div class="inline-progression-form">
+                <app-chord-progression-form
+                  [form]="newProgressionForm"
+                  (touched)="isTouched.set(true)"
+                />
+                <div class="inline-form-actions">
+                  <p-button
+                    [outlined]="true"
+                    severity="secondary"
+                    [label]="'action.cancel' | translate"
+                    (onClick)="cancelSaveAsProgression()"
+                  />
+                  <p-button
+                    [label]="'library.chord_progression.save_and_continue' | translate"
+                    [disabled]="newProgressionForm.invalid"
+                    (onClick)="saveProgression()"
+                  />
+                </div>
+              </div>
+            }
 
             <div class="field">
               <label
@@ -433,6 +522,7 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   private readonly variationService = inject(VariationService)
   private readonly attachmentService = inject(AttachmentService)
   private readonly chordService = inject(ChordService)
+  private readonly chordProgressionService = inject(ChordProgressionService)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
@@ -448,6 +538,13 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   readonly chordSearchResults = signal<Chord[]>([])
   readonly selectedChords = signal<ChordRef[]>([])
   readonly fixedSequence = signal<Chord[]>([])
+  readonly sourceProgressionId = signal<string | null>(null)
+  readonly savingAsProgression = signal(false)
+  readonly loadingFromProgression = signal(false)
+  readonly progressionSearchResults = signal<ChordProgression[]>([])
+
+  chordAutocompleteModel: Chord[] = []
+  newProgressionForm = new FormGroup({ ...createChordProgressionFormControls() })
 
   readonly sequenceTypeOptions = [
     { label: 'exercise.chord_changes.sequential', value: 'sequential' },
@@ -535,6 +632,7 @@ export class ChordChangesExerciseFormComponent implements OnInit {
           fc.generationMode.value === 'random' && fc.randomSequenceLength.value
             ? { sequenceLength: fc.randomSequenceLength.value }
             : null,
+        chordProgressionId: this.sourceProgressionId(),
       },
     }
 
@@ -585,6 +683,61 @@ export class ChordChangesExerciseFormComponent implements OnInit {
 
   onSequenceReorder(event: { value: Chord[] }): void {
     this.fixedSequence.set(event.value)
+  }
+
+  openProgressionPicker(): void {
+    this.loadingFromProgression.set(true)
+  }
+
+  searchProgressions(event: { query: string }): void {
+    this.chordProgressionService.getAll().then((all) => {
+      const q = event.query.toLowerCase()
+      this.progressionSearchResults.set(
+        q ? all.filter((p) => p.name.toLowerCase().includes(q)) : all,
+      )
+    })
+  }
+
+  async onProgressionSelected(event: { value: ChordProgression }): Promise<void> {
+    const progression = event.value
+    const allChords = await this.chordService.search('')
+    const chordMap = new Map(allChords.map((c) => [c.id, c]))
+    const resolved = progression.chords.map(
+      (ref) => chordMap.get(ref.chordId) ?? ({ id: ref.chordId, name: ref.chordId } as Chord),
+    )
+    this.selectedChords.set(progression.chords)
+    this.fixedSequence.set(resolved)
+    this.chordAutocompleteModel = resolved
+    this.form.controls.chordCount.setValue(progression.chords.length)
+    this.sourceProgressionId.set(progression.id)
+    this.loadingFromProgression.set(false)
+    this.isTouched.set(true)
+  }
+
+  openSaveAsProgression(): void {
+    this.newProgressionForm.controls.chords.setValue(this.selectedChords())
+    this.savingAsProgression.set(true)
+  }
+
+  cancelSaveAsProgression(): void {
+    this.savingAsProgression.set(false)
+    this.newProgressionForm.reset({ name: '', chords: [], key: null })
+  }
+
+  async saveProgression(): Promise<void> {
+    if (this.newProgressionForm.invalid) return
+    const progressionPayload = extractChordProgressionPayload(this.newProgressionForm)
+    try {
+      const prog = await this.chordProgressionService.create(progressionPayload)
+      this.sourceProgressionId.set(prog.id)
+      this.cancelSaveAsProgression()
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.chord_progression.save_error'),
+      })
+    }
   }
 
   editVariation(v: Variation): void {
@@ -678,7 +831,12 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     const chordIds = (p['chords'] as string[]) ?? []
     this.selectedChords.set(chordIds.map((id) => ({ chordId: id, fingeringId: null })))
     this.form.controls.chordCount.setValue(chordIds.length)
-    this.fixedSequence.set(chordIds.map((id) => ({ id, name: id }) as Chord))
+    const resolvedChords = chordIds.map((id) => ({ id, name: id }) as Chord)
+    this.fixedSequence.set(resolvedChords)
+    this.chordAutocompleteModel = resolvedChords
+    if (typeof p['chordProgressionId'] === 'string') {
+      this.sourceProgressionId.set(p['chordProgressionId'])
+    }
   }
 
   private async loadExercise(id: string): Promise<void> {

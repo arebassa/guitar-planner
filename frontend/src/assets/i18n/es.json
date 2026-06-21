@@ -491,9 +491,13 @@
     "strumming_pattern": {
       "name_required": "El nombre del patrón es obligatorio"
     },
+    "strumming": {
+      "pattern_required": "Selecciona un patrón de rasgueo"
+    },
     "chord_progression": {
       "name_required": "El nombre de la progresión es obligatorio",
-      "chords_required": "Añade al menos dos acordes"
+      "chords_required": "Añade al menos dos acordes",
+      "select_required": "Selecciona una progresión de acordes"
     }
   }
 }
