@@ -6,7 +6,7 @@ import type { Chord } from '../domain/chord.js'
 @Injectable({ providedIn: 'root' })
 export class ChordService {
   private readonly http = inject(HttpClient)
-  private readonly base = '/api/library/chords'
+  private readonly base = '/library/chords'
 
   async search(query: string): Promise<Chord[]> {
     const url = query ? `${this.base}?q=${encodeURIComponent(query)}` : this.base

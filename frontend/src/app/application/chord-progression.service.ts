@@ -12,7 +12,7 @@ export interface CreateChordProgressionInput {
 @Injectable({ providedIn: 'root' })
 export class ChordProgressionService {
   private readonly http = inject(HttpClient)
-  private readonly base = '/api/library/chord-progressions'
+  private readonly base = '/library/chord-progressions'
 
   async getAll(): Promise<ChordProgression[]> {
     return firstValueFrom(this.http.get<ChordProgression[]>(this.base))

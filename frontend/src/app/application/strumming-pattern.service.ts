@@ -16,7 +16,7 @@ export interface CreateStrummingPatternInput {
 @Injectable({ providedIn: 'root' })
 export class StrummingPatternService {
   private readonly http = inject(HttpClient)
-  private readonly base = '/api/library/strumming-patterns'
+  private readonly base = '/library/strumming-patterns'
 
   async getAll(): Promise<StrummingPattern[]> {
     return firstValueFrom(this.http.get<StrummingPattern[]>(this.base))
