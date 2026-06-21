@@ -7,6 +7,7 @@ import { Button } from 'primeng/button'
 import { ExerciseService } from '../../application/exercise.service'
 import { ExerciseListComponent } from './exercise-list.component'
 import { ExerciseDetailComponent } from './exercise-detail.component'
+import { ExerciseTypeSelectDialogComponent } from './exercise-type-select-dialog.component'
 import type { Exercise } from '../../domain/exercise'
 
 @Component({
@@ -19,6 +20,7 @@ import type { Exercise } from '../../domain/exercise'
     Button,
     ExerciseListComponent,
     ExerciseDetailComponent,
+    ExerciseTypeSelectDialogComponent,
   ],
   template: `
     <div class="page-content">
@@ -27,9 +29,14 @@ import type { Exercise } from '../../domain/exercise'
         <p-button
           [label]="'exercise.add' | translate"
           severity="primary"
-          (onClick)="createExercise()"
+          (onClick)="showTypeDialog = true"
         />
       </div>
+
+      <app-exercise-type-select-dialog
+        [(visible)]="showTypeDialog"
+        (typeSelected)="onTypeSelected($event)"
+      />
 
       <div style="display:flex;gap:24px;align-items:center">
         <div style="display:flex;align-items:center;gap:8px">
@@ -86,6 +93,7 @@ export class ExercisesPageComponent implements OnInit {
   showFavorites = signal(false)
   selectedExercise = signal<Exercise | null>(null)
 
+  showTypeDialog = false
   showArchivedVal = false
   showFavoritesVal = false
 
@@ -103,8 +111,8 @@ export class ExercisesPageComponent implements OnInit {
     this.load()
   }
 
-  createExercise(): void {
-    void this.router.navigate(['/exercises', 'new', 'free'])
+  onTypeSelected(type: string): void {
+    void this.router.navigate(['/exercises', 'new', type])
   }
 
   onEdit(ex: Exercise): void {
