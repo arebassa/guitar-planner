@@ -49,7 +49,7 @@ const KNOWN_TYPES = new Set([
     } @else {
       @switch (exercise()!.type) {
         @case ('free') {
-          <app-free-exercise-form />
+          <app-free-exercise-form [exerciseInput]="exercise()" />
         }
         @case ('strumming') {
           <app-strumming-exercise-form />

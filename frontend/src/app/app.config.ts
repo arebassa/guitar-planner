@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router'
 import { provideTranslateService } from '@ngx-translate/core'
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader'
 import { providePrimeNG } from 'primeng/config'
+import { MessageService, ConfirmationService } from 'primeng/api'
 import { definePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
 import { routes } from './app.routes'
@@ -28,6 +29,8 @@ const GuitarPreset = definePreset(Aura, {
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    MessageService,
+    ConfirmationService,
     provideHttpClient(),
     provideRouter(routes),
     provideTranslateService({ lang: 'es' }),

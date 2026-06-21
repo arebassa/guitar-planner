@@ -205,7 +205,7 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
           }
           @if (exercise.section) {
             <div class="prop-row">
-              <span class="prop-label">{{ 'exercise.section' | translate }}</span>
+              <span class="prop-label">{{ 'exercise.piece_section' | translate }}</span>
               <span class="prop-value">{{ exercise.section }}</span>
             </div>
           }

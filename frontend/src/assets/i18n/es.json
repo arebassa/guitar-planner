@@ -75,6 +75,41 @@
     "priority_low": "Baja",
     "priority_normal": "Normal",
     "priority_high": "Alta",
+    "free": {
+      "new_title": "Nuevo ejercicio — Libre",
+      "add_variation": "Añadir variación"
+    },
+    "section": {
+      "identification": "Identificación",
+      "properties": "Propiedades",
+      "advanced": "Avanzado",
+      "attachments": "Archivos adjuntos",
+      "variations": "Variaciones"
+    },
+    "field": {
+      "name": "Nombre",
+      "difficulty": "Dificultad",
+      "categories_placeholder": "Seleccionar categorías...",
+      "bpm": "BPM",
+      "success_criterion": "Criterio de éxito",
+      "url": "URL de referencia",
+      "notes": "Notas",
+      "temporary_block_until": "Bloqueado hasta",
+      "favorite_on": "Favorito",
+      "favorite_off": "Favorito"
+    },
+    "priority": {
+      "low": "Baja",
+      "normal": "Normal",
+      "high": "Alta"
+    },
+    "attachments": {
+      "save_first": "Guarda el ejercicio primero para poder adjuntar archivos"
+    },
+    "variations": {
+      "empty": "Este ejercicio aún no tiene variaciones"
+    },
+    "load_error": "Error al cargar el ejercicio",
     "favorite": "Favorito",
     "categories": "Categorías",
     "notes": "Notas",
@@ -94,7 +129,7 @@
     "repertoire_section": "Datos de repertorio",
     "title": "Título de la pieza",
     "artist_composer": "Artista / Compositor",
-    "section": "Sección",
+    "piece_section": "Sección",
     "repertoire_status": "Estado",
     "status_none": "Sin estado",
     "current_bpm": "BPM actual",
@@ -278,6 +313,7 @@
     "show_archived": "Mostrar archivadas",
     "empty": "No hay variaciones.",
     "inherit": "hereda del ejercicio",
+    "inherited": "Heredado",
     "name": "Nombre",
     "description": "Descripción",
     "difficulty": "Dificultad",
@@ -285,13 +321,31 @@
     "key": "Tonalidad",
     "pattern": "Patrón",
     "fingering": "Digitación",
-    "notes": "Notas"
+    "notes": "Notas",
+    "field": {
+      "name": "Nombre",
+      "bpm": "BPM",
+      "bpm_placeholder": "Hereda del ejercicio"
+    },
+    "state": {
+      "proposed": "Propuesto",
+      "accepted": "Aceptado",
+      "rejected": "Rechazado"
+    }
+  },
+  "action": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "back": "Volver",
+    "edit": "Editar",
+    "archive": "Archivar"
   },
   "validation": {
     "exercise": {
       "name_required": "El nombre del ejercicio es obligatorio",
       "difficulty_required": "La dificultad es obligatoria (1-5)",
-      "category_required": "Selecciona al menos una categoría"
+      "category_required": "Selecciona al menos una categoría",
+      "categories_required": "Selecciona al menos una categoría"
     },
     "variation": {
       "name_required": "El nombre de la variación es obligatorio"

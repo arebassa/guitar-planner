@@ -1,4 +1,5 @@
 import type { CategoryType } from './category'
+import type { Variation } from './variation'
 
 export type ManualPriority = 'low' | 'normal' | 'high'
 
@@ -36,6 +37,7 @@ export interface Exercise {
   repertoireStatusKey: string | null
   currentBpm: number | null
   targetBpm: number | null
+  variations?: Variation[]
   createdAt: string
   updatedAt: string
 }
