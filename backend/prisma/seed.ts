@@ -2,6 +2,8 @@ import { PrismaClient } from '@prisma/client'
 
 const prisma = new PrismaClient()
 
+// ─── Catalog values ────────────────────────────────────────────────────────────
+
 const catalogValues = [
   // RepertoireStatus
   {
@@ -40,7 +42,6 @@ const catalogValues = [
     i18nKey: 'catalog.repertoire_status.maintenance',
     sortOrder: 6,
   },
-
   // InclusionReason
   {
     catalog: 'inclusion_reason',
@@ -86,47 +87,317 @@ const catalogValues = [
   },
 ]
 
+// ─── Category tree ─────────────────────────────────────────────────────────────
+
+type CatDef = { key: string; name: string; type: 'exercise' | 'tip' | 'shared'; parentKey?: string }
+
+const categoryDefs: CatDef[] = [
+  // Exercise root categories
+  { key: 'tecnica', name: 'Técnica', type: 'exercise' },
+  { key: 'escalas', name: 'Escalas y arpegios', type: 'exercise' },
+  { key: 'acordes', name: 'Acordes', type: 'exercise' },
+  { key: 'rasgueo', name: 'Rasgueo', type: 'exercise' },
+  { key: 'fingerstyle', name: 'Fingerstyle', type: 'exercise' },
+  { key: 'repertorio', name: 'Repertorio', type: 'exercise' },
+  { key: 'teoria', name: 'Teoría y lectura', type: 'exercise' },
+  // Técnica children
+  { key: 'mano_derecha', name: 'Mano derecha', type: 'exercise', parentKey: 'tecnica' },
+  { key: 'mano_izquierda', name: 'Mano izquierda', type: 'exercise', parentKey: 'tecnica' },
+  { key: 'coordinacion', name: 'Coordinación', type: 'exercise', parentKey: 'tecnica' },
+  // Acordes children
+  { key: 'acordes_abiertos', name: 'Acordes abiertos', type: 'exercise', parentKey: 'acordes' },
+  { key: 'cejillas', name: 'Cejillas', type: 'exercise', parentKey: 'acordes' },
+  { key: 'acordes_jazz', name: 'Acordes de jazz', type: 'exercise', parentKey: 'acordes' },
+  // Escalas children
+  { key: 'escala_mayor', name: 'Escala mayor', type: 'exercise', parentKey: 'escalas' },
+  { key: 'escala_menor', name: 'Escala menor', type: 'exercise', parentKey: 'escalas' },
+  { key: 'modos', name: 'Modos', type: 'exercise', parentKey: 'escalas' },
+  { key: 'pentatonica', name: 'Pentatónica', type: 'exercise', parentKey: 'escalas' },
+  { key: 'arpegios', name: 'Arpegios', type: 'exercise', parentKey: 'escalas' },
+  // Tip categories
+  { key: 'tip_postura', name: 'Postura y técnica', type: 'tip' },
+  { key: 'tip_habitos', name: 'Hábitos de práctica', type: 'tip' },
+  { key: 'tip_teoria', name: 'Teoría', type: 'tip' },
+]
+
+// ─── Exercises ─────────────────────────────────────────────────────────────────
+
+type ExDef = {
+  name: string
+  difficulty: number
+  bpm?: number
+  successCriterion?: string
+  categoryKeys: string[]
+}
+
+const exerciseDefs: ExDef[] = [
+  // Mano izquierda
+  {
+    name: 'Ejercicio cromático (1-2-3-4)',
+    difficulty: 1,
+    bpm: 60,
+    successCriterion: 'Todos los dedos caen limpios sin tensión a 80 bpm',
+    categoryKeys: ['mano_izquierda'],
+  },
+  {
+    name: 'Ligados ascendentes y descendentes',
+    difficulty: 3,
+    bpm: 80,
+    successCriterion: 'Sonido uniforme entre notas picadas y ligadas',
+    categoryKeys: ['mano_izquierda', 'tecnica'],
+  },
+  {
+    name: 'Vibrato básico',
+    difficulty: 3,
+    categoryKeys: ['mano_izquierda'],
+  },
+  // Mano derecha
+  {
+    name: 'Trémolo p-a-m-i',
+    difficulty: 4,
+    bpm: 72,
+    successCriterion: 'Pulso uniforme, notas diferenciadas a 100 bpm',
+    categoryKeys: ['mano_derecha'],
+  },
+  {
+    name: 'Apoyando vs. tirando',
+    difficulty: 2,
+    bpm: 60,
+    categoryKeys: ['mano_derecha'],
+  },
+  // Coordinación
+  {
+    name: 'Sincronización manos (escala Do mayor)',
+    difficulty: 2,
+    bpm: 70,
+    successCriterion: 'Sin notas dobles ni retardos a 100 bpm',
+    categoryKeys: ['coordinacion', 'escala_mayor'],
+  },
+  // Escalas
+  {
+    name: 'Escala mayor — posición 1 (Do)',
+    difficulty: 2,
+    bpm: 80,
+    successCriterion: 'Limpia a 120 bpm con metrónomo',
+    categoryKeys: ['escala_mayor'],
+  },
+  {
+    name: 'Pentatónica menor — posición 1 (La)',
+    difficulty: 2,
+    bpm: 90,
+    categoryKeys: ['pentatonica'],
+  },
+  {
+    name: 'Escala menor natural — posición 1',
+    difficulty: 2,
+    bpm: 80,
+    categoryKeys: ['escala_menor'],
+  },
+  {
+    name: 'Modo dórico — patrón básico',
+    difficulty: 3,
+    bpm: 70,
+    categoryKeys: ['modos'],
+  },
+  // Arpegios
+  {
+    name: 'Arpegio Am7 — patrón p-i-m-a',
+    difficulty: 3,
+    bpm: 60,
+    successCriterion: 'Notas claras, sin silenciar cuerdas adyacentes',
+    categoryKeys: ['arpegios'],
+  },
+  {
+    name: 'Arpegio mayor 4 cuerdas (Do-Mi-Sol)',
+    difficulty: 2,
+    bpm: 72,
+    categoryKeys: ['arpegios'],
+  },
+  // Acordes
+  {
+    name: 'Cambios de acorde abierto (G-C-D-Em)',
+    difficulty: 2,
+    successCriterion: '4 cambios por minuto sin pausas',
+    categoryKeys: ['acordes_abiertos'],
+  },
+  {
+    name: 'Cejilla F mayor',
+    difficulty: 4,
+    bpm: 60,
+    successCriterion: 'Las 6 cuerdas suenan limpias',
+    categoryKeys: ['cejillas'],
+  },
+  {
+    name: 'Cejilla Bm',
+    difficulty: 3,
+    categoryKeys: ['cejillas'],
+  },
+  {
+    name: 'Acordes de jazz — Maj7, m7, dom7',
+    difficulty: 4,
+    categoryKeys: ['acordes_jazz'],
+  },
+  // Rasgueo
+  {
+    name: 'Rasgueo básico D-DU-UDU',
+    difficulty: 1,
+    bpm: 80,
+    successCriterion: 'Ritmo constante sin parar a 120 bpm',
+    categoryKeys: ['rasgueo'],
+  },
+  {
+    name: 'Rasgueo flamenco — patrón 1',
+    difficulty: 3,
+    bpm: 90,
+    categoryKeys: ['rasgueo'],
+  },
+  // Fingerstyle
+  {
+    name: 'Patrón fingerstyle p-i-m-a básico',
+    difficulty: 2,
+    bpm: 60,
+    categoryKeys: ['fingerstyle', 'mano_derecha'],
+  },
+  {
+    name: 'Independencia pulgar-dedos',
+    difficulty: 3,
+    bpm: 70,
+    successCriterion: 'Melodía en agudos y bajo simultáneos sin arrastrar',
+    categoryKeys: ['fingerstyle', 'coordinacion'],
+  },
+]
+
+// ─── Tips ──────────────────────────────────────────────────────────────────────
+
+type TipDef = { content: string; categoryKey: string }
+
+const tipDefs: TipDef[] = [
+  {
+    content:
+      '<p>Practica siempre con metrónomo aunque vayas despacio. La velocidad es consecuencia de la precisión, no al revés.</p>',
+    categoryKey: 'tip_habitos',
+  },
+  {
+    content:
+      '<p>Cuando un pasaje te cueste, divide el problema: primero mano izquierda sola, luego derecha sola, luego ambas a la mitad de tempo.</p>',
+    categoryKey: 'tip_habitos',
+  },
+  {
+    content:
+      '<p>Practica en bloques cortos de 25 minutos con descanso de 5. La práctica distribuida supera en retención a las sesiones largas sin parar.</p>',
+    categoryKey: 'tip_habitos',
+  },
+  {
+    content:
+      '<p>Mantén el pulgar de la mano izquierda en la parte central del mástil, opuesto al dedo medio. Evita que sobresalga por encima del mástil.</p>',
+    categoryKey: 'tip_postura',
+  },
+  {
+    content:
+      '<p>La tensión es el enemigo de la velocidad. Si notas tensión en el antebrazo, para, sacude la mano y retoma a un tempo más lento.</p>',
+    categoryKey: 'tip_postura',
+  },
+  {
+    content:
+      '<p>Los acordes de jazz se tocan habitualmente en cuatro o cinco cuerdas — no tienes que sonar las 6. Busca las voicings que omiten la quinta en el bajo.</p>',
+    categoryKey: 'tip_teoria',
+  },
+]
+
+// ─── Main ──────────────────────────────────────────────────────────────────────
+
 async function main() {
+  // 1. Catalog values (always idempotent)
   await prisma.catalogValue.createMany({ data: catalogValues, skipDuplicates: true })
-  console.log(`Seeded ${catalogValues.length} catalog values`)
+  console.log(`✓ ${catalogValues.length} catalog values`)
 
-  // Demo data for prototyping — delete when no longer needed
-  const existing = await prisma.category.findFirst({ where: { name: 'Técnica' } })
-  if (!existing) {
-    const cat = await prisma.category.create({ data: { name: 'Técnica', type: 'exercise' } })
+  // 2–5. Domain data — skip entirely if already seeded
+  const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
+  if (alreadySeeded) {
+    console.log('✓ Domain data already seeded — skipping')
+    return
+  }
 
-    const exercises = [
-      { name: 'Escala mayor (Do)', difficulty: 2, bpm: 80 },
-      { name: 'Arpegios AM7', difficulty: 3, bpm: 60 },
-      { name: 'Cejilla F mayor', difficulty: 4, bpm: null },
-      { name: 'Ligados descendentes', difficulty: 3, bpm: 100 },
-      { name: 'Trémolo ppp', difficulty: 5, bpm: 72 },
-    ]
-    for (const ex of exercises) {
-      await prisma.exercise.create({
-        data: { ...ex, categories: { create: { categoryId: cat.id } } },
-      })
-    }
+  // 2. Categories: roots first, then children
+  const idByKey: Record<string, string> = {}
 
-    await prisma.practiceTemplate.create({
+  for (const cat of categoryDefs.filter((c) => !c.parentKey)) {
+    const created = await prisma.category.create({ data: { name: cat.name, type: cat.type } })
+    idByKey[cat.key] = created.id
+  }
+  for (const cat of categoryDefs.filter((c) => !!c.parentKey)) {
+    const created = await prisma.category.create({
+      data: { name: cat.name, type: cat.type, parentId: idByKey[cat.parentKey!] },
+    })
+    idByKey[cat.key] = created.id
+  }
+  console.log(`✓ ${categoryDefs.length} categories`)
+
+  // 3. Exercises
+  for (const ex of exerciseDefs) {
+    const categoryIds = ex.categoryKeys.map((k) => idByKey[k]).filter(Boolean)
+    await prisma.exercise.create({
       data: {
-        name: 'Rutina demo',
-        totalDurationMinutes: 45,
-        blocks: {
-          create: [
-            {
-              categoryId: cat.id,
-              durationPercent: 100,
-              minExercises: 3,
-              maxExercises: 5,
-              order: 1,
-            },
-          ],
-        },
+        name: ex.name,
+        difficulty: ex.difficulty,
+        bpm: ex.bpm ?? null,
+        description: ex.successCriterion ?? null,
+        type: 'free',
+        payload: { version: 1 },
+        categories: { create: categoryIds.map((categoryId) => ({ categoryId })) },
       },
     })
-    console.log('Seeded demo category, 5 exercises, and 1 template')
   }
+  console.log(`✓ ${exerciseDefs.length} exercises`)
+
+  // 4. Tips
+  for (const tip of tipDefs) {
+    await prisma.tip.create({
+      data: { content: tip.content, categoryId: idByKey[tip.categoryKey] },
+    })
+  }
+  console.log(`✓ ${tipDefs.length} tips`)
+
+  // 5. Practice template
+  await prisma.practiceTemplate.create({
+    data: {
+      name: 'Rutina base (45 min)',
+      totalDurationMinutes: 45,
+      blocks: {
+        create: [
+          {
+            categoryId: idByKey['mano_izquierda'],
+            durationPercent: 30,
+            minExercises: 2,
+            maxExercises: 3,
+            order: 1,
+          },
+          {
+            categoryId: idByKey['mano_derecha'],
+            durationPercent: 30,
+            minExercises: 2,
+            maxExercises: 3,
+            order: 2,
+          },
+          {
+            categoryId: idByKey['escalas'],
+            durationPercent: 20,
+            minExercises: 1,
+            maxExercises: 2,
+            order: 3,
+          },
+          {
+            categoryId: idByKey['tecnica'],
+            durationPercent: 20,
+            minExercises: 1,
+            maxExercises: 2,
+            order: 4,
+          },
+        ],
+      },
+    },
+  })
+  console.log('✓ 1 practice template')
 }
 
 main()
