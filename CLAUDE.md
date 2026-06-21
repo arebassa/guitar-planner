@@ -97,6 +97,15 @@ gh pr merge <number> --merge --delete-branch
 gh issue close N --comment "..."
 ```
 
+## UI conventions
+
+Before writing any Angular component, template, or style:
+
+1. Read `DESIGN.md` — authoritative reference for PrimeNG components, tokens, layout patterns, and UX rules.
+2. If a `specs/ui/[name].spec.md` exists for the page or component being implemented, read it and follow it exactly. The spec defines every component, prop, binding, CSS class, i18n key, and validation item. **Do not invent anything not in the spec.**
+
+Specs live in `specs/ui/`. The template is `specs/ui/_template-page-form.spec.md`.
+
 ## Handoffs and retrospectives
 
 - Handoffs are saved in `handoffs/` — read the latest one at the start of each session.
