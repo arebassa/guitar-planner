@@ -273,6 +273,28 @@ model ExerciseAttachment {
   createdAt  DateTime @default(now())
 }
 
+model StrummingPattern {
+  id                 String   @id @default(uuid())
+  name               String
+  timeSignature      String   // e.g. '4/4', '3/4', '2/4', '6/8'
+  subdivision        String   // 'eighth' | 'sixteenth'
+  bars               Int
+  generationMode     String   // 'fixed' | 'random'
+  pattern            Json     @db.JsonB // PatternCell[]
+  randomConstraints  Json?    @db.JsonB
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ChordProgression {
+  id        String   @id @default(uuid())
+  name      String
+  chords    Json     @db.JsonB // { chordId: string, fingeringId: string | null }[]
+  key       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model ImportOperation {
   id            String        @id @default(uuid())
   filename      String

@@ -76,8 +76,25 @@ import { UploadAttachment } from '../../application/usecases/UploadAttachment.js
 import { DeleteAttachment } from '../../application/usecases/DeleteAttachment.js'
 import { GetAttachments } from '../../application/usecases/GetAttachments.js'
 import { registerAttachmentRoutes } from './routes/attachment.routes.js'
+import { registerStrummingPatternRoutes } from './routes/strumming-pattern.routes.js'
+import { registerChordProgressionRoutes } from './routes/chord-progression.routes.js'
+import { DatabaseStrummingPatternAdapter } from '../adapters/strumming-pattern/database-strumming-pattern.adapter.js'
+import { DatabaseChordProgressionAdapter } from '../adapters/chord-progression/database-chord-progression.adapter.js'
+import { CreateStrummingPattern } from '../../application/usecases/CreateStrummingPattern.js'
+import { UpdateStrummingPattern } from '../../application/usecases/UpdateStrummingPattern.js'
+import { DeleteStrummingPattern } from '../../application/usecases/DeleteStrummingPattern.js'
+import { GetStrummingPatterns } from '../../application/usecases/GetStrummingPatterns.js'
+import { GetStrummingPattern } from '../../application/usecases/GetStrummingPattern.js'
+import { CreateChordProgression } from '../../application/usecases/CreateChordProgression.js'
+import { UpdateChordProgression } from '../../application/usecases/UpdateChordProgression.js'
+import { DeleteChordProgression } from '../../application/usecases/DeleteChordProgression.js'
+import { GetChordProgressions } from '../../application/usecases/GetChordProgressions.js'
+import { GetChordProgression } from '../../application/usecases/GetChordProgression.js'
 
 const prisma = new PrismaClient()
+
+const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
+const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 
 const fileStorage = new DiskFileStorageAdapter(UPLOADS_ROOT)
 const attachmentRepo = new DatabaseAttachmentAdapter(prisma)
@@ -173,6 +190,22 @@ registerAttachmentRoutes(app, {
   upload: new UploadAttachment(attachmentRepo, exerciseRepo, fileStorage),
   delete: new DeleteAttachment(attachmentRepo, fileStorage),
   getAll: new GetAttachments(attachmentRepo, fileStorage),
+})
+
+registerStrummingPatternRoutes(app, {
+  create: new CreateStrummingPattern(strummingPatternRepo),
+  update: new UpdateStrummingPattern(strummingPatternRepo),
+  delete: new DeleteStrummingPattern(strummingPatternRepo),
+  getAll: new GetStrummingPatterns(strummingPatternRepo),
+  getOne: new GetStrummingPattern(strummingPatternRepo),
+})
+
+registerChordProgressionRoutes(app, {
+  create: new CreateChordProgression(chordProgressionRepo),
+  update: new UpdateChordProgression(chordProgressionRepo),
+  delete: new DeleteChordProgression(chordProgressionRepo),
+  getAll: new GetChordProgressions(chordProgressionRepo),
+  getOne: new GetChordProgression(chordProgressionRepo),
 })
 
 await app.listen({ port: 3000, host: '0.0.0.0' })

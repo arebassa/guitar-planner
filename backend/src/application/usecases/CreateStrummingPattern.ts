@@ -1,0 +1,16 @@
+import type {
+  StrummingPatternRepository,
+  CreateStrummingPatternData,
+} from '../../domain/ports/strumming-pattern.repository.js'
+import type { StrummingPattern } from '../../domain/model/strumming-pattern.entity.js'
+
+export class CreateStrummingPattern {
+  constructor(private readonly repo: StrummingPatternRepository) {}
+
+  async execute(data: CreateStrummingPatternData): Promise<StrummingPattern> {
+    if (!data.name?.trim()) {
+      throw Object.assign(new Error('Strumming pattern name is required'), { status: 400 })
+    }
+    return this.repo.create(data)
+  }
+}
