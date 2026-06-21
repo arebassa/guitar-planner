@@ -1,5 +1,4 @@
 import { Component, Input, OnInit, ViewChild, computed, inject, signal } from '@angular/core'
-import { NgClass } from '@angular/common'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms'
 import { Router, ActivatedRoute } from '@angular/router'
@@ -10,8 +9,8 @@ import { FloatLabel } from 'primeng/floatlabel'
 import { InputNumber } from 'primeng/inputnumber'
 import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
-import { SelectButton } from 'primeng/selectbutton'
 import { Tag } from 'primeng/tag'
+import { AutoComplete } from 'primeng/autocomplete'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Toast } from 'primeng/toast'
 import { Skeleton } from 'primeng/skeleton'
@@ -21,83 +20,27 @@ import {
   ValidationItem,
 } from '../../shared/validation-summary.component'
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
+import { StrummingPatternFormComponent } from '../../library/strumming-pattern-form.component'
 import { AttachmentService } from '../../../application/attachment.service'
 import { ExerciseService } from '../../../application/exercise.service'
 import { VariationService } from '../../../application/variation.service'
+import { StrummingPatternService } from '../../../application/strumming-pattern.service'
 import type { Exercise } from '../../../domain/exercise'
 import type { Variation, VariationState } from '../../../domain/variation'
+import type { StrummingPattern } from '../../../domain/strumming-pattern'
 import {
   createBaseExerciseFormControls,
   extractBaseExercisePayload,
 } from './exercise-form-base.utils'
-
-type StrokeType = 'down' | 'up' | 'muted' | 'accent_down' | 'accent_up' | 'rest'
-
-interface PatternCell {
-  beat: number
-  stroke: StrokeType
-}
-
-interface GridCell {
-  index: number
-  beatLabel: string
-  stroke: StrokeType | null
-  isBeatStart: boolean
-}
-
-const STROKE_CYCLE: StrokeType[] = ['down', 'up', 'muted', 'accent_down', 'accent_up', 'rest']
-
-const STROKE_ICONS: Record<StrokeType, string> = {
-  down: '↓',
-  up: '↑',
-  muted: '✕',
-  accent_down: '↓!',
-  accent_up: '↑!',
-  rest: '—',
-}
-
-const STROKE_LEGEND: { stroke: StrokeType; icon: string; labelKey: string }[] = [
-  { stroke: 'down', icon: '↓', labelKey: 'exercise.strumming.stroke.down' },
-  { stroke: 'up', icon: '↑', labelKey: 'exercise.strumming.stroke.up' },
-  { stroke: 'muted', icon: '✕', labelKey: 'exercise.strumming.stroke.muted' },
-  { stroke: 'accent_down', icon: '↓!', labelKey: 'exercise.strumming.stroke.accent_down' },
-  { stroke: 'accent_up', icon: '↑!', labelKey: 'exercise.strumming.stroke.accent_up' },
-  { stroke: 'rest', icon: '—', labelKey: 'exercise.strumming.stroke.rest' },
-]
-
-const TIME_SIGNATURE_OPTIONS = [
-  { label: '4/4', value: '4/4' },
-  { label: '3/4', value: '3/4' },
-  { label: '2/4', value: '2/4' },
-  { label: '6/8', value: '6/8' },
-]
-
-const SUBDIVISION_OPTIONS = [
-  { label: '8va', value: 'eighth' },
-  { label: '16va', value: 'sixteenth' },
-]
-
-function beatsPerBar(ts: string): number {
-  return ts === '6/8' ? 6 : parseInt(ts.split('/')[0], 10)
-}
-
-function cellsPerBeat(sub: string): number {
-  return sub === 'sixteenth' ? 4 : 2
-}
-
-function buildBeatLabel(beatIndex: number, subdivIndex: number, sub: string): string {
-  const beat = beatIndex + 1
-  if (sub === 'sixteenth') {
-    return `${beat}${['', 'e', '+', 'a'][subdivIndex]}`
-  }
-  return subdivIndex === 0 ? `${beat}` : `${beat}+`
-}
+import {
+  createStrummingPatternFormControls,
+  extractStrummingPatternPayload,
+} from '../../library/strumming-pattern-form.utils'
 
 @Component({
   selector: 'app-strumming-exercise-form',
   standalone: true,
   imports: [
-    NgClass,
     ReactiveFormsModule,
     TranslatePipe,
     Button,
@@ -105,7 +48,7 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, sub: string): st
     FloatLabel,
     InputText,
     InputNumber,
-    SelectButton,
+    AutoComplete,
     Message,
     Tag,
     ConfirmDialog,
@@ -113,7 +56,9 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, sub: string): st
     Skeleton,
     ValidationSummaryComponent,
     ExerciseFormBaseFieldsComponent,
+    StrummingPatternFormComponent,
   ],
+  providers: [ConfirmationService, MessageService],
   styles: [
     `
       .sticky-header {
@@ -147,77 +92,46 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, sub: string): st
         gap: 24px;
         padding: 24px;
       }
-      .fields-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 16px;
-      }
-      .pattern-grid-wrap {
-        overflow-x: auto;
-        padding-bottom: 8px;
-      }
-      .pattern-grid {
-        display: grid;
-        gap: 4px;
-        min-width: max-content;
-      }
-      .grid-cell {
-        width: 40px;
-        height: 56px;
-        border: 1px solid var(--surface-border);
-        border-radius: 4px;
-        background: var(--surface-ground);
-        cursor: pointer;
+      .field {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        font-size: 0.7rem;
-        padding: 2px;
-        transition:
-          background 0.1s,
-          border-color 0.1s;
+        gap: 6px;
       }
-      .grid-cell:hover {
-        border-color: var(--primary-color);
-        background: var(--surface-hover);
-      }
-      .grid-cell--beat-start {
-        border-left: 2px solid var(--primary-color);
-      }
-      .grid-cell--active {
-        background: rgba(193, 125, 60, 0.12);
-      }
-      .stroke-icon {
-        font-size: 1rem;
-        font-weight: 700;
-        line-height: 1;
-      }
-      .stroke-accent_down .stroke-icon,
-      .stroke-accent_up .stroke-icon {
-        color: var(--primary-color);
-        font-size: 1.1rem;
-      }
-      .stroke-muted .stroke-icon {
+      .field label {
+        font-size: 0.875rem;
+        font-weight: 500;
         color: var(--text-color-secondary);
       }
-      .beat-label {
-        font-size: 0.6rem;
-        color: var(--text-color-secondary);
-      }
-      .pattern-legend {
+      .selected-pattern-summary {
         display: flex;
-        flex-wrap: wrap;
+        align-items: center;
         gap: 12px;
-        margin-top: 8px;
-        font-size: 0.8rem;
+        padding: 10px 14px;
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        background: var(--surface-ground);
+      }
+      .selected-pattern-name {
+        font-weight: 600;
+        flex: 1;
+      }
+      .selected-pattern-meta {
+        font-size: 0.85rem;
         color: var(--text-color-secondary);
       }
-      .legend-item {
+      .inline-pattern-form {
         display: flex;
-        align-items: center;
-        gap: 4px;
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        background: var(--surface-ground);
+      }
+      .inline-form-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
       }
       .variation-card {
         max-width: 480px;
@@ -244,9 +158,6 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, sub: string): st
       @media (max-width: 767px) {
         .page-content {
           padding: 16px;
-        }
-        .fields-grid {
-          grid-template-columns: 1fr;
         }
         .variation-card,
         .variation-form {
@@ -295,11 +206,9 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, sub: string): st
     <!-- Loading -->
     @if (loading()) {
       <div class="page-content">
-        <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
+        @for (_ of [1, 2, 3, 4, 5]; track $index) {
+          <p-skeleton height="200px" styleClass="w-full" />
+        }
       </div>
     }
 
@@ -322,87 +231,68 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, sub: string): st
           (touched)="isTouched.set(true)"
         />
 
-        <!-- Section 5: Strumming -->
+        <!-- Section 5: Strumming pattern picker -->
         <p-card [header]="'exercise.section.strumming' | translate">
-          <div style="display: flex; flex-direction: column; gap: 20px;">
-            <div class="fields-grid">
-              <div class="field">
-                <label for="field-time-signature">{{
-                  'exercise.strumming.time_signature' | translate
-                }}</label>
-                <p-selectbutton
-                  id="field-time-signature"
-                  [options]="timeSignatureOptions"
-                  [formControl]="form.controls.timeSignature"
-                />
-              </div>
-              <div class="field">
-                <label for="field-subdivision">{{
-                  'exercise.strumming.subdivision' | translate
-                }}</label>
-                <p-selectbutton
-                  id="field-subdivision"
-                  [options]="subdivisionOptions"
-                  [formControl]="form.controls.subdivision"
-                />
-              </div>
-              <div class="field">
-                <label for="field-bars">{{ 'exercise.strumming.bars' | translate }}</label>
-                <p-inputnumber
-                  id="field-bars"
-                  [formControl]="form.controls.bars"
-                  [min]="1"
-                  [max]="8"
-                  [showButtons]="true"
-                  [step]="1"
-                />
-              </div>
-              <div class="field">
-                <label for="field-generation-mode">{{
-                  'exercise.strumming.generation_mode' | translate
-                }}</label>
-                <p-selectbutton
-                  id="field-generation-mode"
-                  [options]="generationModeOptions"
-                  [formControl]="form.controls.generationMode"
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="field">
+              <label>{{ 'library.strumming_pattern.pick' | translate }}</label>
+
+              @if (!selectedPattern() && !creatingNewPattern()) {
+                <p-autocomplete
+                  id="field-pattern-picker"
+                  [suggestions]="patternSearchResults()"
+                  field="name"
+                  (completeMethod)="searchPatterns($event)"
+                  (onSelect)="onPatternSelected($event)"
+                  [placeholder]="'library.strumming_pattern.pick_placeholder' | translate"
+                  styleClass="w-full"
                 >
-                  <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
-                </p-selectbutton>
-              </div>
+                  <ng-template #item let-p>{{ p.name }}</ng-template>
+                </p-autocomplete>
+                <p-button
+                  [text]="true"
+                  icon="pi pi-plus"
+                  [label]="'library.strumming_pattern.create_inline' | translate"
+                  (onClick)="creatingNewPattern.set(true)"
+                />
+              } @else if (selectedPattern() && !creatingNewPattern()) {
+                <div class="selected-pattern-summary">
+                  <span class="selected-pattern-name">{{ selectedPattern()?.name }}</span>
+                  <span class="selected-pattern-meta">
+                    {{ selectedPattern()?.timeSignature }} · {{ selectedPattern()?.bars }}
+                    {{ 'exercise.strumming.bars' | translate }}
+                  </span>
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    [label]="'action.change' | translate"
+                    (onClick)="clearSelectedPattern()"
+                  />
+                </div>
+              }
             </div>
 
-            <!-- Pattern grid -->
-            <div>
-              <div class="pattern-grid-wrap">
-                <div
-                  class="pattern-grid"
-                  [style.grid-template-columns]="'repeat(' + cellsPerBar() + ', 40px)'"
-                >
-                  @for (cell of gridCells(); track cell.index) {
-                    <button
-                      type="button"
-                      class="grid-cell"
-                      [class.grid-cell--beat-start]="cell.isBeatStart"
-                      [class.grid-cell--active]="cell.stroke !== null"
-                      [ngClass]="cell.stroke ? 'stroke-' + cell.stroke : ''"
-                      [title]="cell.stroke ?? ''"
-                      (click)="toggleCell(cell.index)"
-                    >
-                      <span class="beat-label">{{ cell.beatLabel }}</span>
-                      <span class="stroke-icon">{{ strokeIcon(cell.stroke) }}</span>
-                    </button>
-                  }
+            @if (creatingNewPattern()) {
+              <div class="inline-pattern-form">
+                <app-strumming-pattern-form
+                  [form]="newPatternForm"
+                  (touched)="isTouched.set(true)"
+                />
+                <div class="inline-form-actions">
+                  <p-button
+                    [outlined]="true"
+                    severity="secondary"
+                    [label]="'action.cancel' | translate"
+                    (onClick)="cancelNewPattern()"
+                  />
+                  <p-button
+                    [label]="'library.strumming_pattern.save_and_use' | translate"
+                    [disabled]="newPatternForm.invalid"
+                    (onClick)="saveAndUsePattern()"
+                  />
                 </div>
               </div>
-              <div class="pattern-legend">
-                @for (entry of strokeLegend; track entry.stroke) {
-                  <span class="legend-item">
-                    <span class="stroke-icon">{{ entry.icon }}</span>
-                    <span>{{ entry.labelKey | translate }}</span>
-                  </span>
-                }
-              </div>
-            </div>
+            }
           </div>
         </p-card>
 
@@ -536,6 +426,7 @@ export class StrummingExerciseFormComponent implements OnInit {
   private readonly exerciseService = inject(ExerciseService)
   private readonly variationService = inject(VariationService)
   private readonly attachmentService = inject(AttachmentService)
+  private readonly strummingPatternService = inject(StrummingPatternService)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
@@ -548,24 +439,16 @@ export class StrummingExerciseFormComponent implements OnInit {
   readonly showVariationForm = signal(false)
   readonly variationToEdit = signal<Variation | null>(null)
   readonly variations = signal<Variation[]>([])
-  readonly pattern = signal<PatternCell[]>([])
-
-  readonly timeSignatureOptions = TIME_SIGNATURE_OPTIONS
-  readonly subdivisionOptions = SUBDIVISION_OPTIONS
-  readonly strokeLegend = STROKE_LEGEND
-
-  readonly generationModeOptions = [
-    { label: 'exercise.generation.fixed', value: 'fixed' },
-    { label: 'exercise.generation.random', value: 'random' },
-  ]
+  readonly selectedPattern = signal<StrummingPattern | null>(null)
+  readonly patternSearchResults = signal<StrummingPattern[]>([])
+  readonly creatingNewPattern = signal(false)
 
   form = new FormGroup({
     ...createBaseExerciseFormControls(),
-    timeSignature: new FormControl('4/4', { nonNullable: true }),
-    subdivision: new FormControl('sixteenth', { nonNullable: true }),
-    bars: new FormControl(1, { nonNullable: true }),
-    generationMode: new FormControl('fixed', { nonNullable: true }),
+    strummingPatternId: new FormControl<string | null>(null, { validators: [Validators.required] }),
   })
+
+  newPatternForm = new FormGroup({ ...createStrummingPatternFormControls() })
 
   variationForm = new FormGroup({
     name: new FormControl('', { validators: [Validators.required], nonNullable: true }),
@@ -575,34 +458,6 @@ export class StrummingExerciseFormComponent implements OnInit {
 
   private readonly formValue = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
-  })
-
-  readonly cellsPerBar = computed(() => {
-    const v = this.formValue()
-    return cellsPerBeat(v.subdivision ?? 'sixteenth') * beatsPerBar(v.timeSignature ?? '4/4')
-  })
-
-  readonly gridCells = computed<GridCell[]>(() => {
-    const v = this.formValue()
-    const ts = v.timeSignature ?? '4/4'
-    const sub = v.subdivision ?? 'sixteenth'
-    const bars = v.bars ?? 1
-    const bpb = beatsPerBar(ts)
-    const cpb = cellsPerBeat(sub)
-    const total = bpb * cpb * bars
-    const pat = this.pattern()
-    return Array.from({ length: total }, (_, i) => {
-      const posInBar = i % (bpb * cpb)
-      const beatIndex = Math.floor(posInBar / cpb)
-      const subdivIndex = posInBar % cpb
-      const cell = pat.find((c) => c.beat === i)
-      return {
-        index: i,
-        beatLabel: buildBeatLabel(beatIndex, subdivIndex, sub),
-        stroke: cell ? cell.stroke : null,
-        isBeatStart: subdivIndex === 0,
-      }
-    })
   })
 
   readonly pendingValidations = computed<ValidationItem[]>(() => {
@@ -618,13 +473,16 @@ export class StrummingExerciseFormComponent implements OnInit {
     if (!v.categoryIds?.length) {
       items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
     }
+    if (!v.strummingPatternId) {
+      items.push({ key: 'validation.strumming.pattern_required', fieldId: 'field-pattern-picker' })
+    }
     return items
   })
 
   async ngOnInit(): Promise<void> {
     if (this.exerciseInput) {
       this.exercise.set(this.exerciseInput)
-      this.fillTypeFields(this.exerciseInput)
+      await this.fillTypeFields(this.exerciseInput)
       await this.loadVariations(this.exerciseInput.id)
     } else {
       const id = this.route.snapshot.paramMap.get('id')
@@ -636,23 +494,60 @@ export class StrummingExerciseFormComponent implements OnInit {
     this.router.navigate(['/exercises'])
   }
 
-  toggleCell(index: number): void {
-    const current = this.pattern()
-    const existing = current.find((c) => c.beat === index)
-    if (!existing) {
-      this.pattern.set([...current, { beat: index, stroke: 'down' }])
-      return
-    }
-    const next = STROKE_CYCLE[STROKE_CYCLE.indexOf(existing.stroke) + 1]
-    if (!next) {
-      this.pattern.set(current.filter((c) => c.beat !== index))
-    } else {
-      this.pattern.set(current.map((c) => (c.beat === index ? { ...c, stroke: next } : c)))
-    }
+  searchPatterns(event: { query: string }): void {
+    this.strummingPatternService.getAll().then((all) => {
+      const q = event.query.toLowerCase()
+      this.patternSearchResults.set(q ? all.filter((p) => p.name.toLowerCase().includes(q)) : all)
+    })
   }
 
-  strokeIcon(stroke: StrokeType | null): string {
-    return stroke ? STROKE_ICONS[stroke] : ''
+  onPatternSelected(event: { value: StrummingPattern }): void {
+    const pattern = event.value
+    this.selectedPattern.set(pattern)
+    this.form.controls.strummingPatternId.setValue(pattern.id)
+    this.isTouched.set(true)
+  }
+
+  clearSelectedPattern(): void {
+    this.selectedPattern.set(null)
+    this.form.controls.strummingPatternId.setValue(null)
+  }
+
+  cancelNewPattern(): void {
+    this.creatingNewPattern.set(false)
+    this.newPatternForm.reset({
+      name: '',
+      timeSignature: '4/4',
+      subdivision: 'sixteenth',
+      bars: 1,
+      generationMode: 'fixed',
+      pattern: [],
+    })
+  }
+
+  async saveAndUsePattern(): Promise<void> {
+    if (this.newPatternForm.invalid) return
+    const payload = extractStrummingPatternPayload(this.newPatternForm)
+    try {
+      const pattern = await this.strummingPatternService.create(payload)
+      this.selectedPattern.set(pattern)
+      this.form.controls.strummingPatternId.setValue(pattern.id)
+      this.creatingNewPattern.set(false)
+      this.newPatternForm.reset({
+        name: '',
+        timeSignature: '4/4',
+        subdivision: 'sixteenth',
+        bars: 1,
+        generationMode: 'fixed',
+        pattern: [],
+      })
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.strumming_pattern.save_error'),
+      })
+    }
   }
 
   async onSave(): Promise<void> {
@@ -662,13 +557,8 @@ export class StrummingExerciseFormComponent implements OnInit {
       ...extractBaseExercisePayload(this.form),
       type: 'strumming' as const,
       payload: {
-        version: 1,
-        timeSignature: this.form.controls.timeSignature.value,
-        subdivision: this.form.controls.subdivision.value,
-        bars: this.form.controls.bars.value,
-        generationMode: this.form.controls.generationMode.value,
-        pattern: this.pattern(),
-        randomConstraints: null,
+        version: 2 as const,
+        strummingPatternId: this.form.controls.strummingPatternId.value!,
       },
     }
 
@@ -760,15 +650,19 @@ export class StrummingExerciseFormComponent implements OnInit {
     return map[state] ?? 'secondary'
   }
 
-  private fillTypeFields(ex: Exercise): void {
+  private async fillTypeFields(ex: Exercise): Promise<void> {
     const p = ex.payload as Record<string, unknown>
     if (!p) return
-    if (p['timeSignature']) this.form.controls.timeSignature.setValue(p['timeSignature'] as string)
-    if (p['subdivision']) this.form.controls.subdivision.setValue(p['subdivision'] as string)
-    if (typeof p['bars'] === 'number') this.form.controls.bars.setValue(p['bars'])
-    if (p['generationMode'])
-      this.form.controls.generationMode.setValue(p['generationMode'] as string)
-    if (Array.isArray(p['pattern'])) this.pattern.set(p['pattern'] as PatternCell[])
+    if (p['version'] === 2 && typeof p['strummingPatternId'] === 'string') {
+      const id = p['strummingPatternId'] as string
+      this.form.controls.strummingPatternId.setValue(id)
+      try {
+        const pattern = await this.strummingPatternService.getById(id)
+        this.selectedPattern.set(pattern)
+      } catch {
+        // pattern may have been deleted; leave picker in cleared state
+      }
+    }
   }
 
   private async loadExercise(id: string): Promise<void> {
@@ -777,7 +671,7 @@ export class StrummingExerciseFormComponent implements OnInit {
     try {
       const ex = await this.exerciseService.getOne(id)
       this.exercise.set(ex)
-      this.fillTypeFields(ex)
+      await this.fillTypeFields(ex)
       await this.loadVariations(id)
     } catch {
       this.loadError.set(true)

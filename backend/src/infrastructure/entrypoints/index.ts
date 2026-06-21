@@ -66,6 +66,7 @@ import { FreeExerciseTypePlugin } from '../adapters/exercise-type/free-exercise-
 import { RepertoireExerciseTypePlugin } from '../adapters/exercise-type/repertoire-exercise-type.plugin.js'
 import { ChordChangesExerciseTypePlugin } from '../adapters/exercise-type/chord-changes-exercise-type.plugin.js'
 import { StrummingExerciseTypePlugin } from '../adapters/exercise-type/strumming-exercise-type.plugin.js'
+import { ChordProgressionExerciseTypePlugin } from '../adapters/exercise-type/chord-progression-exercise-type.plugin.js'
 import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
 import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
 import { RepetitionsCriterionPlugin } from '../adapters/success-criterion/repetitions-criterion.plugin.js'
@@ -111,6 +112,7 @@ exerciseTypeRegistry.register(new FreeExerciseTypePlugin())
 exerciseTypeRegistry.register(new RepertoireExerciseTypePlugin())
 exerciseTypeRegistry.register(new ChordChangesExerciseTypePlugin())
 exerciseTypeRegistry.register(new StrummingExerciseTypePlugin())
+exerciseTypeRegistry.register(new ChordProgressionExerciseTypePlugin())
 
 const criterionRegistry = new SuccessCriterionRegistryAdapter()
 criterionRegistry.register(new BpmTargetCriterionPlugin())
