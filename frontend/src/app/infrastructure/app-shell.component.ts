@@ -1,6 +1,8 @@
 import { Component, OnInit, inject } from '@angular/core'
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router'
-import { TranslatePipe } from '@ngx-translate/core'
+import { RouterLink, RouterOutlet } from '@angular/router'
+import { TranslatePipe, TranslateService } from '@ngx-translate/core'
+import { Menubar } from 'primeng/menubar'
+import type { MenuItem } from 'primeng/api'
 import { PracticeExecutionComponent } from './practices/practice-execution.component'
 import { PracticeExecutionPrototypeComponent } from './practices/practice-execution.prototype'
 import { AppLayoutPrototypeComponent } from './app-layout.prototype'
@@ -17,7 +19,7 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
     TranslatePipe,
     RouterOutlet,
     RouterLink,
-    RouterLinkActive,
+    Menubar,
     PracticeExecutionComponent,
     PracticeExecutionPrototypeComponent,
     AppLayoutPrototypeComponent,
@@ -34,59 +36,16 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
         flex-direction: column;
       }
 
-      .topnav {
-        background: var(--header-bg);
-        color: var(--header-text);
-        display: flex;
-        align-items: center;
-        gap: 24px;
-        padding: 0 24px;
-        height: 56px;
-        position: sticky;
-        top: 0;
-        z-index: 100;
-      }
-
       .brand {
         font-size: 16px;
         font-weight: 700;
         letter-spacing: -0.2px;
         color: var(--header-text);
+        text-decoration: none;
         display: flex;
         align-items: center;
         gap: 8px;
         white-space: nowrap;
-        flex-shrink: 0;
-      }
-
-      .nav-tabs {
-        display: flex;
-        gap: 2px;
-      }
-
-      .tab {
-        padding: 6px 14px;
-        border-radius: var(--radius-sm);
-        background: none;
-        border: none;
-        color: var(--header-muted);
-        font-size: 14px;
-        font-weight: 500;
-        text-decoration: none;
-        cursor: pointer;
-        transition:
-          background 0.13s,
-          color 0.13s;
-      }
-
-      .tab:hover {
-        background: rgba(255, 255, 255, 0.08);
-        color: var(--header-text);
-      }
-
-      .tab.active {
-        background: rgba(193, 125, 60, 0.28);
-        color: #f5c89a;
       }
 
       .exec-wrap {
@@ -110,37 +69,11 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
       </div>
     } @else {
       <div class="shell">
-        <nav class="topnav">
-          <div class="brand">🎸 {{ 'app.title' | translate }}</div>
-          <div class="nav-tabs">
-            <a routerLink="/dashboard" routerLinkActive="active" class="tab">
-              {{ 'nav.dashboard' | translate }}
-            </a>
-            <a routerLink="/practices" routerLinkActive="active" class="tab">
-              {{ 'nav.practices' | translate }}
-            </a>
-            <a
-              routerLink="/exercises"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: false }"
-              class="tab"
-            >
-              {{ 'nav.exercises' | translate }}
-            </a>
-            <a routerLink="/templates" routerLinkActive="active" class="tab">
-              {{ 'nav.templates' | translate }}
-            </a>
-            <a routerLink="/categories" routerLinkActive="active" class="tab">
-              {{ 'nav.categories' | translate }}
-            </a>
-            <a routerLink="/history" routerLinkActive="active" class="tab">
-              {{ 'nav.history' | translate }}
-            </a>
-            <a routerLink="/tips" routerLinkActive="active" class="tab">
-              {{ 'nav.tips' | translate }}
-            </a>
-          </div>
-        </nav>
+        <p-menubar [model]="menuItems" styleClass="app-menubar">
+          <ng-template #start>
+            <a routerLink="/dashboard" class="brand">🎸 {{ 'app.title' | translate }}</a>
+          </ng-template>
+        </p-menubar>
         <main class="page-content">
           <router-outlet />
         </main>
@@ -150,10 +83,13 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
 })
 export class AppShellComponent implements OnInit {
   private readonly activePracticeSvc = inject(ActivePracticeService)
+  private readonly t = inject(TranslateService)
 
   readonly activePractice = this.activePracticeSvc.practice
   protected readonly isPrototype = isPrototype
   protected readonly isLayoutPrototype = isLayoutPrototype
+
+  menuItems: MenuItem[] = []
 
   ngOnInit(): void {
     if (isPrototype) {
@@ -162,6 +98,16 @@ export class AppShellComponent implements OnInit {
         this.activePracticeSvc.start(JSON.parse(stored) as Practice)
       }
     }
+
+    this.menuItems = [
+      { label: this.t.instant('nav.dashboard'), routerLink: '/dashboard' },
+      { label: this.t.instant('nav.practices'), routerLink: '/practices' },
+      { label: this.t.instant('nav.exercises'), routerLink: '/exercises' },
+      { label: this.t.instant('nav.templates'), routerLink: '/templates' },
+      { label: this.t.instant('nav.categories'), routerLink: '/categories' },
+      { label: this.t.instant('nav.history'), routerLink: '/history' },
+      { label: this.t.instant('nav.tips'), routerLink: '/tips' },
+    ]
   }
 
   onExecutionDone(): void {

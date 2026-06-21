@@ -315,6 +315,66 @@ hr,
   font-style: italic;
 }
 
+/* ── APP MENUBAR ── */
+/* Theme overrides for the top-nav p-menubar */
+.app-menubar.p-menubar {
+  background: var(--header-bg);
+  border: none;
+  border-radius: 0;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  min-height: var(--topnav-height);
+}
+
+.app-menubar .p-menubar-start .brand {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--header-text);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  padding-right: 16px;
+}
+
+.app-menubar .p-menubar-item-link {
+  color: var(--header-muted) !important;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  padding: 6px 14px !important;
+}
+
+.app-menubar .p-menubar-item:not(.p-disabled) > .p-menubar-item-link:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--header-text) !important;
+}
+
+.app-menubar .p-menubar-item.p-menubar-item-active > .p-menubar-item-link,
+.app-menubar .p-menubar-item > .p-menubar-item-link.active {
+  background: rgba(193, 125, 60, 0.28) !important;
+  color: #f5c89a !important;
+}
+
+/* Mobile hamburger button */
+.app-menubar .p-menubar-button {
+  color: var(--header-text);
+  background: transparent;
+}
+
+.app-menubar .p-menubar-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--header-text);
+}
+
+/* Mobile submenu panel */
+.app-menubar .p-menubar-root-list {
+  background: var(--header-bg);
+}
+
 /* ── RESPONSIVE ── */
 @media (max-width: 640px) {
   .page-content {
