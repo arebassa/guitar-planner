@@ -2,13 +2,14 @@ import { FormControl, FormGroup, Validators } from '@angular/forms'
 import type { AbstractControl } from '@angular/forms'
 import type { TreeNode } from 'primeng/api'
 import type { CategoryTreeNode } from '../../../domain/category'
+import type { SuccessCriterion } from '../../../domain/success-criterion'
 
 export interface BaseFormControls {
   name: FormControl<string>
   difficulty: FormControl<number | null>
   categoryIds: FormControl<TreeNode[]>
   bpm: FormControl<number | null>
-  successCriterion: FormControl<string | null>
+  successCriteria: FormControl<SuccessCriterion>
   url: FormControl<string | null>
   notes: FormControl<string | null>
   manualPriority: FormControl<string | null>
@@ -32,7 +33,10 @@ export function createBaseExerciseFormControls(): BaseFormControls {
       nonNullable: true,
     }),
     bpm: new FormControl<number | null>(null),
-    successCriterion: new FormControl<string | null>(null),
+    successCriteria: new FormControl<SuccessCriterion>(
+      { version: 1, type: 'free', content: null },
+      { nonNullable: true },
+    ),
     url: new FormControl<string | null>(null),
     notes: new FormControl<string | null>(null),
     manualPriority: new FormControl<string | null>(null),
@@ -48,7 +52,7 @@ export function extractBaseExercisePayload(form: FormGroup) {
   const tempBlock = form.get('temporaryBlockUntil')?.value as Date | null
   return {
     name: ((form.get('name')?.value as string) ?? '').trim(),
-    description: (form.get('successCriterion')?.value as string | null) ?? null,
+    successCriteria: form.get('successCriteria')?.value as SuccessCriterion,
     difficulty: form.get('difficulty')?.value as number,
     bpm: (form.get('bpm')?.value as number | null) ?? null,
     notes: (form.get('notes')?.value as string | null) ?? null,

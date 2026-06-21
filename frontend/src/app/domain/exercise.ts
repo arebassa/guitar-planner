@@ -1,5 +1,6 @@
 import type { CategoryType } from './category'
 import type { Variation } from './variation'
+import type { SuccessCriterion } from './success-criterion'
 
 export type ManualPriority = 'low' | 'normal' | 'high'
 
@@ -12,7 +13,7 @@ export interface ExerciseCategory {
 export interface Exercise {
   id: string
   name: string
-  description: string | null
+  successCriteria: SuccessCriterion | null
   difficulty: number
   bpm: number | null
   notes: string | null

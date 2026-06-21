@@ -5,27 +5,29 @@ import {
   OnInit,
   Output,
   ViewChild,
+  computed,
   effect,
   inject,
   signal,
 } from '@angular/core'
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms'
-import { TranslatePipe } from '@ngx-translate/core'
+import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion'
-import { Card } from 'primeng/card'
 import { DatePicker } from 'primeng/datepicker'
 import { Editor } from 'primeng/editor'
 import { FloatLabel } from 'primeng/floatlabel'
 import { InputNumber } from 'primeng/inputnumber'
 import { InputText } from 'primeng/inputtext'
-import { SelectButton } from 'primeng/selectbutton'
-import { Textarea } from 'primeng/textarea'
-import { ToggleButton } from 'primeng/togglebutton'
+import { Panel } from 'primeng/panel'
+import { Rating } from 'primeng/rating'
+import { Select } from 'primeng/select'
+import { ToggleSwitch } from 'primeng/toggleswitch'
 import { TreeSelect } from 'primeng/treeselect'
 import type { TreeNode } from 'primeng/api'
 import { CategoryService } from '../../../application/category.service'
 import { ExerciseAttachmentPanelComponent } from '../exercise-attachment-panel.component'
 import type { Exercise } from '../../../domain/exercise'
+import { SuccessCriterionFieldComponent } from './success-criterion-field.component'
 import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
 
 @Component({
@@ -34,40 +36,66 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
   imports: [
     ReactiveFormsModule,
     TranslatePipe,
-    Card,
+    Panel,
     FloatLabel,
     InputText,
-    SelectButton,
+    Rating,
     TreeSelect,
     InputNumber,
-    Textarea,
     Editor,
     Accordion,
     AccordionPanel,
     AccordionHeader,
     AccordionContent,
-    ToggleButton,
+    Select,
+    ToggleSwitch,
     DatePicker,
     ExerciseAttachmentPanelComponent,
+    SuccessCriterionFieldComponent,
   ],
   styles: [
     `
-      .fields-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+      .base-fields {
+        display: flex;
+        flex-direction: column;
         gap: 16px;
+        padding: 16px 0;
       }
+
+      .fields-compact-row {
+        display: grid;
+        grid-template-columns: auto auto 1fr;
+        gap: 16px;
+        align-items: end;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .field--grow {
+        min-width: 0;
+      }
+
       @media (max-width: 767px) {
-        .fields-grid {
+        .fields-compact-row {
           grid-template-columns: 1fr;
         }
       }
     `,
   ],
   template: `
-    <!-- Section 1: Identificación -->
-    <p-card [header]="'exercise.section.identification' | translate">
-      <div style="display: flex; flex-direction: column; gap: 16px;">
+    <p-panel [toggleable]="true" [collapsed]="false">
+      <ng-template #header>
+        <span class="panel-header-name">{{
+          panelHeaderName || ('exercise.field.name_placeholder' | translate)
+        }}</span>
+      </ng-template>
+
+      <div class="base-fields">
+        <!-- Nombre -->
         <p-floatlabel>
           <input
             pInputText
@@ -79,36 +107,18 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
           <label for="field-name">{{ 'exercise.field.name' | translate }}</label>
         </p-floatlabel>
 
-        <div class="fields-grid">
+        <!-- Dificultad + BPM + Categorías -->
+        <div class="fields-compact-row">
           <div class="field">
             <label for="field-difficulty">{{ 'exercise.field.difficulty' | translate }}</label>
-            <p-selectbutton
+            <p-rating
               id="field-difficulty"
-              [options]="difficultyOptions"
               [formControl]="ctrl('difficulty')"
+              [stars]="5"
+              [cancel]="false"
             />
           </div>
 
-          <div class="field">
-            <label for="field-categories">{{ 'exercise.field.categories' | translate }}</label>
-            <p-treeselect
-              id="field-categories"
-              [options]="categoryTreeNodes()"
-              [formControl]="ctrl('categoryIds')"
-              selectionMode="multiple"
-              display="chip"
-              [placeholder]="'exercise.field.categories_placeholder' | translate"
-              styleClass="w-full"
-            />
-          </div>
-        </div>
-      </div>
-    </p-card>
-
-    <!-- Section 2: Propiedades -->
-    <p-card [header]="'exercise.section.properties' | translate">
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <div class="fields-grid">
           <div class="field">
             <label for="field-bpm">{{ 'exercise.field.bpm' | translate }}</label>
             <p-inputnumber
@@ -122,130 +132,147 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
               suffix=" bpm"
             />
           </div>
+
+          <div class="field field--grow">
+            <label for="field-categories">{{ 'exercise.field.categories' | translate }}</label>
+            <p-treeselect
+              id="field-categories"
+              [options]="categoryTreeNodes()"
+              [formControl]="ctrl('categoryIds')"
+              selectionMode="multiple"
+              display="chip"
+              [placeholder]="'exercise.field.categories_placeholder' | translate"
+              styleClass="w-full"
+            />
+          </div>
         </div>
 
-        <p-floatlabel>
-          <textarea
-            pInputTextarea
-            id="field-success-criterion"
-            [formControl]="ctrl('successCriterion')"
-            [rows]="2"
-            [autoResize]="true"
-            style="width: 100%"
-          ></textarea>
-          <label for="field-success-criterion">{{
-            'exercise.field.success_criterion' | translate
-          }}</label>
-        </p-floatlabel>
+        <!-- Criterio de éxito -->
+        <app-success-criterion-field [formControl]="ctrl('successCriteria')" />
 
-        <p-floatlabel>
-          <input
-            pInputText
-            id="field-url"
-            type="url"
-            [formControl]="ctrl('url')"
-            style="width: 100%"
-          />
-          <label for="field-url">{{ 'exercise.field.url' | translate }}</label>
-        </p-floatlabel>
+        <!-- Opciones avanzadas -->
+        <p-accordion [value]="null">
+          <p-accordion-panel value="advanced">
+            <p-accordion-header>{{ 'exercise.section.advanced' | translate }}</p-accordion-header>
+            <p-accordion-content>
+              <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 16px;">
+                <div class="fields-compact-row">
+                  <div class="field">
+                    <label for="field-priority">{{
+                      'exercise.field.manual_priority' | translate
+                    }}</label>
+                    <p-select
+                      id="field-priority"
+                      [options]="priorityOptions"
+                      [formControl]="ctrl('manualPriority')"
+                      optionLabel="label"
+                      optionValue="value"
+                      [showClear]="true"
+                    >
+                      <ng-template #selectedItem let-opt>
+                        <span [style.color]="opt.color"
+                          >{{ opt.icon }} {{ opt.label | translate }}</span
+                        >
+                      </ng-template>
+                      <ng-template #item let-opt>
+                        <span [style.color]="opt.color"
+                          >{{ opt.icon }} {{ opt.label | translate }}</span
+                        >
+                      </ng-template>
+                    </p-select>
+                  </div>
 
+                  <div class="field">
+                    <label for="field-favorite">{{ 'exercise.field.favorite' | translate }}</label>
+                    <p-toggleswitch id="field-favorite" [formControl]="ctrl('favorite')" />
+                  </div>
+
+                  <p-floatlabel>
+                    <p-datepicker
+                      id="field-temporary-block"
+                      [formControl]="ctrl('temporaryBlockUntil')"
+                      [minDate]="today"
+                      dateFormat="dd/mm/yy"
+                      appendTo="body"
+                    />
+                    <label for="field-temporary-block">{{
+                      'exercise.field.temporary_block_until' | translate
+                    }}</label>
+                  </p-floatlabel>
+                </div>
+
+                <p-floatlabel>
+                  <input
+                    pInputText
+                    id="field-url"
+                    type="url"
+                    [formControl]="ctrl('url')"
+                    style="width: 100%"
+                  />
+                  <label for="field-url">{{ 'exercise.field.url' | translate }}</label>
+                </p-floatlabel>
+
+                <div class="field">
+                  <label for="field-notes">{{ 'exercise.field.notes' | translate }}</label>
+                  <p-editor
+                    id="field-notes"
+                    [formControl]="ctrl('notes')"
+                    [style]="{ height: '120px' }"
+                  >
+                    <ng-template #header>
+                      <span class="ql-formats">
+                        <select class="ql-header">
+                          <option value="1"></option>
+                          <option value="2"></option>
+                          <option value="3"></option>
+                          <option selected></option>
+                        </select>
+                      </span>
+                      <span class="ql-formats">
+                        <button type="button" class="ql-bold"></button>
+                        <button type="button" class="ql-italic"></button>
+                        <button type="button" class="ql-underline"></button>
+                        <button type="button" class="ql-strike"></button>
+                      </span>
+                      <span class="ql-formats">
+                        <button type="button" class="ql-list" value="ordered"></button>
+                        <button type="button" class="ql-list" value="bullet"></button>
+                        <button type="button" class="ql-indent" value="-1"></button>
+                        <button type="button" class="ql-indent" value="+1"></button>
+                      </span>
+                      <span class="ql-formats">
+                        <button type="button" class="ql-blockquote"></button>
+                        <button type="button" class="ql-code-block"></button>
+                      </span>
+                      <span class="ql-formats">
+                        <select class="ql-align"></select>
+                      </span>
+                      <span class="ql-formats">
+                        <select class="ql-color"></select>
+                        <select class="ql-background"></select>
+                      </span>
+                      <span class="ql-formats">
+                        <button type="button" class="ql-link"></button>
+                        <button type="button" class="ql-image"></button>
+                      </span>
+                      <span class="ql-formats">
+                        <button type="button" class="ql-clean"></button>
+                      </span>
+                    </ng-template>
+                  </p-editor>
+                </div>
+              </div>
+            </p-accordion-content>
+          </p-accordion-panel>
+        </p-accordion>
+
+        <!-- Adjuntos -->
         <div class="field">
-          <label for="field-notes">{{ 'exercise.field.notes' | translate }}</label>
-          <p-editor id="field-notes" [formControl]="ctrl('notes')" [style]="{ height: '120px' }">
-            <ng-template #header>
-              <span class="ql-formats">
-                <select class="ql-header">
-                  <option value="1"></option>
-                  <option value="2"></option>
-                  <option value="3"></option>
-                  <option selected></option>
-                </select>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-bold"></button>
-                <button type="button" class="ql-italic"></button>
-                <button type="button" class="ql-underline"></button>
-                <button type="button" class="ql-strike"></button>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-list" value="ordered"></button>
-                <button type="button" class="ql-list" value="bullet"></button>
-                <button type="button" class="ql-indent" value="-1"></button>
-                <button type="button" class="ql-indent" value="+1"></button>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-blockquote"></button>
-                <button type="button" class="ql-code-block"></button>
-              </span>
-              <span class="ql-formats">
-                <select class="ql-align"></select>
-              </span>
-              <span class="ql-formats">
-                <select class="ql-color"></select>
-                <select class="ql-background"></select>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-link"></button>
-                <button type="button" class="ql-image"></button>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-clean"></button>
-              </span>
-            </ng-template>
-          </p-editor>
+          <label>{{ 'exercise.section.attachments' | translate }}</label>
+          <app-exercise-attachment-panel #attachmentPanel [exerciseId]="exerciseId" />
         </div>
       </div>
-    </p-card>
-
-    <!-- Section 3: Avanzado (collapsible) -->
-    <p-accordion [value]="null">
-      <p-accordion-panel value="advanced">
-        <p-accordion-header>{{ 'exercise.section.advanced' | translate }}</p-accordion-header>
-        <p-accordion-content>
-          <div class="fields-grid" style="margin-top: 16px;">
-            <div class="field">
-              <label for="field-manual-priority">{{
-                'exercise.field.manual_priority' | translate
-              }}</label>
-              <p-selectbutton
-                id="field-manual-priority"
-                [options]="priorityOptions"
-                [formControl]="ctrl('manualPriority')"
-              >
-                <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
-              </p-selectbutton>
-            </div>
-
-            <p-togglebutton
-              id="field-favorite"
-              [formControl]="ctrl('favorite')"
-              [onLabel]="'exercise.field.favorite_on' | translate"
-              [offLabel]="'exercise.field.favorite_off' | translate"
-              onIcon="pi pi-heart-fill"
-              offIcon="pi pi-heart"
-            />
-
-            <p-floatlabel>
-              <p-datepicker
-                id="field-temporary-block"
-                [formControl]="ctrl('temporaryBlockUntil')"
-                [minDate]="today"
-                dateFormat="dd/mm/yy"
-                appendTo="body"
-              />
-              <label for="field-temporary-block">{{
-                'exercise.field.temporary_block_until' | translate
-              }}</label>
-            </p-floatlabel>
-          </div>
-        </p-accordion-content>
-      </p-accordion-panel>
-    </p-accordion>
-
-    <!-- Section 4: Adjuntos -->
-    <p-card [header]="'exercise.section.attachments' | translate">
-      <app-exercise-attachment-panel #attachmentPanel [exerciseId]="exerciseId" />
-    </p-card>
+    </p-panel>
   `,
 })
 export class ExerciseFormBaseFieldsComponent implements OnInit {
@@ -261,11 +288,15 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
 
   readonly today = new Date()
 
-  readonly difficultyOptions = [1, 2, 3, 4, 5].map((n) => ({ label: String(n), value: n }))
   readonly priorityOptions = [
-    { label: 'exercise.priority.low', value: 'low' },
-    { label: 'exercise.priority.normal', value: 'normal' },
-    { label: 'exercise.priority.high', value: 'high' },
+    {
+      value: 'low',
+      label: 'exercise.priority.low',
+      icon: '▼',
+      color: 'var(--text-color-secondary)',
+    },
+    { value: 'normal', label: 'exercise.priority.normal', icon: '▬', color: 'var(--text-color)' },
+    { value: 'high', label: 'exercise.priority.high', icon: '▲', color: 'var(--warning-color)' },
   ]
 
   constructor() {
@@ -276,6 +307,10 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
         this.doFill(ex, nodes)
       }
     })
+  }
+
+  get panelHeaderName(): string {
+    return ((this.form?.get('name')?.value as string) ?? '').trim()
   }
 
   @Input() set exerciseToFill(ex: Exercise | null) {
@@ -301,7 +336,9 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
     this.ctrl('difficulty').setValue(ex.difficulty)
     this.ctrl('categoryIds').setValue(selected)
     this.ctrl('bpm').setValue(ex.bpm)
-    this.ctrl('successCriterion').setValue(ex.description)
+    this.ctrl('successCriteria').setValue(
+      ex.successCriteria ?? { version: 1, type: 'free', content: null },
+    )
     this.ctrl('url').setValue(ex.url)
     this.ctrl('notes').setValue(ex.notes)
     this.ctrl('manualPriority').setValue(ex.manualPriority)

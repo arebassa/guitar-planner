@@ -95,10 +95,24 @@
       "fixed": "Definida",
       "random": "Aleatoria"
     },
+    "criterion": {
+      "label": "Criterio de éxito",
+      "type": {
+        "free": "Criterio libre",
+        "bpm_target": "BPM objetivo",
+        "repetitions": "Repeticiones con éxito",
+        "consecutive_repetitions": "Series sin fallos"
+      },
+      "hint": {
+        "bpm_target": "Llega a {{bpm}} BPM en el metrónomo antes de dar el ejercicio por superado.",
+        "repetitions": "Acumula {{count}} repeticiones con éxito. Puedes fallar entre medias.",
+        "consecutive_repetitions": "Haz {{count}} repeticiones seguidas sin error. Si fallas, el contador vuelve a 0."
+      }
+    },
     "section": {
       "identification": "Identificación",
       "properties": "Propiedades",
-      "advanced": "Avanzado",
+      "advanced": "Opciones avanzadas",
       "attachments": "Archivos adjuntos",
       "variations": "Variaciones",
       "chord_changes": "Chord Changes",
@@ -123,15 +137,16 @@
     },
     "field": {
       "name": "Nombre",
+      "name_placeholder": "Nuevo ejercicio",
       "difficulty": "Dificultad",
       "categories": "Categorías",
       "categories_placeholder": "Seleccionar categorías...",
-      "manual_priority": "Prioridad manual",
+      "manual_priority": "Prioridad",
       "bpm": "BPM",
-      "success_criterion": "Criterio de éxito",
       "url": "URL de referencia",
       "notes": "Notas",
       "temporary_block_until": "Bloqueado hasta",
+      "favorite": "Favorito",
       "favorite_on": "Favorito",
       "favorite_off": "Favorito"
     },

@@ -148,13 +148,6 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
         <span class="prop-value">{{ exercise.difficulty }}/5</span>
       </div>
 
-      @if (exercise.description) {
-        <div class="prop-row">
-          <span class="prop-label">{{ 'exercise.description' | translate }}</span>
-          <span class="prop-value rich-text" [innerHTML]="exercise.description"></span>
-        </div>
-      }
-
       @if (exercise.bpm) {
         <div class="prop-row">
           <span class="prop-label">{{ 'exercise.bpm' | translate }}</span>

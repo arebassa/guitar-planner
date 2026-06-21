@@ -559,7 +559,7 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
       this.type = ex.type
       this.url = ex.url ?? ''
       this.name = ex.name
-      this.description = ex.description ?? ''
+      this.description = ''
       this.difficulty = ex.difficulty
       this.bpm = ex.bpm
       this.manualPriority = ex.manualPriority ?? ''
@@ -613,7 +613,11 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
     if (!this.isValid()) return
     const input: CreateExerciseInput = {
       name: this.name.trim(),
-      description: this.editorValue(this.description),
+      successCriteria: {
+        version: 1 as const,
+        type: 'free' as const,
+        content: this.editorValue(this.description),
+      },
       difficulty: this.difficulty,
       bpm: this.bpm,
       manualPriority: (this.manualPriority || null) as never,

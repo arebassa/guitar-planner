@@ -1,0 +1,247 @@
+import { Component, forwardRef, signal } from '@angular/core'
+import {
+  ControlValueAccessor,
+  FormControl,
+  FormsModule,
+  NG_VALUE_ACCESSOR,
+  ReactiveFormsModule,
+} from '@angular/forms'
+import { TranslatePipe } from '@ngx-translate/core'
+import { Editor } from 'primeng/editor'
+import { InputNumber } from 'primeng/inputnumber'
+import { Select } from 'primeng/select'
+import type { CriterionType, SuccessCriterion } from '../../../domain/success-criterion'
+
+function editorValue(html: string | null): string | null {
+  if (!html || html === '<p><br></p>') return null
+  return html
+}
+
+@Component({
+  selector: 'app-success-criterion-field',
+  standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => SuccessCriterionFieldComponent),
+      multi: true,
+    },
+  ],
+  imports: [FormsModule, ReactiveFormsModule, TranslatePipe, Select, InputNumber, Editor],
+  styles: [
+    `
+      .criterion-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+      }
+      .criterion-type {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+      }
+      .criterion-value {
+        flex-shrink: 0;
+      }
+      .criterion-hint {
+        margin: 4px 0 0;
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+        line-height: 1.4;
+      }
+      @media (max-width: 767px) {
+        .criterion-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .criterion-value {
+          width: 100%;
+        }
+      }
+    `,
+  ],
+  template: `
+    <div class="criterion-row">
+      <div class="criterion-type">
+        <label for="field-criterion-type">{{ 'exercise.criterion.label' | translate }}</label>
+        <p-select
+          id="field-criterion-type"
+          [options]="criterionTypeOptions"
+          [ngModel]="selectedType()"
+          (ngModelChange)="onTypeChange($event)"
+          optionLabel="label"
+          optionValue="value"
+        >
+          <ng-template #selectedItem let-opt>
+            <span>{{ opt.label | translate }}</span>
+          </ng-template>
+          <ng-template #item let-opt>
+            <span>{{ opt.label | translate }}</span>
+          </ng-template>
+        </p-select>
+      </div>
+
+      @if (selectedType() !== 'free') {
+        <div class="criterion-value">
+          <p-inputnumber
+            id="field-criterion-value"
+            [ngModel]="numericValue()"
+            (ngModelChange)="onValueChange($event)"
+            [min]="1"
+            [max]="selectedType() === 'bpm_target' ? 300 : 100"
+            [step]="selectedType() === 'bpm_target' ? 5 : 1"
+            [showButtons]="true"
+            buttonLayout="stacked"
+            [suffix]="selectedType() === 'bpm_target' ? ' bpm' : ''"
+          />
+        </div>
+      }
+    </div>
+
+    @switch (selectedType()) {
+      @case ('free') {
+        <p-editor
+          id="field-criterion-editor"
+          [formControl]="editorControl"
+          [style]="{ height: '100px' }"
+        >
+          <ng-template #header>
+            <span class="ql-formats">
+              <select class="ql-header">
+                <option value="1"></option>
+                <option value="2"></option>
+                <option value="3"></option>
+                <option selected></option>
+              </select>
+            </span>
+            <span class="ql-formats">
+              <button type="button" class="ql-bold"></button>
+              <button type="button" class="ql-italic"></button>
+              <button type="button" class="ql-underline"></button>
+              <button type="button" class="ql-strike"></button>
+            </span>
+            <span class="ql-formats">
+              <button type="button" class="ql-list" value="ordered"></button>
+              <button type="button" class="ql-list" value="bullet"></button>
+              <button type="button" class="ql-indent" value="-1"></button>
+              <button type="button" class="ql-indent" value="+1"></button>
+            </span>
+            <span class="ql-formats">
+              <button type="button" class="ql-blockquote"></button>
+              <button type="button" class="ql-code-block"></button>
+            </span>
+            <span class="ql-formats">
+              <select class="ql-align"></select>
+            </span>
+            <span class="ql-formats">
+              <select class="ql-color"></select>
+              <select class="ql-background"></select>
+            </span>
+            <span class="ql-formats">
+              <button type="button" class="ql-link"></button>
+              <button type="button" class="ql-image"></button>
+            </span>
+            <span class="ql-formats">
+              <button type="button" class="ql-clean"></button>
+            </span>
+          </ng-template>
+        </p-editor>
+      }
+      @case ('bpm_target') {
+        <p class="criterion-hint">
+          {{ 'exercise.criterion.hint.bpm_target' | translate: { bpm: numericValue() } }}
+        </p>
+      }
+      @case ('repetitions') {
+        <p class="criterion-hint">
+          {{ 'exercise.criterion.hint.repetitions' | translate: { count: numericValue() } }}
+        </p>
+      }
+      @case ('consecutive_repetitions') {
+        <p class="criterion-hint">
+          {{
+            'exercise.criterion.hint.consecutive_repetitions' | translate: { count: numericValue() }
+          }}
+        </p>
+      }
+    }
+  `,
+})
+export class SuccessCriterionFieldComponent implements ControlValueAccessor {
+  readonly selectedType = signal<CriterionType>('free')
+  readonly numericValue = signal<number>(1)
+  readonly editorControl = new FormControl<string | null>(null)
+
+  private _onChange: (v: SuccessCriterion) => void = () => {}
+  private _onTouched: () => void = () => {}
+
+  readonly criterionTypeOptions = [
+    { value: 'free', label: 'exercise.criterion.type.free' },
+    { value: 'bpm_target', label: 'exercise.criterion.type.bpm_target' },
+    { value: 'repetitions', label: 'exercise.criterion.type.repetitions' },
+    {
+      value: 'consecutive_repetitions',
+      label: 'exercise.criterion.type.consecutive_repetitions',
+    },
+  ]
+
+  constructor() {
+    this.editorControl.valueChanges.subscribe(() => {
+      this._onChange(this.buildValue())
+    })
+  }
+
+  writeValue(criterion: SuccessCriterion | null): void {
+    if (!criterion || criterion.type === 'free') {
+      this.selectedType.set('free')
+      this.editorControl.setValue(criterion?.content ?? null, { emitEvent: false })
+    } else if (criterion.type === 'bpm_target') {
+      this.selectedType.set('bpm_target')
+      this.numericValue.set(criterion.bpm)
+    } else if (criterion.type === 'repetitions' || criterion.type === 'consecutive_repetitions') {
+      this.selectedType.set(criterion.type)
+      this.numericValue.set(criterion.count)
+    }
+  }
+
+  registerOnChange(fn: (v: SuccessCriterion) => void): void {
+    this._onChange = fn
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this._onTouched = fn
+  }
+
+  setDisabledState(disabled: boolean): void {
+    if (disabled) {
+      this.editorControl.disable()
+    } else {
+      this.editorControl.enable()
+    }
+  }
+
+  onTypeChange(type: CriterionType): void {
+    this.selectedType.set(type)
+    this._onChange(this.buildValue())
+  }
+
+  onValueChange(val: number): void {
+    this.numericValue.set(val)
+    this._onChange(this.buildValue())
+  }
+
+  private buildValue(): SuccessCriterion {
+    const type = this.selectedType()
+    if (type === 'free') {
+      return { version: 1, type: 'free', content: editorValue(this.editorControl.value) }
+    }
+    if (type === 'bpm_target') {
+      return { version: 1, type: 'bpm_target', bpm: this.numericValue() }
+    }
+    if (type === 'repetitions') {
+      return { version: 1, type: 'repetitions', count: this.numericValue() }
+    }
+    return { version: 1, type: 'consecutive_repetitions', count: this.numericValue() }
+  }
+}

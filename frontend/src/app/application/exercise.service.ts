@@ -2,10 +2,11 @@ import { Injectable, inject } from '@angular/core'
 import { HttpClient } from '@angular/common/http'
 import { firstValueFrom } from 'rxjs'
 import type { Exercise, ExerciseFilters, ManualPriority } from '../domain/exercise'
+import type { SuccessCriterion } from '../domain/success-criterion'
 
 export interface CreateExerciseInput {
   name: string
-  description?: string | null
+  successCriteria?: SuccessCriterion | null
   difficulty: number
   bpm?: number | null
   notes?: string | null
