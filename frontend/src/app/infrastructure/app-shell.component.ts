@@ -1,6 +1,7 @@
-import { Component, OnInit, inject } from '@angular/core'
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core'
 import { RouterLink, RouterOutlet } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
+import { Subscription } from 'rxjs'
 import { Menubar } from 'primeng/menubar'
 import type { MenuItem } from 'primeng/api'
 import { PracticeExecutionComponent } from './practices/practice-execution.component'
@@ -81,15 +82,17 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
     }
   `,
 })
-export class AppShellComponent implements OnInit {
+export class AppShellComponent implements OnInit, OnDestroy {
   private readonly activePracticeSvc = inject(ActivePracticeService)
   private readonly t = inject(TranslateService)
+  private readonly cdr = inject(ChangeDetectorRef)
 
   readonly activePractice = this.activePracticeSvc.practice
   protected readonly isPrototype = isPrototype
   protected readonly isLayoutPrototype = isLayoutPrototype
 
   menuItems: MenuItem[] = []
+  private translationSub?: Subscription
 
   ngOnInit(): void {
     if (isPrototype) {
@@ -99,15 +102,27 @@ export class AppShellComponent implements OnInit {
       }
     }
 
-    this.menuItems = [
-      { label: this.t.instant('nav.dashboard'), routerLink: '/dashboard' },
-      { label: this.t.instant('nav.practices'), routerLink: '/practices' },
-      { label: this.t.instant('nav.exercises'), routerLink: '/exercises' },
-      { label: this.t.instant('nav.templates'), routerLink: '/templates' },
-      { label: this.t.instant('nav.categories'), routerLink: '/categories' },
-      { label: this.t.instant('nav.history'), routerLink: '/history' },
-      { label: this.t.instant('nav.tips'), routerLink: '/tips' },
-    ]
+    const buildMenu = () => {
+      this.menuItems = [
+        { label: this.t.instant('nav.dashboard'), routerLink: '/dashboard' },
+        { label: this.t.instant('nav.practices'), routerLink: '/practices' },
+        { label: this.t.instant('nav.exercises'), routerLink: '/exercises' },
+        { label: this.t.instant('nav.templates'), routerLink: '/templates' },
+        { label: this.t.instant('nav.categories'), routerLink: '/categories' },
+        { label: this.t.instant('nav.history'), routerLink: '/history' },
+        { label: this.t.instant('nav.tips'), routerLink: '/tips' },
+      ]
+    }
+
+    buildMenu()
+    this.translationSub = this.t.onTranslationChange.subscribe(() => {
+      buildMenu()
+      this.cdr.markForCheck()
+    })
+  }
+
+  ngOnDestroy(): void {
+    this.translationSub?.unsubscribe()
   }
 
   onExecutionDone(): void {
