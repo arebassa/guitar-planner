@@ -8,6 +8,7 @@ import { PracticeExecutionComponent } from './practices/practice-execution.compo
 import { PracticeExecutionPrototypeComponent } from './practices/practice-execution.prototype'
 import { AppLayoutPrototypeComponent } from './app-layout.prototype'
 import { ActivePracticeService } from '../application/active-practice.service'
+import { ThemeService } from '../application/theme.service'
 import type { Practice } from '../domain/practice'
 
 const isPrototype = new URLSearchParams(window.location.search).has('variant')
@@ -86,6 +87,7 @@ export class AppShellComponent implements OnInit, OnDestroy {
   private readonly activePracticeSvc = inject(ActivePracticeService)
   private readonly t = inject(TranslateService)
   private readonly cdr = inject(ChangeDetectorRef)
+  private readonly themeSvc = inject(ThemeService)
 
   readonly activePractice = this.activePracticeSvc.practice
   protected readonly isPrototype = isPrototype
@@ -102,21 +104,9 @@ export class AppShellComponent implements OnInit, OnDestroy {
       }
     }
 
-    const buildMenu = () => {
-      this.menuItems = [
-        { label: this.t.instant('nav.dashboard'), routerLink: '/dashboard' },
-        { label: this.t.instant('nav.practices'), routerLink: '/practices' },
-        { label: this.t.instant('nav.exercises'), routerLink: '/exercises' },
-        { label: this.t.instant('nav.templates'), routerLink: '/templates' },
-        { label: this.t.instant('nav.categories'), routerLink: '/categories' },
-        { label: this.t.instant('nav.history'), routerLink: '/history' },
-        { label: this.t.instant('nav.tips'), routerLink: '/tips' },
-      ]
-    }
-
-    buildMenu()
+    this.buildMenu()
     this.translationSub = this.t.onTranslationChange.subscribe(() => {
-      buildMenu()
+      this.buildMenu()
       this.cdr.markForCheck()
     })
   }
@@ -128,5 +118,50 @@ export class AppShellComponent implements OnInit, OnDestroy {
   onExecutionDone(): void {
     this.activePracticeSvc.end()
     sessionStorage.removeItem('protoActivePractice')
+  }
+
+  private buildMenu(): void {
+    const i = (key: string) => this.t.instant(key)
+    this.menuItems = [
+      { label: i('nav.dashboard'), routerLink: '/dashboard' },
+      {
+        label: i('nav.practice'),
+        items: [
+          { label: i('nav.session'), routerLink: '/practices' },
+          { label: i('nav.history_stats'), routerLink: '/history' },
+        ],
+      },
+      {
+        label: i('nav.plan'),
+        items: [
+          { label: i('nav.templates'), routerLink: '/templates' },
+          { label: i('nav.categories'), routerLink: '/categories' },
+        ],
+      },
+      {
+        label: i('nav.library'),
+        items: [
+          { label: i('nav.exercises'), routerLink: '/exercises' },
+          { label: i('nav.chords'), routerLink: '/library/chords' },
+          { label: i('nav.strumming_patterns'), routerLink: '/library/strumming-patterns' },
+          { label: i('nav.chord_progressions'), routerLink: '/library/chord-progressions' },
+          { label: i('nav.tips'), routerLink: '/tips' },
+        ],
+      },
+      {
+        label: i('nav.settings'),
+        items: [
+          {
+            label: i('nav.appearance'),
+            icon: this.themeSvc.isDark() ? 'pi pi-sun' : 'pi pi-moon',
+            command: () => {
+              this.themeSvc.toggle()
+              this.buildMenu()
+              this.cdr.markForCheck()
+            },
+          },
+        ],
+      },
+    ]
   }
 }
