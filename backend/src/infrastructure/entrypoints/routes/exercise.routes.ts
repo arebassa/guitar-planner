@@ -33,6 +33,9 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         targetDurationMinutes: body['targetDurationMinutes'] as number | undefined,
         bpmProgressionStep: body['bpmProgressionStep'] as number | undefined,
         favorite: body['favorite'] as boolean | undefined,
+        temporaryBlockUntil: body['temporaryBlockUntil']
+          ? new Date(body['temporaryBlockUntil'] as string)
+          : undefined,
         categoryIds: body['categoryIds'] as string[],
         type: body['type'] as never,
         url: body['url'] as string | undefined,
@@ -88,6 +91,11 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         targetDurationMinutes: body['targetDurationMinutes'] as number | undefined,
         bpmProgressionStep: body['bpmProgressionStep'] as number | undefined,
         favorite: body['favorite'] as boolean | undefined,
+        temporaryBlockUntil: body['temporaryBlockUntil']
+          ? new Date(body['temporaryBlockUntil'] as string)
+          : body['temporaryBlockUntil'] === null
+            ? null
+            : undefined,
         url: body['url'] as string | undefined,
         categoryIds: body['categoryIds'] as string[] | undefined,
         title: body['title'] as string | undefined,

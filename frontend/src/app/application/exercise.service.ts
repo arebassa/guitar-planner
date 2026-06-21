@@ -15,6 +15,8 @@ export interface CreateExerciseInput {
   maxDurationMinutes?: number | null
   targetDurationMinutes?: number | null
   favorite?: boolean
+  temporaryBlockUntil?: string | null
+  payload?: Record<string, unknown>
   categoryIds: string[]
   type?: string
   url?: string | null

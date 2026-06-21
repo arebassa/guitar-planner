@@ -9,3 +9,5 @@ frontend/dist/
 frontend/.angular/cache/
 backend/node_modules/
 backend/dist/
+backend/uploads/
+.claude/

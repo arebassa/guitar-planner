@@ -380,7 +380,7 @@ interface SelectOption {
               />
             </div>
             <div class="field" style="margin-bottom:10px">
-              <label>{{ 'exercise.section' | translate }}</label>
+              <label>{{ 'exercise.piece_section' | translate }}</label>
               <input pInputText [(ngModel)]="section" name="section" style="width:100%" />
             </div>
             <div class="field" style="margin-bottom:10px">
