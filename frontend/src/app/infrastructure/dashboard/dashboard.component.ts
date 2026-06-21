@@ -1,7 +1,9 @@
-import { Component, OnInit, inject, signal, output } from '@angular/core'
+import { Component, OnInit, inject, signal } from '@angular/core'
+import { Router } from '@angular/router'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { DashboardService } from '../../application/dashboard.service'
+import { ActivePracticeService } from '../../application/active-practice.service'
 import { WeeklyGoalComponent } from './weekly-goal.component'
 import { ActivePracticeComponent } from './active-practice.component'
 import type { DashboardData } from '../../domain/dashboard'
@@ -85,7 +87,7 @@ import type { Practice } from '../../domain/practice'
               <p class="section-label">{{ 'dashboard.active.section' | translate }}</p>
               <app-active-practice
                 [practice]="data()!.activePractice!"
-                (resume)="startExecution.emit($event)"
+                (resume)="onResume($event)"
               />
             </div>
           }
@@ -113,7 +115,7 @@ import type { Practice } from '../../domain/practice'
               <p-button
                 [label]="'dashboard.pending.manage' | translate"
                 size="small"
-                (onClick)="goToPractices.emit()"
+                (onClick)="router.navigate(['/practices'])"
               />
             </div>
             @if (data()!.pendingCount === 0) {
@@ -128,10 +130,9 @@ import type { Practice } from '../../domain/practice'
   `,
 })
 export class DashboardComponent implements OnInit {
-  readonly startExecution = output<Practice>()
-  readonly goToPractices = output<void>()
-
   private readonly svc = inject(DashboardService)
+  private readonly activePracticeSvc = inject(ActivePracticeService)
+  protected readonly router = inject(Router)
 
   protected readonly data = signal<DashboardData | null>(null)
   protected readonly loading = signal(true)
@@ -142,5 +143,9 @@ export class DashboardComponent implements OnInit {
     } finally {
       this.loading.set(false)
     }
+  }
+
+  onResume(practice: Practice): void {
+    this.activePracticeSvc.start(practice)
   }
 }

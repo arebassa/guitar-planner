@@ -1,0 +1,61 @@
+import { Component, OnInit, inject, signal } from '@angular/core'
+import { ActivatedRoute } from '@angular/router'
+import { TranslatePipe } from '@ngx-translate/core'
+import { Message } from 'primeng/message'
+import { FreeExerciseFormComponent } from './forms/free-exercise-form.component'
+import { StrummingExerciseFormComponent } from './forms/strumming-exercise-form.component'
+import { ChordChangesExerciseFormComponent } from './forms/chord-changes-exercise-form.component'
+import { ChordProgressionExerciseFormComponent } from './forms/chord-progression-exercise-form.component'
+import { ScalesExerciseFormComponent } from './forms/scales-exercise-form.component'
+import { RepertoireExerciseFormComponent } from './forms/repertoire-exercise-form.component'
+
+@Component({
+  selector: 'app-exercise-new-page',
+  standalone: true,
+  imports: [
+    TranslatePipe,
+    Message,
+    FreeExerciseFormComponent,
+    StrummingExerciseFormComponent,
+    ChordChangesExerciseFormComponent,
+    ChordProgressionExerciseFormComponent,
+    ScalesExerciseFormComponent,
+    RepertoireExerciseFormComponent,
+  ],
+  template: `
+    @switch (exerciseType()) {
+      @case ('free') {
+        <app-free-exercise-form />
+      }
+      @case ('strumming') {
+        <app-strumming-exercise-form />
+      }
+      @case ('chord_changes') {
+        <app-chord-changes-exercise-form />
+      }
+      @case ('chord_progression') {
+        <app-chord-progression-exercise-form />
+      }
+      @case ('scales') {
+        <app-scales-exercise-form />
+      }
+      @case ('repertoire') {
+        <app-repertoire-exercise-form />
+      }
+      @default {
+        <div class="page-content">
+          <p-message severity="warn" [text]="'exercise.type_not_supported' | translate" />
+        </div>
+      }
+    }
+  `,
+})
+export class ExerciseNewPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute)
+
+  readonly exerciseType = signal('')
+
+  ngOnInit(): void {
+    this.exerciseType.set(this.route.snapshot.paramMap.get('type') ?? '')
+  }
+}

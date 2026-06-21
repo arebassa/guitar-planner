@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal, input } from '@angular/core'
+import { Component, OnInit, inject, signal } from '@angular/core'
+import { ActivatedRoute } from '@angular/router'
 import { ExerciseService } from '../../application/exercise.service'
 import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 import type { Exercise } from '../../domain/exercise'
@@ -40,8 +41,7 @@ import type { Exercise } from '../../domain/exercise'
   `,
 })
 export class ExercisePrintComponent implements OnInit {
-  readonly exerciseId = input.required<string>()
-
+  private readonly route = inject(ActivatedRoute)
   private readonly exerciseSvc = inject(ExerciseService)
   readonly registry = inject(ExerciseTypeRegistryService)
 
@@ -49,8 +49,9 @@ export class ExercisePrintComponent implements OnInit {
   error = signal<string | null>(null)
 
   async ngOnInit(): Promise<void> {
+    const id = this.route.snapshot.paramMap.get('id') ?? ''
     try {
-      const ex = await this.exerciseSvc.getOne(this.exerciseId())
+      const ex = await this.exerciseSvc.getOne(id)
       this.exercise.set(ex)
     } catch {
       this.error.set('Exercise not found')
