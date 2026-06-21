@@ -2,6 +2,8 @@ import { Routes } from '@angular/router'
 import { AppShellComponent } from './infrastructure/app-shell.component'
 import { DashboardComponent } from './infrastructure/dashboard/dashboard.component'
 import { CategoriesPageComponent } from './infrastructure/categories/categories-page.component'
+import { CategoryNewPageComponent } from './infrastructure/categories/category-new-page.component'
+import { CategoryEditPageComponent } from './infrastructure/categories/category-edit-page.component'
 import { ExercisesPageComponent } from './infrastructure/exercises/exercises-page.component'
 import { ExerciseNewPageComponent } from './infrastructure/exercises/exercise-new-page.component'
 import { ExerciseEditPageComponent } from './infrastructure/exercises/exercise-edit-page.component'
@@ -10,6 +12,8 @@ import { TemplatesPageComponent } from './infrastructure/templates/templates-pag
 import { PracticeStackComponent } from './infrastructure/practices/practice-stack.component'
 import { PracticeHistoryComponent } from './infrastructure/practices/practice-history.component'
 import { TipsPageComponent } from './infrastructure/tips/tips-page.component'
+import { TipNewPageComponent } from './infrastructure/tips/tip-new-page.component'
+import { TipEditPageComponent } from './infrastructure/tips/tip-edit-page.component'
 
 export const routes: Routes = [
   {
@@ -32,9 +36,23 @@ export const routes: Routes = [
         ],
       },
       { path: 'templates', component: TemplatesPageComponent },
-      { path: 'categories', component: CategoriesPageComponent },
+      {
+        path: 'categories',
+        children: [
+          { path: '', component: CategoriesPageComponent },
+          { path: 'new', component: CategoryNewPageComponent },
+          { path: ':id/edit', component: CategoryEditPageComponent },
+        ],
+      },
       { path: 'history', component: PracticeHistoryComponent },
-      { path: 'tips', component: TipsPageComponent },
+      {
+        path: 'tips',
+        children: [
+          { path: '', component: TipsPageComponent },
+          { path: 'new', component: TipNewPageComponent },
+          { path: ':id/edit', component: TipEditPageComponent },
+        ],
+      },
     ],
   },
 ]
