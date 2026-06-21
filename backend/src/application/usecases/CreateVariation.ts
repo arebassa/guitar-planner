@@ -14,6 +14,7 @@ export interface CreateVariationInput {
   pattern?: string | null
   fingering?: string | null
   notes?: string | null
+  payload?: Record<string, unknown>
 }
 
 export class CreateVariation {
@@ -40,6 +41,7 @@ export class CreateVariation {
       fingering: input.fingering,
       state: 'accepted',
       notes: input.notes,
+      payload: input.payload,
     })
   }
 }

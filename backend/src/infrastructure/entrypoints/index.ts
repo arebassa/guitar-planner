@@ -64,6 +64,7 @@ import { DEFAULT_SCORING_CONFIG } from '../adapters/scoring/ScoringConfig.js'
 import { ExerciseTypeRegistryAdapter } from '../adapters/exercise-type/exercise-type-registry.adapter.js'
 import { FreeExerciseTypePlugin } from '../adapters/exercise-type/free-exercise-type.plugin.js'
 import { RepertoireExerciseTypePlugin } from '../adapters/exercise-type/repertoire-exercise-type.plugin.js'
+import { ChordChangesExerciseTypePlugin } from '../adapters/exercise-type/chord-changes-exercise-type.plugin.js'
 import { DatabaseAttachmentAdapter } from '../adapters/attachment/database-attachment.adapter.js'
 import { DiskFileStorageAdapter } from '../adapters/attachment/disk-file-storage.adapter.js'
 import { UploadAttachment } from '../../application/usecases/UploadAttachment.js'
@@ -79,6 +80,7 @@ const attachmentRepo = new DatabaseAttachmentAdapter(prisma)
 const exerciseTypeRegistry = new ExerciseTypeRegistryAdapter()
 exerciseTypeRegistry.register(new FreeExerciseTypePlugin())
 exerciseTypeRegistry.register(new RepertoireExerciseTypePlugin())
+exerciseTypeRegistry.register(new ChordChangesExerciseTypePlugin())
 
 const catalog = new DatabaseCatalogAdapter(prisma)
 const categoryRepo = new DatabaseCategoryAdapter(prisma)

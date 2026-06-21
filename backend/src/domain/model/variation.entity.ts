@@ -12,6 +12,7 @@ export interface Variation {
   readonly fingering: string | null
   readonly state: VariationState
   readonly notes: string | null
+  readonly payload: Record<string, unknown>
   readonly archived: boolean
   readonly createdAt: Date
   readonly updatedAt: Date

@@ -12,6 +12,7 @@ export interface Variation {
   fingering: string | null
   state: VariationState
   notes: string | null
+  payload: Record<string, unknown>
   archived: boolean
   resolvedDifficulty: number
   resolvedBpm: number | null
@@ -28,6 +29,7 @@ export interface CreateVariationInput {
   pattern?: string | null
   fingering?: string | null
   notes?: string | null
+  payload?: Record<string, unknown>
 }
 
 export interface UpdateVariationInput extends Partial<CreateVariationInput> {}

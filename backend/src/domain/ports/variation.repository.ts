@@ -13,6 +13,7 @@ export interface CreateVariationData {
   fingering?: string | null
   state: VariationState
   notes?: string | null
+  payload?: Record<string, unknown>
 }
 
 export interface UpdateVariationData {
@@ -24,6 +25,7 @@ export interface UpdateVariationData {
   pattern?: string | null
   fingering?: string | null
   notes?: string | null
+  payload?: Record<string, unknown>
 }
 
 export interface VariationRepository {

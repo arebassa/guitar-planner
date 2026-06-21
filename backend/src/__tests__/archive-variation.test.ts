@@ -15,6 +15,7 @@ const baseVariation: Variation = {
   fingering: null,
   state: 'accepted',
   notes: null,
+  payload: { version: 1 },
   archived: false,
   createdAt: new Date(),
   updatedAt: new Date(),

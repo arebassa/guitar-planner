@@ -55,7 +55,7 @@ const KNOWN_TYPES = new Set([
           <app-strumming-exercise-form />
         }
         @case ('chord_changes') {
-          <app-chord-changes-exercise-form />
+          <app-chord-changes-exercise-form [exerciseInput]="exercise()" />
         }
         @case ('chord_progression') {
           <app-chord-progression-exercise-form />
