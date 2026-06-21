@@ -111,12 +111,7 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
         <div class="fields-compact-row">
           <div class="field">
             <label for="field-difficulty">{{ 'exercise.field.difficulty' | translate }}</label>
-            <p-rating
-              id="field-difficulty"
-              [formControl]="ctrl('difficulty')"
-              [stars]="5"
-              [cancel]="false"
-            />
+            <p-rating id="field-difficulty" [formControl]="ctrl('difficulty')" [stars]="5" />
           </div>
 
           <div class="field">
