@@ -7,12 +7,13 @@ import type {
   ExerciseFilters,
 } from '../../../domain/ports/exercise.repository.js'
 import type { Exercise } from '../../../domain/model/exercise.entity.js'
+import type { SuccessCriterion } from '../../../domain/model/success-criterion.js'
 import type { Category } from '../../../domain/model/category.entity.js'
 
 type PrismaExercise = {
   id: string
   name: string
-  description: string | null
+  successCriteria: unknown
   difficulty: number
   bpm: number | null
   notes: string | null
@@ -76,7 +77,10 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       data: {
         id: data.id,
         name: data.name,
-        description: data.description,
+        successCriteria:
+          data.successCriteria != null
+            ? (data.successCriteria as unknown as Prisma.InputJsonValue)
+            : Prisma.DbNull,
         difficulty: data.difficulty,
         bpm: data.bpm,
         notes: data.notes,
@@ -110,7 +114,11 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
   async update(id: string, data: UpdateExerciseData): Promise<Exercise> {
     const updateData: Record<string, unknown> = {}
     if (data.name !== undefined) updateData['name'] = data.name
-    if (data.description !== undefined) updateData['description'] = data.description
+    if (data.successCriteria !== undefined)
+      updateData['successCriteria'] =
+        data.successCriteria != null
+          ? (data.successCriteria as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull
     if (data.difficulty !== undefined) updateData['difficulty'] = data.difficulty
     if (data.bpm !== undefined) updateData['bpm'] = data.bpm
     if (data.notes !== undefined) updateData['notes'] = data.notes
@@ -169,7 +177,10 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       data: {
         id: newId,
         name: `${original.name} (copia)`,
-        description: original.description,
+        successCriteria:
+          original.successCriteria != null
+            ? (original.successCriteria as Prisma.InputJsonValue)
+            : Prisma.DbNull,
         difficulty: original.difficulty,
         bpm: original.bpm,
         notes: original.notes,
@@ -214,7 +225,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     return {
       id: row.id,
       name: row.name,
-      description: row.description,
+      successCriteria: (row.successCriteria as SuccessCriterion | null) ?? null,
       difficulty: row.difficulty,
       bpm: row.bpm,
       notes: row.notes,

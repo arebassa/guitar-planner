@@ -7,7 +7,7 @@ function makeExercise(id = 'ex-1'): Exercise {
   return {
     id,
     name: 'Test',
-    description: null,
+    successCriteria: null,
     difficulty: 3,
     bpm: null,
     notes: null,

@@ -16,7 +16,7 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
         ({
           id: 'new-id',
           name: data.name,
-          description: data.description ?? null,
+          successCriteria: data.successCriteria ?? null,
           difficulty: data.difficulty,
           bpm: data.bpm ?? null,
           notes: data.notes ?? null,

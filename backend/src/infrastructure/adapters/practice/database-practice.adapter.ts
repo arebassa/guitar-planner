@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import type { PrismaClient } from '@prisma/client'
+import { Prisma, type PrismaClient } from '@prisma/client'
 import type {
   PracticeRepository,
   ExerciseForScoring,
@@ -63,10 +63,6 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           select: { id: true, name: true, difficulty: true, bpm: true },
           take: 1,
         },
-        successCriteria: {
-          select: { description: true },
-          take: 1,
-        },
       },
     })
 
@@ -78,7 +74,10 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       manualPriority: ex.manualPriority,
       temporaryBlockUntil: ex.temporaryBlockUntil,
       acceptedVariation: ex.variations[0] ?? null,
-      successCriteria: ex.successCriteria.map((c) => c.description),
+      successCriteria:
+        (ex.successCriteria as
+          | import('../../../domain/model/success-criterion.js').SuccessCriterion
+          | null) ?? null,
     }))
   }
 
@@ -94,7 +93,11 @@ export class DatabasePracticeAdapter implements PracticeRepository {
 
       const practiceCount = await this.prisma.plannedExercise.count({ where: { exerciseId } })
 
-      const hasCriteria = (await this.prisma.successCriterion.count({ where: { exerciseId } })) > 0
+      const exerciseRow = await this.prisma.exercise.findUnique({
+        where: { id: exerciseId },
+        select: { successCriteria: true },
+      })
+      const hasCriteria = exerciseRow?.successCriteria != null
       const hasUnmetCriteria = hasCriteria && lastPE?.execution?.criteriaMet === false
 
       const daysSinceLastPractice = lastPE
@@ -155,7 +158,10 @@ export class DatabasePracticeAdapter implements PracticeRepository {
             snapshotDifficulty: pe.snapshotDifficulty,
             snapshotBpm: pe.snapshotBpm,
             snapshotCategoryName: pe.snapshotCategoryName,
-            snapshotSuccessCriterion: pe.snapshotSuccessCriterion,
+            snapshotSuccessCriteria:
+              pe.snapshotSuccessCriteria != null
+                ? (pe.snapshotSuccessCriteria as unknown as Prisma.InputJsonValue)
+                : Prisma.DbNull,
             snapshotVariationName: pe.snapshotVariationName,
             snapshotVariationBpm: pe.snapshotVariationBpm,
             snapshotVariationDifficulty: pe.snapshotVariationDifficulty,
@@ -239,7 +245,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       snapshotDifficulty: number
       snapshotBpm: number | null
       snapshotCategoryName: string | null
-      snapshotSuccessCriterion: string | null
+      snapshotSuccessCriteria: unknown
       snapshotVariationName: string | null
       snapshotVariationBpm: number | null
       snapshotVariationDifficulty: number | null
@@ -285,7 +291,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           snapshotDifficulty: pe.snapshotDifficulty,
           snapshotBpm: pe.snapshotBpm,
           snapshotCategoryName: pe.snapshotCategoryName,
-          snapshotSuccessCriterion: pe.snapshotSuccessCriterion,
+          snapshotSuccessCriteria:
+            (pe.snapshotSuccessCriteria as Record<string, unknown> | null) ?? null,
           snapshotVariationName: pe.snapshotVariationName,
           snapshotVariationBpm: pe.snapshotVariationBpm,
           snapshotVariationDifficulty: pe.snapshotVariationDifficulty,

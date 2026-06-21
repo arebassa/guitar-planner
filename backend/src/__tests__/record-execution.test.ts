@@ -18,7 +18,7 @@ function makePe(overrides: Partial<PlannedExercise> = {}): PlannedExercise {
     snapshotDifficulty: 3,
     snapshotBpm: null,
     snapshotCategoryName: 'Técnica',
-    snapshotSuccessCriterion: null,
+    snapshotSuccessCriteria: null,
     snapshotVariationName: null,
     snapshotVariationBpm: null,
     snapshotVariationDifficulty: null,

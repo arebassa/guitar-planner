@@ -1,10 +1,11 @@
 import type { Exercise } from '../model/exercise.entity.js'
 import type { ManualPriority } from '../model/manual-priority.js'
+import type { SuccessCriterion } from '../model/success-criterion.js'
 
 export interface CreateExerciseData {
   id: string
   name: string
-  description?: string | null
+  successCriteria?: SuccessCriterion | null
   difficulty: number
   bpm?: number | null
   notes?: string | null
@@ -31,7 +32,7 @@ export interface CreateExerciseData {
 
 export interface UpdateExerciseData {
   name?: string
-  description?: string | null
+  successCriteria?: SuccessCriterion | null
   difficulty?: number
   bpm?: number | null
   notes?: string | null

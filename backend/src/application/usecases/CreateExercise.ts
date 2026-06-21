@@ -4,13 +4,15 @@ import type { Exercise } from '../../domain/model/exercise.entity.js'
 import { EXERCISE_TYPE } from '../../domain/model/exercise-type.js'
 import type { ExerciseType } from '../../domain/model/exercise-type.js'
 import type { ManualPriority } from '../../domain/model/manual-priority.js'
+import type { SuccessCriterion } from '../../domain/model/success-criterion.js'
 import type { ExerciseRepository } from '../../domain/ports/exercise.repository.js'
 import type { CatalogPort } from '../../domain/ports/catalog.port.js'
 import type { ExerciseTypeRegistry } from '../../domain/ports/exercise-type.port.js'
+import type { SuccessCriterionTypeRegistry } from '../../domain/ports/success-criterion.port.js'
 
 export interface CreateExerciseInput {
   name: string
-  description?: string | null
+  successCriteria?: SuccessCriterion | null
   difficulty: number
   bpm?: number | null
   notes?: string | null
@@ -40,6 +42,7 @@ export class CreateExercise {
     private readonly repo: ExerciseRepository,
     private readonly catalog: CatalogPort,
     private readonly registry: ExerciseTypeRegistry,
+    private readonly criterionRegistry?: SuccessCriterionTypeRegistry,
   ) {}
 
   async execute(input: CreateExerciseInput): Promise<Exercise> {
@@ -50,6 +53,14 @@ export class CreateExercise {
 
     if (input.payload !== undefined) {
       plugin.validatePayload(input.payload)
+    }
+
+    if (
+      input.successCriteria !== undefined &&
+      input.successCriteria !== null &&
+      this.criterionRegistry
+    ) {
+      this.criterionRegistry.validate(input.successCriteria)
     }
 
     if (input.repertoireStatusKey) {
@@ -66,7 +77,7 @@ export class CreateExercise {
     return this.repo.create({
       id: randomUUID(),
       name: input.name,
-      description: input.description,
+      successCriteria: input.successCriteria,
       difficulty: input.difficulty,
       bpm: input.bpm,
       notes: input.notes,

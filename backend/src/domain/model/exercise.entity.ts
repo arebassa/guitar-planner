@@ -1,11 +1,12 @@
 import type { ManualPriority } from './manual-priority.js'
 import type { ExerciseType } from './exercise-type.js'
 import type { Category } from './category.entity.js'
+import type { SuccessCriterion } from './success-criterion.js'
 
 export interface Exercise {
   readonly id: string
   readonly name: string
-  readonly description: string | null
+  readonly successCriteria: SuccessCriterion | null
   readonly difficulty: number
   readonly bpm: number | null
   readonly notes: string | null

@@ -94,7 +94,7 @@ export class GeneratePractice {
             snapshotDifficulty: ex.acceptedVariation?.difficulty ?? ex.difficulty,
             snapshotBpm: ex.acceptedVariation?.bpm ?? ex.bpm,
             snapshotCategoryName: block.categoryName,
-            snapshotSuccessCriterion: ex.successCriteria[0] ?? null,
+            snapshotSuccessCriteria: ex.successCriteria,
             snapshotVariationName: ex.acceptedVariation?.name ?? null,
             snapshotVariationBpm: ex.acceptedVariation?.bpm ?? null,
             snapshotVariationDifficulty: ex.acceptedVariation?.difficulty ?? null,

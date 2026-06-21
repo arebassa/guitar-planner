@@ -10,20 +10,24 @@
 
 ## Purpose
 
-Full-page form for creating and editing an Exercise of type `strumming`. Shows common base fields first, then the type-specific Strumming section (time signature, subdivision, bars, interactive pattern grid, generation mode), then variations.
+Full-page form for creating and editing an Exercise of type `strumming`. Shows common base fields first (via `ExerciseFormBaseFieldsComponent`), then the type-specific Strumming section (time signature, subdivision, bars, interactive pattern grid, generation mode), then variations.
 
 ## State
 
 - `exercise = signal<Exercise | null>(null)` — null when creating, populated when editing
 - `isEditMode = computed(() => this.exercise() !== null)`
-- `form: FormGroup` — reactive form for all fields
+- `form = new FormGroup({ ...createBaseExerciseFormControls(), timeSignature, subdivision, bars, generationMode })` — base controls + strumming-specific controls
 - `isTouched = signal(false)` — true after user interacts with any field
 - `pendingValidations = computed<ValidationItem[]>(...)` — items for app-validation-summary
 - `pattern = signal<PatternCell[]>([])` — current active strokes; a `PatternCell` is `{ beat: number; stroke: StrokeType }`
-- `gridCells = computed<GridCell[]>(...)` — full cell matrix derived from timeSignature + subdivision + bars; each cell has `{ index: number; beatLabel: string; stroke: StrokeType | null }`
+- `gridCells = computed<GridCell[]>(...)` — full cell matrix derived from timeSignature + subdivision + bars
 - `showVariationForm = signal(false)`
 - `variationToEdit = signal<Variation | null>(null)`
-- `categories: CategoryTreeNode[]`
+- `exerciseService = inject(ExerciseService)`
+- `router = inject(Router)`
+- `@ViewChild('baseFields') baseFields: ExerciseFormBaseFieldsComponent` — used on save to collect staged attachments via `baseFields.getStagedFiles()`
+
+Category loading, difficulty/priority options, and form filling on edit are handled entirely by `ExerciseFormBaseFieldsComponent`. Do not inject `CategoryService` here.
 
 ## Types
 
@@ -48,34 +52,56 @@ interface GridCell {
 ### Sticky header
 
 ```
-div.sticky-header [position: sticky; top: var(--topnav-height, 56px); z-index: 99]
+div.sticky-header
   div.sticky-header__bar
     p-button [text] icon="pi pi-arrow-left" (onClick): navigateBack()
     h1.page-title
       @if isEditMode()  → exercise().name
       @else             → i18n: 'exercise.strumming.new_title'
-    p-button [primary] label: 'action.save' | translate
-      [disabled]: form.invalid || !isTouched()
-      (onClick): onSave()
+    @if loading()
+      p-skeleton width="80px" height="36px"
+    @else
+      p-button [primary] label: 'action.save' | translate
+        [disabled]: form.invalid || !isTouched()
+        (onClick): onSave()
 
   app-validation-summary [items]: pendingValidations() [visible]: isTouched() && form.invalid
 ```
 
-### Section 1 — Identificación
+### Sections 1–4 — Base fields (shared)
 
-Same structure as free-exercise-form: name (full width), difficulty + categories (fields-grid).
+```
+app-exercise-form-base-fields #baseFields
+  [form]: form
+  [exerciseId]: exercise()?.id ?? null
+  [exerciseToFill]: exercise()
+  (touched): isTouched.set(true)
+```
 
-### Section 2 — Propiedades
+These four sections (Identificación, Propiedades, Avanzado, Adjuntos) are rendered entirely by `ExerciseFormBaseFieldsComponent`. The component manages:
 
-Same as free-exercise-form: BPM, success criterion, URL, notes.
+- Category tree loading via `CategoryService`
+- Difficulty and priority option lists
+- Filling the base form controls when `exerciseToFill` changes (reactive `effect()` in the child's constructor)
+- Staging file uploads in create mode; call `baseFields.getStagedFiles()` in `onSave()` to retrieve them
 
-### Section 3 — Avanzado (collapsible)
+The strumming-specific controls (`timeSignature`, `subdivision`, `bars`, `generationMode`) live in the form of the parent component and are filled by `fillTypeFields(ex)` called in the parent's `ngOnInit`.
 
-Same as free-exercise-form: manual priority, favorite toggle, date blocker.
+### Loading state
 
-### Section 4 — Adjuntos
+```
+@if loading()
+  div.page-content
+    p-skeleton height="200px" styleClass="w-full"  // × 5 placeholders (4 base + 1 strumming)
+```
 
-Same as free-exercise-form.
+### Error state
+
+```
+@if loadError()
+  div.page-content
+    p-message severity="error" [text]: 'exercise.load_error' | translate
+```
 
 ### Section 5 — Strumming
 
@@ -131,9 +157,9 @@ p-card header: i18n: 'exercise.section.strumming'
         span {{ entry.labelKey | translate }}
 ```
 
-### Section 6 — Variaciones
+### Section 6 — Variaciones (edit mode only)
 
-Same structure as free-exercise-form. Variation card shows: name, BPM, repetitions (`variation.payload.repetitions`).
+Same structure as `free-exercise-form`. Variation card shows: name, BPM, repetitions (`variation.payload['repetitions']`).
 
 Variation form fields:
 
@@ -147,16 +173,16 @@ Variation form fields:
 
 ```
 cellsPerBeat = subdivision === 'sixteenth' ? 4 : 2
-beatsPerBar  = timeSignature === '6/8' ? 6 : parseInt(timeSignature)  // 4 for '4/4', 3 for '3/4', 2 for '2/4', 6 for '6/8'
+beatsPerBar  = timeSignature === '6/8' ? 6 : parseInt(timeSignature)  // 4, 3, 2, or 6
 cellsPerBar  = cellsPerBeat × beatsPerBar
 totalCells   = cellsPerBar × bars
 ```
 
 ### Beat labels (4/4 sixteenth example)
 
-Positions per beat: beat 1 → "1", "1e", "1+", "1a" ; beat 2 → "2", "2e", "2+", "2a"; ...
+Positions per beat: beat 1 → "1", "1e", "1+", "1a"; beat 2 → "2", "2e", "2+", "2a"; ...
 For eighth: "1", "1+", "2", "2+", ...
-For 6/8 sixteenth: beats 1–6, each with subdivisions e/+/a (or just 1/2 for eighth).
+For 6/8 sixteenth: beats 1–6, each with subdivisions e/+/a.
 
 ### `toggleCell(index)`
 
@@ -178,7 +204,8 @@ Else cycle: `down → up → muted → accent_down → accent_up → rest → (r
 ## Interactions
 
 - **navigateBack()**: `router.navigate(['/exercises'])`
-- **onSave()**: builds payload from form + pattern signal; calls `exerciseService.create()` or `.update()`. On success: navigate to `/exercises`.
+- **onSave()**: builds payload from form controls + `pattern` signal; calls `exerciseService.create()` or `.update()`. In create mode: after creation iterates over `baseFields.getStagedFiles()` and uploads each. On success: navigate to `/exercises`.
+- **fillTypeFields(ex)**: called in `ngOnInit` after loading the exercise; fills `timeSignature`, `subdivision`, `bars`, `generationMode`, and rebuilds `pattern` from `ex.payload`.
 - **toggleCell(index)**: cycles stroke value at that grid index; updates `pattern` signal.
 - **editVariation / archiveVariation / saveVariation / cancelVariationForm**: same pattern as free-exercise-form.
 
@@ -204,6 +231,28 @@ Variation payload:
 ```json
 { "version": 1, "bpm": 80, "repetitions": 4 }
 ```
+
+## Layout
+
+### Page structure
+
+Columna única, sin max-width. Secciones apiladas con `gap: 24px`, envueltas en `div.page-content`.
+
+### Sticky header
+
+Dos filas: `sticky-header__bar` (flex, space-between, padding 12px 24px) y validation summary. Background `var(--surface-card)`, border-bottom, box-shadow.
+
+### Grid fields
+
+`.fields-grid` de dos columnas lo gestiona `ExerciseFormBaseFieldsComponent` para las secciones base. La sección Strumming define su propio `.fields-grid` para time signature, subdivision y bars.
+
+## Responsive
+
+| Elemento             | Mobile (< 768px)  | Desktop (≥ 768px) |
+| -------------------- | ----------------- | ----------------- |
+| Page padding         | 16px              | 24px              |
+| Título sticky header | Truncado          | Texto completo    |
+| Pattern grid         | Scroll horizontal | Sin scroll        |
 
 ## CSS classes (component-scoped)
 
@@ -236,6 +285,9 @@ Variation payload:
   gap: 24px;
   padding: 24px;
 }
+
+/* .fields-grid for base sections lives in ExerciseFormBaseFieldsComponent */
+/* Local .fields-grid used only in the Strumming section card */
 .fields-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -334,27 +386,49 @@ Variation payload:
   .fields-grid {
     grid-template-columns: 1fr;
   }
+  .variation-form {
+    max-width: 100%;
+  }
 }
 ```
 
 ## i18n keys
 
-| Key                                     | Spanish                   |
-| --------------------------------------- | ------------------------- |
-| `exercise.strumming.new_title`          | Nuevo ejercicio — Rasgueo |
-| `exercise.section.strumming`            | Rasgueo                   |
-| `exercise.strumming.time_signature`     | Compás                    |
-| `exercise.strumming.subdivision`        | Subdivisión               |
-| `exercise.strumming.bars`               | Compases                  |
-| `exercise.strumming.generation_mode`    | Modo de generación        |
-| `exercise.strumming.repetitions`        | Repeticiones              |
-| `exercise.strumming.add_variation`      | Añadir variación          |
-| `exercise.strumming.stroke.down`        | Abajo                     |
-| `exercise.strumming.stroke.up`          | Arriba                    |
-| `exercise.strumming.stroke.muted`       | Apagado                   |
-| `exercise.strumming.stroke.accent_down` | Acento abajo              |
-| `exercise.strumming.stroke.accent_up`   | Acento arriba             |
-| `exercise.strumming.stroke.rest`        | Silencio                  |
+Las claves de los campos base (nombre, dificultad, categorías, BPM, etc.) las gestiona `ExerciseFormBaseFieldsComponent`. Las claves propias de este componente son:
+
+| Key                                     | Spanish                                 |
+| --------------------------------------- | --------------------------------------- |
+| `exercise.strumming.new_title`          | Nuevo ejercicio — Rasgueo               |
+| `exercise.section.strumming`            | Rasgueo                                 |
+| `exercise.strumming.time_signature`     | Compás                                  |
+| `exercise.strumming.subdivision`        | Subdivisión                             |
+| `exercise.strumming.bars`               | Compases                                |
+| `exercise.strumming.generation_mode`    | Modo de generación                      |
+| `exercise.strumming.repetitions`        | Repeticiones                            |
+| `exercise.strumming.add_variation`      | Añadir variación                        |
+| `exercise.strumming.stroke.down`        | Abajo                                   |
+| `exercise.strumming.stroke.up`          | Arriba                                  |
+| `exercise.strumming.stroke.muted`       | Apagado                                 |
+| `exercise.strumming.stroke.accent_down` | Acento abajo                            |
+| `exercise.strumming.stroke.accent_up`   | Acento arriba                           |
+| `exercise.strumming.stroke.rest`        | Silencio                                |
+| `exercise.generation.fixed`             | Definida                                |
+| `exercise.generation.random`            | Aleatoria                               |
+| `exercise.section.variations`           | Variaciones                             |
+| `exercise.variations.empty`             | Este ejercicio aún no tiene variaciones |
+| `exercise.load_error`                   | Error al cargar el ejercicio            |
+| `variation.field.name`                  | Nombre                                  |
+| `variation.field.bpm`                   | BPM                                     |
+| `variation.field.bpm_placeholder`       | Hereda del ejercicio                    |
+| `variation.inherited`                   | Heredado                                |
+| `variation.state.proposed`              | Propuesto                               |
+| `variation.state.accepted`              | Aceptado                                |
+| `variation.state.rejected`              | Rechazado                               |
+| `action.save`                           | Guardar                                 |
+| `action.cancel`                         | Cancelar                                |
+| `action.back`                           | Volver                                  |
+| `action.edit`                           | Editar                                  |
+| `action.archive`                        | Archivar                                |
 
 ## Validation
 

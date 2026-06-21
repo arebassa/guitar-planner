@@ -5,11 +5,13 @@ import type {
   UpdateExerciseData,
 } from '../../domain/ports/exercise.repository.js'
 import type { CatalogPort } from '../../domain/ports/catalog.port.js'
+import type { SuccessCriterionTypeRegistry } from '../../domain/ports/success-criterion.port.js'
 
 export class UpdateExercise {
   constructor(
     private readonly repo: ExerciseRepository,
     private readonly catalog: CatalogPort,
+    private readonly criterionRegistry?: SuccessCriterionTypeRegistry,
   ) {}
 
   async execute(id: string, input: UpdateExerciseData): Promise<Exercise> {
@@ -20,6 +22,14 @@ export class UpdateExercise {
       const difficulty = input.difficulty ?? exercise.difficulty
       const categoryIds = input.categoryIds ?? exercise.categories.map((c) => c.id)
       validateExercise(difficulty, categoryIds)
+    }
+
+    if (
+      input.successCriteria !== undefined &&
+      input.successCriteria !== null &&
+      this.criterionRegistry
+    ) {
+      this.criterionRegistry.validate(input.successCriteria)
     }
 
     if (input.repertoireStatusKey) {
@@ -35,7 +45,7 @@ export class UpdateExercise {
 
     return this.repo.update(id, {
       name: input.name,
-      description: input.description,
+      successCriteria: input.successCriteria,
       difficulty: input.difficulty,
       bpm: input.bpm,
       notes: input.notes,
