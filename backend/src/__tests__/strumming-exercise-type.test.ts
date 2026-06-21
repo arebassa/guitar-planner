@@ -94,5 +94,24 @@ describe('StrummingExerciseTypePlugin', () => {
       const p = { ...validPayload, pattern: [{ beat: 0, stroke: 'invalid' }] }
       expect(() => plugin.validatePayload(p)).toThrow()
     })
+
+    it('accepts a v2 payload with a valid strummingPatternId', () => {
+      expect(() =>
+        plugin.validatePayload({ version: 2, strummingPatternId: 'some-uuid' }),
+      ).not.toThrow()
+    })
+
+    it('throws 422 for v2 payload with missing strummingPatternId', () => {
+      expect(() => plugin.validatePayload({ version: 2 })).toThrow()
+      try {
+        plugin.validatePayload({ version: 2 })
+      } catch (err) {
+        expect((err as { status?: number }).status).toBe(422)
+      }
+    })
+
+    it('throws 422 for v2 payload with empty strummingPatternId', () => {
+      expect(() => plugin.validatePayload({ version: 2, strummingPatternId: '' })).toThrow()
+    })
   })
 })

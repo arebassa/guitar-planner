@@ -15,6 +15,17 @@ export class StrummingExerciseTypePlugin implements ExerciseTypePlugin {
     }
     const p = payload as Record<string, unknown>
 
+    // v2: references a StrummingPattern library entity by ID
+    if (p['version'] === 2) {
+      if (typeof p['strummingPatternId'] !== 'string' || !p['strummingPatternId']) {
+        throw Object.assign(new Error('strummingPatternId must be a non-empty string'), {
+          status: 422,
+        })
+      }
+      return
+    }
+
+    // v1: embedded pattern data (legacy / backward compat)
     if (!VALID_TIME_SIGNATURES.has(p['timeSignature'] as string)) {
       throw Object.assign(
         new Error(`timeSignature must be one of: ${[...VALID_TIME_SIGNATURES].join(', ')}`),
