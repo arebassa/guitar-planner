@@ -90,12 +90,16 @@ p-card
   header: i18n: 'exercise.section.properties'
 
   div.fields-grid
-    p-floatlabel
+    div.field
+      label for="field-bpm": i18n: 'exercise.field.bpm'
       p-inputnumber id="field-bpm"
         [formControl]: form.controls.bpm
+        [showButtons]: true
+        buttonLayout: "stacked"
+        [step]: 5
         [min]: 20
         [max]: 300
-      label: i18n: 'exercise.field.bpm'
+        suffix: " bpm"
 
   p-floatlabel
     textarea pInputTextarea id="field-success-criterion"
@@ -114,11 +118,11 @@ p-card
     p-editor id="field-notes"
       [formControl]: form.controls.notes
       [style]: { height: '120px' }
-      ng-template#header → toolbar estándar (bold, italic, ordered list, bullet list, clean)
+      ng-template#header → toolbar completo (ver DESIGN.md § Rich text fields)
 ```
 
 **Field layout:** BPM en `.fields-grid` (2 columnas desktop); criterio de éxito, URL y notas full-width.
-**Nota de etiquetas:** `p-editor` no es compatible con `p-floatlabel` — usar `<label>` fija encima.
+**Nota de etiquetas:** `p-inputnumber` con `buttonLayout="stacked"` y `p-editor` no son compatibles con `p-floatlabel` — usar `<label>` fija encima con `div.field`.
 
 ### Section 3 — Avanzado [base] (colapsable)
 
@@ -150,6 +154,7 @@ p-accordion [value]: null
           [formControl]: form.controls.temporaryBlockUntil
           [minDate]: today
           dateFormat: "dd/mm/yy"
+          appendTo: "body"
         label: i18n: 'exercise.field.temporary_block_until'
 ```
 
@@ -219,13 +224,17 @@ p-card
           (blur): (no-op — variation form has no isTouched guard)
         label: i18n: 'variation.field.name'
 
-      p-floatlabel
+      div.field
+        label for="field-var-bpm": i18n: 'variation.field.bpm'
         p-inputnumber id="field-var-bpm"
           [formControl]: variationForm.controls.bpm
+          [showButtons]: true
+          buttonLayout: "stacked"
+          [step]: 5
           [min]: 20
           [max]: 300
-        label: i18n: 'variation.field.bpm'
-        // placeholder shown as p-floatlabel hint: 'variation.field.bpm_placeholder'
+          suffix: " bpm"
+          placeholder: i18n: 'variation.field.bpm_placeholder'
 
       div.form-actions
         p-button [outlined] [severity]: "secondary"

@@ -391,6 +391,7 @@ import type { CategoryTreeNode } from '../../../domain/category'
                     [formControl]="form.controls.temporaryBlockUntil"
                     [minDate]="today"
                     dateFormat="dd/mm/yy"
+                    appendTo="body"
                   />
                   <label for="field-temporary-block">{{
                     'exercise.field.temporary_block_until' | translate
