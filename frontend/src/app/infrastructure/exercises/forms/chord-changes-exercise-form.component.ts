@@ -1,22 +1,14 @@
 import { Component, Input, OnInit, ViewChild, computed, inject, signal } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms'
-import { Router } from '@angular/router'
-import { ActivatedRoute } from '@angular/router'
+import { Router, ActivatedRoute } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import type { TreeNode } from 'primeng/api'
 import { Button } from 'primeng/button'
 import { Card } from 'primeng/card'
 import { FloatLabel } from 'primeng/floatlabel'
 import { InputText } from 'primeng/inputtext'
 import { SelectButton } from 'primeng/selectbutton'
-import { TreeSelect } from 'primeng/treeselect'
 import { InputNumber } from 'primeng/inputnumber'
-import { Textarea } from 'primeng/textarea'
-import { Editor } from 'primeng/editor'
-import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from 'primeng/accordion'
-import { ToggleButton } from 'primeng/togglebutton'
-import { DatePicker } from 'primeng/datepicker'
 import { Message } from 'primeng/message'
 import { Tag } from 'primeng/tag'
 import { ConfirmDialog } from 'primeng/confirmdialog'
@@ -29,15 +21,19 @@ import {
   ValidationSummaryComponent,
   ValidationItem,
 } from '../../shared/validation-summary.component'
-import { ExerciseAttachmentPanelComponent } from '../exercise-attachment-panel.component'
+import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
+import { AttachmentService } from '../../../application/attachment.service'
 import { ExerciseService } from '../../../application/exercise.service'
-import { CategoryService } from '../../../application/category.service'
 import { VariationService } from '../../../application/variation.service'
 import { ChordService } from '../../../application/chord.service'
 import type { Exercise } from '../../../domain/exercise'
 import type { Variation, VariationState } from '../../../domain/variation'
 import type { Chord } from '../../../domain/chord'
-import type { CategoryTreeNode } from '../../../domain/category'
+import {
+  atLeastOneValidator,
+  createBaseExerciseFormControls,
+  extractBaseExercisePayload,
+} from './exercise-form-base.utils'
 
 interface ChordRef {
   chordId: string
@@ -55,16 +51,7 @@ interface ChordRef {
     FloatLabel,
     InputText,
     SelectButton,
-    TreeSelect,
     InputNumber,
-    Textarea,
-    Editor,
-    Accordion,
-    AccordionPanel,
-    AccordionHeader,
-    AccordionContent,
-    ToggleButton,
-    DatePicker,
     Message,
     Tag,
     ConfirmDialog,
@@ -73,7 +60,7 @@ interface ChordRef {
     AutoComplete,
     OrderList,
     ValidationSummaryComponent,
-    ExerciseAttachmentPanelComponent,
+    ExerciseFormBaseFieldsComponent,
   ],
   styles: [
     `
@@ -85,7 +72,6 @@ interface ChordRef {
         border-bottom: 1px solid var(--surface-border);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       }
-
       .sticky-header__bar {
         display: flex;
         align-items: center;
@@ -93,7 +79,6 @@ interface ChordRef {
         padding: 12px 24px;
         gap: 16px;
       }
-
       .sticky-header__bar h1 {
         flex: 1;
         text-align: center;
@@ -104,20 +89,49 @@ interface ChordRef {
         overflow: hidden;
         text-overflow: ellipsis;
       }
-
       .page-content {
         display: flex;
         flex-direction: column;
         gap: 24px;
         padding: 24px;
       }
-
       .fields-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 16px;
       }
-
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .field-group label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-color-secondary);
+      }
+      .variation-card {
+        max-width: 480px;
+      }
+      .variation-card__footer {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+      .variation-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 480px;
+        padding: 16px;
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+      }
+      .form-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
       @media (max-width: 767px) {
         .page-content {
           padding: 16px;
@@ -129,44 +143,6 @@ interface ChordRef {
         .variation-form {
           max-width: 100%;
         }
-      }
-
-      .variation-card {
-        max-width: 480px;
-      }
-
-      .variation-card__footer {
-        display: flex;
-        gap: 8px;
-        justify-content: flex-end;
-      }
-
-      .variation-form {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        max-width: 480px;
-        padding: 16px;
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-      }
-
-      .form-actions {
-        display: flex;
-        gap: 8px;
-        justify-content: flex-end;
-      }
-
-      .field-group {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .field-group label {
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: var(--text-color-secondary);
       }
     `,
   ],
@@ -183,7 +159,6 @@ interface ChordRef {
           [ariaLabel]="'action.back' | translate"
           (onClick)="navigateBack()"
         />
-
         <h1>
           @if (isEditMode()) {
             {{ exercise()?.name }}
@@ -191,7 +166,6 @@ interface ChordRef {
             {{ 'exercise.chord_changes.new_title' | translate }}
           }
         </h1>
-
         @if (loading()) {
           <p-skeleton width="80px" height="36px" />
         } @else {
@@ -202,7 +176,6 @@ interface ChordRef {
           />
         }
       </div>
-
       @if (isTouched() && form.invalid) {
         <div style="padding: 0 24px 12px">
           <app-validation-summary [items]="pendingValidations()" />
@@ -210,7 +183,7 @@ interface ChordRef {
       }
     </div>
 
-    <!-- Loading state -->
+    <!-- Loading -->
     @if (loading()) {
       <div class="page-content">
         <p-skeleton height="200px" styleClass="w-full" />
@@ -218,211 +191,31 @@ interface ChordRef {
         <p-skeleton height="200px" styleClass="w-full" />
         <p-skeleton height="200px" styleClass="w-full" />
         <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
       </div>
     }
 
-    <!-- Error state -->
+    <!-- Error -->
     @if (loadError()) {
       <div class="page-content">
         <p-message severity="error" [text]="'exercise.load_error' | translate" />
-        <p-button [label]="'action.retry' | translate" (onClick)="retryLoad()" />
       </div>
     }
 
     <!-- Form -->
     @if (!loading() && !loadError()) {
       <div class="page-content">
-        <!-- Section 1: Identificación -->
-        <p-card [header]="'exercise.section.identification' | translate">
-          <div style="display: flex; flex-direction: column; gap: 16px;">
-            <p-floatlabel>
-              <input
-                pInputText
-                id="field-name"
-                [formControl]="form.controls.name"
-                (blur)="isTouched.set(true)"
-                style="width: 100%"
-              />
-              <label for="field-name">{{ 'exercise.field.name' | translate }}</label>
-            </p-floatlabel>
-
-            <div class="fields-grid">
-              <div class="field">
-                <label for="field-difficulty">{{ 'exercise.field.difficulty' | translate }}</label>
-                <p-selectbutton
-                  id="field-difficulty"
-                  [options]="difficultyOptions"
-                  [formControl]="form.controls.difficulty"
-                />
-              </div>
-
-              <div class="field">
-                <label for="field-categories">{{ 'exercise.field.categories' | translate }}</label>
-                <p-treeselect
-                  id="field-categories"
-                  [options]="categoryTreeNodes"
-                  [formControl]="form.controls.categoryIds"
-                  selectionMode="multiple"
-                  display="chip"
-                  [placeholder]="'exercise.field.categories_placeholder' | translate"
-                  styleClass="w-full"
-                />
-              </div>
-            </div>
-          </div>
-        </p-card>
-
-        <!-- Section 2: Propiedades -->
-        <p-card [header]="'exercise.section.properties' | translate">
-          <div style="display: flex; flex-direction: column; gap: 16px;">
-            <div class="fields-grid">
-              <p-floatlabel>
-                <p-inputnumber
-                  id="field-bpm"
-                  [formControl]="form.controls.bpm"
-                  [min]="20"
-                  [max]="300"
-                />
-                <label for="field-bpm">{{ 'exercise.field.bpm' | translate }}</label>
-              </p-floatlabel>
-            </div>
-
-            <p-floatlabel>
-              <textarea
-                pInputTextarea
-                id="field-success-criterion"
-                [formControl]="form.controls.successCriterion"
-                [rows]="2"
-                [autoResize]="true"
-                style="width: 100%"
-              ></textarea>
-              <label for="field-success-criterion">{{
-                'exercise.field.success_criterion' | translate
-              }}</label>
-            </p-floatlabel>
-
-            <p-floatlabel>
-              <input
-                pInputText
-                id="field-url"
-                type="url"
-                [formControl]="form.controls.url"
-                style="width: 100%"
-              />
-              <label for="field-url">{{ 'exercise.field.url' | translate }}</label>
-            </p-floatlabel>
-
-            <div class="field">
-              <label for="field-notes">{{ 'exercise.field.notes' | translate }}</label>
-              <p-editor
-                id="field-notes"
-                [formControl]="form.controls.notes"
-                [style]="{ height: '120px' }"
-              >
-                <ng-template #header>
-                  <span class="ql-formats">
-                    <select class="ql-header">
-                      <option value="1"></option>
-                      <option value="2"></option>
-                      <option value="3"></option>
-                      <option selected></option>
-                    </select>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-bold"></button>
-                    <button type="button" class="ql-italic"></button>
-                    <button type="button" class="ql-underline"></button>
-                    <button type="button" class="ql-strike"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-list" value="ordered"></button>
-                    <button type="button" class="ql-list" value="bullet"></button>
-                    <button type="button" class="ql-indent" value="-1"></button>
-                    <button type="button" class="ql-indent" value="+1"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-blockquote"></button>
-                    <button type="button" class="ql-code-block"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <select class="ql-align"></select>
-                  </span>
-                  <span class="ql-formats">
-                    <select class="ql-color"></select>
-                    <select class="ql-background"></select>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-link"></button>
-                    <button type="button" class="ql-image"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-clean"></button>
-                  </span>
-                </ng-template>
-              </p-editor>
-            </div>
-          </div>
-        </p-card>
-
-        <!-- Section 3: Avanzado (collapsible) -->
-        <p-accordion [value]="null">
-          <p-accordion-panel value="advanced">
-            <p-accordion-header>{{ 'exercise.section.advanced' | translate }}</p-accordion-header>
-            <p-accordion-content>
-              <div class="fields-grid" style="margin-top: 16px;">
-                <div class="field">
-                  <label for="field-manual-priority">{{
-                    'exercise.field.manual_priority' | translate
-                  }}</label>
-                  <p-selectbutton
-                    id="field-manual-priority"
-                    [options]="priorityOptions"
-                    [formControl]="form.controls.manualPriority"
-                  >
-                    <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
-                  </p-selectbutton>
-                </div>
-
-                <p-togglebutton
-                  id="field-favorite"
-                  [formControl]="form.controls.favorite"
-                  [onLabel]="'exercise.field.favorite_on' | translate"
-                  [offLabel]="'exercise.field.favorite_off' | translate"
-                  onIcon="pi pi-heart-fill"
-                  offIcon="pi pi-heart"
-                />
-
-                <p-floatlabel>
-                  <p-datepicker
-                    id="field-temporary-block"
-                    [formControl]="form.controls.temporaryBlockUntil"
-                    [minDate]="today"
-                    dateFormat="dd/mm/yy"
-                    appendTo="body"
-                  />
-                  <label for="field-temporary-block">{{
-                    'exercise.field.temporary_block_until' | translate
-                  }}</label>
-                </p-floatlabel>
-              </div>
-            </p-accordion-content>
-          </p-accordion-panel>
-        </p-accordion>
-
-        <!-- Section 4: Adjuntos -->
-        <p-card [header]="'exercise.section.attachments' | translate">
-          @if (isEditMode()) {
-            <app-exercise-attachment-panel [exerciseId]="exercise()?.id ?? null" />
-          } @else {
-            <p-message severity="info" [text]="'exercise.attachments.save_first' | translate" />
-          }
-        </p-card>
+        <!-- Sections 1-4 (shared) -->
+        <app-exercise-form-base-fields
+          #baseFields
+          [form]="form"
+          [exerciseId]="exercise()?.id ?? null"
+          [exerciseToFill]="exercise()"
+          (touched)="isTouched.set(true)"
+        />
 
         <!-- Section 5: Chord Changes -->
         <p-card [header]="'exercise.section.chord_changes' | translate">
           <div style="display: flex; flex-direction: column; gap: 16px;">
-            <!-- Chord picker -->
             <div class="field-group">
               <label for="field-chords">{{ 'exercise.chord_changes.chords' | translate }}</label>
               <p-autoComplete
@@ -441,7 +234,6 @@ interface ChordRef {
               </p-autoComplete>
             </div>
 
-            <!-- Sequence type -->
             <div class="field">
               <label
                 >{{ 'exercise.chord_changes.sequential' | translate }} /
@@ -456,7 +248,6 @@ interface ChordRef {
               </p-selectbutton>
             </div>
 
-            <!-- Generation mode -->
             <div class="field">
               <label
                 >{{ 'exercise.generation.fixed' | translate }} /
@@ -471,7 +262,6 @@ interface ChordRef {
               </p-selectbutton>
             </div>
 
-            <!-- Fixed sequence editor -->
             @if (form.controls.generationMode.value === 'fixed') {
               <div class="field-group">
                 <label for="field-sequence">{{
@@ -488,7 +278,6 @@ interface ChordRef {
               </div>
             }
 
-            <!-- Random constraints -->
             @if (form.controls.generationMode.value === 'random') {
               <p-floatlabel>
                 <p-inputnumber
@@ -526,7 +315,6 @@ interface ChordRef {
                       />
                     </div>
                   </ng-template>
-
                   <div style="display: flex; flex-direction: column; gap: 4px;">
                     <span>BPM: {{ variation.bpm ?? ('variation.inherited' | translate) }}</span>
                     <span
@@ -538,7 +326,6 @@ interface ChordRef {
                       {{ variation.payload?.['sequenceLength'] ?? '—' }}</span
                     >
                   </div>
-
                   <ng-template #footer>
                     <div class="variation-card__footer">
                       <p-button
@@ -586,7 +373,6 @@ interface ChordRef {
                       [formControl]="variationForm.controls.bpm"
                       [min]="20"
                       [max]="300"
-                      [placeholder]="'variation.field.bpm_placeholder' | translate"
                     />
                     <label for="field-var-bpm">{{ 'variation.field.bpm' | translate }}</label>
                   </p-floatlabel>
@@ -639,12 +425,13 @@ interface ChordRef {
 })
 export class ChordChangesExerciseFormComponent implements OnInit {
   @Input() exerciseInput: Exercise | null = null
+  @ViewChild('baseFields') private readonly baseFields?: ExerciseFormBaseFieldsComponent
 
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
   private readonly exerciseService = inject(ExerciseService)
-  private readonly categoryService = inject(CategoryService)
   private readonly variationService = inject(VariationService)
+  private readonly attachmentService = inject(AttachmentService)
   private readonly chordService = inject(ChordService)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
@@ -662,16 +449,6 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   readonly selectedChords = signal<ChordRef[]>([])
   readonly fixedSequence = signal<Chord[]>([])
 
-  readonly today = new Date()
-
-  readonly difficultyOptions = [1, 2, 3, 4, 5].map((n) => ({ label: String(n), value: n }))
-
-  readonly priorityOptions = [
-    { label: 'exercise.priority.low', value: 'low' },
-    { label: 'exercise.priority.normal', value: 'normal' },
-    { label: 'exercise.priority.high', value: 'high' },
-  ]
-
   readonly sequenceTypeOptions = [
     { label: 'exercise.chord_changes.sequential', value: 'sequential' },
     { label: 'exercise.chord_changes.random_order', value: 'random' },
@@ -682,19 +459,8 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     { label: 'exercise.generation.random', value: 'random' },
   ]
 
-  categoryTreeNodes: TreeNode[] = []
-
   form = new FormGroup({
-    name: new FormControl('', { validators: [Validators.required], nonNullable: true }),
-    difficulty: new FormControl<number | null>(null, [Validators.required]),
-    categoryIds: new FormControl<TreeNode[]>([], { validators: [this.atLeastOneValidator()] }),
-    bpm: new FormControl<number | null>(null),
-    successCriterion: new FormControl<string | null>(null),
-    url: new FormControl<string | null>(null),
-    notes: new FormControl<string | null>(null),
-    manualPriority: new FormControl<string | null>(null),
-    favorite: new FormControl(false, { nonNullable: true }),
-    temporaryBlockUntil: new FormControl<Date | null>(null),
+    ...createBaseExerciseFormControls(),
     sequenceType: new FormControl<'sequential' | 'random'>('sequential', { nonNullable: true }),
     generationMode: new FormControl<'fixed' | 'random'>('random', { nonNullable: true }),
     randomSequenceLength: new FormControl<number | null>(null),
@@ -719,14 +485,13 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     if (!this.isTouched()) return []
     const v = this.formValue()
     const items: ValidationItem[] = []
-    if (!v.name || !v.name.trim()) {
+    if (!v.name?.trim()) {
       items.push({ key: 'validation.exercise.name_required', fieldId: 'field-name' })
     }
     if (v.difficulty === null || v.difficulty === undefined) {
       items.push({ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' })
     }
-    const cats = v.categoryIds
-    if (!cats || cats.length === 0) {
+    if (!v.categoryIds?.length) {
       items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
     }
     if (this.selectedChords().length < 2) {
@@ -736,18 +501,13 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   })
 
   async ngOnInit(): Promise<void> {
-    const cats = await this.categoryService.getAll()
-    this.categoryTreeNodes = this.toTreeNodes(cats)
-
     if (this.exerciseInput) {
       this.exercise.set(this.exerciseInput)
-      this.fillForm(this.exerciseInput)
+      this.fillTypeFields(this.exerciseInput)
       await this.loadVariations(this.exerciseInput.id)
     } else {
       const id = this.route.snapshot.paramMap.get('id')
-      if (id) {
-        await this.loadExercise(id)
-      }
+      if (id) await this.loadExercise(id)
     }
   }
 
@@ -758,46 +518,35 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   async onSave(): Promise<void> {
     if (this.form.invalid || !this.isTouched()) return
 
-    const categoryIds = (this.form.controls.categoryIds.value ?? [])
-      .map((n: TreeNode) => n['key'] as string)
-      .filter(Boolean)
-
     const fc = this.form.controls
-    const tempBlock = fc.temporaryBlockUntil.value
-
     const chordIds = this.selectedChords().map((ref) => ref.chordId)
-    const exercisePayload = {
-      version: 1,
-      chords: chordIds,
-      sequenceType: fc.sequenceType.value,
-      generationMode: fc.generationMode.value,
-      sequence: fc.generationMode.value === 'fixed' ? this.fixedSequence().map((c) => c.id) : null,
-      randomConstraints:
-        fc.generationMode.value === 'random' && fc.randomSequenceLength.value
-          ? { sequenceLength: fc.randomSequenceLength.value }
-          : null,
-    }
 
-    const saveData = {
-      name: fc.name.value.trim(),
-      description: fc.successCriterion.value ?? null,
-      difficulty: fc.difficulty.value!,
-      bpm: fc.bpm.value ?? null,
-      notes: fc.notes.value ?? null,
-      manualPriority: (fc.manualPriority.value ?? null) as never,
-      favorite: fc.favorite.value,
-      temporaryBlockUntil: tempBlock ? tempBlock.toISOString() : null,
-      url: fc.url.value ?? null,
-      categoryIds,
-      type: 'chord_changes',
-      payload: exercisePayload,
+    const payload = {
+      ...extractBaseExercisePayload(this.form),
+      type: 'chord_changes' as const,
+      payload: {
+        version: 1,
+        chords: chordIds,
+        sequenceType: fc.sequenceType.value,
+        generationMode: fc.generationMode.value,
+        sequence:
+          fc.generationMode.value === 'fixed' ? this.fixedSequence().map((c) => c.id) : null,
+        randomConstraints:
+          fc.generationMode.value === 'random' && fc.randomSequenceLength.value
+            ? { sequenceLength: fc.randomSequenceLength.value }
+            : null,
+      },
     }
 
     try {
       if (this.isEditMode()) {
-        await this.exerciseService.update(this.exercise()!.id, saveData)
+        await this.exerciseService.update(this.exercise()!.id, payload)
       } else {
-        await this.exerciseService.create(saveData)
+        const created = await this.exerciseService.create(payload)
+        const staged = this.baseFields?.getStagedFiles() ?? []
+        for (const file of staged) {
+          await this.attachmentService.upload(created.id, file)
+        }
       }
       this.router.navigate(['/exercises'])
     } catch {
@@ -913,9 +662,21 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     return map[state] ?? 'secondary'
   }
 
-  async retryLoad(): Promise<void> {
-    const id = this.exercise()?.id ?? this.route.snapshot.paramMap.get('id')
-    if (id) await this.loadExercise(id)
+  private fillTypeFields(ex: Exercise): void {
+    const p = ex.payload as Record<string, unknown> | undefined
+    if (!p) return
+    this.form.controls.sequenceType.setValue(
+      (p['sequenceType'] as 'sequential' | 'random') ?? 'sequential',
+    )
+    this.form.controls.generationMode.setValue(
+      (p['generationMode'] as 'fixed' | 'random') ?? 'random',
+    )
+    const rc = p['randomConstraints'] as Record<string, number> | null
+    if (rc) this.form.controls.randomSequenceLength.setValue(rc['sequenceLength'] ?? null)
+    const chordIds = (p['chords'] as string[]) ?? []
+    this.selectedChords.set(chordIds.map((id) => ({ chordId: id, fingeringId: null })))
+    this.form.controls.chordCount.setValue(chordIds.length)
+    this.fixedSequence.set(chordIds.map((id) => ({ id, name: id }) as Chord))
   }
 
   private async loadExercise(id: string): Promise<void> {
@@ -924,7 +685,7 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     try {
       const ex = await this.exerciseService.getOne(id)
       this.exercise.set(ex)
-      this.fillForm(ex)
+      this.fillTypeFields(ex)
       await this.loadVariations(id)
     } catch {
       this.loadError.set(true)
@@ -939,72 +700,6 @@ export class ChordChangesExerciseFormComponent implements OnInit {
       this.variations.set(vars)
     } catch {
       // silently ignore
-    }
-  }
-
-  private fillForm(ex: Exercise): void {
-    const selectedNodes = this.findNodesByIds(
-      this.categoryTreeNodes,
-      new Set(ex.categories.map((c) => c.id)),
-    )
-
-    this.form.controls.name.setValue(ex.name)
-    this.form.controls.difficulty.setValue(ex.difficulty)
-    this.form.controls.categoryIds.setValue(selectedNodes)
-    this.form.controls.bpm.setValue(ex.bpm)
-    this.form.controls.successCriterion.setValue(ex.description)
-    this.form.controls.url.setValue(ex.url)
-    this.form.controls.notes.setValue(ex.notes)
-    this.form.controls.manualPriority.setValue(ex.manualPriority)
-    this.form.controls.favorite.setValue(ex.favorite)
-    this.form.controls.temporaryBlockUntil.setValue(
-      ex.temporaryBlockUntil ? new Date(ex.temporaryBlockUntil) : null,
-    )
-
-    const p = ex.payload as Record<string, unknown> | undefined
-    if (p) {
-      this.form.controls.sequenceType.setValue(
-        (p['sequenceType'] as 'sequential' | 'random') ?? 'sequential',
-      )
-      this.form.controls.generationMode.setValue(
-        (p['generationMode'] as 'fixed' | 'random') ?? 'random',
-      )
-      const rc = p['randomConstraints'] as Record<string, number> | null
-      if (rc) {
-        this.form.controls.randomSequenceLength.setValue(rc['sequenceLength'] ?? null)
-      }
-      const chordIds = (p['chords'] as string[]) ?? []
-      this.selectedChords.set(chordIds.map((id) => ({ chordId: id, fingeringId: null })))
-      this.form.controls.chordCount.setValue(chordIds.length)
-      const chords = chordIds.map((id) => ({ id, name: id }))
-      this.fixedSequence.set(chords)
-    }
-  }
-
-  private toTreeNodes(cats: CategoryTreeNode[]): TreeNode[] {
-    return cats.map((cat) => ({
-      key: cat.id,
-      label: cat.name,
-      data: cat,
-      children: this.toTreeNodes(cat.children),
-    }))
-  }
-
-  private findNodesByIds(nodes: TreeNode[], ids: Set<string>): TreeNode[] {
-    const result: TreeNode[] = []
-    for (const node of nodes) {
-      if (node['key'] && ids.has(node['key'] as string)) result.push(node)
-      if (node.children?.length) {
-        result.push(...this.findNodesByIds(node.children, ids))
-      }
-    }
-    return result
-  }
-
-  private atLeastOneValidator() {
-    return (control: { value: unknown }) => {
-      const val = control.value as TreeNode[]
-      return val && val.length > 0 ? null : { required: true }
     }
   }
 }

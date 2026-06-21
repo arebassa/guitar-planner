@@ -1,22 +1,13 @@
 import { Component, Input, OnInit, ViewChild, computed, inject, signal } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms'
-import { Router } from '@angular/router'
-import { ActivatedRoute } from '@angular/router'
+import { Router, ActivatedRoute } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import type { TreeNode } from 'primeng/api'
 import { Button } from 'primeng/button'
 import { Card } from 'primeng/card'
 import { FloatLabel } from 'primeng/floatlabel'
-import { InputText } from 'primeng/inputtext'
-import { SelectButton } from 'primeng/selectbutton'
-import { TreeSelect } from 'primeng/treeselect'
 import { InputNumber } from 'primeng/inputnumber'
-import { Textarea } from 'primeng/textarea'
-import { Editor } from 'primeng/editor'
-import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from 'primeng/accordion'
-import { ToggleButton } from 'primeng/togglebutton'
-import { DatePicker } from 'primeng/datepicker'
+import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { Tag } from 'primeng/tag'
 import { ConfirmDialog } from 'primeng/confirmdialog'
@@ -27,14 +18,17 @@ import {
   ValidationSummaryComponent,
   ValidationItem,
 } from '../../shared/validation-summary.component'
-import { ExerciseAttachmentPanelComponent } from '../exercise-attachment-panel.component'
-import { ExerciseService } from '../../../application/exercise.service'
-import { CategoryService } from '../../../application/category.service'
-import { VariationService } from '../../../application/variation.service'
+import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { AttachmentService } from '../../../application/attachment.service'
+import { ExerciseService } from '../../../application/exercise.service'
+import { VariationService } from '../../../application/variation.service'
 import type { Exercise } from '../../../domain/exercise'
 import type { Variation, VariationState } from '../../../domain/variation'
-import type { CategoryTreeNode } from '../../../domain/category'
+import {
+  atLeastOneValidator,
+  createBaseExerciseFormControls,
+  extractBaseExercisePayload,
+} from './exercise-form-base.utils'
 
 @Component({
   selector: 'app-free-exercise-form',
@@ -46,24 +40,14 @@ import type { CategoryTreeNode } from '../../../domain/category'
     Card,
     FloatLabel,
     InputText,
-    SelectButton,
-    TreeSelect,
     InputNumber,
-    Textarea,
-    Editor,
-    Accordion,
-    AccordionPanel,
-    AccordionHeader,
-    AccordionContent,
-    ToggleButton,
-    DatePicker,
     Message,
     Tag,
     ConfirmDialog,
     Toast,
     Skeleton,
     ValidationSummaryComponent,
-    ExerciseAttachmentPanelComponent,
+    ExerciseFormBaseFieldsComponent,
   ],
   styles: [
     `
@@ -75,7 +59,6 @@ import type { CategoryTreeNode } from '../../../domain/category'
         border-bottom: 1px solid var(--surface-border);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       }
-
       .sticky-header__bar {
         display: flex;
         align-items: center;
@@ -83,7 +66,6 @@ import type { CategoryTreeNode } from '../../../domain/category'
         padding: 12px 24px;
         gap: 16px;
       }
-
       .sticky-header__bar h1 {
         flex: 1;
         text-align: center;
@@ -94,30 +76,20 @@ import type { CategoryTreeNode } from '../../../domain/category'
         overflow: hidden;
         text-overflow: ellipsis;
       }
-
       .page-content {
         display: flex;
         flex-direction: column;
         gap: 24px;
         padding: 24px;
       }
-
-      .fields-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 16px;
-      }
-
       .variation-card {
         max-width: 480px;
       }
-
       .variation-card__footer {
         display: flex;
         gap: 8px;
         justify-content: flex-end;
       }
-
       .variation-form {
         display: flex;
         flex-direction: column;
@@ -127,34 +99,18 @@ import type { CategoryTreeNode } from '../../../domain/category'
         border: 1px solid var(--surface-border);
         border-radius: 8px;
       }
-
       .form-actions {
         display: flex;
         gap: 8px;
         justify-content: flex-end;
       }
-
-      .page-title {
-        font-size: 1.1rem;
-        font-weight: 600;
-        margin: 0;
-      }
-
       @media (max-width: 767px) {
         .page-content {
           padding: 16px;
         }
-        .fields-grid {
-          grid-template-columns: 1fr;
-        }
         .variation-card,
         .variation-form {
           max-width: 100%;
-        }
-        .sticky-header__bar h1 {
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
         }
       }
     `,
@@ -172,15 +128,13 @@ import type { CategoryTreeNode } from '../../../domain/category'
           [ariaLabel]="'action.back' | translate"
           (onClick)="navigateBack()"
         />
-
-        <h1 class="page-title">
+        <h1>
           @if (isEditMode()) {
             {{ exercise()?.name }}
           } @else {
             {{ 'exercise.free.new_title' | translate }}
           }
         </h1>
-
         @if (loading()) {
           <p-skeleton width="80px" height="36px" />
         } @else {
@@ -191,7 +145,6 @@ import type { CategoryTreeNode } from '../../../domain/category'
           />
         }
       </div>
-
       @if (isTouched() && form.invalid) {
         <div style="padding: 0 24px 12px">
           <app-validation-summary [items]="pendingValidations()" />
@@ -199,213 +152,34 @@ import type { CategoryTreeNode } from '../../../domain/category'
       }
     </div>
 
-    <!-- Loading state -->
+    <!-- Loading -->
     @if (loading()) {
       <div class="page-content">
         <p-skeleton height="200px" styleClass="w-full" />
         <p-skeleton height="200px" styleClass="w-full" />
         <p-skeleton height="200px" styleClass="w-full" />
         <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
       </div>
     }
 
-    <!-- Error state -->
+    <!-- Error -->
     @if (loadError()) {
       <div class="page-content">
         <p-message severity="error" [text]="'exercise.load_error' | translate" />
-        <p-button [label]="'action.retry' | translate" (onClick)="retryLoad()" />
       </div>
     }
 
     <!-- Form -->
     @if (!loading() && !loadError()) {
       <div class="page-content">
-        <!-- Section 1: Identificación -->
-        <p-card [header]="'exercise.section.identification' | translate">
-          <div style="display: flex; flex-direction: column; gap: 16px;">
-            <p-floatlabel>
-              <input
-                pInputText
-                id="field-name"
-                [formControl]="form.controls.name"
-                (blur)="isTouched.set(true)"
-                style="width: 100%"
-              />
-              <label for="field-name">{{ 'exercise.field.name' | translate }}</label>
-            </p-floatlabel>
-
-            <div class="fields-grid">
-              <div class="field">
-                <label for="field-difficulty">{{ 'exercise.field.difficulty' | translate }}</label>
-                <p-selectbutton
-                  id="field-difficulty"
-                  [options]="difficultyOptions"
-                  [formControl]="form.controls.difficulty"
-                />
-              </div>
-
-              <div class="field">
-                <label for="field-categories">{{ 'exercise.field.categories' | translate }}</label>
-                <p-treeselect
-                  id="field-categories"
-                  [options]="categoryTreeNodes"
-                  [formControl]="form.controls.categoryIds"
-                  selectionMode="multiple"
-                  display="chip"
-                  [placeholder]="'exercise.field.categories_placeholder' | translate"
-                  styleClass="w-full"
-                />
-              </div>
-            </div>
-          </div>
-        </p-card>
-
-        <!-- Section 2: Propiedades -->
-        <p-card [header]="'exercise.section.properties' | translate">
-          <div style="display: flex; flex-direction: column; gap: 16px;">
-            <div class="fields-grid">
-              <div class="field">
-                <label for="field-bpm">{{ 'exercise.field.bpm' | translate }}</label>
-                <p-inputnumber
-                  id="field-bpm"
-                  [formControl]="form.controls.bpm"
-                  [showButtons]="true"
-                  buttonLayout="stacked"
-                  [step]="5"
-                  [min]="20"
-                  [max]="300"
-                  suffix=" bpm"
-                />
-              </div>
-            </div>
-
-            <p-floatlabel>
-              <textarea
-                pInputTextarea
-                id="field-success-criterion"
-                [formControl]="form.controls.successCriterion"
-                [rows]="2"
-                [autoResize]="true"
-                style="width: 100%"
-              ></textarea>
-              <label for="field-success-criterion">{{
-                'exercise.field.success_criterion' | translate
-              }}</label>
-            </p-floatlabel>
-
-            <p-floatlabel>
-              <input
-                pInputText
-                id="field-url"
-                type="url"
-                [formControl]="form.controls.url"
-                style="width: 100%"
-              />
-              <label for="field-url">{{ 'exercise.field.url' | translate }}</label>
-            </p-floatlabel>
-
-            <div class="field">
-              <label for="field-notes">{{ 'exercise.field.notes' | translate }}</label>
-              <p-editor
-                id="field-notes"
-                [formControl]="form.controls.notes"
-                [style]="{ height: '120px' }"
-              >
-                <ng-template #header>
-                  <span class="ql-formats">
-                    <select class="ql-header">
-                      <option value="1"></option>
-                      <option value="2"></option>
-                      <option value="3"></option>
-                      <option selected></option>
-                    </select>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-bold"></button>
-                    <button type="button" class="ql-italic"></button>
-                    <button type="button" class="ql-underline"></button>
-                    <button type="button" class="ql-strike"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-list" value="ordered"></button>
-                    <button type="button" class="ql-list" value="bullet"></button>
-                    <button type="button" class="ql-indent" value="-1"></button>
-                    <button type="button" class="ql-indent" value="+1"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-blockquote"></button>
-                    <button type="button" class="ql-code-block"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <select class="ql-align"></select>
-                  </span>
-                  <span class="ql-formats">
-                    <select class="ql-color"></select>
-                    <select class="ql-background"></select>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-link"></button>
-                    <button type="button" class="ql-image"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-clean"></button>
-                  </span>
-                </ng-template>
-              </p-editor>
-            </div>
-          </div>
-        </p-card>
-
-        <!-- Section 3: Avanzado (collapsible) -->
-        <p-accordion [value]="null">
-          <p-accordion-panel value="advanced">
-            <p-accordion-header>{{ 'exercise.section.advanced' | translate }}</p-accordion-header>
-            <p-accordion-content>
-              <div class="fields-grid" style="margin-top: 16px;">
-                <div class="field">
-                  <label for="field-manual-priority">{{
-                    'exercise.field.manual_priority' | translate
-                  }}</label>
-                  <p-selectbutton
-                    id="field-manual-priority"
-                    [options]="priorityOptions"
-                    [formControl]="form.controls.manualPriority"
-                  >
-                    <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
-                  </p-selectbutton>
-                </div>
-
-                <p-togglebutton
-                  id="field-favorite"
-                  [formControl]="form.controls.favorite"
-                  [onLabel]="'exercise.field.favorite_on' | translate"
-                  [offLabel]="'exercise.field.favorite_off' | translate"
-                  onIcon="pi pi-heart-fill"
-                  offIcon="pi pi-heart"
-                />
-
-                <p-floatlabel>
-                  <p-datepicker
-                    id="field-temporary-block"
-                    [formControl]="form.controls.temporaryBlockUntil"
-                    [minDate]="today"
-                    dateFormat="dd/mm/yy"
-                    appendTo="body"
-                  />
-                  <label for="field-temporary-block">{{
-                    'exercise.field.temporary_block_until' | translate
-                  }}</label>
-                </p-floatlabel>
-              </div>
-            </p-accordion-content>
-          </p-accordion-panel>
-        </p-accordion>
-
-        <!-- Section 4: Adjuntos -->
-        <p-card [header]="'exercise.section.attachments' | translate">
-          <app-exercise-attachment-panel #attachmentPanel [exerciseId]="exercise()?.id ?? null" />
-        </p-card>
+        <!-- Sections 1-4 (shared) -->
+        <app-exercise-form-base-fields
+          #baseFields
+          [form]="form"
+          [exerciseId]="exercise()?.id ?? null"
+          [exerciseToFill]="exercise()"
+          (touched)="isTouched.set(true)"
+        />
 
         <!-- Section 5: Variaciones (edit mode only) -->
         @if (isEditMode()) {
@@ -428,9 +202,7 @@ import type { CategoryTreeNode } from '../../../domain/category'
                       />
                     </div>
                   </ng-template>
-
                   <span>BPM: {{ variation.bpm ?? ('variation.inherited' | translate) }}</span>
-
                   <ng-template #footer>
                     <div class="variation-card__footer">
                       <p-button
@@ -511,14 +283,13 @@ import type { CategoryTreeNode } from '../../../domain/category'
 })
 export class FreeExerciseFormComponent implements OnInit {
   @Input() exerciseInput: Exercise | null = null
-  @ViewChild('attachmentPanel') private readonly attachmentPanel?: ExerciseAttachmentPanelComponent
+  @ViewChild('baseFields') private readonly baseFields?: ExerciseFormBaseFieldsComponent
 
   private readonly route = inject(ActivatedRoute)
-  private readonly attachmentService = inject(AttachmentService)
   private readonly router = inject(Router)
   private readonly exerciseService = inject(ExerciseService)
-  private readonly categoryService = inject(CategoryService)
   private readonly variationService = inject(VariationService)
+  private readonly attachmentService = inject(AttachmentService)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
@@ -532,29 +303,8 @@ export class FreeExerciseFormComponent implements OnInit {
   readonly variationToEdit = signal<Variation | null>(null)
   readonly variations = signal<Variation[]>([])
 
-  readonly today = new Date()
-
-  readonly difficultyOptions = [1, 2, 3, 4, 5].map((n) => ({ label: String(n), value: n }))
-
-  readonly priorityOptions = [
-    { label: 'exercise.priority.low', value: 'low' },
-    { label: 'exercise.priority.normal', value: 'normal' },
-    { label: 'exercise.priority.high', value: 'high' },
-  ]
-
-  categoryTreeNodes: TreeNode[] = []
-
   form = new FormGroup({
-    name: new FormControl('', { validators: [Validators.required], nonNullable: true }),
-    difficulty: new FormControl<number | null>(null, [Validators.required]),
-    categoryIds: new FormControl<TreeNode[]>([], { validators: [this.atLeastOneValidator()] }),
-    bpm: new FormControl<number | null>(null),
-    successCriterion: new FormControl<string | null>(null),
-    url: new FormControl<string | null>(null),
-    notes: new FormControl<string | null>(null),
-    manualPriority: new FormControl<string | null>(null),
-    favorite: new FormControl(false, { nonNullable: true }),
-    temporaryBlockUntil: new FormControl<Date | null>(null),
+    ...createBaseExerciseFormControls(),
   })
 
   variationForm = new FormGroup({
@@ -570,32 +320,25 @@ export class FreeExerciseFormComponent implements OnInit {
     if (!this.isTouched()) return []
     const v = this.formValue()
     const items: ValidationItem[] = []
-    if (!v.name || !v.name.trim()) {
+    if (!v.name?.trim()) {
       items.push({ key: 'validation.exercise.name_required', fieldId: 'field-name' })
     }
     if (v.difficulty === null || v.difficulty === undefined) {
       items.push({ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' })
     }
-    const cats = v.categoryIds
-    if (!cats || cats.length === 0) {
+    if (!v.categoryIds?.length) {
       items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
     }
     return items
   })
 
   async ngOnInit(): Promise<void> {
-    const cats = await this.categoryService.getAll()
-    this.categoryTreeNodes = this.toTreeNodes(cats)
-
     if (this.exerciseInput) {
       this.exercise.set(this.exerciseInput)
-      this.fillForm(this.exerciseInput)
       await this.loadVariations(this.exerciseInput.id)
     } else {
       const id = this.route.snapshot.paramMap.get('id')
-      if (id) {
-        await this.loadExercise(id)
-      }
+      if (id) await this.loadExercise(id)
     }
   }
 
@@ -606,24 +349,9 @@ export class FreeExerciseFormComponent implements OnInit {
   async onSave(): Promise<void> {
     if (this.form.invalid || !this.isTouched()) return
 
-    const categoryIds = (this.form.controls.categoryIds.value ?? [])
-      .map((n: TreeNode) => n['key'] as string)
-      .filter(Boolean)
-
-    const fc = this.form.controls
-    const tempBlock = fc.temporaryBlockUntil.value
     const payload = {
-      name: fc.name.value.trim(),
-      description: fc.successCriterion.value ?? null,
-      difficulty: fc.difficulty.value!,
-      bpm: fc.bpm.value ?? null,
-      notes: fc.notes.value ?? null,
-      manualPriority: (fc.manualPriority.value ?? null) as never,
-      favorite: fc.favorite.value,
-      temporaryBlockUntil: tempBlock ? tempBlock.toISOString() : null,
-      url: fc.url.value ?? null,
-      categoryIds,
-      type: 'free',
+      ...extractBaseExercisePayload(this.form),
+      type: 'free' as const,
       payload: { version: 1 },
     }
 
@@ -632,7 +360,7 @@ export class FreeExerciseFormComponent implements OnInit {
         await this.exerciseService.update(this.exercise()!.id, payload)
       } else {
         const created = await this.exerciseService.create(payload)
-        const staged = this.attachmentPanel?.getStagedFiles() ?? []
+        const staged = this.baseFields?.getStagedFiles() ?? []
         for (const file of staged) {
           await this.attachmentService.upload(created.id, file)
         }
@@ -713,18 +441,12 @@ export class FreeExerciseFormComponent implements OnInit {
     return map[state] ?? 'secondary'
   }
 
-  async retryLoad(): Promise<void> {
-    const id = this.exercise()?.id ?? this.route.snapshot.paramMap.get('id')
-    if (id) await this.loadExercise(id)
-  }
-
   private async loadExercise(id: string): Promise<void> {
     this.loading.set(true)
     this.loadError.set(false)
     try {
       const ex = await this.exerciseService.getOne(id)
       this.exercise.set(ex)
-      this.fillForm(ex)
       await this.loadVariations(id)
     } catch {
       this.loadError.set(true)
@@ -738,54 +460,7 @@ export class FreeExerciseFormComponent implements OnInit {
       const vars = await this.variationService.getAll(exerciseId)
       this.variations.set(vars)
     } catch {
-      // silently ignore — variations section will just be empty
-    }
-  }
-
-  private fillForm(ex: Exercise): void {
-    const selectedNodes = this.findNodesByIds(
-      this.categoryTreeNodes,
-      new Set(ex.categories.map((c) => c.id)),
-    )
-
-    this.form.controls.name.setValue(ex.name)
-    this.form.controls.difficulty.setValue(ex.difficulty)
-    this.form.controls.categoryIds.setValue(selectedNodes)
-    this.form.controls.bpm.setValue(ex.bpm)
-    this.form.controls.successCriterion.setValue(ex.description)
-    this.form.controls.url.setValue(ex.url)
-    this.form.controls.notes.setValue(ex.notes)
-    this.form.controls.manualPriority.setValue(ex.manualPriority)
-    this.form.controls.favorite.setValue(ex.favorite)
-    this.form.controls.temporaryBlockUntil.setValue(
-      ex.temporaryBlockUntil ? new Date(ex.temporaryBlockUntil) : null,
-    )
-  }
-
-  private toTreeNodes(cats: CategoryTreeNode[]): TreeNode[] {
-    return cats.map((cat) => ({
-      key: cat.id,
-      label: cat.name,
-      data: cat,
-      children: this.toTreeNodes(cat.children),
-    }))
-  }
-
-  private findNodesByIds(nodes: TreeNode[], ids: Set<string>): TreeNode[] {
-    const result: TreeNode[] = []
-    for (const node of nodes) {
-      if (node['key'] && ids.has(node['key'] as string)) result.push(node)
-      if (node.children?.length) {
-        result.push(...this.findNodesByIds(node.children, ids))
-      }
-    }
-    return result
-  }
-
-  private atLeastOneValidator() {
-    return (control: { value: unknown }) => {
-      const val = control.value as TreeNode[]
-      return val && val.length > 0 ? null : { required: true }
+      // silently ignore
     }
   }
 }

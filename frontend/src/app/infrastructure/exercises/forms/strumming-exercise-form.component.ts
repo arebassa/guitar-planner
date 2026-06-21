@@ -4,20 +4,13 @@ import { toSignal } from '@angular/core/rxjs-interop'
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms'
 import { Router, ActivatedRoute } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import type { TreeNode } from 'primeng/api'
 import { Button } from 'primeng/button'
 import { Card } from 'primeng/card'
 import { FloatLabel } from 'primeng/floatlabel'
-import { InputText } from 'primeng/inputtext'
-import { SelectButton } from 'primeng/selectbutton'
-import { TreeSelect } from 'primeng/treeselect'
 import { InputNumber } from 'primeng/inputnumber'
-import { Textarea } from 'primeng/textarea'
-import { Editor } from 'primeng/editor'
-import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from 'primeng/accordion'
-import { ToggleButton } from 'primeng/togglebutton'
-import { DatePicker } from 'primeng/datepicker'
+import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
+import { SelectButton } from 'primeng/selectbutton'
 import { Tag } from 'primeng/tag'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Toast } from 'primeng/toast'
@@ -27,14 +20,16 @@ import {
   ValidationSummaryComponent,
   ValidationItem,
 } from '../../shared/validation-summary.component'
-import { ExerciseAttachmentPanelComponent } from '../exercise-attachment-panel.component'
-import { ExerciseService } from '../../../application/exercise.service'
-import { CategoryService } from '../../../application/category.service'
-import { VariationService } from '../../../application/variation.service'
+import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { AttachmentService } from '../../../application/attachment.service'
+import { ExerciseService } from '../../../application/exercise.service'
+import { VariationService } from '../../../application/variation.service'
 import type { Exercise } from '../../../domain/exercise'
 import type { Variation, VariationState } from '../../../domain/variation'
-import type { CategoryTreeNode } from '../../../domain/category'
+import {
+  createBaseExerciseFormControls,
+  extractBaseExercisePayload,
+} from './exercise-form-base.utils'
 
 type StrokeType = 'down' | 'up' | 'muted' | 'accent_down' | 'accent_up' | 'rest'
 
@@ -52,14 +47,13 @@ interface GridCell {
 
 const STROKE_CYCLE: StrokeType[] = ['down', 'up', 'muted', 'accent_down', 'accent_up', 'rest']
 
-const STROKE_ICONS: Record<StrokeType | 'null', string> = {
+const STROKE_ICONS: Record<StrokeType, string> = {
   down: '↓',
   up: '↑',
   muted: '✕',
   accent_down: '↓!',
   accent_up: '↑!',
   rest: '—',
-  null: '',
 }
 
 const STROKE_LEGEND: { stroke: StrokeType; icon: string; labelKey: string }[] = [
@@ -83,20 +77,18 @@ const SUBDIVISION_OPTIONS = [
   { label: '16va', value: 'sixteenth' },
 ]
 
-function beatsPerBar(timeSignature: string): number {
-  if (timeSignature === '6/8') return 6
-  return parseInt(timeSignature.split('/')[0], 10)
+function beatsPerBar(ts: string): number {
+  return ts === '6/8' ? 6 : parseInt(ts.split('/')[0], 10)
 }
 
-function cellsPerBeat(subdivision: string): number {
-  return subdivision === 'sixteenth' ? 4 : 2
+function cellsPerBeat(sub: string): number {
+  return sub === 'sixteenth' ? 4 : 2
 }
 
-function buildBeatLabel(beatIndex: number, subdivIndex: number, subdivision: string): string {
+function buildBeatLabel(beatIndex: number, subdivIndex: number, sub: string): string {
   const beat = beatIndex + 1
-  if (subdivision === 'sixteenth') {
-    const suffixes = ['', 'e', '+', 'a']
-    return `${beat}${suffixes[subdivIndex]}`
+  if (sub === 'sixteenth') {
+    return `${beat}${['', 'e', '+', 'a'][subdivIndex]}`
   }
   return subdivIndex === 0 ? `${beat}` : `${beat}+`
 }
@@ -112,24 +104,15 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, subdivision: str
     Card,
     FloatLabel,
     InputText,
-    SelectButton,
-    TreeSelect,
     InputNumber,
-    Textarea,
-    Editor,
-    Accordion,
-    AccordionPanel,
-    AccordionHeader,
-    AccordionContent,
-    ToggleButton,
-    DatePicker,
+    SelectButton,
     Message,
     Tag,
     ConfirmDialog,
     Toast,
     Skeleton,
     ValidationSummaryComponent,
-    ExerciseAttachmentPanelComponent,
+    ExerciseFormBaseFieldsComponent,
   ],
   styles: [
     `
@@ -330,167 +313,18 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, subdivision: str
     <!-- Form -->
     @if (!loading() && !loadError()) {
       <div class="page-content">
-        <!-- Section 1: Identificación -->
-        <p-card [header]="'exercise.section.identification' | translate">
-          <div style="display: flex; flex-direction: column; gap: 16px;">
-            <p-floatlabel>
-              <input
-                pInputText
-                id="field-name"
-                [formControl]="form.controls.name"
-                (blur)="isTouched.set(true)"
-                style="width: 100%"
-              />
-              <label for="field-name">{{ 'exercise.field.name' | translate }}</label>
-            </p-floatlabel>
-
-            <div class="fields-grid">
-              <div class="field">
-                <label for="field-difficulty">{{ 'exercise.field.difficulty' | translate }}</label>
-                <p-selectbutton
-                  id="field-difficulty"
-                  [options]="difficultyOptions"
-                  [formControl]="form.controls.difficulty"
-                />
-              </div>
-              <div class="field">
-                <label for="field-categories">{{ 'exercise.field.categories' | translate }}</label>
-                <p-treeselect
-                  id="field-categories"
-                  [options]="categoryTreeNodes"
-                  [formControl]="form.controls.categoryIds"
-                  selectionMode="multiple"
-                  display="chip"
-                  [placeholder]="'exercise.field.categories_placeholder' | translate"
-                  styleClass="w-full"
-                />
-              </div>
-            </div>
-          </div>
-        </p-card>
-
-        <!-- Section 2: Propiedades -->
-        <p-card [header]="'exercise.section.properties' | translate">
-          <div style="display: flex; flex-direction: column; gap: 16px;">
-            <div class="fields-grid">
-              <div class="field">
-                <label for="field-bpm">{{ 'exercise.field.bpm' | translate }}</label>
-                <p-inputnumber
-                  id="field-bpm"
-                  [formControl]="form.controls.bpm"
-                  [showButtons]="true"
-                  buttonLayout="stacked"
-                  [step]="5"
-                  [min]="20"
-                  [max]="300"
-                  suffix=" bpm"
-                />
-              </div>
-            </div>
-
-            <p-floatlabel>
-              <textarea
-                pInputTextarea
-                id="field-success-criterion"
-                [formControl]="form.controls.successCriterion"
-                [rows]="2"
-                [autoResize]="true"
-                style="width: 100%"
-              ></textarea>
-              <label for="field-success-criterion">{{
-                'exercise.field.success_criterion' | translate
-              }}</label>
-            </p-floatlabel>
-
-            <p-floatlabel>
-              <input
-                pInputText
-                id="field-url"
-                type="url"
-                [formControl]="form.controls.url"
-                style="width: 100%"
-              />
-              <label for="field-url">{{ 'exercise.field.url' | translate }}</label>
-            </p-floatlabel>
-
-            <div class="field">
-              <label for="field-notes">{{ 'exercise.field.notes' | translate }}</label>
-              <p-editor
-                id="field-notes"
-                [formControl]="form.controls.notes"
-                [style]="{ height: '120px' }"
-              >
-                <ng-template #header>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-bold"></button>
-                    <button type="button" class="ql-italic"></button>
-                    <button type="button" class="ql-underline"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-list" value="ordered"></button>
-                    <button type="button" class="ql-list" value="bullet"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-clean"></button>
-                  </span>
-                </ng-template>
-              </p-editor>
-            </div>
-          </div>
-        </p-card>
-
-        <!-- Section 3: Avanzado -->
-        <p-accordion [value]="null">
-          <p-accordion-panel value="advanced">
-            <p-accordion-header>{{ 'exercise.section.advanced' | translate }}</p-accordion-header>
-            <p-accordion-content>
-              <div class="fields-grid" style="margin-top: 16px;">
-                <div class="field">
-                  <label for="field-manual-priority">{{
-                    'exercise.field.manual_priority' | translate
-                  }}</label>
-                  <p-selectbutton
-                    id="field-manual-priority"
-                    [options]="priorityOptions"
-                    [formControl]="form.controls.manualPriority"
-                  >
-                    <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
-                  </p-selectbutton>
-                </div>
-                <p-togglebutton
-                  id="field-favorite"
-                  [formControl]="form.controls.favorite"
-                  [onLabel]="'exercise.field.favorite_on' | translate"
-                  [offLabel]="'exercise.field.favorite_off' | translate"
-                  onIcon="pi pi-heart-fill"
-                  offIcon="pi pi-heart"
-                />
-                <p-floatlabel>
-                  <p-datepicker
-                    id="field-temporary-block"
-                    [formControl]="form.controls.temporaryBlockUntil"
-                    [minDate]="today"
-                    dateFormat="dd/mm/yy"
-                    appendTo="body"
-                  />
-                  <label for="field-temporary-block">{{
-                    'exercise.field.temporary_block_until' | translate
-                  }}</label>
-                </p-floatlabel>
-              </div>
-            </p-accordion-content>
-          </p-accordion-panel>
-        </p-accordion>
-
-        <!-- Section 4: Adjuntos -->
-        <p-card [header]="'exercise.section.attachments' | translate">
-          <app-exercise-attachment-panel #attachmentPanel [exerciseId]="exercise()?.id ?? null" />
-        </p-card>
+        <!-- Sections 1-4 (shared) -->
+        <app-exercise-form-base-fields
+          #baseFields
+          [form]="form"
+          [exerciseId]="exercise()?.id ?? null"
+          [exerciseToFill]="exercise()"
+          (touched)="isTouched.set(true)"
+        />
 
         <!-- Section 5: Strumming -->
         <p-card [header]="'exercise.section.strumming' | translate">
           <div style="display: flex; flex-direction: column; gap: 20px;">
-            <!-- Time sig + subdivision + bars -->
             <div class="fields-grid">
               <div class="field">
                 <label for="field-time-signature">{{
@@ -551,7 +385,7 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, subdivision: str
                       [class.grid-cell--beat-start]="cell.isBeatStart"
                       [class.grid-cell--active]="cell.stroke !== null"
                       [ngClass]="cell.stroke ? 'stroke-' + cell.stroke : ''"
-                      [title]="cell.stroke ?? ('exercise.strumming.stroke.rest' | translate)"
+                      [title]="cell.stroke ?? ''"
                       (click)="toggleCell(cell.index)"
                     >
                       <span class="beat-label">{{ cell.beatLabel }}</span>
@@ -560,7 +394,6 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, subdivision: str
                   }
                 </div>
               </div>
-              <!-- Legend -->
               <div class="pattern-legend">
                 @for (entry of strokeLegend; track entry.stroke) {
                   <span class="legend-item">
@@ -573,7 +406,7 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, subdivision: str
           </div>
         </p-card>
 
-        <!-- Section 6: Variaciones -->
+        <!-- Section 6: Variaciones (edit mode only) -->
         @if (isEditMode()) {
           <p-card [header]="'exercise.section.variations' | translate">
             <div style="display: flex; flex-direction: column; gap: 16px;">
@@ -655,7 +488,6 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, subdivision: str
                       [min]="20"
                       [max]="300"
                       suffix=" bpm"
-                      [placeholder]="'variation.field.bpm_placeholder' | translate"
                     />
                   </div>
 
@@ -697,12 +529,11 @@ function buildBeatLabel(beatIndex: number, subdivIndex: number, subdivision: str
 })
 export class StrummingExerciseFormComponent implements OnInit {
   @Input() exerciseInput: Exercise | null = null
-  @ViewChild('attachmentPanel') private readonly attachmentPanel?: ExerciseAttachmentPanelComponent
+  @ViewChild('baseFields') private readonly baseFields?: ExerciseFormBaseFieldsComponent
 
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
   private readonly exerciseService = inject(ExerciseService)
-  private readonly categoryService = inject(CategoryService)
   private readonly variationService = inject(VariationService)
   private readonly attachmentService = inject(AttachmentService)
   private readonly confirmationService = inject(ConfirmationService)
@@ -719,36 +550,17 @@ export class StrummingExerciseFormComponent implements OnInit {
   readonly variations = signal<Variation[]>([])
   readonly pattern = signal<PatternCell[]>([])
 
-  readonly today = new Date()
-
   readonly timeSignatureOptions = TIME_SIGNATURE_OPTIONS
   readonly subdivisionOptions = SUBDIVISION_OPTIONS
   readonly strokeLegend = STROKE_LEGEND
 
-  readonly difficultyOptions = [1, 2, 3, 4, 5].map((n) => ({ label: String(n), value: n }))
-  readonly priorityOptions = [
-    { label: 'exercise.priority.low', value: 'low' },
-    { label: 'exercise.priority.normal', value: 'normal' },
-    { label: 'exercise.priority.high', value: 'high' },
-  ]
   readonly generationModeOptions = [
     { label: 'exercise.generation.fixed', value: 'fixed' },
     { label: 'exercise.generation.random', value: 'random' },
   ]
 
-  categoryTreeNodes: TreeNode[] = []
-
   form = new FormGroup({
-    name: new FormControl('', { validators: [Validators.required], nonNullable: true }),
-    difficulty: new FormControl<number | null>(null, [Validators.required]),
-    categoryIds: new FormControl<TreeNode[]>([], { validators: [this.atLeastOneValidator()] }),
-    bpm: new FormControl<number | null>(null),
-    successCriterion: new FormControl<string | null>(null),
-    url: new FormControl<string | null>(null),
-    notes: new FormControl<string | null>(null),
-    manualPriority: new FormControl<string | null>(null),
-    favorite: new FormControl(false, { nonNullable: true }),
-    temporaryBlockUntil: new FormControl<Date | null>(null),
+    ...createBaseExerciseFormControls(),
     timeSignature: new FormControl('4/4', { nonNullable: true }),
     subdivision: new FormControl('sixteenth', { nonNullable: true }),
     bars: new FormControl(1, { nonNullable: true }),
@@ -779,10 +591,8 @@ export class StrummingExerciseFormComponent implements OnInit {
     const cpb = cellsPerBeat(sub)
     const total = bpb * cpb * bars
     const pat = this.pattern()
-
     return Array.from({ length: total }, (_, i) => {
-      const bar = Math.floor(i / (bpb * cpb))
-      const posInBar = i - bar * bpb * cpb
+      const posInBar = i % (bpb * cpb)
       const beatIndex = Math.floor(posInBar / cpb)
       const subdivIndex = posInBar % cpb
       const cell = pat.find((c) => c.beat === i)
@@ -812,12 +622,9 @@ export class StrummingExerciseFormComponent implements OnInit {
   })
 
   async ngOnInit(): Promise<void> {
-    const cats = await this.categoryService.getAll()
-    this.categoryTreeNodes = this.toTreeNodes(cats)
-
     if (this.exerciseInput) {
       this.exercise.set(this.exerciseInput)
-      this.fillForm(this.exerciseInput)
+      this.fillTypeFields(this.exerciseInput)
       await this.loadVariations(this.exerciseInput.id)
     } else {
       const id = this.route.snapshot.paramMap.get('id')
@@ -832,15 +639,11 @@ export class StrummingExerciseFormComponent implements OnInit {
   toggleCell(index: number): void {
     const current = this.pattern()
     const existing = current.find((c) => c.beat === index)
-
     if (!existing) {
       this.pattern.set([...current, { beat: index, stroke: 'down' }])
       return
     }
-
-    const cycleIdx = STROKE_CYCLE.indexOf(existing.stroke)
-    const next = STROKE_CYCLE[cycleIdx + 1]
-
+    const next = STROKE_CYCLE[STROKE_CYCLE.indexOf(existing.stroke) + 1]
     if (!next) {
       this.pattern.set(current.filter((c) => c.beat !== index))
     } else {
@@ -855,31 +658,15 @@ export class StrummingExerciseFormComponent implements OnInit {
   async onSave(): Promise<void> {
     if (this.form.invalid || !this.isTouched()) return
 
-    const categoryIds = (this.form.controls.categoryIds.value ?? [])
-      .map((n: TreeNode) => n['key'] as string)
-      .filter(Boolean)
-
-    const fc = this.form.controls
-    const tempBlock = fc.temporaryBlockUntil.value
-
-    const exercisePayload = {
-      name: fc.name.value.trim(),
-      description: fc.successCriterion.value ?? null,
-      difficulty: fc.difficulty.value!,
-      bpm: fc.bpm.value ?? null,
-      notes: fc.notes.value ?? null,
-      manualPriority: (fc.manualPriority.value ?? null) as never,
-      favorite: fc.favorite.value,
-      temporaryBlockUntil: tempBlock ? tempBlock.toISOString() : null,
-      url: fc.url.value ?? null,
-      categoryIds,
-      type: 'strumming',
+    const payload = {
+      ...extractBaseExercisePayload(this.form),
+      type: 'strumming' as const,
       payload: {
         version: 1,
-        timeSignature: fc.timeSignature.value,
-        subdivision: fc.subdivision.value,
-        bars: fc.bars.value,
-        generationMode: fc.generationMode.value,
+        timeSignature: this.form.controls.timeSignature.value,
+        subdivision: this.form.controls.subdivision.value,
+        bars: this.form.controls.bars.value,
+        generationMode: this.form.controls.generationMode.value,
         pattern: this.pattern(),
         randomConstraints: null,
       },
@@ -887,10 +674,10 @@ export class StrummingExerciseFormComponent implements OnInit {
 
     try {
       if (this.isEditMode()) {
-        await this.exerciseService.update(this.exercise()!.id, exercisePayload)
+        await this.exerciseService.update(this.exercise()!.id, payload)
       } else {
-        const created = await this.exerciseService.create(exercisePayload)
-        const staged = this.attachmentPanel?.getStagedFiles() ?? []
+        const created = await this.exerciseService.create(payload)
+        const staged = this.baseFields?.getStagedFiles() ?? []
         for (const file of staged) {
           await this.attachmentService.upload(created.id, file)
         }
@@ -943,10 +730,7 @@ export class StrummingExerciseFormComponent implements OnInit {
     const varPayload = {
       name: this.variationForm.controls.name.value.trim(),
       bpm: this.variationForm.controls.bpm.value ?? null,
-      payload: {
-        version: 1,
-        repetitions: this.variationForm.controls.repetitions.value ?? null,
-      },
+      payload: { version: 1, repetitions: this.variationForm.controls.repetitions.value ?? null },
     }
 
     try {
@@ -976,13 +760,24 @@ export class StrummingExerciseFormComponent implements OnInit {
     return map[state] ?? 'secondary'
   }
 
+  private fillTypeFields(ex: Exercise): void {
+    const p = ex.payload as Record<string, unknown>
+    if (!p) return
+    if (p['timeSignature']) this.form.controls.timeSignature.setValue(p['timeSignature'] as string)
+    if (p['subdivision']) this.form.controls.subdivision.setValue(p['subdivision'] as string)
+    if (typeof p['bars'] === 'number') this.form.controls.bars.setValue(p['bars'])
+    if (p['generationMode'])
+      this.form.controls.generationMode.setValue(p['generationMode'] as string)
+    if (Array.isArray(p['pattern'])) this.pattern.set(p['pattern'] as PatternCell[])
+  }
+
   private async loadExercise(id: string): Promise<void> {
     this.loading.set(true)
     this.loadError.set(false)
     try {
       const ex = await this.exerciseService.getOne(id)
       this.exercise.set(ex)
-      this.fillForm(ex)
+      this.fillTypeFields(ex)
       await this.loadVariations(id)
     } catch {
       this.loadError.set(true)
@@ -997,61 +792,6 @@ export class StrummingExerciseFormComponent implements OnInit {
       this.variations.set(vars)
     } catch {
       // silently ignore
-    }
-  }
-
-  private fillForm(ex: Exercise): void {
-    const selectedNodes = this.findNodesByIds(
-      this.categoryTreeNodes,
-      new Set(ex.categories.map((c) => c.id)),
-    )
-    this.form.controls.name.setValue(ex.name)
-    this.form.controls.difficulty.setValue(ex.difficulty)
-    this.form.controls.categoryIds.setValue(selectedNodes)
-    this.form.controls.bpm.setValue(ex.bpm)
-    this.form.controls.successCriterion.setValue(ex.description)
-    this.form.controls.url.setValue(ex.url)
-    this.form.controls.notes.setValue(ex.notes)
-    this.form.controls.manualPriority.setValue(ex.manualPriority)
-    this.form.controls.favorite.setValue(ex.favorite)
-    this.form.controls.temporaryBlockUntil.setValue(
-      ex.temporaryBlockUntil ? new Date(ex.temporaryBlockUntil) : null,
-    )
-
-    const p = ex.payload as Record<string, unknown>
-    if (p) {
-      if (p['timeSignature'])
-        this.form.controls.timeSignature.setValue(p['timeSignature'] as string)
-      if (p['subdivision']) this.form.controls.subdivision.setValue(p['subdivision'] as string)
-      if (typeof p['bars'] === 'number') this.form.controls.bars.setValue(p['bars'])
-      if (p['generationMode'])
-        this.form.controls.generationMode.setValue(p['generationMode'] as string)
-      if (Array.isArray(p['pattern'])) this.pattern.set(p['pattern'] as PatternCell[])
-    }
-  }
-
-  private toTreeNodes(cats: CategoryTreeNode[]): TreeNode[] {
-    return cats.map((cat) => ({
-      key: cat.id,
-      label: cat.name,
-      data: cat,
-      children: this.toTreeNodes(cat.children),
-    }))
-  }
-
-  private findNodesByIds(nodes: TreeNode[], ids: Set<string>): TreeNode[] {
-    const result: TreeNode[] = []
-    for (const node of nodes) {
-      if (node['key'] && ids.has(node['key'] as string)) result.push(node)
-      if (node.children?.length) result.push(...this.findNodesByIds(node.children, ids))
-    }
-    return result
-  }
-
-  private atLeastOneValidator() {
-    return (control: { value: unknown }) => {
-      const val = control.value as TreeNode[]
-      return val && val.length > 0 ? null : { required: true }
     }
   }
 }
