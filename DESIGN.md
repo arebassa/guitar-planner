@@ -385,6 +385,17 @@ Drill-down into subcategories via breadcrumb + category selector.
 - **`p-floatlabel` compatibility**: use only with `input[pInputText]`, `p-inputnumber`, `p-datepicker`, and `textarea[pInputTextarea]`. For `p-selectbutton`, `p-togglebutton`, `p-editor`, and `p-treeselect` use a plain `<label>` above the field wrapped in a `<div class="field">`.
 - **`p-datepicker` inside constrained containers**: always add `appendTo="body"` when the datepicker is inside a grid cell, card, or any container with `overflow: hidden` — without it the calendar overlay is clipped by the parent boundary.
 
+- **Sticky form headers below the nav bar**: The app nav (`app-shell`) is `position: sticky; top: 0; z-index: 100; height: 56px`. Form sticky headers must use `top: var(--topnav-height, 56px)` and `z-index: 99` so they sit below the nav instead of overlapping it. The `--topnav-height` CSS variable is defined in `styles.css`.
+
+  ```css
+  /* ✅ Correct sticky header positioning */
+  .sticky-header {
+    position: sticky;
+    top: var(--topnav-height, 56px);
+    z-index: 99;
+  }
+  ```
+
   ```html
   <!-- ✅ FloatLabel — works for native inputs -->
   <p-floatlabel>

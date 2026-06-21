@@ -27,6 +27,7 @@ textarea {
 
 /* ── TOKENS ── */
 :root {
+  --topnav-height: 56px;
   --bg: #fdf7ef;
   --bg-card: #ffffff;
   --bg-hover: #faf3e8;
