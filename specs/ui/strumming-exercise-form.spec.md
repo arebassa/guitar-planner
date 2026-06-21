@@ -10,22 +10,34 @@
 
 ## Purpose
 
-Full-page form for creating and editing an Exercise of type `strumming`. Shows common base fields first (via `ExerciseFormBaseFieldsComponent`), then the type-specific Strumming section (time signature, subdivision, bars, interactive pattern grid, generation mode), then variations.
+Full-page form for creating and editing an Exercise of type `strumming`. Shows common base fields first (via `ExerciseFormBaseFieldsComponent`), then the type-specific Strumming section (picker de patrón de la biblioteca + creación inline via `StrummingPatternFormComponent`), luego variaciones.
+
+## Componente compartido
+
+Los campos del patrón de rasgueo (nombre, compás, subdivisión, barras, grid de golpes) están encapsulados en `StrummingPatternFormComponent` (`app-strumming-pattern-form`). Este componente se usa:
+
+- **Aquí** (inline) cuando el usuario crea un nuevo patrón sin salir del formulario de ejercicio.
+- **En `/library/strumming-patterns/new`** como formulario principal de la página de biblioteca.
+
+Ver `specs/ui/strumming-pattern-form.spec.md` para la spec completa del componente compartido.
 
 ## State
 
 - `exercise = signal<Exercise | null>(null)` — null when creating, populated when editing
 - `isEditMode = computed(() => this.exercise() !== null)`
-- `form = new FormGroup({ ...createBaseExerciseFormControls(), timeSignature, subdivision, bars, generationMode })` — base controls + strumming-specific controls
+- `form = new FormGroup({ ...createBaseExerciseFormControls(), strummingPatternId })` — base controls + referencia al patrón
 - `isTouched = signal(false)` — true after user interacts with any field
 - `pendingValidations = computed<ValidationItem[]>(...)` — items for app-validation-summary
-- `pattern = signal<PatternCell[]>([])` — current active strokes; a `PatternCell` is `{ beat: number; stroke: StrokeType }`
-- `gridCells = computed<GridCell[]>(...)` — full cell matrix derived from timeSignature + subdivision + bars
+- `selectedPattern = signal<StrummingPattern | null>(null)` — patrón seleccionado de la biblioteca
+- `patternSearchResults = signal<StrummingPattern[]>([])` — resultados del autocomplete
+- `creatingNewPattern = signal(false)` — true cuando el usuario elige crear un patrón inline
+- `newPatternForm = new FormGroup({ ...createStrummingPatternFormControls() })` — formulario del patrón nuevo
 - `showVariationForm = signal(false)`
 - `variationToEdit = signal<Variation | null>(null)`
 - `exerciseService = inject(ExerciseService)`
+- `strummingPatternService = inject(StrummingPatternService)`
 - `router = inject(Router)`
-- `@ViewChild('baseFields') baseFields: ExerciseFormBaseFieldsComponent` — used on save to collect staged attachments via `baseFields.getStagedFiles()`
+- `@ViewChild('baseFields') baseFields: ExerciseFormBaseFieldsComponent`
 
 Category loading, difficulty/priority options, and form filling on edit are handled entirely by `ExerciseFormBaseFieldsComponent`. Do not inject `CategoryService` here.
 
@@ -108,53 +120,48 @@ The strumming-specific controls (`timeSignature`, `subdivision`, `bars`, `genera
 ```
 p-card header: i18n: 'exercise.section.strumming'
 
-  // Row: time signature + subdivision + bars
-  div.fields-grid
-    div.field
-      label: i18n: 'exercise.strumming.time_signature'
-      p-selectbutton id="field-time-signature"
-        [options]: TIME_SIGNATURE_OPTIONS  // [{label:'4/4',value:'4/4'}, ...]
-        [formControl]: form.controls.timeSignature
-
-    div.field
-      label: i18n: 'exercise.strumming.subdivision'
-      p-selectbutton id="field-subdivision"
-        [options]: SUBDIVISION_OPTIONS  // [{label:'8va',value:'eighth'},{label:'16va',value:'sixteenth'}]
-        [formControl]: form.controls.subdivision
-
-    div.field
-      label: i18n: 'exercise.strumming.bars'
-      p-inputnumber id="field-bars"
-        [formControl]: form.controls.bars
-        [min]: 1 [max]: 8 [showButtons]: true [step]: 1
-
-  // Generation mode
+  // Picker de patrón de biblioteca
   div.field
-    label: i18n: 'exercise.strumming.generation_mode'
-    p-selectbutton id="field-generation-mode"
-      [options]: [{label:'exercise.generation.fixed'|translate, value:'fixed'},
-                  {label:'exercise.generation.random'|translate, value:'random'}]
-      [formControl]: form.controls.generationMode
+    label: i18n: 'library.strumming_pattern.pick'
 
-  // Pattern grid
-  div.pattern-grid-wrap
-    div.pattern-grid [style]: grid-template-columns: repeat(cellsPerBar, minmax(36px,1fr))
-      @for cell of gridCells(); track cell.index
-        button.grid-cell
-          [class.grid-cell--beat-start]: cell.isBeatStart
-          [class.grid-cell--active]: cell.stroke !== null
-          [class]: 'stroke-' + (cell.stroke ?? 'rest')
-          [title]: cell.stroke ?? 'rest'
-          (click): toggleCell(cell.index)
-          span.beat-label {{ cell.beatLabel }}
-          span.stroke-icon {{ strokeIcon(cell.stroke) }}
+    @if !selectedPattern() && !creatingNewPattern()
+      // Sin patrón seleccionado: buscador + opción de crear
+      p-autocomplete id="field-pattern-picker"
+        [suggestions]: patternSearchResults()
+        field: "name"
+        (completeMethod): searchPatterns($event)
+        (onSelect): onPatternSelected($event)
+        [placeholder]: 'library.strumming_pattern.pick_placeholder' | translate
 
-  // Legend
-  div.pattern-legend
-    @for entry of STROKE_LEGEND; track entry.stroke
-      span.legend-item
-        span.stroke-icon {{ entry.icon }}
-        span {{ entry.labelKey | translate }}
+      p-button [text] [icon]: "pi pi-plus"
+        label: i18n: 'library.strumming_pattern.create_inline'
+        (onClick): creatingNewPattern.set(true)
+
+    @else if selectedPattern() && !creatingNewPattern()
+      // Patrón seleccionado: resumen en lectura
+      div.selected-pattern-summary
+        span.selected-pattern-name {{ selectedPattern().name }}
+        span.selected-pattern-meta
+          {{ selectedPattern().timeSignature }} · {{ selectedPattern().bars }} {{ 'exercise.strumming.bars' | translate }}
+        p-button [text] [severity]: "secondary"
+          label: i18n: 'action.change'
+          (onClick): clearSelectedPattern()
+
+  // Formulario inline de nuevo patrón (solo cuando creatingNewPattern())
+  @if creatingNewPattern()
+    div.inline-pattern-form
+      app-strumming-pattern-form
+        [form]: newPatternForm
+        (touched): isTouched.set(true)
+
+      div.inline-form-actions
+        p-button [outlined] [severity]: "secondary"
+          label: i18n: 'action.cancel'
+          (onClick): cancelNewPattern()
+        p-button [primary]
+          label: i18n: 'library.strumming_pattern.save_and_use'
+          [disabled]: newPatternForm.invalid
+          (onClick): saveAndUsePattern()
 ```
 
 ### Section 6 — Variaciones (edit mode only)

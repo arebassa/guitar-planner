@@ -10,7 +10,16 @@
 
 ## Purpose
 
-Full-page form for creating and editing an Exercise of type `chord_changes`. Shows common base fields first (via `ExerciseFormBaseFieldsComponent`), then type-specific Chord Changes fields, then variations.
+Full-page form for creating and editing an Exercise of type `chord_changes`. Shows common base fields first (via `ExerciseFormBaseFieldsComponent`), then type-specific Chord Changes fields (chord picker con atajos de biblioteca), then variations.
+
+## Componente compartido
+
+Los campos de una progresión de acordes (nombre, lista de acordes, tonalidad) están encapsulados en `ChordProgressionFormComponent` (`app-chord-progression-form`). Este componente se usa:
+
+- **Aquí** (inline) cuando el usuario elige "Guardar como progresión" para crear una `ChordProgression` de la biblioteca a partir de los acordes seleccionados.
+- **En `/library/chord-progressions/new`** como formulario principal de la página de biblioteca.
+
+Ver `specs/ui/chord-progression-form.spec.md` para la spec completa del componente compartido.
 
 ## State
 
@@ -22,10 +31,14 @@ Full-page form for creating and editing an Exercise of type `chord_changes`. Sho
 - `chordSearchResults = signal<Chord[]>([])` — autocomplete results
 - `selectedChords = signal<ChordRef[]>([])` — list of selected chord references (`{ chordId: string; fingeringId: null }`)
 - `fixedSequence = signal<ChordRef[]>([])` — ordered sequence for fixed generation mode
+- `sourceProgressionId = signal<string | null>(null)` — id de la progresión de origen (trazabilidad; null si los acordes se seleccionaron manualmente)
+- `savingAsProgression = signal(false)` — true cuando el usuario elige guardar como progresión
+- `newProgressionForm = new FormGroup({ ...createChordProgressionFormControls() })` — formulario inline para guardar la progresión
 - `showVariationForm = signal(false)` — toggles inline variation form
 - `variationToEdit = signal<Variation | null>(null)` — null when adding, populated when editing
 - `exerciseService = inject(ExerciseService)`
 - `chordService = inject(ChordService)`
+- `chordProgressionService = inject(ChordProgressionService)`
 - `router = inject(Router)`
 - `@ViewChild('baseFields') baseFields: ExerciseFormBaseFieldsComponent` — used on save to collect staged attachments via `baseFields.getStagedFiles()`
 
@@ -100,7 +113,7 @@ The chord-changes-specific controls (`sequenceType`, `generationMode`, `randomSe
 p-card
   header: i18n: 'exercise.section.chord_changes'
 
-  // Chord picker
+  // Chord picker con atajos de biblioteca
   div.field
     label: i18n: 'exercise.chord_changes.chords'
     p-autoComplete id="field-chords"
@@ -112,6 +125,38 @@ p-card
       (onUnselect): onChordRemoved($event)
       placeholder: i18n: 'exercise.chord_changes.chords_placeholder'
       ng-template #item let-chord → {{ chord.name }}
+
+    // Atajos de biblioteca (debajo del picker)
+    div.chord-library-actions
+      p-button [text] [icon]: "pi pi-download"
+        label: i18n: 'library.chord_progression.load_from'
+        (onClick): openProgressionPicker()
+
+      @if selectedChords().length >= 2
+        p-button [text] [icon]: "pi pi-save"
+          label: i18n: 'library.chord_progression.save_as'
+          (onClick): savingAsProgression.set(true)
+
+    // Badge de progresión de origen (si se cargó desde una)
+    @if sourceProgressionId()
+      p-tag [value]: 'library.chord_progression.loaded_from' | translate
+            severity: "secondary"
+
+  // Formulario inline guardar como progresión
+  @if savingAsProgression()
+    div.inline-progression-form
+      app-chord-progression-form
+        [form]: newProgressionForm
+        (touched): isTouched.set(true)
+
+      div.inline-form-actions
+        p-button [outlined] [severity]: "secondary"
+          label: i18n: 'action.cancel'
+          (onClick): cancelSaveAsProgression()
+        p-button [primary]
+          label: i18n: 'library.chord_progression.save_and_continue'
+          [disabled]: newProgressionForm.invalid
+          (onClick): saveProgression()
 
   // Sequence type
   div.field
