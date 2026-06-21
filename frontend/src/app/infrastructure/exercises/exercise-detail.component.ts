@@ -193,7 +193,7 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
           <legend>{{ 'exercise.repertoire_section' | translate }}</legend>
           @if (exercise.title) {
             <div class="prop-row">
-              <span class="prop-label">{{ 'exercise.title' | translate }}</span>
+              <span class="prop-label">{{ 'exercise.piece_title' | translate }}</span>
               <span class="prop-value">{{ exercise.title }}</span>
             </div>
           }

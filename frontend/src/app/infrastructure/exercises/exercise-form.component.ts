@@ -367,7 +367,7 @@ interface SelectOption {
             <legend>{{ 'exercise.repertoire_section' | translate }}</legend>
 
             <div class="field" style="margin-bottom:10px;margin-top:8px">
-              <label>{{ 'exercise.title' | translate }}</label>
+              <label>{{ 'exercise.piece_title' | translate }}</label>
               <input pInputText [(ngModel)]="title" name="title" style="width:100%" />
             </div>
             <div class="field" style="margin-bottom:10px">
