@@ -11,6 +11,7 @@ export interface UpdateVariationInput {
   pattern?: string | null
   fingering?: string | null
   notes?: string | null
+  payload?: Record<string, unknown>
 }
 
 export class UpdateVariation {

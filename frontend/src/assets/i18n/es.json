@@ -79,12 +79,29 @@
       "new_title": "Nuevo ejercicio — Libre",
       "add_variation": "Añadir variación"
     },
+    "chord_changes": {
+      "new_title": "Nuevo ejercicio — Chord Changes",
+      "chords": "Acordes",
+      "chords_placeholder": "Buscar o añadir acorde...",
+      "create_chord": "Crear acorde «{name}»",
+      "sequential": "Secuencial",
+      "random_order": "Orden aleatorio",
+      "sequence": "Secuencia de cambios",
+      "sequence_length": "Longitud de secuencia",
+      "beats_per_chord": "Pulsos por acorde",
+      "add_variation": "Añadir variación"
+    },
+    "generation": {
+      "fixed": "Definida",
+      "random": "Aleatoria"
+    },
     "section": {
       "identification": "Identificación",
       "properties": "Propiedades",
       "advanced": "Avanzado",
       "attachments": "Archivos adjuntos",
-      "variations": "Variaciones"
+      "variations": "Variaciones",
+      "chord_changes": "Chord Changes"
     },
     "field": {
       "name": "Nombre",
@@ -348,6 +365,9 @@
       "difficulty_required": "La dificultad es obligatoria (1-5)",
       "category_required": "Selecciona al menos una categoría",
       "categories_required": "Selecciona al menos una categoría"
+    },
+    "chord_changes": {
+      "chords_required": "Añade al menos dos acordes"
     },
     "variation": {
       "name_required": "El nombre de la variación es obligatorio"

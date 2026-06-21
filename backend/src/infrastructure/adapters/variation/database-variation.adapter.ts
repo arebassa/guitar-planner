@@ -19,6 +19,7 @@ type PrismaVariation = {
   fingering: string | null
   state: string
   notes: string | null
+  payload: unknown
   archived: boolean
   createdAt: Date
   updatedAt: Date
@@ -57,6 +58,7 @@ export class DatabaseVariationAdapter implements VariationRepository {
         fingering: data.fingering ?? null,
         state: data.state,
         notes: data.notes ?? null,
+        payload: (data.payload ?? { version: 1 }) as never,
       },
     })
     return this.toEntity(row)
@@ -72,6 +74,7 @@ export class DatabaseVariationAdapter implements VariationRepository {
     if (data.pattern !== undefined) updateData['pattern'] = data.pattern
     if (data.fingering !== undefined) updateData['fingering'] = data.fingering
     if (data.notes !== undefined) updateData['notes'] = data.notes
+    if (data.payload !== undefined) updateData['payload'] = data.payload
 
     const row = await this.prisma.variation.update({ where: { id }, data: updateData })
     return this.toEntity(row)
@@ -109,6 +112,7 @@ export class DatabaseVariationAdapter implements VariationRepository {
       fingering: row.fingering,
       state: row.state as VariationState,
       notes: row.notes,
+      payload: (row.payload ?? { version: 1 }) as Record<string, unknown>,
       archived: row.archived,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
