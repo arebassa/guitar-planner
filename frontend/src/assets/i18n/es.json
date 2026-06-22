@@ -82,6 +82,17 @@
   },
   "exercise": {
     "title": "Ejercicios",
+    "subtitle": "Busca, filtra y gestiona tu biblioteca de ejercicios",
+    "search_placeholder": "Buscar por nombre...",
+    "empty_filtered": "No hay ejercicios que coincidan con los filtros activos.",
+    "list_load_error": "Error al cargar los ejercicios.",
+    "filter": {
+      "clear": "Limpiar filtros",
+      "categories": "Categorías",
+      "difficulty": "Dificultad",
+      "type": "Tipo",
+      "priority": "Prioridad"
+    },
     "new": "Nuevo ejercicio",
     "edit": "Editar ejercicio",
     "add": "Nuevo ejercicio",

@@ -2,9 +2,13 @@ import { jest } from '@jest/globals'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
+import { TranslateService } from '@ngx-translate/core'
+import { MessageService } from 'primeng/api'
 import { ExercisesPageComponent } from './exercises-page.component'
 import { ExerciseService } from '../../application/exercise.service'
+import { CategoryService } from '../../application/category.service'
 import type { Exercise } from '../../domain/exercise'
+import type { CategoryTreeNode } from '../../domain/category'
 
 const EX: Exercise = {
   id: 'ex-1',
@@ -37,23 +41,43 @@ const EX: Exercise = {
   updatedAt: '2024-01-01T00:00:00Z',
 }
 
+const CAT_NODE: CategoryTreeNode = {
+  id: 'cat-1',
+  name: 'Técnica',
+  type: 'exercise',
+  archived: false,
+  exerciseCount: 0,
+  children: [],
+}
+
 describe('ExercisesPageComponent', () => {
   let comp: ExercisesPageComponent
-  let mockSvc: { getAll: jest.Mock; archive: jest.Mock; duplicate: jest.Mock }
+  let mockExSvc: { getAll: jest.Mock; archive: jest.Mock; duplicate: jest.Mock }
+  let mockCatSvc: { getAll: jest.Mock }
   let mockRouter: { navigate: jest.Mock }
+  let mockMessage: { add: jest.Mock }
+  let mockTranslate: { instant: jest.Mock }
 
   beforeEach(() => {
-    mockSvc = {
+    mockExSvc = {
       getAll: jest.fn<() => Promise<Exercise[]>>().mockResolvedValue([EX]),
-      archive: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-      duplicate: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      archive: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
+      duplicate: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
+    }
+    mockCatSvc = {
+      getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT_NODE]),
     }
     mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockMessage = { add: jest.fn() }
+    mockTranslate = { instant: jest.fn((k: string) => k) }
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: ExerciseService, useValue: mockSvc },
+        { provide: ExerciseService, useValue: mockExSvc },
+        { provide: CategoryService, useValue: mockCatSvc },
         { provide: Router, useValue: mockRouter },
+        { provide: MessageService, useValue: mockMessage },
+        { provide: TranslateService, useValue: mockTranslate },
       ],
     })
 
@@ -62,18 +86,32 @@ describe('ExercisesPageComponent', () => {
   })
 
   describe('ngOnInit', () => {
-    it('loads exercises with archived=false by default', async () => {
+    it('calls getAll with no filters to load all exercises', async () => {
       await comp.ngOnInit()
-      expect(mockSvc.getAll).toHaveBeenCalledWith({ archived: false, favorite: undefined })
+      expect(mockExSvc.getAll).toHaveBeenCalledWith({})
     })
 
-    it('populates exercises signal', async () => {
+    it('populates allExercises signal', async () => {
       await comp.ngOnInit()
-      expect(comp.exercises().length).toBe(1)
+      expect(comp.allExercises().length).toBe(1)
+      expect(comp.allExercises()[0].id).toBe('ex-1')
+    })
+
+    it('loads category tree', async () => {
+      await comp.ngOnInit()
+      expect(mockCatSvc.getAll).toHaveBeenCalled()
+      expect(comp.categoryTree().length).toBe(1)
     })
 
     it('sets loading to false after load', async () => {
       await comp.ngOnInit()
+      expect(comp.loading()).toBe(false)
+    })
+
+    it('adds error toast when getAll fails', async () => {
+      mockExSvc.getAll.mockRejectedValue(new Error('fail'))
+      await comp.ngOnInit()
+      expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
       expect(comp.loading()).toBe(false)
     })
   })
@@ -93,64 +131,189 @@ describe('ExercisesPageComponent', () => {
   })
 
   describe('onArchive', () => {
-    it('calls exerciseSvc.archive with the id', async () => {
+    it('calls archive with the id and reloads', async () => {
       await comp.ngOnInit()
+      mockExSvc.getAll.mockClear()
       await comp.onArchive('ex-1')
-      expect(mockSvc.archive).toHaveBeenCalledWith('ex-1')
-    })
-
-    it('reloads exercises after archiving', async () => {
-      await comp.ngOnInit()
-      mockSvc.getAll.mockClear()
-      await comp.onArchive('ex-1')
-      expect(mockSvc.getAll).toHaveBeenCalled()
+      expect(mockExSvc.archive).toHaveBeenCalledWith('ex-1')
+      expect(mockExSvc.getAll).toHaveBeenCalled()
     })
   })
 
   describe('onDuplicate', () => {
-    it('calls exerciseSvc.duplicate with the id', async () => {
+    it('calls duplicate with the id and reloads', async () => {
       await comp.ngOnInit()
+      mockExSvc.getAll.mockClear()
       await comp.onDuplicate('ex-1')
-      expect(mockSvc.duplicate).toHaveBeenCalledWith('ex-1')
-    })
-
-    it('reloads exercises after duplicating', async () => {
-      await comp.ngOnInit()
-      mockSvc.getAll.mockClear()
-      await comp.onDuplicate('ex-1')
-      expect(mockSvc.getAll).toHaveBeenCalled()
+      expect(mockExSvc.duplicate).toHaveBeenCalledWith('ex-1')
+      expect(mockExSvc.getAll).toHaveBeenCalled()
     })
   })
 
-  describe('toggleArchived', () => {
-    it('reloads with archived=undefined when showArchived is true', async () => {
-      comp.showArchivedVal = true
-      comp.toggleArchived()
-      await Promise.resolve() // flush microtasks
-      expect(mockSvc.getAll).toHaveBeenCalledWith({ archived: undefined, favorite: undefined })
+  describe('onCategoryToggleExpand', () => {
+    it('adds id to categoryExpanded when not present', () => {
+      comp.onCategoryToggleExpand('cat-1')
+      expect(comp.categoryExpanded().has('cat-1')).toBe(true)
     })
 
-    it('reloads with archived=false when showArchived is false', async () => {
-      comp.showArchivedVal = false
-      comp.toggleArchived()
-      await Promise.resolve()
-      expect(mockSvc.getAll).toHaveBeenCalledWith({ archived: false, favorite: undefined })
+    it('removes id when already present', () => {
+      comp.onCategoryToggleExpand('cat-1')
+      comp.onCategoryToggleExpand('cat-1')
+      expect(comp.categoryExpanded().has('cat-1')).toBe(false)
     })
   })
 
-  describe('toggleFavorites', () => {
-    it('reloads with favorite=true when showFavorites is true', async () => {
-      comp.showFavoritesVal = true
-      comp.toggleFavorites()
-      await Promise.resolve()
-      expect(mockSvc.getAll).toHaveBeenCalledWith({ archived: false, favorite: true })
+  describe('onDifficultyToggle', () => {
+    it('adds difficulty to set', () => {
+      comp.onDifficultyToggle(3)
+      expect(comp.selectedDifficulties().has(3)).toBe(true)
     })
 
-    it('reloads with favorite=undefined when showFavorites is false', async () => {
-      comp.showFavoritesVal = false
-      comp.toggleFavorites()
-      await Promise.resolve()
-      expect(mockSvc.getAll).toHaveBeenCalledWith({ archived: false, favorite: undefined })
+    it('removes difficulty when already present', () => {
+      comp.onDifficultyToggle(3)
+      comp.onDifficultyToggle(3)
+      expect(comp.selectedDifficulties().has(3)).toBe(false)
+    })
+  })
+
+  describe('onTypeToggle', () => {
+    it('adds type to set', () => {
+      comp.onTypeToggle('free')
+      expect(comp.selectedTypes().has('free')).toBe(true)
+    })
+
+    it('removes type when already present', () => {
+      comp.onTypeToggle('free')
+      comp.onTypeToggle('free')
+      expect(comp.selectedTypes().has('free')).toBe(false)
+    })
+  })
+
+  describe('onPriorityToggle', () => {
+    it('adds priority to set', () => {
+      comp.onPriorityToggle('high')
+      expect(comp.selectedPriorities().has('high')).toBe(true)
+    })
+
+    it('handles null priority', () => {
+      comp.onPriorityToggle(null)
+      expect(comp.selectedPriorities().has(null)).toBe(true)
+    })
+  })
+
+  describe('clearFilters', () => {
+    it('resets all filter signals', () => {
+      comp.selectedCategoryId.set('cat-1')
+      comp.onDifficultyToggle(3)
+      comp.onTypeToggle('free')
+      comp.onPriorityToggle('high')
+      comp.showArchived.set(true)
+      comp.showFavorites.set(true)
+      comp.searchQuery.set('test')
+
+      comp.clearFilters()
+
+      expect(comp.selectedCategoryId()).toBeNull()
+      expect(comp.selectedDifficulties().size).toBe(0)
+      expect(comp.selectedTypes().size).toBe(0)
+      expect(comp.selectedPriorities().size).toBe(0)
+      expect(comp.showArchived()).toBe(false)
+      expect(comp.showFavorites()).toBe(false)
+      expect(comp.searchQuery()).toBe('')
+    })
+  })
+
+  describe('hasActiveFilters', () => {
+    it('is false when no filters are active', () => {
+      expect(comp.hasActiveFilters()).toBe(false)
+    })
+
+    it('is true when a category is selected', () => {
+      comp.selectedCategoryId.set('cat-1')
+      expect(comp.hasActiveFilters()).toBe(true)
+    })
+
+    it('is true when showArchived is true', () => {
+      comp.showArchived.set(true)
+      expect(comp.hasActiveFilters()).toBe(true)
+    })
+  })
+
+  describe('filteredExercises', () => {
+    beforeEach(async () => {
+      await comp.ngOnInit()
+    })
+
+    it('returns all non-archived exercises by default', () => {
+      expect(comp.filteredExercises().length).toBe(1)
+    })
+
+    it('filters out archived exercises when showArchived is false', () => {
+      const archived = { ...EX, id: 'ex-2', archived: true }
+      comp.allExercises.set([EX, archived])
+      expect(comp.filteredExercises().length).toBe(1)
+    })
+
+    it('includes archived exercises when showArchived is true', () => {
+      const archived = { ...EX, id: 'ex-2', archived: true }
+      comp.allExercises.set([EX, archived])
+      comp.showArchived.set(true)
+      expect(comp.filteredExercises().length).toBe(2)
+    })
+
+    it('filters by difficulty', () => {
+      comp.onDifficultyToggle(5)
+      expect(comp.filteredExercises().length).toBe(0)
+    })
+
+    it('filters by type', () => {
+      comp.onTypeToggle('strumming')
+      expect(comp.filteredExercises().length).toBe(0)
+    })
+
+    it('filters by search query', () => {
+      comp.searchQuery.set('xyz-not-found')
+      expect(comp.filteredExercises().length).toBe(0)
+    })
+
+    it('returns exercise when name matches search', () => {
+      comp.searchQuery.set('scal')
+      expect(comp.filteredExercises().length).toBe(1)
+    })
+
+    it('filters by favorites', () => {
+      comp.showFavorites.set(true)
+      expect(comp.filteredExercises().length).toBe(0)
+    })
+  })
+
+  describe('selectedCategoryIds', () => {
+    it('returns empty set when no category selected', () => {
+      expect(comp.selectedCategoryIds().size).toBe(0)
+    })
+
+    it('includes selected category and its descendants', async () => {
+      const child: CategoryTreeNode = {
+        id: 'child-1',
+        name: 'Child',
+        type: 'exercise',
+        archived: false,
+        exerciseCount: 0,
+        children: [],
+      }
+      const parent: CategoryTreeNode = {
+        id: 'parent-1',
+        name: 'Parent',
+        type: 'exercise',
+        archived: false,
+        exerciseCount: 0,
+        children: [child],
+      }
+      comp.categoryTree.set([parent])
+      comp.selectedCategoryId.set('parent-1')
+      const ids = comp.selectedCategoryIds()
+      expect(ids.has('parent-1')).toBe(true)
+      expect(ids.has('child-1')).toBe(true)
     })
   })
 })
