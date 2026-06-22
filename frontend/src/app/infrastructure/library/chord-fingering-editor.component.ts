@@ -433,9 +433,8 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     }
     this.strings.set(updated)
     this.form.controls.strings.setValue(updated)
-    // Recompute barre range whenever string header changes so muted strings
-    // are excluded from the barre and newly unsilenced strings are included
-    if (this.barre()) this.recomputeBarreRange(updated)
+    // Shrink barre at its edge when the edge string is muted
+    if (this.barre()) this.recomputeBarreRange(updated, si)
     this.touched.emit()
     this.renderDiagram()
   }
@@ -478,18 +477,26 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     this.renderDiagram()
   }
 
-  private recomputeBarreRange(strings: StringState[]): void {
+  private recomputeBarreRange(strings: StringState[], changedSi: number): void {
     const b = this.barre()
     if (!b) return
-    const nonMuted = strings
-      .map((s, i) => (s.type !== 'muted' ? i + 1 : null))
-      .filter((n): n is number => n !== null)
-    if (nonMuted.length === 0) {
+    const stringNum = changedSi + 1
+    const newState = strings[changedSi].type
+
+    // Only shrink barre range when an edge string becomes muted.
+    // Open strings never re-expand the range (once a string is outside the
+    // barre it stays outside until the user sets a new barre).
+    if (newState !== 'muted') return
+
+    let { fromString, toString } = b
+    if (stringNum === fromString) fromString--
+    else if (stringNum === toString) toString++
+
+    if (fromString < toString) {
       this.clearBarre()
       return
     }
-    const fromString = Math.max(...nonMuted)
-    const toString = Math.min(...nonMuted)
+
     const newBarre: BarreData = { ...b, fromString, toString }
     this.barre.set(newBarre)
     this.form.controls.barre.setValue(newBarre)
@@ -511,12 +518,16 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
 
     void import('svguitar').then(({ SVGuitarChord, OPEN, SILENT }) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const fingers: any[] = strings.map((s, i) => {
-        const sn = i + 1
-        if (s.type === 'fret') return [sn, s.fret - startFret + 1]
-        if (s.type === 'open') return [sn, OPEN]
-        return [sn, SILENT]
-      })
+      const fingers: any[] = strings
+        .map((s, i) => {
+          const sn = i + 1
+          const inBarre = barre && sn >= barre.toString && sn <= barre.fromString
+          if (s.type === 'fret') return [sn, s.fret - startFret + 1]
+          if (s.type === 'open' && !inBarre) return [sn, OPEN]
+          if (s.type === 'muted') return [sn, SILENT]
+          return null // open inside barre — barre bar covers it, no ○ shown
+        })
+        .filter((f): f is [number, number] => f !== null)
 
       const barres = barre
         ? [
