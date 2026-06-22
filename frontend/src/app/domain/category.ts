@@ -11,5 +11,6 @@ export interface Category {
 }
 
 export interface CategoryTreeNode extends Category {
+  exerciseCount: number
   children: CategoryTreeNode[]
 }
