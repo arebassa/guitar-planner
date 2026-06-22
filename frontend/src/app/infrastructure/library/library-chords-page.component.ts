@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core'
+import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
@@ -15,6 +15,8 @@ import { InputIcon } from 'primeng/inputicon'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
+
+const NOTES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const
 
 @Component({
   selector: 'app-library-chords-page',
@@ -65,12 +67,55 @@ import type { Chord } from '../../domain/chord'
         justify-content: flex-end;
         padding-bottom: 8px;
       }
+      .note-nav {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--surface-border);
+        background: var(--surface-card);
+      }
+      .note-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 1.5px solid var(--surface-border);
+        background: transparent;
+        color: var(--text-color);
+        font-weight: 700;
+        font-size: 0.95rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s,
+          border-color 0.15s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .note-btn:hover:not(.note-btn--active) {
+        background: var(--surface-hover);
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+      .note-btn--active {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+        color: var(--primary-color-text, #fff);
+      }
       @media (max-width: 767px) {
         .page-content {
           padding: 16px;
         }
         .table-caption {
           justify-content: stretch;
+        }
+        .note-btn {
+          width: 34px;
+          height: 34px;
+          font-size: 0.85rem;
         }
       }
     `,
@@ -136,10 +181,7 @@ import type { Chord } from '../../domain/chord'
       } @else {
         <p-table
           #dt
-          [value]="chords()"
-          [paginator]="true"
-          [rows]="20"
-          [rowsPerPageOptions]="[20, 50, 100]"
+          [value]="filteredByNote()"
           [globalFilterFields]="['name']"
           sortField="name"
           [sortOrder]="1"
@@ -225,6 +267,27 @@ import type { Chord } from '../../domain/chord'
               </td>
             </tr>
           </ng-template>
+
+          <ng-template #footer>
+            <tr>
+              <td colspan="2" style="padding: 0">
+                <div class="note-nav">
+                  @for (note of notes; track note) {
+                    <button
+                      type="button"
+                      class="note-btn"
+                      [class.note-btn--active]="selectedNote() === note"
+                      (click)="selectNote(note)"
+                      [attr.aria-label]="note"
+                      [attr.aria-pressed]="selectedNote() === note"
+                    >
+                      {{ note }}
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          </ng-template>
         </p-table>
       }
     </div>
@@ -238,15 +301,27 @@ export class LibraryChordsPageComponent implements OnInit {
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
+  readonly notes = NOTES
   readonly loading = signal(false)
+  readonly selectedNote = signal<string | null>(null)
   showForm = false
   readonly editingId = signal<string | null>(null)
 
   chords = signal<Chord[]>([])
   formName = ''
 
+  readonly filteredByNote = computed(() => {
+    const note = this.selectedNote()
+    if (!note) return this.chords()
+    return this.chords().filter((c) => c.name.toLowerCase().startsWith(note.toLowerCase()))
+  })
+
   async ngOnInit(): Promise<void> {
     await this.loadChords()
+  }
+
+  selectNote(note: string): void {
+    this.selectedNote.set(this.selectedNote() === note ? null : note)
   }
 
   showCreateForm(): void {
