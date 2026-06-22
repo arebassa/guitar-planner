@@ -64,7 +64,7 @@ import { ChordDiagramComponent } from './chord-diagram.component'
       }
       .fingerings-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
         gap: 16px;
       }
       .fingering-card {
@@ -76,6 +76,13 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         border: 1px solid var(--surface-border);
         border-radius: 8px;
         background: var(--surface-card);
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+      .fingering-card--editing {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 30%, transparent);
       }
       .fingering-card__label {
         font-weight: 600;
@@ -85,11 +92,17 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         display: flex;
         gap: 4px;
       }
-      .editor-wrap {
+      .editor-panel {
         padding: 16px;
         border: 1px solid var(--primary-color);
         border-radius: 8px;
         background: color-mix(in srgb, var(--primary-color) 5%, transparent);
+      }
+      .editor-panel__title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--primary-color);
+        margin: 0 0 12px;
       }
       .editor-actions {
         display: flex;
@@ -115,7 +128,7 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         <p-button
           icon="pi pi-plus"
           [label]="'library.chord.fingering.add' | translate"
-          [disabled]="!!editingId()"
+          [disabled]="showCreateForm() || !!editingId()"
           (onClick)="startCreate()"
         />
       </div>
@@ -129,9 +142,10 @@ import { ChordDiagramComponent } from './chord-diagram.component'
       } @else if (loadError()) {
         <p-message severity="error" [text]="'library.chord.load_error' | translate" />
       } @else {
-        <!-- New fingering form -->
+        <!-- Create form panel -->
         @if (showCreateForm()) {
-          <div class="editor-wrap">
+          <div class="editor-panel">
+            <p class="editor-panel__title">{{ 'library.chord.fingering.add' | translate }}</p>
             <app-chord-fingering-editor [form]="editorForm" (touched)="editorTouched.set(true)" />
             <div class="editor-actions">
               <p-button
@@ -149,52 +163,56 @@ import { ChordDiagramComponent } from './chord-diagram.component'
           </div>
         }
 
-        <!-- Fingerings list -->
+        <!-- Edit form panel (full-width, outside card grid) -->
+        @if (editingId()) {
+          <div class="editor-panel">
+            <p class="editor-panel__title">{{ editingLabel() }}</p>
+            <app-chord-fingering-editor [form]="editorForm" (touched)="editorTouched.set(true)" />
+            <div class="editor-actions">
+              <p-button
+                [outlined]="true"
+                severity="secondary"
+                [label]="'action.cancel' | translate"
+                (onClick)="cancelEditor()"
+              />
+              <p-button
+                [label]="'action.save' | translate"
+                [disabled]="editorForm.invalid"
+                (onClick)="saveEdit(editingId()!)"
+              />
+            </div>
+          </div>
+        }
+
+        <!-- Empty state -->
         @if (fingerings().length === 0 && !showCreateForm()) {
           <p-message severity="info" [text]="'library.chord.fingering.empty' | translate" />
         }
 
+        <!-- Fingerings grid: cards always show diagram, editor panels are above -->
         <div class="fingerings-grid">
           @for (f of fingerings(); track f.id) {
-            <div class="fingering-card">
-              @if (editingId() === f.id) {
-                <app-chord-fingering-editor
-                  [form]="editorForm"
-                  (touched)="editorTouched.set(true)"
+            <div class="fingering-card" [class.fingering-card--editing]="editingId() === f.id">
+              <app-chord-diagram [fingeringData]="f.fingeringData" />
+              <span class="fingering-card__label">{{ f.label }}</span>
+              <div class="fingering-card__actions">
+                <p-button
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-pencil"
+                  [ariaLabel]="'action.edit' | translate"
+                  [disabled]="showCreateForm() || !!editingId()"
+                  (onClick)="startEdit(f)"
                 />
-                <div class="editor-actions" style="width:100%">
-                  <p-button
-                    [outlined]="true"
-                    severity="secondary"
-                    [label]="'action.cancel' | translate"
-                    (onClick)="cancelEditor()"
-                  />
-                  <p-button
-                    [label]="'action.save' | translate"
-                    [disabled]="editorForm.invalid"
-                    (onClick)="saveEdit(f.id)"
-                  />
-                </div>
-              } @else {
-                <app-chord-diagram [fingeringData]="f.fingeringData" />
-                <span class="fingering-card__label">{{ f.label }}</span>
-                <div class="fingering-card__actions">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="startEdit(f)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(f)"
-                  />
-                </div>
-              }
+                <p-button
+                  [text]="true"
+                  severity="danger"
+                  icon="pi pi-trash"
+                  [ariaLabel]="'action.delete' | translate"
+                  [disabled]="showCreateForm() || !!editingId()"
+                  (onClick)="confirmDelete(f)"
+                />
+              </div>
             </div>
           }
         </div>
@@ -217,6 +235,7 @@ export class LibraryChordDetailPageComponent implements OnInit {
   readonly loadError = signal(false)
   readonly showCreateForm = signal(false)
   readonly editingId = signal<string | null>(null)
+  readonly editingLabel = signal<string>('')
   readonly editorTouched = signal(false)
 
   editorForm = new FormGroup({ ...createChordFingeringFormControls() })
@@ -247,6 +266,7 @@ export class LibraryChordDetailPageComponent implements OnInit {
 
   startCreate(): void {
     this.editingId.set(null)
+    this.editingLabel.set('')
     this.resetEditorForm()
     this.showCreateForm.set(true)
   }
@@ -254,6 +274,7 @@ export class LibraryChordDetailPageComponent implements OnInit {
   startEdit(f: ChordFingering): void {
     this.showCreateForm.set(false)
     this.editingId.set(f.id)
+    this.editingLabel.set(f.label)
     this.editorForm.setValue({
       label: f.label,
       startFret: f.fingeringData.startFret,
@@ -265,6 +286,7 @@ export class LibraryChordDetailPageComponent implements OnInit {
   cancelEditor(): void {
     this.showCreateForm.set(false)
     this.editingId.set(null)
+    this.editingLabel.set('')
     this.resetEditorForm()
   }
 
