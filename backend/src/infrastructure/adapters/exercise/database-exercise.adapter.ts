@@ -221,6 +221,20 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     return count > 0
   }
 
+  async hasActiveChordProgressionReferencingPattern(strummingPatternId: string): Promise<boolean> {
+    const count = await this.prisma.exercise.count({
+      where: {
+        type: 'chord_progression',
+        archived: false,
+        payload: {
+          path: ['strummingPatternRef'],
+          equals: strummingPatternId,
+        },
+      },
+    })
+    return count > 0
+  }
+
   private toEntity(row: PrismaExercise): Exercise {
     return {
       id: row.id,

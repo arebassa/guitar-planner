@@ -70,4 +70,5 @@ export interface ExerciseRepository {
   archive(id: string): Promise<Exercise>
   duplicate(id: string): Promise<Exercise>
   hasPendingPractices(id: string): Promise<boolean>
+  hasActiveChordProgressionReferencingPattern(strummingPatternId: string): Promise<boolean>
 }

@@ -26,6 +26,7 @@ function makeExerciseRepo(exercise: Exercise | null): ExerciseRepository {
     archive: vi.fn(),
     duplicate: vi.fn(),
     hasPendingPractices: vi.fn(),
+    hasActiveChordProgressionReferencingPattern: vi.fn(async () => false),
   }
 }
 

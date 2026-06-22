@@ -194,6 +194,16 @@
     "type_desc_strumming": "Patrones de rasgueo con ritmo y figuración",
     "type_desc_chord_changes": "Cambios entre acordes con secuencia definida",
     "type_desc_chord_progression": "Progresiones de acordes en una tonalidad",
+    "chord_progression": {
+      "section_definition": "Definición de la progresión",
+      "mode": "Modo",
+      "degrees": "Grados",
+      "add_degree": "Añadir grado",
+      "preview_hint": "Vista previa en clave:",
+      "strumming_pattern": "Patrón de rasgueo",
+      "add_variation": "Añadir variación",
+      "variation_key": "Clave"
+    },
     "type_desc_scales": "Escalas y arpegios con patrón y posición",
     "type_desc_repertoire": "Pieza de repertorio con compositor y estado",
     "url": "URL de referencia",
@@ -466,7 +476,8 @@
     "edit": "Editar",
     "archive": "Archivar",
     "change": "Cambiar",
-    "delete": "Eliminar"
+    "delete": "Eliminar",
+    "add": "Añadir"
   },
   "validation": {
     "exercise": {
@@ -500,7 +511,9 @@
     "chord_progression": {
       "name_required": "El nombre de la progresión es obligatorio",
       "chords_required": "Añade al menos dos acordes",
-      "select_required": "Selecciona una progresión de acordes"
+      "select_required": "Selecciona una progresión de acordes",
+      "degrees_required": "Añade al menos un grado a la progresión",
+      "pattern_required": "Selecciona un patrón de rasgueo"
     }
   }
 }

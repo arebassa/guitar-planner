@@ -1,6 +1,18 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
 import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
 
+const VALID_MODES = ['major', 'minor'] as const
+const VALID_QUALITIES = [
+  'major',
+  'minor',
+  'diminished',
+  'augmented',
+  'dominant7',
+  'major7',
+  'minor7',
+]
+const VALID_GENERATION_MODES = ['fixed', 'random'] as const
+
 export class ChordProgressionExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = EXERCISE_TYPE.CHORD_PROGRESSION
 
@@ -9,17 +21,63 @@ export class ChordProgressionExerciseTypePlugin implements ExerciseTypePlugin {
       throw Object.assign(new Error('chord_progression payload must be an object'), { status: 422 })
     }
     const p = payload as Record<string, unknown>
-    if (typeof p['chordProgressionId'] !== 'string' || !p['chordProgressionId']) {
-      throw Object.assign(new Error('chordProgressionId must be a non-empty string'), {
+
+    if (!VALID_MODES.includes(p['mode'] as (typeof VALID_MODES)[number])) {
+      throw Object.assign(new Error(`mode must be one of: ${VALID_MODES.join(', ')}`), {
         status: 422,
       })
+    }
+
+    if (!Array.isArray(p['degrees']) || p['degrees'].length === 0) {
+      throw Object.assign(new Error('degrees must be a non-empty array'), { status: 422 })
+    }
+
+    for (const d of p['degrees'] as unknown[]) {
+      if (typeof d !== 'object' || d === null) {
+        throw Object.assign(new Error('each degree entry must be an object'), { status: 422 })
+      }
+      const entry = d as Record<string, unknown>
+      if (
+        typeof entry['degree'] !== 'number' ||
+        !Number.isInteger(entry['degree']) ||
+        entry['degree'] < 1 ||
+        entry['degree'] > 7
+      ) {
+        throw Object.assign(new Error('degree must be an integer between 1 and 7'), { status: 422 })
+      }
+      if (!VALID_QUALITIES.includes(entry['quality'] as string)) {
+        throw Object.assign(new Error(`quality must be one of: ${VALID_QUALITIES.join(', ')}`), {
+          status: 422,
+        })
+      }
+    }
+
+    if (typeof p['strummingPatternRef'] !== 'string' || !p['strummingPatternRef']) {
+      throw Object.assign(new Error('strummingPatternRef must be a non-empty string'), {
+        status: 422,
+      })
+    }
+
+    if (
+      !VALID_GENERATION_MODES.includes(
+        p['generationMode'] as (typeof VALID_GENERATION_MODES)[number],
+      )
+    ) {
+      throw Object.assign(
+        new Error(`generationMode must be one of: ${VALID_GENERATION_MODES.join(', ')}`),
+        { status: 422 },
+      )
     }
   }
 
   defaultPayload(): Record<string, unknown> {
     return {
       version: 1,
-      chordProgressionId: null,
+      mode: 'minor',
+      degrees: [],
+      strummingPatternRef: null,
+      generationMode: 'fixed',
+      randomConstraints: null,
     }
   }
 }

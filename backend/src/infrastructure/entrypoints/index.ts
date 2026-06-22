@@ -211,7 +211,7 @@ registerChordRoutes(app, {
 registerStrummingPatternRoutes(app, {
   create: new CreateStrummingPattern(strummingPatternRepo),
   update: new UpdateStrummingPattern(strummingPatternRepo),
-  delete: new DeleteStrummingPattern(strummingPatternRepo),
+  delete: new DeleteStrummingPattern(strummingPatternRepo, exerciseRepo),
   getAll: new GetStrummingPatterns(strummingPatternRepo),
   getOne: new GetStrummingPattern(strummingPatternRepo),
 })
