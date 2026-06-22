@@ -1,15 +1,17 @@
 import {
+  AfterViewInit,
   Component,
+  DestroyRef,
   ElementRef,
   EventEmitter,
   Input,
   OnInit,
   Output,
   ViewChild,
-  effect,
   inject,
   signal,
 } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { FloatLabel } from 'primeng/floatlabel'
@@ -250,10 +252,12 @@ const FRET_ROWS = 5
     </div>
   `,
 })
-export class ChordFingeringEditorComponent implements OnInit {
+export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
   @Input({ required: true }) form!: FormGroup<ReturnType<typeof createChordFingeringFormControls>>
   @Output() touched = new EventEmitter<void>()
   @ViewChild('diagram') diagramRef!: ElementRef<HTMLDivElement>
+
+  private readonly destroyRef = inject(DestroyRef)
 
   readonly strings = signal<StringState[]>(
     Array.from({ length: 6 }, () => ({ type: 'open' as const })),
@@ -273,15 +277,17 @@ export class ChordFingeringEditorComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // Sync signal from form control (for edit mode pre-fill)
     const initialStrings = this.form.controls.strings.value
     if (initialStrings?.length === 6) this.strings.set([...initialStrings])
-    const initialBarre = this.form.controls.barre.value
-    this.barre.set(initialBarre)
+    this.barre.set(this.form.controls.barre.value)
+  }
 
-    effect(() => {
-      this.renderDiagram()
-    })
+  ngAfterViewInit(): void {
+    this.renderDiagram()
+    // Re-render when startFret changes (other changes call renderDiagram directly)
+    this.form.controls.startFret.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.renderDiagram())
   }
 
   toggleHeader(stringIndex: number): void {
@@ -297,6 +303,7 @@ export class ChordFingeringEditorComponent implements OnInit {
     this.strings.set(updated)
     this.form.controls.strings.setValue(updated)
     this.touched.emit()
+    this.renderDiagram()
   }
 
   toggleFretCell(stringIndex: number, fret: number): void {
@@ -310,6 +317,7 @@ export class ChordFingeringEditorComponent implements OnInit {
     this.strings.set(updated)
     this.form.controls.strings.setValue(updated)
     this.touched.emit()
+    this.renderDiagram()
   }
 
   setBarreRow(fret: number): void {
@@ -323,21 +331,25 @@ export class ChordFingeringEditorComponent implements OnInit {
     this.barre.set(newBarre)
     this.form.controls.barre.setValue(newBarre)
     this.touched.emit()
+    this.renderDiagram()
   }
 
   clearBarre(): void {
     this.barre.set(null)
     this.form.controls.barre.setValue(null)
     this.touched.emit()
+    this.renderDiagram()
   }
 
   private renderDiagram(): void {
-    if (!this.diagramRef?.nativeElement) return
-    void import('svguitar').then(({ SVGuitarChord, OPEN, SILENT }) => {
-      const startFret = this.form.controls.startFret.value ?? 1
-      const strings = this.strings()
-      const barre = this.barre()
+    // Capture values synchronously before async import
+    const strings = this.strings()
+    const barre = this.barre()
+    const startFret = this.form.controls.startFret.value ?? 1
 
+    if (!this.diagramRef?.nativeElement) return
+
+    void import('svguitar').then(({ SVGuitarChord, OPEN, SILENT }) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const fingers: any[] = strings.map((s, i) => {
         const sn = i + 1
