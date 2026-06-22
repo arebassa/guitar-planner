@@ -110,41 +110,24 @@ All views must be usable on mobile. Management views (exercise library, template
 
 ## Navigation
 
-### Desktop (≥ 768px)
+### Top bar (`p-menubar`, all breakpoints)
 
-Collapsible sidebar on the left. Width: `240px` expanded, `64px` collapsed (icons only). Sticky, full height.
+Sticky top bar implemented as `p-menubar` with `styleClass="app-menubar"`. Styles live in `styles.css` under `/* ── APP MENUBAR ── */`.
 
-Sidebar sections:
+| Element             | Spec                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Background          | `var(--surface-card)` + `border-bottom: 1px solid var(--surface-border)`                          |
+| Height              | `56px` (`--topnav-height`)                                                                        |
+| Brand               | `routerLink="/dashboard"`, text `{{ 'app.title'                                                   | translate }}`, `color: var(--primary-color)`, 22px, weight 700, no emoji |
+| Nav items (default) | `color: var(--text-color-secondary)`, 14px, weight 500                                            |
+| Active item         | `styleClass="nav-active"` on the `MenuItem` → `border-bottom: 2px solid #fff`, `font-weight: 600` |
+| Hover               | `color: var(--primary-color)`, background transparent                                             |
+| Dropdown chevrons   | Hidden via CSS (`display: none`)                                                                  |
+| Right side          | Empty                                                                                             |
 
-```
-[Logo / App name]
-─────────────────
-🏠  Dashboard
-📋  Practice Stack
-─────────────────
-📚  Exercises
-🎸  Repertoire
-🏷️  Categories
-📐  Templates
-─────────────────
-📊  Statistics
-📈  Progressions
-🕐  History
-─────────────────
-⚙️  Settings
-```
+**Active state**: `buildMenu()` compares `router.url` with each item's route and sets `styleClass: 'nav-active'` when it matches. Rebuilds on `NavigationEnd` events.
 
-Active item: `--primary-color` left border (3px) + subtle background.
-
-### Mobile (< 768px)
-
-Bottom tab bar with 5 primary destinations:
-
-```
-🏠 Home  |  📚 Library  |  ▶ Practice  |  📊 Stats  |  ⚙️ Settings
-```
-
-The central `▶ Practice` tab is the primary CTA — slightly larger touch target. Use PrimeNG `p-dock` or custom bottom bar component.
+**Mobile**: `p-menubar` collapses to a hamburger button below ~960px. Submenu panel uses `var(--surface-card)` background.
 
 ### Active practice indicator
 
@@ -159,7 +142,7 @@ When a practice is `in_progress` or `paused`, show a persistent banner/chip just
 | Use case                                       | PrimeNG component                                                                                              |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Exercise / practice lists                      | `p-table` (desktop) or `p-dataview` (mobile cards)                                                             |
-| Category tree                                  | `p-tree`                                                                                                       |
+| Category list                                  | Custom expandable cards (see Categories page pattern below)                                                    |
 | Template block editor                          | `p-orderlist` or custom drag-and-drop                                                                          |
 | Single-line text inputs                        | `p-inputtext` (`pInputText` directive on `<input>`)                                                            |
 | Number inputs (generic)                        | `p-inputnumber`                                                                                                |
@@ -360,6 +343,28 @@ Sections rendered as `p-accordion` panels on mobile, always-expanded cards on de
 - By category: doughnut chart (distribution)
 
 Drill-down into subcategories via breadcrumb + category selector.
+
+### Categories page
+
+Two-column layout: fixed left panel (filter) + main card area.
+
+**Page header**: title `h1` + subtitle line + "Nueva categoría" primary button top-right.
+
+**Left panel** (fixed width ~200px, sticky):
+
+- Heading "Filtrar por tipo"
+- Filter buttons: All / Exercise / Tip / Shared — one active at a time, highlighted with `var(--primary-color)` border
+- Selecting a type hides categories of other types in the main area
+
+**Main area** — root categories as cards:
+
+- Card content: name (text-lg, weight 600) + type badge (`p-tag`) + exercise count (text-sm, `--text-color-secondary`) + actions (Edit ghost button, Archive danger ghost button)
+- Hierarchy: expandable — root cards have a chevron (`pi-chevron-right` / `pi-chevron-down`). Clicking expands inline to show child cards with left indentation (`24px` per level). Nesting is recursive; 3+ levels add further indentation.
+- Search/filter text input above the card list — filters both root and child cards; parents with a matching child auto-expand.
+
+**Empty state**: category icon + "No hay categorías" + CTA "Crear primera categoría".
+
+See `specs/ui/categories-page.spec.md` for the zero-ambiguity implementation spec.
 
 ### Onboarding
 

@@ -14,22 +14,22 @@ The decision space was: keep warm light aesthetic and refine it, or move to a da
 
 **Replace the Warm Acoustic aesthetic with Midnight Cyan.**
 
-| Element        | Previous (ADR-0016)    | New                       |
-| -------------- | ---------------------- | ------------------------- |
-| Default mode   | Light (warm off-white) | **Dark only** — no toggle |
-| Background     | `#fdf7ef`              | `#0F172A` (slate-900)     |
-| Card/panel     | white                  | `#1E293B` (slate-800)     |
-| Border         | `#e8ddd0`              | `#334155` (slate-700)     |
-| Hover          | `#faf3e8`              | `#263448`                 |
-| Primary color  | `#c17d3c` (amber)      | `#22D3EE` (cyan-400)      |
-| Primary text   | dark                   | `#0F172A`                 |
-| Body text      | `#1a1a1a`              | `#F1F5F9` (slate-100)     |
-| Secondary text | `#6c757d`              | `#94A3B8` (slate-400)     |
-| Typography     | system-ui              | **Montserrat**            |
-| Success        | `#22c55e`              | `#4ADE80`                 |
-| Warning        | `#f59e0b`              | `#FBBF24`                 |
-| Danger         | `#ef4444`              | `#F87171`                 |
-| Info           | `#3b82f6`              | `#60A5FA`                 |
+| Element        | Previous (ADR-0016)    | New                            |
+| -------------- | ---------------------- | ------------------------------ |
+| Default mode   | Light (warm off-white) | **Dark only** — no toggle      |
+| Background     | `#fdf7ef`              | `#0A0C10` (near-black neutral) |
+| Card/panel     | white                  | `#12151C`                      |
+| Border         | `#e8ddd0`              | `#1E2530`                      |
+| Hover          | `#faf3e8`              | `#181D28`                      |
+| Primary color  | `#c17d3c` (amber)      | `#22D3EE` (cyan-400)           |
+| Primary text   | dark                   | `#0A0C10`                      |
+| Body text      | `#1a1a1a`              | `#F1F5F9` (slate-100)          |
+| Secondary text | `#6c757d`              | `#94A3B8` (slate-400)          |
+| Typography     | system-ui              | **Montserrat**                 |
+| Success        | `#22c55e`              | `#4ADE80`                      |
+| Warning        | `#f59e0b`              | `#FBBF24`                      |
+| Danger         | `#ef4444`              | `#F87171`                      |
+| Info           | `#3b82f6`              | `#60A5FA`                      |
 
 **Dark only** — no light mode toggle. The palette is built around dark backgrounds; a coherent light variant would require a separate full palette definition. Light mode can be added later as an incremental improvement.
 
