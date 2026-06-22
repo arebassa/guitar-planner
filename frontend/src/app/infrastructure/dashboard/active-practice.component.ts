@@ -10,8 +10,8 @@ import type { Practice } from '../../domain/practice'
   styles: [
     `
       .active-card {
-        background: linear-gradient(135deg, #fff8f0 0%, var(--primary-pale) 100%);
-        border: 1.5px solid var(--primary);
+        background: var(--surface-card);
+        border: 1.5px solid var(--primary-color);
         border-radius: var(--radius-lg);
         padding: 18px 22px;
         display: flex;

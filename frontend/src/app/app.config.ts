@@ -9,20 +9,20 @@ import { definePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
 import { routes } from './app.routes'
 
-const GuitarPreset = definePreset(Aura, {
+const MidnightCyanPreset = definePreset(Aura, {
   semantic: {
     primary: {
-      50: '#fdf0e0',
-      100: '#fae0bb',
-      200: '#f5c68a',
-      300: '#eeab5e',
-      400: '#e59040',
-      500: '#c17d3c',
-      600: '#a0662d',
-      700: '#824f20',
-      800: '#663a15',
-      900: '#4a260a',
-      950: '#2c1505',
+      50: '#ecfeff',
+      100: '#cffafe',
+      200: '#a5f3fc',
+      300: '#67e8f9',
+      400: '#22d3ee',
+      500: '#06b6d4',
+      600: '#0891b2',
+      700: '#0e7490',
+      800: '#155e75',
+      900: '#164e63',
+      950: '#083344',
     },
   },
 })
@@ -37,8 +37,8 @@ export const appConfig: ApplicationConfig = {
     provideTranslateHttpLoader({ prefix: '/assets/i18n/', suffix: '.json' }),
     providePrimeNG({
       theme: {
-        preset: GuitarPreset,
-        options: { darkModeSelector: false },
+        preset: MidnightCyanPreset,
+        options: { darkModeSelector: '.p-dark', cssLayer: false },
       },
     }),
   ],

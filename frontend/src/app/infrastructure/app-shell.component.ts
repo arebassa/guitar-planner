@@ -5,27 +5,14 @@ import { Subscription } from 'rxjs'
 import { Menubar } from 'primeng/menubar'
 import type { MenuItem } from 'primeng/api'
 import { PracticeExecutionComponent } from './practices/practice-execution.component'
-import { PracticeExecutionPrototypeComponent } from './practices/practice-execution.prototype'
-import { AppLayoutPrototypeComponent } from './app-layout.prototype'
 import { ActivePracticeService } from '../application/active-practice.service'
 import { ThemeService } from '../application/theme.service'
 import type { Practice } from '../domain/practice'
 
-const isPrototype = new URLSearchParams(window.location.search).has('variant')
-const isLayoutPrototype = new URLSearchParams(window.location.search).has('layout')
-
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [
-    TranslatePipe,
-    RouterOutlet,
-    RouterLink,
-    Menubar,
-    PracticeExecutionComponent,
-    PracticeExecutionPrototypeComponent,
-    AppLayoutPrototypeComponent,
-  ],
+  imports: [TranslatePipe, RouterOutlet, RouterLink, Menubar, PracticeExecutionComponent],
   styles: [
     `
       :host {
@@ -42,7 +29,7 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
         font-size: 16px;
         font-weight: 700;
         letter-spacing: -0.2px;
-        color: var(--header-text);
+        color: var(--text-color);
         text-decoration: none;
         display: flex;
         align-items: center;
@@ -63,16 +50,7 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
     `,
   ],
   template: `
-    @if (isLayoutPrototype) {
-      <app-layout-prototype />
-    } @else if (activePractice() && isPrototype) {
-      <div class="exec-wrap">
-        <app-practice-execution-prototype
-          [practice]="activePractice()!"
-          (done)="onExecutionDone()"
-        />
-      </div>
-    } @else if (activePractice()) {
+    @if (activePractice()) {
       <div class="exec-wrap">
         <app-practice-execution [practice]="activePractice()!" (done)="onExecutionDone()" />
       </div>
@@ -94,23 +72,14 @@ export class AppShellComponent implements OnInit, OnDestroy {
   private readonly activePracticeSvc = inject(ActivePracticeService)
   private readonly t = inject(TranslateService)
   private readonly cdr = inject(ChangeDetectorRef)
-  private readonly themeSvc = inject(ThemeService)
+  private readonly _theme = inject(ThemeService)
 
   readonly activePractice = this.activePracticeSvc.practice
-  protected readonly isPrototype = isPrototype
-  protected readonly isLayoutPrototype = isLayoutPrototype
 
   menuItems: MenuItem[] = []
   private translationSub?: Subscription
 
   ngOnInit(): void {
-    if (isPrototype) {
-      const stored = sessionStorage.getItem('protoActivePractice')
-      if (stored) {
-        this.activePracticeSvc.start(JSON.parse(stored) as Practice)
-      }
-    }
-
     this.buildMenu()
     this.translationSub = this.t.onTranslationChange.subscribe(() => {
       this.buildMenu()
@@ -124,7 +93,6 @@ export class AppShellComponent implements OnInit, OnDestroy {
 
   onExecutionDone(): void {
     this.activePracticeSvc.end()
-    sessionStorage.removeItem('protoActivePractice')
   }
 
   private buildMenu(): void {
@@ -153,20 +121,6 @@ export class AppShellComponent implements OnInit, OnDestroy {
           { label: i('nav.strumming_patterns'), routerLink: '/library/strumming-patterns' },
           { label: i('nav.chord_progressions'), routerLink: '/library/chord-progressions' },
           { label: i('nav.tips'), routerLink: '/tips' },
-        ],
-      },
-      {
-        label: i('nav.settings'),
-        items: [
-          {
-            label: i('nav.appearance'),
-            icon: this.themeSvc.isDark() ? 'pi pi-sun' : 'pi pi-moon',
-            command: () => {
-              this.themeSvc.toggle()
-              this.buildMenu()
-              this.cdr.markForCheck()
-            },
-          },
         ],
       },
     ]

@@ -98,27 +98,27 @@ import type { PracticeHistoryItem } from '../../domain/practice'
       }
       .exec-chip {
         background: var(--primary-pale);
-        color: var(--primary);
+        color: var(--primary-color);
         border-radius: 20px;
         padding: 2px 10px;
         font-size: 12px;
         font-weight: 500;
-        border: 1px solid rgba(193, 125, 60, 0.2);
+        border: 1px solid rgba(34, 211, 238, 0.2);
       }
       .exec-chip.neutral {
-        background: #f5f0eb;
-        color: var(--text-muted);
-        border-color: var(--border);
+        background: var(--surface-hover);
+        color: var(--text-color-secondary);
+        border-color: var(--surface-border);
       }
       .exec-chip.success {
         background: var(--success-pale);
-        color: #16a34a;
-        border-color: rgba(34, 197, 94, 0.2);
+        color: var(--success-color);
+        border-color: rgba(74, 222, 128, 0.2);
       }
       .exec-chip.danger {
         background: var(--danger-pale);
-        color: #dc2626;
-        border-color: rgba(239, 68, 68, 0.2);
+        color: var(--danger-color);
+        border-color: rgba(248, 113, 113, 0.2);
       }
       .section-label {
         font-size: 13px;

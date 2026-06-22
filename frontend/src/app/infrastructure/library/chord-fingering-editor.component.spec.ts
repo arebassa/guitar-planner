@@ -316,20 +316,21 @@ describe('ChordFingeringEditorComponent', () => {
       expect(component.barre()).toEqual({ fret: 3, fromString: 6, toString: 1 })
     })
 
-    it('computes fromString/toString from notes at that fret', () => {
-      // si=0 → stringNum=1, si=2 → stringNum=3 both at fret 5
+    it('covers all non-muted strings regardless of which fret they are on', () => {
+      // Only 2 strings fretted at target fret, but 4 others are open (non-muted).
+      // Barre range includes ALL non-muted strings → 6→1.
       const strings: StringState[] = Array(6).fill({ type: 'open' })
       strings[0] = { type: 'fret', fret: 5 }
       strings[2] = { type: 'fret', fret: 5 }
       component.strings.set(strings)
       component.setBarreRow(5)
-      // fromString = max(1, 3) = 3, toString = min(1, 3) = 1
-      expect(component.barre()).toEqual({ fret: 5, fromString: 3, toString: 1 })
+      expect(component.barre()).toEqual({ fret: 5, fromString: 6, toString: 1 })
     })
 
-    it('handles a single string at that fret (fromString = toString)', () => {
-      const strings: StringState[] = Array(6).fill({ type: 'open' })
-      strings[4] = { type: 'fret', fret: 2 } // si=4 → stringNum=5
+    it('handles a single non-muted string (fromString = toString)', () => {
+      // si=4 → stringNum=5; all others muted → only string 5 is non-muted
+      const strings: StringState[] = Array(6).fill({ type: 'muted' })
+      strings[4] = { type: 'fret', fret: 2 }
       component.strings.set(strings)
       component.setBarreRow(2)
       expect(component.barre()).toEqual({ fret: 2, fromString: 5, toString: 5 })
@@ -352,10 +353,13 @@ describe('ChordFingeringEditorComponent', () => {
       expect(component.barre()?.fret).toBe(2)
     })
 
-    it('clears the barre when clicking the same fret', () => {
+    it('re-computes the barre range when clicking the same fret (does not clear)', () => {
+      // Clicking the same fret always re-computes from non-muted strings.
+      // Use clearBarre() to remove the barre.
       component.barre.set({ fret: 2, fromString: 6, toString: 1 })
+      component.strings.set(Array(6).fill({ type: 'open' }))
       component.toggleBarre(2)
-      expect(component.barre()).toBeNull()
+      expect(component.barre()).toEqual({ fret: 2, fromString: 6, toString: 1 })
     })
 
     it('replaces the barre when clicking a different fret', () => {

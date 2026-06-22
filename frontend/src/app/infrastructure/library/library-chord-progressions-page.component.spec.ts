@@ -1,0 +1,130 @@
+import { jest } from '@jest/globals'
+import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { Router } from '@angular/router'
+import { ConfirmationService, MessageService } from 'primeng/api'
+import { TranslateService } from '@ngx-translate/core'
+import { LibraryChordProgressionsPageComponent } from './library-chord-progressions-page.component'
+import { ChordProgressionService } from '../../application/chord-progression.service'
+import { ChordService } from '../../application/chord.service'
+import type { ChordProgression } from '../../domain/chord-progression'
+import type { Chord } from '../../domain/chord'
+
+const PROGRESSION: ChordProgression = {
+  id: 'cp-1',
+  name: 'I-IV-V',
+  chords: [
+    { chordId: 'c1', durationBeats: 4 },
+    { chordId: 'c2', durationBeats: 4 },
+  ],
+  key: 'C',
+}
+
+const CHORD: Chord = { id: 'c1', name: 'C' }
+
+describe('LibraryChordProgressionsPageComponent', () => {
+  let comp: LibraryChordProgressionsPageComponent
+  let mockProgressionSvc: { getAll: jest.Mock; delete: jest.Mock }
+  let mockChordSvc: { search: jest.Mock }
+  let mockRouter: { navigate: jest.Mock }
+  let mockConfirmSvc: { confirm: jest.Mock }
+  let mockMsgSvc: { add: jest.Mock }
+
+  beforeEach(() => {
+    mockProgressionSvc = {
+      getAll: jest.fn<() => Promise<ChordProgression[]>>().mockResolvedValue([PROGRESSION]),
+      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    }
+    mockChordSvc = {
+      search: jest.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD]),
+    }
+    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockConfirmSvc = { confirm: jest.fn() }
+    mockMsgSvc = { add: jest.fn() }
+
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ChordProgressionService, useValue: mockProgressionSvc },
+        { provide: ChordService, useValue: mockChordSvc },
+        { provide: Router, useValue: mockRouter },
+        { provide: ConfirmationService, useValue: mockConfirmSvc },
+        { provide: MessageService, useValue: mockMsgSvc },
+        { provide: TranslateService, useValue: { instant: jest.fn((k: string) => k) } },
+      ],
+    })
+
+    const env = TestBed.inject(EnvironmentInjector)
+    comp = runInInjectionContext(env, () => new LibraryChordProgressionsPageComponent())
+  })
+
+  describe('ngOnInit', () => {
+    it('loads progressions and populates chord cache in parallel', async () => {
+      await comp.ngOnInit()
+      expect(mockProgressionSvc.getAll).toHaveBeenCalled()
+      expect(mockChordSvc.search).toHaveBeenCalledWith('')
+      expect(comp.progressions().length).toBe(1)
+    })
+
+    it('sets loading to false after load', async () => {
+      await comp.ngOnInit()
+      expect(comp.loading()).toBe(false)
+    })
+
+    it('resolves chord names via chordNameById after cache load', async () => {
+      await comp.ngOnInit()
+      expect(comp.chordNameById('c1')).toBe('C')
+    })
+
+    it('falls back to chord id when not in cache', () => {
+      expect(comp.chordNameById('unknown-id')).toBe('unknown-id')
+    })
+
+    it('shows error toast when getAll fails', async () => {
+      mockProgressionSvc.getAll.mockRejectedValue(new Error('network'))
+      await comp.ngOnInit()
+      expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+
+  describe('confirmDelete', () => {
+    it('delegates to confirmationService.confirm', () => {
+      comp.confirmDelete(PROGRESSION)
+      expect(mockConfirmSvc.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ accept: expect.any(Function) }),
+      )
+    })
+
+    it('calls service.delete on accept', async () => {
+      mockProgressionSvc.getAll.mockResolvedValue([])
+      let acceptPromise: Promise<void>
+      mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => {
+        acceptPromise = accept()
+      })
+      comp.confirmDelete(PROGRESSION)
+      await acceptPromise!
+      expect(mockProgressionSvc.delete).toHaveBeenCalledWith('cp-1')
+    })
+
+    it('reloads progressions after deletion', async () => {
+      mockProgressionSvc.getAll.mockResolvedValue([])
+      let acceptPromise: Promise<void>
+      mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => {
+        acceptPromise = accept()
+      })
+      comp.confirmDelete(PROGRESSION)
+      await acceptPromise!
+      expect(mockProgressionSvc.getAll).toHaveBeenCalled()
+    })
+
+    it('shows error toast when delete fails', async () => {
+      mockProgressionSvc.delete.mockRejectedValue(new Error('delete error'))
+      let acceptPromise: Promise<void>
+      mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => {
+        acceptPromise = accept()
+      })
+      comp.confirmDelete(PROGRESSION)
+      await acceptPromise!
+      expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+})

@@ -1,0 +1,168 @@
+import { jest } from '@jest/globals'
+import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { Router, ActivatedRoute } from '@angular/router'
+import { ConfirmationService, MessageService } from 'primeng/api'
+import { TranslateService } from '@ngx-translate/core'
+import { LibraryChordDetailPageComponent } from './library-chord-detail-page.component'
+import { ChordService } from '../../application/chord.service'
+import { ChordFingeringService } from '../../application/chord-fingering.service'
+import type { Chord } from '../../domain/chord'
+import type { ChordFingering } from '../../domain/chord-fingering'
+
+const CHORD: Chord = { id: 'chord-1', name: 'Am' }
+const FINGERING: ChordFingering = {
+  id: 'f1',
+  label: 'Open Am',
+  fingeringData: {
+    version: 1,
+    startFret: 1,
+    strings: Array.from({ length: 6 }, () => ({ type: 'open' as const })),
+    barre: null,
+  },
+}
+
+function makeRoute(id: string) {
+  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
+}
+
+describe('LibraryChordDetailPageComponent', () => {
+  let comp: LibraryChordDetailPageComponent
+  let mockChordSvc: { getById: jest.Mock }
+  let mockFingeringSvc: {
+    getAll: jest.Mock
+    create: jest.Mock
+    update: jest.Mock
+    delete: jest.Mock
+  }
+  let mockRouter: { navigate: jest.Mock }
+  let mockConfirmSvc: { confirm: jest.Mock }
+  let mockMsgSvc: { add: jest.Mock }
+
+  beforeEach(() => {
+    mockChordSvc = { getById: jest.fn<() => Promise<Chord>>().mockResolvedValue(CHORD) }
+    mockFingeringSvc = {
+      getAll: jest.fn<() => Promise<ChordFingering[]>>().mockResolvedValue([FINGERING]),
+      create: jest.fn<() => Promise<ChordFingering>>().mockResolvedValue(FINGERING),
+      update: jest.fn<() => Promise<ChordFingering>>().mockResolvedValue(FINGERING),
+      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    }
+    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockConfirmSvc = { confirm: jest.fn() }
+    mockMsgSvc = { add: jest.fn() }
+
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ChordService, useValue: mockChordSvc },
+        { provide: ChordFingeringService, useValue: mockFingeringSvc },
+        { provide: Router, useValue: mockRouter },
+        { provide: ActivatedRoute, useValue: makeRoute('chord-1') },
+        { provide: ConfirmationService, useValue: mockConfirmSvc },
+        { provide: MessageService, useValue: mockMsgSvc },
+        { provide: TranslateService, useValue: { instant: jest.fn((k: string) => k) } },
+      ],
+    })
+
+    const env = TestBed.inject(EnvironmentInjector)
+    comp = runInInjectionContext(env, () => new LibraryChordDetailPageComponent())
+  })
+
+  describe('ngOnInit', () => {
+    it('loads the chord and its fingerings', async () => {
+      await comp.ngOnInit()
+      expect(mockChordSvc.getById).toHaveBeenCalledWith('chord-1')
+      expect(mockFingeringSvc.getAll).toHaveBeenCalledWith('chord-1')
+      expect(comp.chord()).toEqual(CHORD)
+      expect(comp.fingerings().length).toBe(1)
+    })
+
+    it('sets loadError on failure', async () => {
+      mockChordSvc.getById.mockRejectedValue(new Error('not found'))
+      await comp.ngOnInit()
+      expect(comp.loadError()).toBe(true)
+    })
+  })
+
+  describe('saveNew', () => {
+    it('calls fingeringService.create with chordId and form data', async () => {
+      comp.editorForm.controls.label.setValue('Test')
+      await comp.saveNew()
+      expect(mockFingeringSvc.create).toHaveBeenCalledWith(
+        'chord-1',
+        expect.objectContaining({ label: 'Test' }),
+      )
+    })
+
+    it('refreshes fingerings after creating', async () => {
+      comp.editorForm.controls.label.setValue('Test')
+      await comp.saveNew()
+      expect(mockFingeringSvc.getAll).toHaveBeenCalledWith('chord-1')
+    })
+
+    it('does NOT call service when form is invalid (no label)', async () => {
+      // label is required and starts empty
+      await comp.saveNew()
+      expect(mockFingeringSvc.create).not.toHaveBeenCalled()
+    })
+
+    it('shows error toast on service failure', async () => {
+      mockFingeringSvc.create.mockRejectedValue(new Error('error'))
+      comp.editorForm.controls.label.setValue('Test')
+      await comp.saveNew()
+      expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+
+  describe('saveEdit', () => {
+    it('calls fingeringService.update with chordId, fingeringId and form data', async () => {
+      comp.editorForm.controls.label.setValue('Updated Am')
+      await comp.saveEdit('f1')
+      expect(mockFingeringSvc.update).toHaveBeenCalledWith(
+        'chord-1',
+        'f1',
+        expect.objectContaining({ label: 'Updated Am' }),
+      )
+    })
+
+    it('refreshes fingerings after updating', async () => {
+      comp.editorForm.controls.label.setValue('Updated Am')
+      await comp.saveEdit('f1')
+      expect(mockFingeringSvc.getAll).toHaveBeenCalledWith('chord-1')
+    })
+
+    it('does NOT call service when form is invalid', async () => {
+      await comp.saveEdit('f1')
+      expect(mockFingeringSvc.update).not.toHaveBeenCalled()
+    })
+
+    it('shows error toast on service failure', async () => {
+      mockFingeringSvc.update.mockRejectedValue(new Error('error'))
+      comp.editorForm.controls.label.setValue('Updated Am')
+      await comp.saveEdit('f1')
+      expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+
+  describe('confirmDelete', () => {
+    it('delegates to confirmationService.confirm', () => {
+      comp.confirmDelete(FINGERING)
+      expect(mockConfirmSvc.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ accept: expect.any(Function) }),
+      )
+    })
+
+    it('calls fingeringService.delete on accept', async () => {
+      mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => accept())
+      mockFingeringSvc.getAll.mockResolvedValue([])
+      await comp.confirmDelete(FINGERING)
+      expect(mockFingeringSvc.delete).toHaveBeenCalledWith('chord-1', 'f1')
+    })
+  })
+
+  describe('navigateBack', () => {
+    it('navigates to /library/chords', () => {
+      comp.navigateBack()
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/chords'])
+    })
+  })
+})
