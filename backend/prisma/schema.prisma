@@ -274,10 +274,21 @@ model ExerciseAttachment {
 }
 
 model Chord {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String           @id @default(uuid())
+  name       String           @unique
+  fingerings ChordFingering[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+}
+
+model ChordFingering {
+  id            String   @id @default(uuid())
+  chordId       String
+  chord         Chord    @relation(fields: [chordId], references: [id], onDelete: Cascade)
+  label         String
+  fingeringData Json     @db.JsonB
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model StrummingPattern {

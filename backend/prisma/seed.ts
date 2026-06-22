@@ -1,4 +1,9 @@
 import { PrismaClient } from '@prisma/client'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const chordsDb = require('@tombatossals/chords-db/lib/guitar.json') as unknown
 
 const prisma = new PrismaClient()
 
@@ -462,6 +467,85 @@ async function main() {
     },
   })
   console.log('✓ 1 practice template')
+  await seedFingerings()
+}
+
+// ─── Chord fingerings from @tombatossals/chords-db ─────────────────────────────
+
+type ChordsDbPosition = {
+  frets: number[]
+  fingers: number[]
+  baseFret: number
+  barres: number[]
+  capo?: boolean
+  midi?: number[]
+}
+
+type ChordsDbEntry = { key: string; suffix: string; positions: ChordsDbPosition[] }
+
+const SUFFIX_MAP: Record<string, string> = {
+  major: '',
+  minor: 'm',
+  '7': '7',
+  m7: 'm7',
+  maj7: 'maj7',
+  '9': '9',
+  m9: 'm9',
+  sus2: 'sus2',
+  sus4: 'sus4',
+}
+
+function resolveChordName(key: string, suffix: string): string {
+  const mapped = SUFFIX_MAP[suffix]
+  if (mapped === undefined) return ''
+  return `${key}${mapped}`
+}
+
+function buildFingeringData(pos: ChordsDbPosition) {
+  // chords-db: frets[0]=low E (string 6); we want strings[0]=high e (string 1)
+  const reversed = [...pos.frets].reverse()
+  const strings = reversed.map((fret) => {
+    if (fret === -1) return { type: 'muted' as const }
+    if (fret === 0) return { type: 'open' as const }
+    return { type: 'fret' as const, fret: fret + pos.baseFret - 1 }
+  })
+  const barre =
+    pos.barres && pos.barres.length > 0
+      ? { fret: pos.barres[0] + pos.baseFret - 1, fromString: 1, toString: 6 }
+      : null
+  return { version: 1 as const, startFret: pos.baseFret, strings, barre }
+}
+
+async function seedFingerings(): Promise<void> {
+  const existing = await prisma.chordFingering.count()
+  if (existing > 0) {
+    console.log('✓ Chord fingerings already seeded — skipping')
+    return
+  }
+
+  const allEntries: ChordsDbEntry[] = Object.values(
+    (chordsDb as { chords: Record<string, ChordsDbEntry[]> }).chords,
+  ).flat()
+
+  let created = 0
+  for (const entry of allEntries) {
+    const chordName = resolveChordName(entry.key, entry.suffix)
+    if (!chordName) continue
+    const chord = await prisma.chord.findFirst({ where: { name: chordName } })
+    if (!chord) continue
+    for (let i = 0; i < Math.min(entry.positions.length, 3); i++) {
+      const pos = entry.positions[i]
+      await prisma.chordFingering.create({
+        data: {
+          chordId: chord.id,
+          label: `Posición ${i + 1}`,
+          fingeringData: buildFingeringData(pos) as object,
+        },
+      })
+      created++
+    }
+  }
+  console.log(`✓ ${created} chord fingerings`)
 }
 
 main()

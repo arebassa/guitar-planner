@@ -1,0 +1,49 @@
+import { Component, ElementRef, Input, OnChanges, ViewChild } from '@angular/core'
+import type { ChordFingeringData } from '../../domain/chord-fingering'
+
+const FRET_ROWS = 5
+
+@Component({
+  selector: 'app-chord-diagram',
+  standalone: true,
+  template: `<div #diagram style="width: 140px; min-height: 120px;"></div>`,
+})
+export class ChordDiagramComponent implements OnChanges {
+  @Input({ required: true }) fingeringData!: ChordFingeringData
+  @ViewChild('diagram', { static: true }) diagramRef!: ElementRef<HTMLDivElement>
+
+  ngOnChanges(): void {
+    void this.render()
+  }
+
+  private async render(): Promise<void> {
+    if (!this.diagramRef?.nativeElement) return
+    const { SVGuitarChord, OPEN, SILENT } = await import('svguitar')
+    const { startFret, strings, barre } = this.fingeringData
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fingers: any[] = strings.map((s, i) => {
+      const sn = i + 1
+      if (s.type === 'fret') return [sn, s.fret - startFret + 1]
+      if (s.type === 'open') return [sn, OPEN]
+      return [sn, SILENT]
+    })
+
+    const barres = barre
+      ? [
+          {
+            fret: barre.fret - startFret + 1,
+            fromString: barre.fromString,
+            toString: barre.toString,
+          },
+        ]
+      : []
+
+    const el = this.diagramRef.nativeElement
+    el.innerHTML = ''
+    new SVGuitarChord(el)
+      .chord({ fingers, barres })
+      .configure({ strings: 6, frets: FRET_ROWS, position: startFret })
+      .draw()
+  }
+}

@@ -21,6 +21,10 @@ export class ChordService {
     return firstValueFrom(this.http.put<Chord>(`${this.base}/${id}`, { name }))
   }
 
+  async getById(id: string): Promise<Chord> {
+    return firstValueFrom(this.http.get<Chord>(`${this.base}/${id}`))
+  }
+
   async delete(id: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${this.base}/${id}`))
   }

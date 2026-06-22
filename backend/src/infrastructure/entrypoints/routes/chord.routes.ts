@@ -3,6 +3,7 @@ import type { CreateChord } from '../../../application/usecases/CreateChord.js'
 import type { UpdateChord } from '../../../application/usecases/UpdateChord.js'
 import type { DeleteChord } from '../../../application/usecases/DeleteChord.js'
 import type { GetChords } from '../../../application/usecases/GetChords.js'
+import type { GetChord } from '../../../application/usecases/GetChord.js'
 import type { CreateChordData, UpdateChordData } from '../../../domain/ports/chord.repository.js'
 
 export interface ChordUseCases {
@@ -10,12 +11,24 @@ export interface ChordUseCases {
   update: UpdateChord
   delete: DeleteChord
   getAll: GetChords
+  getOne: GetChord
 }
 
 export function registerChordRoutes(app: FastifyInstance, useCases: ChordUseCases): void {
   app.get<{ Querystring: { q?: string } }>('/library/chords', async (request, reply) => {
     const chords = await useCases.getAll.execute(request.query.q)
     return reply.send(chords)
+  })
+
+  app.get<{ Params: { id: string } }>('/library/chords/:id', async (request, reply) => {
+    try {
+      const chord = await useCases.getOne.execute(request.params.id)
+      return reply.send(chord)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 404
+      return reply.status(status).send({ error: msg })
+    }
   })
 
   app.post<{ Body: CreateChordData }>('/library/chords', async (request, reply) => {
