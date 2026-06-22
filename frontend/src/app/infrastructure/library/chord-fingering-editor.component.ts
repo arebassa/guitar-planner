@@ -36,15 +36,18 @@ export function extractChordFingeringData(
   form: FormGroup<ReturnType<typeof createChordFingeringFormControls>>,
 ): ChordFingeringData {
   const v = form.getRawValue()
-  return {
-    version: 1,
-    startFret: v.startFret,
-    strings: v.strings,
-    barre: v.barre,
-  }
+  return { version: 1, startFret: v.startFret, strings: v.strings, barre: v.barre }
 }
 
+// SVG fretboard layout constants
+const ML = 28 // margin left (fret number labels)
+const MT = 46 // margin top (open/muted symbols)
+const SS = 44 // string spacing
+const FS = 50 // fret spacing
+const NR = 12 // note circle radius
 const FRET_ROWS = 5
+const SVG_W = ML + 5 * SS + 20
+const SVG_H = MT + FRET_ROWS * FS + 12
 
 @Component({
   selector: 'app-chord-fingering-editor',
@@ -55,78 +58,22 @@ const FRET_ROWS = 5
       .editor-wrap {
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 20px;
       }
-      .grid-section {
+      .fretboard-section {
         display: flex;
-        gap: 24px;
+        gap: 32px;
         align-items: flex-start;
         flex-wrap: wrap;
       }
-      .grid-container {
+      .fretboard-wrap {
         display: flex;
         flex-direction: column;
-        gap: 0;
-        user-select: none;
+        gap: 12px;
       }
-      .grid-row {
-        display: grid;
-        grid-template-columns: repeat(6, 44px);
-        gap: 2px;
-      }
-      .grid-row--header {
-        margin-bottom: 4px;
-      }
-      .grid-row--fret {
-        border-top: 1px solid var(--surface-border);
-      }
-      .grid-row--fret:first-of-type {
-        border-top: 3px solid var(--text-color);
-      }
-      .cell {
-        width: 44px;
-        height: 44px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        border-radius: 4px;
-        font-size: 1rem;
-        font-weight: 700;
-        transition: background 0.1s;
-        border: none;
-        background: transparent;
-        font-family: inherit;
-      }
-      .cell:hover {
-        background: var(--surface-hover);
-      }
-      .cell--open {
-        color: var(--primary-color);
-      }
-      .cell--muted {
-        color: var(--red-500, #ef4444);
-      }
-      .cell--pressed {
-        background: var(--primary-color);
-        color: #fff;
-        border-radius: 50%;
-      }
-      .cell--barre {
-        background: color-mix(in srgb, var(--primary-color) 30%, transparent);
-        border-radius: 0;
-      }
-      .fret-label {
-        font-size: 0.75rem;
-        color: var(--text-color-secondary);
-        width: 20px;
-        text-align: right;
-        line-height: 44px;
-      }
-      .fret-row-wrap {
-        display: flex;
-        align-items: center;
-        gap: 4px;
+      .fretboard-svg {
+        display: block;
+        overflow: visible;
       }
       .start-fret-row {
         display: flex;
@@ -138,6 +85,13 @@ const FRET_ROWS = 5
         font-weight: 500;
         color: var(--text-color-secondary);
         white-space: nowrap;
+      }
+      .barre-info {
+        font-size: 0.8rem;
+        color: var(--text-color-secondary);
+        display: flex;
+        align-items: center;
+        gap: 6px;
       }
       .preview-wrap {
         display: flex;
@@ -152,12 +106,11 @@ const FRET_ROWS = 5
       .preview-diagram {
         width: 160px;
       }
-      .barre-info {
-        font-size: 0.8rem;
+      .hint {
+        font-size: 0.75rem;
         color: var(--text-color-secondary);
-        display: flex;
-        align-items: center;
-        gap: 8px;
+        opacity: 0.7;
+        max-width: ${SVG_W}px;
       }
     `,
   ],
@@ -174,48 +127,164 @@ const FRET_ROWS = 5
         <label for="field-fingering-label">{{ 'library.chord.fingering.label' | translate }}</label>
       </p-floatlabel>
 
-      <div class="grid-section">
-        <div class="grid-container">
-          <!-- Header row: open / muted toggles -->
-          <div class="grid-row grid-row--header">
-            @for (s of strings(); track $index) {
-              <button
-                type="button"
-                class="cell"
-                [class.cell--open]="s.type === 'open'"
-                [class.cell--muted]="s.type === 'muted'"
-                (click)="toggleHeader($index)"
-                [title]="'library.chord.fingering.toggle_header' | translate"
-              >
-                {{ s.type === 'open' ? '○' : s.type === 'muted' ? '✕' : '·' }}
-              </button>
+      <div class="fretboard-section">
+        <div class="fretboard-wrap">
+          <!-- Interactive SVG fretboard -->
+          <svg
+            [attr.viewBox]="'0 0 ' + svgW + ' ' + svgH"
+            [attr.width]="svgW"
+            [attr.height]="svgH"
+            class="fretboard-svg"
+            style="user-select: none"
+          >
+            <!-- String lines -->
+            @for (k of cols; track k) {
+              <line
+                [attr.x1]="colX(k)"
+                [attr.y1]="mt"
+                [attr.x2]="colX(k)"
+                [attr.y2]="svgH - 12"
+                stroke="currentColor"
+                stroke-width="1"
+                opacity="0.35"
+              />
             }
-          </div>
 
-          <!-- Fret rows -->
-          @for (row of fretRows(); track row) {
-            <div class="fret-row-wrap">
-              <span class="fret-label">{{ row }}</span>
-              <div class="grid-row grid-row--fret">
-                @for (s of strings(); track $index; let si = $index) {
-                  <button
-                    type="button"
-                    class="cell"
-                    [class.cell--pressed]="s.type === 'fret' && s.fret === row"
-                    [class.cell--barre]="isBarreCell(si, row)"
-                    (click)="toggleFretCell(si, row)"
-                    (dblclick)="setBarreRow(row)"
-                    [title]="'library.chord.fingering.toggle_fret' | translate"
-                  >
-                    {{ s.type === 'fret' && s.fret === row ? '●' : '' }}
-                  </button>
-                }
-              </div>
-            </div>
-          }
+            <!-- Nut -->
+            <line
+              [attr.x1]="colX(0)"
+              [attr.y1]="mt"
+              [attr.x2]="colX(5)"
+              [attr.y2]="mt"
+              stroke="currentColor"
+              [attr.stroke-width]="startFretVal() <= 1 ? 5 : 1.5"
+            />
 
-          <!-- startFret control -->
-          <div class="start-fret-row" style="margin-top: 8px">
+            <!-- Fret lines -->
+            @for (r of fretNums; track r) {
+              <line
+                [attr.x1]="colX(0)"
+                [attr.y1]="fretY(r)"
+                [attr.x2]="colX(5)"
+                [attr.y2]="fretY(r)"
+                stroke="currentColor"
+                stroke-width="1"
+                opacity="0.25"
+              />
+            }
+
+            <!-- Fret number labels + barre click areas -->
+            @for (r of fretNums; track r) {
+              @let absFret = startFretVal() + r - 1;
+              @let isBarreRow = barre()?.fret === absFret;
+              <text
+                [attr.x]="ml - 8"
+                [attr.y]="cellCY(r)"
+                text-anchor="end"
+                dominant-baseline="middle"
+                font-size="11"
+                [attr.fill]="isBarreRow ? 'var(--primary-color)' : 'currentColor'"
+                [attr.font-weight]="isBarreRow ? '700' : '400'"
+                opacity="0.6"
+              >
+                {{ absFret }}
+              </text>
+              <!-- Clickable strip on the left: click = set/clear barre for this row -->
+              <rect
+                x="0"
+                [attr.y]="fretY(r - 1)"
+                [attr.width]="ml - 2"
+                [attr.height]="fs"
+                fill="transparent"
+                style="cursor: pointer"
+                [attr.title]="'library.chord.fingering.toggle_barre' | translate"
+                (click)="toggleBarre(absFret)"
+              />
+            }
+
+            <!-- Barre bar -->
+            @if (barre() && barreRow() !== null) {
+              <rect
+                [attr.x]="barreX1()"
+                [attr.y]="cellCY(barreRow()!) - nr"
+                [attr.width]="barreX2() - barreX1()"
+                [attr.height]="nr * 2"
+                [attr.rx]="nr"
+                fill="currentColor"
+                opacity="0.85"
+              />
+            }
+
+            <!-- Pressed note circles -->
+            @for (si of stringIdxs; track si) {
+              @if (noteRow(si) !== null) {
+                <circle
+                  [attr.cx]="strX(si)"
+                  [attr.cy]="cellCY(noteRow(si)!)"
+                  [attr.r]="nr"
+                  fill="currentColor"
+                />
+              }
+            }
+
+            <!-- Open/muted symbols above nut -->
+            @for (si of stringIdxs; track si) {
+              @let sType = strings()[si].type;
+              @if (sType === 'open') {
+                <circle
+                  [attr.cx]="strX(si)"
+                  [attr.cy]="mt / 2"
+                  [attr.r]="nr * 0.7"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+              }
+              @if (sType === 'muted') {
+                <text
+                  [attr.x]="strX(si)"
+                  [attr.y]="mt / 2"
+                  text-anchor="middle"
+                  dominant-baseline="middle"
+                  font-size="13"
+                  font-weight="600"
+                >
+                  ✕
+                </text>
+              }
+              <!-- Clickable header cell -->
+              <rect
+                [attr.x]="strX(si) - ss / 2"
+                y="2"
+                [attr.width]="ss"
+                [attr.height]="mt - 6"
+                fill="transparent"
+                style="cursor: pointer"
+                (click)="toggleHeader(si)"
+              />
+            }
+
+            <!-- Clickable fret cells -->
+            @for (r of fretNums; track r) {
+              @let absFret2 = startFretVal() + r - 1;
+              @for (si of stringIdxs; track si) {
+                <rect
+                  [attr.x]="strX(si) - ss / 2"
+                  [attr.y]="fretY(r - 1)"
+                  [attr.width]="ss"
+                  [attr.height]="fs"
+                  fill="transparent"
+                  style="cursor: pointer"
+                  (click)="toggleFretCell(si, absFret2)"
+                />
+              }
+            }
+          </svg>
+
+          <p class="hint">{{ 'library.chord.fingering.hint' | translate }}</p>
+
+          <!-- Start fret control -->
+          <div class="start-fret-row">
             <label for="field-start-fret">{{
               'library.chord.fingering.start_fret' | translate
             }}</label>
@@ -264,16 +333,67 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
   )
   readonly barre = signal<BarreData | null>(null)
 
-  fretRows(): number[] {
-    const start = this.form.controls.startFret.value ?? 1
-    return Array.from({ length: FRET_ROWS }, (_, i) => start + i)
+  // SVG layout constants exposed to template
+  readonly ml = ML
+  readonly mt = MT
+  readonly ss = SS
+  readonly fs = FS
+  readonly nr = NR
+  readonly svgW = SVG_W
+  readonly svgH = SVG_H
+  readonly cols = [0, 1, 2, 3, 4, 5]
+  readonly fretNums = [1, 2, 3, 4, 5]
+  readonly stringIdxs = [0, 1, 2, 3, 4, 5]
+
+  startFretVal(): number {
+    return this.form.controls.startFret.value ?? 1
   }
 
-  isBarreCell(stringIndex: number, fret: number): boolean {
+  // Column x for SVG column k (0=leftmost=low E, 5=rightmost=high e)
+  colX(k: number): number {
+    return ML + k * SS
+  }
+
+  // X position for our model's stringIndex (0=high e → rightmost col 5)
+  strX(si: number): number {
+    return this.colX(5 - si)
+  }
+
+  // Y position of fret line r (0=nut, 1..5=fret lines)
+  fretY(r: number): number {
+    return MT + r * FS
+  }
+
+  // Y center of fret row (1-indexed)
+  cellCY(row: number): number {
+    return MT + (row - 0.5) * FS
+  }
+
+  // Fret row (1-5) for an absolute fret; null if outside current view
+  noteRow(si: number): number | null {
+    const s = this.strings()[si]
+    if (s.type !== 'fret') return null
+    const row = s.fret - this.startFretVal() + 1
+    return row >= 1 && row <= FRET_ROWS ? row : null
+  }
+
+  // Barre rendering helpers
+  barreRow(): number | null {
     const b = this.barre()
-    if (!b || b.fret !== fret) return false
-    const sn = stringIndex + 1
-    return sn >= b.fromString && sn <= b.toString
+    if (!b) return null
+    const row = b.fret - this.startFretVal() + 1
+    return row >= 1 && row <= FRET_ROWS ? row : null
+  }
+
+  // svguitar convention: fromString=low-E side (col = 6-n), toString=high-e side
+  barreX1(): number {
+    const b = this.barre()
+    return b ? this.colX(6 - b.fromString) : 0
+  }
+
+  barreX2(): number {
+    const b = this.barre()
+    return b ? this.colX(6 - b.toString) : 0
   }
 
   ngOnInit(): void {
@@ -284,21 +404,20 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit(): void {
     this.renderDiagram()
-    // Re-render when startFret changes (other changes call renderDiagram directly)
     this.form.controls.startFret.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.renderDiagram())
   }
 
-  toggleHeader(stringIndex: number): void {
-    const current = this.strings()[stringIndex]
+  toggleHeader(si: number): void {
     const updated = [...this.strings()]
-    if (current.type === 'fret') {
-      updated[stringIndex] = { type: 'open' }
-    } else if (current.type === 'open') {
-      updated[stringIndex] = { type: 'muted' }
+    const cur = updated[si]
+    if (cur.type === 'fret') {
+      updated[si] = { type: 'open' }
+    } else if (cur.type === 'open') {
+      updated[si] = { type: 'muted' }
     } else {
-      updated[stringIndex] = { type: 'open' }
+      updated[si] = { type: 'open' }
     }
     this.strings.set(updated)
     this.form.controls.strings.setValue(updated)
@@ -306,13 +425,13 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     this.renderDiagram()
   }
 
-  toggleFretCell(stringIndex: number, fret: number): void {
-    const current = this.strings()[stringIndex]
+  toggleFretCell(si: number, absoluteFret: number): void {
     const updated = [...this.strings()]
-    if (current.type === 'fret' && current.fret === fret) {
-      updated[stringIndex] = { type: 'open' }
+    const cur = updated[si]
+    if (cur.type === 'fret' && cur.fret === absoluteFret) {
+      updated[si] = { type: 'open' }
     } else {
-      updated[stringIndex] = { type: 'fret', fret }
+      updated[si] = { type: 'fret', fret: absoluteFret }
     }
     this.strings.set(updated)
     this.form.controls.strings.setValue(updated)
@@ -320,15 +439,23 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     this.renderDiagram()
   }
 
-  setBarreRow(fret: number): void {
+  toggleBarre(absoluteFret: number): void {
+    if (this.barre()?.fret === absoluteFret) {
+      this.clearBarre()
+    } else {
+      this.setBarreRow(absoluteFret)
+    }
+  }
+
+  setBarreRow(absoluteFret: number): void {
     const strings = this.strings()
-    const occupied = strings
-      .map((s, i) => (s.type === 'fret' && s.fret === fret ? i + 1 : null))
-      .filter((v): v is number => v !== null)
+    const onBarre = strings
+      .map((s, i) => (s.type === 'fret' && s.fret === absoluteFret ? i + 1 : null))
+      .filter((n): n is number => n !== null)
     // svguitar: fromString = low-E side (higher number), toString = high-e side (lower number)
-    const fromString = occupied.length ? Math.max(...occupied) : 6
-    const toString = occupied.length ? Math.min(...occupied) : 1
-    const newBarre: BarreData = { fret, fromString, toString }
+    const fromString = onBarre.length ? Math.max(...onBarre) : 6
+    const toString = onBarre.length ? Math.min(...onBarre) : 1
+    const newBarre: BarreData = { fret: absoluteFret, fromString, toString }
     this.barre.set(newBarre)
     this.form.controls.barre.setValue(newBarre)
     this.touched.emit()
@@ -343,10 +470,9 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
   }
 
   private renderDiagram(): void {
-    // Capture values synchronously before async import
     const strings = this.strings()
     const barre = this.barre()
-    const startFret = this.form.controls.startFret.value ?? 1
+    const startFret = this.startFretVal()
 
     if (!this.diagramRef?.nativeElement) return
 

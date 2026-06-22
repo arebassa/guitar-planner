@@ -403,6 +403,8 @@
         "barre_at": "Cejilla en traste",
         "toggle_header": "Cambiar estado de la cuerda",
         "toggle_fret": "Marcar traste",
+        "toggle_barre": "Activar/desactivar cejilla en este traste",
+        "hint": "Clic en cuerda: nota · Clic en número: cejilla · Clic en cabecera: abierta/silenciada",
         "view": "Ver digitaciones"
       }
     },
