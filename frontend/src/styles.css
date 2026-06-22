@@ -361,7 +361,7 @@ hr,
 
 /* ── APP MENUBAR ── */
 .app-menubar.p-menubar {
-  background: var(--surface-ground);
+  background: var(--surface-card);
   border: none;
   border-bottom: 1px solid var(--surface-border);
   border-radius: 0;
@@ -372,35 +372,58 @@ hr,
   min-height: var(--topnav-height);
 }
 
-.app-menubar .p-menubar-start .brand {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-color);
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  padding-right: 16px;
-}
-
 .app-menubar .p-menubar-item-link {
   color: var(--text-color-secondary) !important;
   font-size: 14px;
   font-weight: 500;
   border-radius: var(--radius-sm);
   padding: 6px 14px !important;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s;
 }
 
+/* Hover */
 .app-menubar .p-menubar-item:not(.p-disabled) > .p-menubar-item-link:hover {
+  background: transparent !important;
+  color: var(--primary-color) !important;
+}
+
+/* Active route (set via styleClass="nav-active" in buildMenu) */
+.app-menubar .p-menubar-item.nav-active > .p-menubar-item-link {
+  color: var(--text-color) !important;
+  font-weight: 600;
+  border-bottom: 2px solid #fff;
+  background: transparent !important;
+}
+
+/* Open submenu (PrimeNG adds p-menubar-item-active when dropdown is open) */
+.app-menubar .p-menubar-item.p-menubar-item-active > .p-menubar-item-link {
+  background: transparent !important;
+  color: var(--primary-color) !important;
+}
+
+/* Hide dropdown chevron arrows on top-level items */
+.app-menubar .p-menubar-item-link .p-menubar-submenu-icon,
+.app-menubar .p-menubar-item > .p-menubar-item-link .p-icon {
+  display: none !important;
+}
+
+/* Submenu panel */
+.app-menubar .p-menubar-submenu {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.app-menubar .p-menubar-submenu .p-menubar-item-link {
+  border-radius: var(--radius-sm) !important;
+  border-bottom: none !important;
+}
+
+.app-menubar .p-menubar-submenu .p-menubar-item:not(.p-disabled) > .p-menubar-item-link:hover {
   background: var(--surface-hover) !important;
   color: var(--text-color) !important;
-}
-
-.app-menubar .p-menubar-item.p-menubar-item-active > .p-menubar-item-link,
-.app-menubar .p-menubar-item > .p-menubar-item-link.active {
-  background: rgba(34, 211, 238, 0.15) !important;
-  color: var(--primary-color) !important;
 }
 
 /* Mobile hamburger button */
@@ -416,7 +439,7 @@ hr,
 
 /* Mobile submenu panel */
 .app-menubar .p-menubar-root-list {
-  background: var(--surface-ground);
+  background: var(--surface-card);
   border: 1px solid var(--surface-border);
 }
 
