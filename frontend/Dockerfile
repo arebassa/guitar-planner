@@ -1,12 +1,12 @@
 FROM node:22-alpine AS dev
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json .npmrc ./
 RUN npm install
 CMD ["npm", "start", "--", "--host", "0.0.0.0", "--poll", "500"]
 
 FROM node:22-alpine AS builder
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json .npmrc ./
 RUN npm install
 COPY . .
 RUN npm run build
