@@ -301,7 +301,7 @@ export class LibraryChordsPageComponent implements OnInit {
 
   readonly notes = NOTES
   readonly loading = signal(false)
-  readonly selectedNote = signal<string | null>(null)
+  readonly selectedNote = signal<string | null>('A')
   showForm = false
   readonly editingId = signal<string | null>(null)
 
