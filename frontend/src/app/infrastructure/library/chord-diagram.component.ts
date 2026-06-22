@@ -6,7 +6,7 @@ const FRET_ROWS = 5
 @Component({
   selector: 'app-chord-diagram',
   standalone: true,
-  template: `<div #diagram style="width: 140px; min-height: 120px;"></div>`,
+  template: `<div #diagram style="width: 100%; min-height: 100px;"></div>`,
 })
 export class ChordDiagramComponent implements OnChanges {
   @Input({ required: true }) fingeringData!: ChordFingeringData
@@ -45,5 +45,11 @@ export class ChordDiagramComponent implements OnChanges {
       .chord({ fingers, barres })
       .configure({ strings: 6, frets: FRET_ROWS, position: startFret })
       .draw()
+    // Make the SVG scale responsively inside the container
+    const svg = el.querySelector('svg')
+    if (svg) {
+      svg.style.width = '100%'
+      svg.style.height = 'auto'
+    }
   }
 }
