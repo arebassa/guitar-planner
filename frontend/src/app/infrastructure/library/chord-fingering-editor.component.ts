@@ -173,7 +173,7 @@ const SVG_H = MT + FRET_ROWS * FS + 12
               />
             }
 
-            <!-- Fret number labels + barre click areas -->
+            <!-- Fret number labels -->
             @for (r of fretNums; track r) {
               @let absFret = startFretVal() + r - 1;
               @let isBarreRow = barre()?.fret === absFret;
@@ -189,17 +189,6 @@ const SVG_H = MT + FRET_ROWS * FS + 12
               >
                 {{ absFret }}
               </text>
-              <!-- Clickable strip on the left: click = set/clear barre for this row -->
-              <rect
-                x="0"
-                [attr.y]="fretY(r - 1)"
-                [attr.width]="ml - 2"
-                [attr.height]="fs"
-                fill="transparent"
-                style="cursor: pointer"
-                [attr.title]="'library.chord.fingering.toggle_barre' | translate"
-                (click)="toggleBarre(absFret)"
-              />
             }
 
             <!-- Barre bar -->
@@ -278,6 +267,21 @@ const SVG_H = MT + FRET_ROWS * FS + 12
                   (click)="toggleFretCell(si, absFret2)"
                 />
               }
+            }
+
+            <!-- Barre click strips — rendered last so they sit on top of fret cells -->
+            @for (r of fretNums; track r) {
+              @let barreAbsFret = startFretVal() + r - 1;
+              <rect
+                x="0"
+                [attr.y]="fretY(r - 1)"
+                [attr.width]="ml - 2"
+                [attr.height]="fs"
+                fill="transparent"
+                style="cursor: pointer"
+                [attr.title]="'library.chord.fingering.toggle_barre' | translate"
+                (click)="toggleBarre(barreAbsFret)"
+              />
             }
           </svg>
 
