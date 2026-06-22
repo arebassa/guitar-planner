@@ -219,7 +219,7 @@ const SVG_H = MT + FRET_ROWS * FS + 12
             <!-- Open/muted symbols above nut -->
             @for (si of stringIdxs; track si) {
               @let sType = strings()[si].type;
-              @if (sType === 'open') {
+              @if (sType === 'open' && !isInBarre(si)) {
                 <circle
                   [attr.cx]="strX(si)"
                   [attr.cy]="mt / 2"
@@ -413,6 +413,14 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
       .subscribe(() => this.renderDiagram())
   }
 
+  // True when string si (model index 0=high-e) falls within the active barre span
+  isInBarre(si: number): boolean {
+    const b = this.barre()
+    if (!b) return false
+    const stringNum = si + 1 // model: si=0 → string 1 (high e), si=5 → string 6 (low E)
+    return stringNum >= b.toString && stringNum <= b.fromString
+  }
+
   toggleHeader(si: number): void {
     const updated = [...this.strings()]
     const cur = updated[si]
@@ -425,6 +433,9 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     }
     this.strings.set(updated)
     this.form.controls.strings.setValue(updated)
+    // Recompute barre range whenever string header changes so muted strings
+    // are excluded from the barre and newly unsilenced strings are included
+    if (this.barre()) this.recomputeBarreRange(updated)
     this.touched.emit()
     this.renderDiagram()
   }
@@ -453,17 +464,35 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
 
   setBarreRow(absoluteFret: number): void {
     const strings = this.strings()
-    const onBarre = strings
-      .map((s, i) => (s.type === 'fret' && s.fret === absoluteFret ? i + 1 : null))
+    // Barre covers all non-muted strings so muted strings stay outside the bar
+    const nonMuted = strings
+      .map((s, i) => (s.type !== 'muted' ? i + 1 : null))
       .filter((n): n is number => n !== null)
     // svguitar: fromString = low-E side (higher number), toString = high-e side (lower number)
-    const fromString = onBarre.length ? Math.max(...onBarre) : 6
-    const toString = onBarre.length ? Math.min(...onBarre) : 1
+    const fromString = nonMuted.length ? Math.max(...nonMuted) : 6
+    const toString = nonMuted.length ? Math.min(...nonMuted) : 1
     const newBarre: BarreData = { fret: absoluteFret, fromString, toString }
     this.barre.set(newBarre)
     this.form.controls.barre.setValue(newBarre)
     this.touched.emit()
     this.renderDiagram()
+  }
+
+  private recomputeBarreRange(strings: StringState[]): void {
+    const b = this.barre()
+    if (!b) return
+    const nonMuted = strings
+      .map((s, i) => (s.type !== 'muted' ? i + 1 : null))
+      .filter((n): n is number => n !== null)
+    if (nonMuted.length === 0) {
+      this.clearBarre()
+      return
+    }
+    const fromString = Math.max(...nonMuted)
+    const toString = Math.min(...nonMuted)
+    const newBarre: BarreData = { ...b, fromString, toString }
+    this.barre.set(newBarre)
+    this.form.controls.barre.setValue(newBarre)
   }
 
   clearBarre(): void {
