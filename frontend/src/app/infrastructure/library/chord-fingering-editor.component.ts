@@ -411,6 +411,20 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     this.form.controls.startFret.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.renderDiagram())
+    // Keep internal signals in sync when the parent sets the form externally
+    // (e.g. editorForm.setValue when opening a fingering for editing)
+    this.form.controls.strings.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        if (value && value.length === 6) this.strings.set([...value])
+        this.renderDiagram()
+      })
+    this.form.controls.barre.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.barre.set(value)
+        this.renderDiagram()
+      })
   }
 
   // True when string si (model index 0=high-e) falls within the active barre span
@@ -432,7 +446,7 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
       updated[si] = { type: 'open' }
     }
     this.strings.set(updated)
-    this.form.controls.strings.setValue(updated)
+    this.form.controls.strings.setValue(updated, { emitEvent: false })
     // Shrink barre at its edge when the edge string is muted
     if (this.barre()) this.recomputeBarreRange(updated, si)
     this.touched.emit()
@@ -448,7 +462,7 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
       updated[si] = { type: 'fret', fret: absoluteFret }
     }
     this.strings.set(updated)
-    this.form.controls.strings.setValue(updated)
+    this.form.controls.strings.setValue(updated, { emitEvent: false })
     this.touched.emit()
     this.renderDiagram()
   }
@@ -472,7 +486,7 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     const toString = nonMuted.length ? Math.min(...nonMuted) : 1
     const newBarre: BarreData = { fret: absoluteFret, fromString, toString }
     this.barre.set(newBarre)
-    this.form.controls.barre.setValue(newBarre)
+    this.form.controls.barre.setValue(newBarre, { emitEvent: false })
     this.touched.emit()
     this.renderDiagram()
   }
@@ -499,12 +513,12 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
 
     const newBarre: BarreData = { ...b, fromString, toString }
     this.barre.set(newBarre)
-    this.form.controls.barre.setValue(newBarre)
+    this.form.controls.barre.setValue(newBarre, { emitEvent: false })
   }
 
   clearBarre(): void {
     this.barre.set(null)
-    this.form.controls.barre.setValue(null)
+    this.form.controls.barre.setValue(null, { emitEvent: false })
     this.touched.emit()
     this.renderDiagram()
   }
