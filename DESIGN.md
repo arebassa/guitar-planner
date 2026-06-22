@@ -40,14 +40,14 @@ Define these in `frontend/src/styles.css` as CSS custom properties on `:root.p-d
 
 | Token                    | Value     | Usage                                 |
 | ------------------------ | --------- | ------------------------------------- |
-| `--surface-ground`       | `#0F172A` | Page background                       |
-| `--surface-card`         | `#1E293B` | Cards, panels, sidebar                |
-| `--surface-border`       | `#334155` | Borders, dividers                     |
-| `--surface-hover`        | `#263448` | Row hover, menu items                 |
+| `--surface-ground`       | `#0A0C10` | Page background                       |
+| `--surface-card`         | `#12151C` | Cards, panels, sidebar                |
+| `--surface-border`       | `#1E2530` | Borders, dividers                     |
+| `--surface-hover`        | `#181D28` | Row hover, menu items                 |
 | `--text-color`           | `#F1F5F9` | Body text                             |
 | `--text-color-secondary` | `#94A3B8` | Labels, metadata                      |
 | `--primary-color`        | `#22D3EE` | Primary actions, links, active states |
-| `--primary-color-text`   | `#0F172A` | Text on primary backgrounds           |
+| `--primary-color-text`   | `#0A0C10` | Text on primary backgrounds           |
 | `--success-color`        | `#4ADE80` | Completed, criterion met              |
 | `--warning-color`        | `#FBBF24` | Staleness warnings, partial           |
 | `--danger-color`         | `#F87171` | Errors, destructive actions           |
