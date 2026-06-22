@@ -15,6 +15,7 @@ function makeRepo(overrides: Partial<CategoryRepository> = {}): CategoryReposito
           type: data.type,
           parentId: data.parentId,
           archived: false,
+          exerciseCount: 0,
           createdAt: new Date(),
           updatedAt: new Date(),
         }) as Category,
@@ -46,6 +47,7 @@ describe('CreateCategory', () => {
       type: 'exercise',
       parentId: null,
       archived: false,
+      exerciseCount: 0,
       createdAt: new Date(),
       updatedAt: new Date(),
     }

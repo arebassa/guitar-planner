@@ -9,8 +9,9 @@ import type { Category, CategoryTreeNode } from '../../domain/category'
 const TREE_NODE: CategoryTreeNode = {
   id: 'root-1',
   name: 'Root',
-  type: 'technique',
+  type: 'exercise',
   archived: false,
+  exerciseCount: 0,
   children: [],
 }
 

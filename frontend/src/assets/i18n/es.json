@@ -47,9 +47,11 @@
   },
   "category": {
     "title": "Categorías",
+    "subtitle": "Gestiona las categorías de ejercicios y tips",
     "new_title": "Nueva categoría",
     "edit_title": "Editar categoría",
     "add": "Nueva categoría",
+    "new": "Nueva categoría",
     "cancel": "Cancelar",
     "save": "Guardar",
     "archive": "Archivar",
@@ -59,9 +61,24 @@
     "parent": "Categoría padre",
     "no_parent": "Sin padre",
     "empty": "No hay categorías. Crea la primera.",
+    "empty_filtered": "No hay categorías con este filtro.",
     "type_exercise": "Ejercicio",
-    "type_tip": "Consejo",
-    "type_shared": "Compartida"
+    "type_tip": "Tip",
+    "type_shared": "Compartida",
+    "search_placeholder": "Buscar categoría...",
+    "exercises_label": "ejercicios",
+    "archive_confirm_header": "Archivar categoría",
+    "archive_confirm_message": "¿Archivar \"{{name}}\"? Esta acción no se puede deshacer.",
+    "archived_ok": "Categoría archivada",
+    "load_error": "Error al cargar las categorías",
+    "archive_error": "Error al archivar la categoría",
+    "filter": {
+      "label": "Filtrar por tipo",
+      "all": "Todas",
+      "exercise": "Ejercicio",
+      "tip": "Tip",
+      "shared": "Compartida"
+    }
   },
   "exercise": {
     "title": "Ejercicios",

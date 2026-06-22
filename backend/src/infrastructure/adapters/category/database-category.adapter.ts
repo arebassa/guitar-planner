@@ -18,8 +18,15 @@ export class DatabaseCategoryAdapter implements CategoryRepository {
     const rows = await this.prisma.category.findMany({
       where: includeArchived ? undefined : { archived: false },
       orderBy: { name: 'asc' },
+      include: {
+        _count: {
+          select: {
+            exercises: { where: { exercise: { archived: false } } },
+          },
+        },
+      },
     })
-    return rows.map((r) => this.toEntity(r))
+    return rows.map((r) => this.toEntity(r, r._count.exercises))
   }
 
   async create(data: CreateCategoryData): Promise<Category> {
@@ -47,21 +54,25 @@ export class DatabaseCategoryAdapter implements CategoryRepository {
     return this.toEntity(row)
   }
 
-  private toEntity(row: {
-    id: string
-    name: string
-    type: string
-    parentId: string | null
-    archived: boolean
-    createdAt: Date
-    updatedAt: Date
-  }): Category {
+  private toEntity(
+    row: {
+      id: string
+      name: string
+      type: string
+      parentId: string | null
+      archived: boolean
+      createdAt: Date
+      updatedAt: Date
+    },
+    exerciseCount = 0,
+  ): Category {
     return {
       id: row.id,
       name: row.name,
       type: row.type as Category['type'],
       parentId: row.parentId,
       archived: row.archived,
+      exerciseCount,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }

@@ -6,6 +6,7 @@ export interface Category {
   readonly type: CategoryType
   readonly parentId: string | null
   readonly archived: boolean
+  readonly exerciseCount: number
   readonly createdAt: Date
   readonly updatedAt: Date
 }
