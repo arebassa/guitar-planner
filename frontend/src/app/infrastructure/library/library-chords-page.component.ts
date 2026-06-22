@@ -73,7 +73,9 @@ const NOTES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const
         align-items: center;
         gap: 6px;
         padding: 12px 16px;
-        border-top: 1px solid var(--surface-border);
+        border: 1px solid var(--surface-border);
+        border-top: none;
+        border-radius: 0 0 6px 6px;
         background: var(--surface-card);
       }
       .note-btn {
@@ -103,7 +105,8 @@ const NOTES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const
       .note-btn--active {
         background: var(--primary-color);
         border-color: var(--primary-color);
-        color: var(--primary-color-text, #fff);
+        color: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
       }
       @media (max-width: 767px) {
         .page-content {
@@ -267,28 +270,23 @@ const NOTES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const
               </td>
             </tr>
           </ng-template>
-
-          <ng-template #footer>
-            <tr>
-              <td colspan="2" style="padding: 0">
-                <div class="note-nav">
-                  @for (note of notes; track note) {
-                    <button
-                      type="button"
-                      class="note-btn"
-                      [class.note-btn--active]="selectedNote() === note"
-                      (click)="selectNote(note)"
-                      [attr.aria-label]="note"
-                      [attr.aria-pressed]="selectedNote() === note"
-                    >
-                      {{ note }}
-                    </button>
-                  }
-                </div>
-              </td>
-            </tr>
-          </ng-template>
         </p-table>
+
+        <!-- Note navigator — outside p-table to avoid view encapsulation issues -->
+        <div class="note-nav">
+          @for (note of notes; track note) {
+            <button
+              type="button"
+              class="note-btn"
+              [class.note-btn--active]="selectedNote() === note"
+              (click)="selectNote(note)"
+              [attr.aria-label]="note"
+              [attr.aria-pressed]="selectedNote() === note"
+            >
+              {{ note }}
+            </button>
+          }
+        </div>
       }
     </div>
   `,
