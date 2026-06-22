@@ -107,7 +107,7 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp
 
       .error-msg {
         font-size: 0.85rem;
-        color: var(--danger, #c0392b);
+        color: var(--danger-color);
         margin-top: 6px;
       }
     `,

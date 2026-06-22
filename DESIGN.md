@@ -18,15 +18,7 @@ This file is the authoritative reference for UI decisions. Read it before genera
 
 ### Mode
 
-Dark mode is the **default**. Light mode is available via toggle, persisted in `localStorage`.
-
-Enable dark mode by applying the `p-dark` class to `<html>`. The Angular `ThemeService` (in `application/`) manages this toggle.
-
-```ts
-// ThemeService — application layer
-setDark()  → document.documentElement.classList.add('p-dark')
-setLight() → document.documentElement.classList.remove('p-dark')
-```
+**Dark only.** No light mode toggle. The `p-dark` class is applied permanently to `<html>` at startup — no `ThemeService` toggle needed. See ADR-0025.
 
 ### PrimeNG preset
 
@@ -44,22 +36,22 @@ providePrimeNG({
 
 ### Color tokens
 
-Define these in `frontend/src/styles.css` as CSS custom properties on `:root` and `:root.p-dark`:
+Define these in `frontend/src/styles.css` as CSS custom properties on `:root.p-dark` (only dark values — no light variants):
 
-| Token                    | Light     | Dark      | Usage                                 |
-| ------------------------ | --------- | --------- | ------------------------------------- |
-| `--surface-ground`       | `#f8f9fa` | `#0f0f0f` | Page background                       |
-| `--surface-card`         | `#ffffff` | `#1a1a1a` | Cards, panels                         |
-| `--surface-border`       | `#dee2e6` | `#2a2a2a` | Borders, dividers                     |
-| `--surface-hover`        | `#f1f3f5` | `#222222` | Row hover, menu items                 |
-| `--text-color`           | `#1a1a1a` | `#e5e5e5` | Body text                             |
-| `--text-color-secondary` | `#6c757d` | `#8a8a8a` | Labels, metadata                      |
-| `--primary-color`        | `#6366f1` | `#818cf8` | Primary actions, links, active states |
-| `--primary-color-text`   | `#ffffff` | `#0f0f0f` | Text on primary backgrounds           |
-| `--success-color`        | `#22c55e` | `#4ade80` | Completed, criterion met              |
-| `--warning-color`        | `#f59e0b` | `#fbbf24` | Staleness warnings, partial           |
-| `--danger-color`         | `#ef4444` | `#f87171` | Errors, destructive actions           |
-| `--info-color`           | `#3b82f6` | `#60a5fa` | Informational badges                  |
+| Token                    | Value     | Usage                                 |
+| ------------------------ | --------- | ------------------------------------- |
+| `--surface-ground`       | `#0F172A` | Page background                       |
+| `--surface-card`         | `#1E293B` | Cards, panels, sidebar                |
+| `--surface-border`       | `#334155` | Borders, dividers                     |
+| `--surface-hover`        | `#263448` | Row hover, menu items                 |
+| `--text-color`           | `#F1F5F9` | Body text                             |
+| `--text-color-secondary` | `#94A3B8` | Labels, metadata                      |
+| `--primary-color`        | `#22D3EE` | Primary actions, links, active states |
+| `--primary-color-text`   | `#0F172A` | Text on primary backgrounds           |
+| `--success-color`        | `#4ADE80` | Completed, criterion met              |
+| `--warning-color`        | `#FBBF24` | Staleness warnings, partial           |
+| `--danger-color`         | `#F87171` | Errors, destructive actions           |
+| `--info-color`           | `#60A5FA` | Informational badges                  |
 
 **Rule**: use tokens everywhere. Never use raw hex values in component styles.
 
@@ -67,7 +59,7 @@ Define these in `frontend/src/styles.css` as CSS custom properties on `:root` an
 
 ## Typography
 
-Font stack: `'Inter', system-ui, -apple-system, sans-serif`. Load Inter from Google Fonts or self-hosted in `assets/fonts/`.
+Font stack: `'Montserrat', system-ui, -apple-system, sans-serif`. Load Montserrat from Google Fonts or self-hosted in `assets/fonts/`. Latin subset (~30KB). See ADR-0025.
 
 | Scale         | Size | Weight | Usage                            |
 | ------------- | ---- | ------ | -------------------------------- |

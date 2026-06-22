@@ -106,7 +106,7 @@ const NOTES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const
       .note-btn--active {
         background: var(--primary-color);
         border-color: var(--primary-color);
-        color: #fff;
+        color: var(--primary-color-text);
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
       }
       @media (max-width: 767px) {

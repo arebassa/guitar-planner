@@ -27,8 +27,8 @@ import type { Practice } from '../../domain/practice'
         margin-bottom: 10px;
       }
       .tip-card {
-        background: linear-gradient(135deg, var(--primary-pale) 0%, #fff8f0 100%);
-        border: 1px solid rgba(193, 125, 60, 0.2);
+        background: var(--surface-card);
+        border: 1px solid var(--surface-border);
         border-radius: var(--radius-lg);
         padding: 18px 22px;
         display: flex;

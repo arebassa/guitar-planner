@@ -25,40 +25,70 @@ textarea {
   font-size: inherit;
 }
 
-/* ── TOKENS ── */
+/* ── TOKENS (Midnight Cyan — dark only) ── */
 :root {
   --topnav-height: 56px;
-  --bg: #fdf7ef;
-  --bg-card: #ffffff;
-  --bg-hover: #faf3e8;
-  --border: #e8ddd0;
-  --border-strong: #d4c4b0;
-  --header-bg: #2c1505;
-  --header-text: #f5e6d3;
-  --header-muted: #c4a882;
-  --text: #3d1f0a;
-  --text-secondary: #8a6040;
-  --text-muted: #b09070;
-  --primary: #c17d3c;
-  --primary-dark: #a0662d;
-  --primary-pale: #fdf0e0;
-  --primary-text: #ffffff;
-  --success: #22c55e;
-  --success-pale: #f0fdf4;
-  --warning: #f59e0b;
-  --warning-pale: #fffbeb;
-  --danger: #ef4444;
-  --danger-pale: #fef2f2;
+
+  /* Surface */
+  --surface-ground: #0f172a;
+  --surface-card: #1e293b;
+  --surface-border: #334155;
+  --surface-hover: #263448;
+
+  /* Text */
+  --text-color: #f1f5f9;
+  --text-color-secondary: #94a3b8;
+
+  /* Primary */
+  --primary-color: #22d3ee;
+  --primary-color-text: #0f172a;
+
+  /* Semantic */
+  --success-color: #4ade80;
+  --warning-color: #fbbf24;
+  --danger-color: #f87171;
+  --info-color: #60a5fa;
+
+  /* Legacy aliases — used by global utility classes and older component styles */
+  --bg: var(--surface-ground);
+  --bg-card: var(--surface-card);
+  --bg-hover: var(--surface-hover);
+  --border: var(--surface-border);
+  --border-strong: #4a5568;
+  --header-bg: var(--surface-ground);
+  --header-text: var(--text-color);
+  --header-muted: var(--text-color-secondary);
+  --text: var(--text-color);
+  --text-secondary: var(--text-color-secondary);
+  --text-muted: var(--text-color-secondary);
+  --primary: var(--primary-color);
+  --primary-dark: #06b6d4;
+  --primary-pale: rgba(34, 211, 238, 0.12);
+  --primary-text: var(--primary-color-text);
+  --success: var(--success-color);
+  --success-pale: rgba(74, 222, 128, 0.12);
+  --warning: var(--warning-color);
+  --warning-pale: rgba(251, 191, 36, 0.12);
+  --danger: var(--danger-color);
+  --danger-pale: rgba(248, 113, 113, 0.12);
 
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 14px;
 
-  --shadow-sm: 0 1px 3px rgba(61, 31, 10, 0.06), 0 1px 2px rgba(61, 31, 10, 0.04);
-  --shadow: 0 4px 12px rgba(61, 31, 10, 0.08), 0 1px 3px rgba(61, 31, 10, 0.06);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
 
-  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Montserrat', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+
+  /* Typography scale */
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
 }
 
 /* ── BASE ── */
@@ -69,10 +99,10 @@ body {
 
 body {
   font-family: var(--font);
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.5;
-  color: var(--text);
-  background: var(--bg);
+  color: var(--text-color);
+  background: var(--surface-ground);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -88,8 +118,8 @@ body {
 
 /* ── CARD ── */
 .card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
   border-radius: var(--radius-lg);
   padding: 22px 24px;
   box-shadow: var(--shadow-sm);
@@ -105,9 +135,9 @@ body {
 }
 
 .page-title {
-  font-size: 22px;
+  font-size: var(--text-xl);
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-color);
   letter-spacing: -0.3px;
 }
 
@@ -127,33 +157,33 @@ body {
   white-space: nowrap;
 }
 .btn-primary {
-  background: var(--primary);
-  color: var(--primary-text);
+  background: var(--primary-color);
+  color: var(--primary-color-text);
 }
 .btn-primary:hover {
   background: var(--primary-dark);
 }
 .btn-secondary {
   background: transparent;
-  border: 1.5px solid var(--primary);
-  color: var(--primary);
+  border: 1.5px solid var(--primary-color);
+  color: var(--primary-color);
 }
 .btn-secondary:hover {
   background: var(--primary-pale);
 }
 .btn-ghost {
   background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
+  border: 1px solid var(--surface-border);
+  color: var(--text-color-secondary);
 }
 .btn-ghost:hover {
-  background: var(--bg-hover);
+  background: var(--surface-hover);
   border-color: var(--border-strong);
 }
 .btn-danger {
   background: transparent;
-  border: 1px solid var(--danger);
-  color: var(--danger);
+  border: 1px solid var(--danger-color);
+  color: var(--danger-color);
 }
 .btn-danger:hover {
   background: var(--danger-pale);
@@ -174,9 +204,9 @@ body {
   gap: 5px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--text-color-secondary);
 }
 
 .input,
@@ -186,10 +216,10 @@ input[type='email'],
 textarea,
 select {
   padding: 9px 12px;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--surface-border);
   border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--text);
+  background: var(--surface-card);
+  color: var(--text-color);
   font-size: 14px;
   outline: none;
   transition:
@@ -203,12 +233,12 @@ input[type='number']:focus,
 input[type='email']:focus,
 textarea:focus,
 select:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(193, 125, 60, 0.12);
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
 }
 input[type='checkbox'] {
   width: auto;
-  accent-color: var(--primary);
+  accent-color: var(--primary-color);
 }
 
 /* ── BADGE / TAG ── */
@@ -222,35 +252,35 @@ input[type='checkbox'] {
 }
 .badge-primary {
   background: var(--primary-pale);
-  color: var(--primary);
-  border: 1px solid rgba(193, 125, 60, 0.25);
+  color: var(--primary-color);
+  border: 1px solid rgba(34, 211, 238, 0.25);
 }
 .badge-success {
   background: var(--success-pale);
-  color: #16a34a;
-  border: 1px solid rgba(34, 197, 94, 0.25);
+  color: var(--success-color);
+  border: 1px solid rgba(74, 222, 128, 0.25);
 }
 .badge-warning {
   background: var(--warning-pale);
-  color: #b45309;
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  color: var(--warning-color);
+  border: 1px solid rgba(251, 191, 36, 0.25);
 }
 .badge-danger {
   background: var(--danger-pale);
-  color: #dc2626;
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: var(--danger-color);
+  border: 1px solid rgba(248, 113, 113, 0.25);
 }
 .badge-neutral {
-  background: #f5f0eb;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
+  background: var(--surface-hover);
+  color: var(--text-color-secondary);
+  border: 1px solid var(--surface-border);
 }
 
 /* ── EMPTY STATE ── */
 .empty-state {
   text-align: center;
   padding: 48px 24px;
-  color: var(--text-muted);
+  color: var(--text-color-secondary);
 }
 .empty-state p {
   font-size: 14px;
@@ -261,7 +291,7 @@ input[type='checkbox'] {
 hr,
 .divider {
   border: none;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--surface-border);
   margin: 16px 0;
 }
 
@@ -271,7 +301,7 @@ hr,
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: var(--text-secondary);
+  color: var(--text-color-secondary);
 }
 .check-row input {
   flex-shrink: 0;
@@ -279,21 +309,35 @@ hr,
 
 /* ── RICH TEXT EDITOR ── */
 .ql-toolbar.ql-snow {
-  border-color: var(--border);
+  border-color: var(--surface-border);
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: var(--bg);
+  background: var(--surface-card);
   font-family: var(--font);
 }
 .ql-container.ql-snow {
-  border-color: var(--border);
+  border-color: var(--surface-border);
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   font-family: var(--font);
   font-size: 14px;
-  color: var(--text);
+  color: var(--text-color);
 }
 .ql-editor.ql-blank::before {
-  color: var(--text-muted);
+  color: var(--text-color-secondary);
   font-style: normal;
+}
+/* Quill toolbar icons in dark mode */
+.ql-snow .ql-stroke {
+  stroke: var(--text-color-secondary);
+}
+.ql-snow .ql-fill {
+  fill: var(--text-color-secondary);
+}
+.ql-snow .ql-picker {
+  color: var(--text-color-secondary);
+}
+.ql-snow .ql-picker-options {
+  background: var(--surface-card);
+  border-color: var(--surface-border);
 }
 
 /* ── RICH TEXT DISPLAY (used with [innerHTML]) ── */
@@ -316,10 +360,10 @@ hr,
 }
 
 /* ── APP MENUBAR ── */
-/* Theme overrides for the top-nav p-menubar */
 .app-menubar.p-menubar {
-  background: var(--header-bg);
+  background: var(--surface-ground);
   border: none;
+  border-bottom: 1px solid var(--surface-border);
   border-radius: 0;
   padding: 0 24px;
   position: sticky;
@@ -331,7 +375,7 @@ hr,
 .app-menubar .p-menubar-start .brand {
   font-size: 16px;
   font-weight: 700;
-  color: var(--header-text);
+  color: var(--text-color);
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -341,7 +385,7 @@ hr,
 }
 
 .app-menubar .p-menubar-item-link {
-  color: var(--header-muted) !important;
+  color: var(--text-color-secondary) !important;
   font-size: 14px;
   font-weight: 500;
   border-radius: var(--radius-sm);
@@ -349,30 +393,31 @@ hr,
 }
 
 .app-menubar .p-menubar-item:not(.p-disabled) > .p-menubar-item-link:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--header-text) !important;
+  background: var(--surface-hover) !important;
+  color: var(--text-color) !important;
 }
 
 .app-menubar .p-menubar-item.p-menubar-item-active > .p-menubar-item-link,
 .app-menubar .p-menubar-item > .p-menubar-item-link.active {
-  background: rgba(193, 125, 60, 0.28) !important;
-  color: #f5c89a !important;
+  background: rgba(34, 211, 238, 0.15) !important;
+  color: var(--primary-color) !important;
 }
 
 /* Mobile hamburger button */
 .app-menubar .p-menubar-button {
-  color: var(--header-text);
+  color: var(--text-color);
   background: transparent;
 }
 
 .app-menubar .p-menubar-button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--header-text);
+  background: var(--surface-hover);
+  color: var(--text-color);
 }
 
 /* Mobile submenu panel */
 .app-menubar .p-menubar-root-list {
-  background: var(--header-bg);
+  background: var(--surface-ground);
+  border: 1px solid var(--surface-border);
 }
 
 /* ── RESPONSIVE ── */
