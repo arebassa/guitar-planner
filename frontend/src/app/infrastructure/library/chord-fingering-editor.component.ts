@@ -204,9 +204,9 @@ const SVG_H = MT + FRET_ROWS * FS + 12
               />
             }
 
-            <!-- Pressed note circles -->
+            <!-- Pressed note circles (suppressed when covered by the barre at the barre's own fret) -->
             @for (si of stringIdxs; track si) {
-              @if (noteRow(si) !== null) {
+              @if (noteRow(si) !== null && !(isInBarre(si) && noteRow(si) === barreRow())) {
                 <circle
                   [attr.cx]="strX(si)"
                   [attr.cy]="cellCY(noteRow(si)!)"
@@ -468,11 +468,10 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
   }
 
   toggleBarre(absoluteFret: number): void {
-    if (this.barre()?.fret === absoluteFret) {
-      this.clearBarre()
-    } else {
-      this.setBarreRow(absoluteFret)
-    }
+    // Always re-compute the barre range from the current non-muted strings.
+    // Re-clicking the same fret updates the range (e.g. to include a newly
+    // un-muted string). Use the ✕ button to clear the barre.
+    this.setBarreRow(absoluteFret)
   }
 
   setBarreRow(absoluteFret: number): void {
@@ -536,7 +535,11 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
         .map((s, i) => {
           const sn = i + 1
           const inBarre = barre && sn >= barre.toString && sn <= barre.fromString
-          if (s.type === 'fret') return [sn, s.fret - startFret + 1]
+          if (s.type === 'fret') {
+            // Skip the finger dot when the barre itself covers this string at this fret
+            if (inBarre && s.fret === barre!.fret) return null
+            return [sn, s.fret - startFret + 1]
+          }
           if (s.type === 'open' && !inBarre) return [sn, OPEN]
           if (s.type === 'muted') return [sn, SILENT]
           return null // open inside barre — barre bar covers it, no ○ shown
