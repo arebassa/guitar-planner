@@ -57,6 +57,8 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
       .main-outlet {
         flex: 1;
         min-width: 0;
+        display: flex;
+        flex-direction: column;
       }
     `,
   ],
