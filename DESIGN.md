@@ -313,12 +313,25 @@ Component order (top to bottom):
 
 ### Exercise library
 
-Desktop: `p-table` with columns: name, categories, difficulty (stars), priority, mastery bar, actions.
+Two-column layout: fixed left panel (filters) + main table area.
+
+**Left panel** (~240px, sticky, `var(--surface-card)` background, `border-right: 1px solid var(--surface-border)`):
+
+- "Limpiar filtros" link at top — resets all filters
+- Category filter (tree or grouped list) — **inclusive**: selecting a parent includes all its descendants
+- Difficulty filter: multi-select or range (1–5)
+- Exercise type filter: multi-select checkboxes
+- Priority filter: multi-select or range
+- `p-toggleswitch` for "Mostrar archivados" and "Solo favoritos"
+
+All filters are additive (AND logic).
+
+**Main area** — `p-table` with columns: name (sortable), categories (`p-tag` badges), difficulty (stars, sortable), priority, mastery bar, actions.
 Mobile: `p-dataview` in list mode — one exercise per row, swipeable actions.
 
-Filters panel: `p-drawer` (right side, desktop) or bottom sheet (mobile). Filters: category, type (general/repertoire), difficulty range, priority, archived toggle.
-
 Mastery bar: `p-progressbar` — color based on score: `< 0.4` danger, `0.4–0.7` warning, `> 0.7` success. "No data" shown as `--text-color-secondary` placeholder.
+
+See `specs/ui/exercises-page.spec.md` for the zero-ambiguity implementation spec.
 
 ### Practice execution
 
