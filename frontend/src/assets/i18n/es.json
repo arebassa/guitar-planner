@@ -375,6 +375,9 @@
       "delete_error": "Error al eliminar el acorde",
       "delete_confirm": "¿Eliminar el acorde «{{name}}»?",
       "load_error": "Error al cargar los acordes",
+      "col": {
+        "name": "Nombre"
+      },
       "field": {
         "name": "Nombre del acorde"
       }

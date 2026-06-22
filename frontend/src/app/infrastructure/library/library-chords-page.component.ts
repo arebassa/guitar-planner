@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core'
+import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
@@ -8,9 +8,15 @@ import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
+import { Dialog } from 'primeng/dialog'
+import { TableModule, Table } from 'primeng/table'
+import { IconField } from 'primeng/iconfield'
+import { InputIcon } from 'primeng/inputicon'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
+
+const NOTES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const
 
 @Component({
   selector: 'app-library-chords-page',
@@ -25,6 +31,10 @@ import type { Chord } from '../../domain/chord'
     Skeleton,
     Toast,
     ConfirmDialog,
+    Dialog,
+    TableModule,
+    IconField,
+    InputIcon,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -50,52 +60,65 @@ import type { Chord } from '../../domain/chord'
         font-weight: 700;
       }
       .page-content {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
         padding: 24px;
       }
-      .search-bar {
-        max-width: 360px;
-      }
-      .chord-list {
+      .table-caption {
         display: flex;
-        flex-direction: column;
-        gap: 8px;
+        justify-content: flex-end;
+        padding-bottom: 8px;
       }
-      .chord-card {
+      .note-nav {
         display: flex;
+        justify-content: center;
         align-items: center;
-        justify-content: space-between;
-        padding: 10px 16px;
+        gap: 6px;
+        padding: 12px 16px;
         border: 1px solid var(--surface-border);
-        border-radius: 8px;
+        border-top: none;
+        border-radius: 0 0 6px 6px;
         background: var(--surface-card);
       }
-      .chord-name {
-        font-weight: 600;
-      }
-      .chord-card__actions {
+      .note-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 1.5px solid var(--surface-border);
+        background: transparent;
+        color: var(--text-color);
+        font-weight: 700;
+        font-size: 0.95rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s,
+          border-color 0.15s;
         display: flex;
-        gap: 4px;
+        align-items: center;
+        justify-content: center;
       }
-      .inline-form {
-        display: flex;
-        align-items: flex-end;
-        gap: 12px;
-        padding: 16px;
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        background: var(--surface-ground);
-        flex-wrap: wrap;
+      .note-btn:hover:not(.note-btn--active) {
+        background: var(--surface-hover);
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+      .note-btn--active {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
       }
       @media (max-width: 767px) {
         .page-content {
           padding: 16px;
         }
-        .inline-form {
-          flex-direction: column;
-          align-items: stretch;
+        .table-caption {
+          justify-content: stretch;
+        }
+        .note-btn {
+          width: 34px;
+          height: 34px;
+          font-size: 0.85rem;
         }
       }
     `,
@@ -104,6 +127,44 @@ import type { Chord } from '../../domain/chord'
     <p-toast />
     <p-confirmdialog />
 
+    <!-- Create dialog -->
+    <p-dialog
+      [(visible)]="showForm"
+      [modal]="true"
+      [header]="'library.chord.new' | translate"
+      [style]="{ width: '360px' }"
+      [closable]="true"
+      (onHide)="cancelForm()"
+    >
+      <div style="padding: 8px 0 16px">
+        <p-floatlabel style="width: 100%">
+          <input
+            pInputText
+            id="field-chord-name"
+            [(ngModel)]="formName"
+            style="width: 100%"
+            (keyup.enter)="onFormSave()"
+            autofocus
+          />
+          <label for="field-chord-name">{{ 'library.chord.field.name' | translate }}</label>
+        </p-floatlabel>
+      </div>
+      <ng-template #footer>
+        <p-button
+          [outlined]="true"
+          severity="secondary"
+          [label]="'action.cancel' | translate"
+          (onClick)="cancelForm()"
+        />
+        <p-button
+          [label]="'action.save' | translate"
+          [disabled]="!formName.trim()"
+          (onClick)="onFormSave()"
+        />
+      </ng-template>
+    </p-dialog>
+
+    <!-- Sticky header -->
     <div class="sticky-header">
       <div class="sticky-header__bar">
         <h1>{{ 'library.chord.title' | translate }}</h1>
@@ -116,77 +177,58 @@ import type { Chord } from '../../domain/chord'
     </div>
 
     <div class="page-content">
-      <!-- Search -->
-      <div class="search-bar">
-        <span class="p-input-icon-left" style="width: 100%">
-          <i class="pi pi-search"></i>
-          <input
-            pInputText
-            [placeholder]="'library.chord.search_placeholder' | translate"
-            [(ngModel)]="searchQuery"
-            (ngModelChange)="onSearch($event)"
-            style="width: 100%"
-          />
-        </span>
-      </div>
-
-      <!-- Create / Edit form -->
-      @if (showForm()) {
-        <div class="inline-form">
-          <p-floatlabel style="flex: 1; min-width: 200px">
-            <input
-              pInputText
-              id="field-chord-name"
-              [(ngModel)]="formName"
-              style="width: 100%"
-              (keyup.enter)="onFormSave()"
-            />
-            <label for="field-chord-name">{{ 'library.chord.field.name' | translate }}</label>
-          </p-floatlabel>
-          <div style="display: flex; gap: 8px">
-            <p-button
-              [outlined]="true"
-              severity="secondary"
-              [label]="'action.cancel' | translate"
-              (onClick)="cancelForm()"
-            />
-            <p-button
-              [label]="'action.save' | translate"
-              [disabled]="!formName.trim()"
-              (onClick)="onFormSave()"
-            />
-          </div>
-        </div>
-      }
-
-      <!-- Loading -->
       @if (loading()) {
-        @for (_ of [1, 2, 3]; track $index) {
-          <p-skeleton height="44px" styleClass="w-full" />
+        @for (_ of [1, 2, 3, 4, 5]; track $index) {
+          <p-skeleton height="44px" styleClass="w-full" style="margin-bottom: 4px" />
         }
-      }
-
-      <!-- Empty -->
-      @else if (!loading() && filteredChords().length === 0) {
-        <p-message severity="info" [text]="'library.chord.empty' | translate" />
-      }
-
-      <!-- List -->
-      @else {
-        <div class="chord-list">
-          @for (chord of filteredChords(); track chord.id) {
-            <div class="chord-card">
-              @if (editingId() === chord.id) {
+      } @else {
+        <p-table
+          #dt
+          [value]="filteredByNote()"
+          [globalFilterFields]="['name']"
+          sortField="name"
+          [sortOrder]="1"
+          stripedRows
+          [tableStyle]="{ 'min-width': '20rem' }"
+        >
+          <ng-template #caption>
+            <div class="table-caption">
+              <p-iconfield>
+                <p-inputicon styleClass="pi pi-search" />
                 <input
                   pInputText
-                  [(ngModel)]="formName"
-                  style="flex: 1; margin-right: 12px"
-                  (keyup.enter)="onFormSave()"
+                  [placeholder]="'library.chord.search_placeholder' | translate"
+                  (input)="dt.filterGlobal($any($event.target).value, 'contains')"
                 />
-              } @else {
-                <span class="chord-name">{{ chord.name }}</span>
-              }
-              <div class="chord-card__actions">
+              </p-iconfield>
+            </div>
+          </ng-template>
+
+          <ng-template #header>
+            <tr>
+              <th pSortableColumn="name">
+                {{ 'library.chord.col.name' | translate }}
+                <p-sortIcon field="name" />
+              </th>
+              <th style="width: 6rem"></th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-chord>
+            <tr>
+              <td>
+                @if (editingId() === chord.id) {
+                  <input
+                    pInputText
+                    [(ngModel)]="formName"
+                    style="width: 100%"
+                    (keyup.enter)="onFormSave()"
+                  />
+                } @else {
+                  {{ chord.name }}
+                }
+              </td>
+              <td style="text-align: right; white-space: nowrap">
                 @if (editingId() === chord.id) {
                   <p-button
                     [text]="true"
@@ -204,6 +246,7 @@ import type { Chord } from '../../domain/chord'
                 } @else {
                   <p-button
                     [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="startEdit(chord)"
@@ -216,8 +259,32 @@ import type { Chord } from '../../domain/chord'
                     (onClick)="confirmDelete(chord)"
                   />
                 }
-              </div>
-            </div>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="2" style="text-align: center; padding: 24px">
+                <p-message severity="info" [text]="'library.chord.empty' | translate" />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+
+        <!-- Note navigator — outside p-table to avoid view encapsulation issues -->
+        <div class="note-nav">
+          @for (note of notes; track note) {
+            <button
+              type="button"
+              class="note-btn"
+              [class.note-btn--active]="selectedNote() === note"
+              (click)="selectNote(note)"
+              [attr.aria-label]="note"
+              [attr.aria-pressed]="selectedNote() === note"
+            >
+              {{ note }}
+            </button>
           }
         </div>
       }
@@ -225,38 +292,50 @@ import type { Chord } from '../../domain/chord'
   `,
 })
 export class LibraryChordsPageComponent implements OnInit {
+  @ViewChild('dt') dt!: Table
+
   private readonly chordService = inject(ChordService)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
+  readonly notes = NOTES
   readonly loading = signal(false)
-  readonly showForm = signal(false)
+  readonly selectedNote = signal<string | null>(null)
+  showForm = false
   readonly editingId = signal<string | null>(null)
 
   chords = signal<Chord[]>([])
-  filteredChords = signal<Chord[]>([])
-  searchQuery = ''
   formName = ''
+
+  readonly filteredByNote = computed(() => {
+    const note = this.selectedNote()
+    if (!note) return this.chords()
+    return this.chords().filter((c) => c.name.toLowerCase().startsWith(note.toLowerCase()))
+  })
 
   async ngOnInit(): Promise<void> {
     await this.loadChords()
   }
 
+  selectNote(note: string): void {
+    this.selectedNote.set(this.selectedNote() === note ? null : note)
+  }
+
   showCreateForm(): void {
     this.editingId.set(null)
     this.formName = ''
-    this.showForm.set(true)
+    this.showForm = true
   }
 
   startEdit(chord: Chord): void {
-    this.showForm.set(false)
+    this.showForm = false
     this.editingId.set(chord.id)
     this.formName = chord.name
   }
 
   cancelForm(): void {
-    this.showForm.set(false)
+    this.showForm = false
     this.editingId.set(null)
     this.formName = ''
   }
@@ -279,13 +358,6 @@ export class LibraryChordsPageComponent implements OnInit {
         detail: this.t.instant('library.chord.save_error'),
       })
     }
-  }
-
-  onSearch(query: string): void {
-    const q = query.toLowerCase()
-    this.filteredChords.set(
-      q ? this.chords().filter((c) => c.name.toLowerCase().includes(q)) : this.chords(),
-    )
   }
 
   confirmDelete(chord: Chord): void {
@@ -311,7 +383,6 @@ export class LibraryChordsPageComponent implements OnInit {
     try {
       const chords = await this.chordService.search('')
       this.chords.set(chords)
-      this.filteredChords.set(chords)
     } catch {
       this.messageService.add({
         severity: 'error',
