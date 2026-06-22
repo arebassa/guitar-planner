@@ -1,4 +1,13 @@
-import { Component, EventEmitter, Input, OnInit, Output, computed } from '@angular/core'
+import {
+  Component,
+  EventEmitter,
+  Injector,
+  Input,
+  OnInit,
+  Output,
+  computed,
+  inject,
+} from '@angular/core'
 import { NgClass } from '@angular/common'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { ReactiveFormsModule, type FormGroup } from '@angular/forms'
@@ -225,6 +234,8 @@ export class StrummingPatternFormComponent implements OnInit {
   @Input({ required: true }) form!: FormGroup<ReturnType<typeof createStrummingPatternFormControls>>
   @Output() touched = new EventEmitter<void>()
 
+  private readonly injector = inject(Injector)
+
   readonly timeSignatureOptions = TIME_SIGNATURE_OPTIONS
   readonly subdivisionOptions = SUBDIVISION_OPTIONS
   readonly generationModeOptions = GENERATION_MODE_OPTIONS
@@ -234,13 +245,13 @@ export class StrummingPatternFormComponent implements OnInit {
   formValue!: ReturnType<typeof toSignal<ReturnType<typeof this.form.getRawValue>>>
 
   readonly gridColCount = computed(() => {
-    const v = this.formValue()
+    const v = this.formValue?.()
     if (!v) return 16
     return cellsPerBar(v.timeSignature, v.subdivision)
   })
 
   readonly gridCells = computed<GridCell[]>(() => {
-    const v = this.formValue()
+    const v = this.formValue?.()
     if (!v) return []
     return computeGridCells(v.timeSignature, v.subdivision, v.bars, v.pattern)
   })
@@ -251,6 +262,7 @@ export class StrummingPatternFormComponent implements OnInit {
         startWith(null),
         map(() => this.form.getRawValue()),
       ),
+      { injector: this.injector },
     ) as ReturnType<typeof toSignal<ReturnType<typeof this.form.getRawValue>>>
   }
 
