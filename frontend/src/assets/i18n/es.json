@@ -390,6 +390,20 @@
       },
       "field": {
         "name": "Nombre del acorde"
+      },
+      "fingering": {
+        "add": "Añadir digitación",
+        "empty": "Este acorde aún no tiene digitaciones.",
+        "save_error": "Error al guardar la digitación",
+        "delete_error": "Error al eliminar la digitación",
+        "delete_confirm": "¿Eliminar la digitación «{{label}}»?",
+        "label": "Nombre de la digitación",
+        "start_fret": "Traste inicial",
+        "preview": "Vista previa",
+        "barre_at": "Cejilla en traste",
+        "toggle_header": "Cambiar estado de la cuerda",
+        "toggle_fret": "Marcar traste",
+        "view": "Ver digitaciones"
       }
     },
     "strumming_pattern": {

@@ -15,6 +15,7 @@ import { TipsPageComponent } from './infrastructure/tips/tips-page.component'
 import { TipNewPageComponent } from './infrastructure/tips/tip-new-page.component'
 import { TipEditPageComponent } from './infrastructure/tips/tip-edit-page.component'
 import { LibraryChordsPageComponent } from './infrastructure/library/library-chords-page.component'
+import { LibraryChordDetailPageComponent } from './infrastructure/library/library-chord-detail-page.component'
 import { LibraryStrummingPatternsPageComponent } from './infrastructure/library/library-strumming-patterns-page.component'
 import { LibraryStrummingPatternFormPageComponent } from './infrastructure/library/library-strumming-pattern-form-page.component'
 import { LibraryChordProgressionsPageComponent } from './infrastructure/library/library-chord-progressions-page.component'
@@ -61,7 +62,13 @@ export const routes: Routes = [
       {
         path: 'library',
         children: [
-          { path: 'chords', component: LibraryChordsPageComponent },
+          {
+            path: 'chords',
+            children: [
+              { path: '', component: LibraryChordsPageComponent },
+              { path: ':id', component: LibraryChordDetailPageComponent },
+            ],
+          },
           {
             path: 'strumming-patterns',
             children: [

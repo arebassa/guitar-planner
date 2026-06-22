@@ -1,5 +1,6 @@
 import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
+import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { InputText } from 'primeng/inputtext'
@@ -247,6 +248,13 @@ const NOTES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'library.chord.fingering.view' | translate"
+                    (onClick)="viewDetail(chord)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="startEdit(chord)"
@@ -295,6 +303,7 @@ export class LibraryChordsPageComponent implements OnInit {
   @ViewChild('dt') dt!: Table
 
   private readonly chordService = inject(ChordService)
+  private readonly router = inject(Router)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
@@ -320,6 +329,10 @@ export class LibraryChordsPageComponent implements OnInit {
 
   selectNote(note: string): void {
     this.selectedNote.set(this.selectedNote() === note ? null : note)
+  }
+
+  viewDetail(chord: Chord): void {
+    void this.router.navigate(['/library/chords', chord.id])
   }
 
   showCreateForm(): void {

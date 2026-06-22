@@ -78,15 +78,22 @@ import { DeleteAttachment } from '../../application/usecases/DeleteAttachment.js
 import { GetAttachments } from '../../application/usecases/GetAttachments.js'
 import { registerAttachmentRoutes } from './routes/attachment.routes.js'
 import { registerChordRoutes } from './routes/chord.routes.js'
+import { registerChordFingeringRoutes } from './routes/chord-fingering.routes.js'
 import { registerStrummingPatternRoutes } from './routes/strumming-pattern.routes.js'
 import { registerChordProgressionRoutes } from './routes/chord-progression.routes.js'
 import { DatabaseChordAdapter } from '../adapters/chord/database-chord.adapter.js'
+import { DatabaseChordFingeringAdapter } from '../adapters/chord-fingering/database-chord-fingering.adapter.js'
 import { DatabaseStrummingPatternAdapter } from '../adapters/strumming-pattern/database-strumming-pattern.adapter.js'
 import { DatabaseChordProgressionAdapter } from '../adapters/chord-progression/database-chord-progression.adapter.js'
 import { CreateChord } from '../../application/usecases/CreateChord.js'
 import { UpdateChord } from '../../application/usecases/UpdateChord.js'
 import { DeleteChord } from '../../application/usecases/DeleteChord.js'
 import { GetChords } from '../../application/usecases/GetChords.js'
+import { GetChord } from '../../application/usecases/GetChord.js'
+import { CreateChordFingering } from '../../application/usecases/CreateChordFingering.js'
+import { UpdateChordFingering } from '../../application/usecases/UpdateChordFingering.js'
+import { DeleteChordFingering } from '../../application/usecases/DeleteChordFingering.js'
+import { GetChordFingerings } from '../../application/usecases/GetChordFingerings.js'
 import { CreateStrummingPattern } from '../../application/usecases/CreateStrummingPattern.js'
 import { UpdateStrummingPattern } from '../../application/usecases/UpdateStrummingPattern.js'
 import { DeleteStrummingPattern } from '../../application/usecases/DeleteStrummingPattern.js'
@@ -101,6 +108,7 @@ import { GetChordProgression } from '../../application/usecases/GetChordProgress
 const prisma = new PrismaClient()
 
 const chordRepo = new DatabaseChordAdapter(prisma)
+const chordFingeringRepo = new DatabaseChordFingeringAdapter(prisma)
 const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 
@@ -206,6 +214,14 @@ registerChordRoutes(app, {
   update: new UpdateChord(chordRepo),
   delete: new DeleteChord(chordRepo),
   getAll: new GetChords(chordRepo),
+  getOne: new GetChord(chordRepo),
+})
+
+registerChordFingeringRoutes(app, {
+  getAll: new GetChordFingerings(chordFingeringRepo),
+  create: new CreateChordFingering(chordFingeringRepo, chordRepo),
+  update: new UpdateChordFingering(chordFingeringRepo),
+  delete: new DeleteChordFingering(chordFingeringRepo),
 })
 
 registerStrummingPatternRoutes(app, {
