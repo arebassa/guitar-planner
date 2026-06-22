@@ -53,6 +53,11 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
       .exec-wrap {
         flex: 1;
       }
+
+      .main-outlet {
+        flex: 1;
+        min-width: 0;
+      }
     `,
   ],
   template: `
@@ -76,7 +81,7 @@ const isLayoutPrototype = new URLSearchParams(window.location.search).has('layou
             <a routerLink="/dashboard" class="brand">🎸 {{ 'app.title' | translate }}</a>
           </ng-template>
         </p-menubar>
-        <main class="page-content">
+        <main class="main-outlet">
           <router-outlet />
         </main>
       </div>

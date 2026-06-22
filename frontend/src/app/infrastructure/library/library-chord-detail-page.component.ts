@@ -58,7 +58,7 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         font-weight: 700;
         flex: 1;
       }
-      .page-content {
+      .chord-body {
         display: flex;
         flex-direction: column;
         gap: 16px;
@@ -93,7 +93,7 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         justify-content: flex-end;
       }
       @media (max-width: 767px) {
-        .page-content {
+        .chord-body {
           padding: 16px;
         }
       }
@@ -143,7 +143,7 @@ import { ChordDiagramComponent } from './chord-diagram.component'
       </div>
     </div>
 
-    <div class="page-content">
+    <div class="chord-body">
       @if (loading()) {
         @for (_ of [1, 2, 3]; track $index) {
           <p-skeleton height="200px" styleClass="w-full" />
