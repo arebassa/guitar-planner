@@ -187,7 +187,7 @@ const FRET_ROWS = 5
                 (click)="toggleHeader($index)"
                 [title]="'library.chord.fingering.toggle_header' | translate"
               >
-                {{ s.type === 'open' ? 'O' : s.type === 'muted' ? 'X' : '' }}
+                {{ s.type === 'open' ? '○' : s.type === 'muted' ? '✕' : '·' }}
               </button>
             }
           </div>
@@ -325,8 +325,9 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     const occupied = strings
       .map((s, i) => (s.type === 'fret' && s.fret === fret ? i + 1 : null))
       .filter((v): v is number => v !== null)
-    const fromString = occupied.length ? Math.min(...occupied) : 1
-    const toString = occupied.length ? Math.max(...occupied) : 6
+    // svguitar: fromString = low-E side (higher number), toString = high-e side (lower number)
+    const fromString = occupied.length ? Math.max(...occupied) : 6
+    const toString = occupied.length ? Math.min(...occupied) : 1
     const newBarre: BarreData = { fret, fromString, toString }
     this.barre.set(newBarre)
     this.form.controls.barre.setValue(newBarre)

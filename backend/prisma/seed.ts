@@ -509,10 +509,20 @@ function buildFingeringData(pos: ChordsDbPosition) {
     if (fret === 0) return { type: 'open' as const }
     return { type: 'fret' as const, fret: fret + pos.baseFret - 1 }
   })
-  const barre =
-    pos.barres && pos.barres.length > 0
-      ? { fret: pos.barres[0] + pos.baseFret - 1, fromString: 1, toString: 6 }
-      : null
+
+  let barre: { fret: number; fromString: number; toString: number } | null = null
+  if (pos.barres && pos.barres.length > 0) {
+    const absoluteBarreFret = pos.barres[0] + pos.baseFret - 1
+    // Determine which svguitar strings (1-based, 1=high e=rightmost) are on the barre.
+    // svguitar expects fromString >= toString (fromString = low-E side, toString = high-e side).
+    const barreStringNums = strings
+      .map((s, i) => (s.type === 'fret' && s.fret === absoluteBarreFret ? i + 1 : null))
+      .filter((n): n is number => n !== null)
+    const fromString = barreStringNums.length ? Math.max(...barreStringNums) : 6
+    const toString = barreStringNums.length ? Math.min(...barreStringNums) : 1
+    barre = { fret: absoluteBarreFret, fromString, toString }
+  }
+
   return { version: 1 as const, startFret: pos.baseFret, strings, barre }
 }
 
