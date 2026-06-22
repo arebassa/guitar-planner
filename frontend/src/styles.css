@@ -30,10 +30,10 @@ textarea {
   --topnav-height: 56px;
 
   /* Surface */
-  --surface-ground: #0f172a;
-  --surface-card: #1e293b;
-  --surface-border: #334155;
-  --surface-hover: #263448;
+  --surface-ground: #0a0c10;
+  --surface-card: #12151c;
+  --surface-border: #1e2530;
+  --surface-hover: #181d28;
 
   /* Text */
   --text-color: #f1f5f9;
@@ -41,7 +41,7 @@ textarea {
 
   /* Primary */
   --primary-color: #22d3ee;
-  --primary-color-text: #0f172a;
+  --primary-color-text: #0a0c10;
 
   /* Semantic */
   --success-color: #4ade80;
@@ -54,7 +54,7 @@ textarea {
   --bg-card: var(--surface-card);
   --bg-hover: var(--surface-hover);
   --border: var(--surface-border);
-  --border-strong: #4a5568;
+  --border-strong: #2d3748;
   --header-bg: var(--surface-ground);
   --header-text: var(--text-color);
   --header-muted: var(--text-color-secondary);
