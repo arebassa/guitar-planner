@@ -46,6 +46,8 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       }
       .sticky-header__bar {
+        max-width: 1400px;
+        margin: 0 auto;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -59,10 +61,14 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         flex: 1;
       }
       .chord-body {
+        max-width: 1400px;
+        margin: 0 auto;
+        width: 100%;
         display: flex;
         flex-direction: column;
         gap: 16px;
         padding: 24px;
+        box-sizing: border-box;
       }
       .fingerings-grid {
         display: grid;
