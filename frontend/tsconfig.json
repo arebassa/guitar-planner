@@ -27,6 +27,7 @@
     }
   },
   "include": ["src"],
+  "exclude": ["**/*.spec.ts"],
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,
