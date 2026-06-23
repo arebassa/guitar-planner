@@ -3,7 +3,6 @@ import { Router, ActivatedRoute } from '@angular/router'
 import { FormGroup } from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Card } from 'primeng/card'
 import { Toast } from 'primeng/toast'
 import { MessageService } from 'primeng/api'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
@@ -24,7 +23,6 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
   imports: [
     TranslatePipe,
     Button,
-    Card,
     Toast,
     StrummingPatternFormComponent,
     ValidationSummaryComponent,
@@ -89,9 +87,7 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
     </div>
 
     <div class="page-content">
-      <p-card>
-        <app-strumming-pattern-form [form]="form" (touched)="isTouched.set(true)" />
-      </p-card>
+      <app-strumming-pattern-form [form]="form" (touched)="isTouched.set(true)" />
     </div>
   `,
 })
