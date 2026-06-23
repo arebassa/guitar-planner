@@ -127,12 +127,27 @@ const categoryDefs: CatDef[] = [
 
 // ─── Exercises ─────────────────────────────────────────────────────────────────
 
+type StrummingPayloadV1 = {
+  version: 1
+  timeSignature: '4/4' | '3/4' | '2/4' | '6/8'
+  subdivision: 'eighth' | 'sixteenth'
+  bars: number
+  generationMode: 'fixed' | 'random'
+  pattern: {
+    beat: number
+    stroke: 'down' | 'up' | 'muted' | 'accent_down' | 'accent_up' | 'rest'
+  }[]
+  randomConstraints: null
+}
+
 type ExDef = {
   name: string
   difficulty: number
   bpm?: number
   successCriterionText?: string
   categoryKeys: string[]
+  type?: 'free' | 'strumming'
+  strummingPayload?: StrummingPayloadV1
 }
 
 const exerciseDefs: ExDef[] = [
@@ -242,19 +257,103 @@ const exerciseDefs: ExDef[] = [
     difficulty: 4,
     categoryKeys: ['acordes_jazz'],
   },
-  // Rasgueo
+  // Rasgueo — strumming type
   {
     name: 'Rasgueo básico D-DU-UDU',
     difficulty: 1,
     bpm: 80,
     successCriterionText: 'Ritmo constante sin parar a 120 bpm',
     categoryKeys: ['rasgueo'],
+    type: 'strumming' as const,
+    strummingPayload: {
+      version: 1 as const,
+      timeSignature: '4/4' as const,
+      subdivision: 'eighth' as const,
+      bars: 1,
+      generationMode: 'fixed' as const,
+      // Positions 0-7 = beat 1, 1&, 2, 2&, 3, 3&, 4, 4&
+      pattern: [
+        { beat: 0, stroke: 'down' as const }, // beat 1
+        { beat: 2, stroke: 'down' as const }, // beat 2
+        { beat: 3, stroke: 'up' as const }, // beat 2&
+        { beat: 5, stroke: 'up' as const }, // beat 3&
+        { beat: 6, stroke: 'down' as const }, // beat 4
+        { beat: 7, stroke: 'up' as const }, // beat 4&
+      ],
+      randomConstraints: null,
+    },
   },
   {
-    name: 'Rasgueo flamenco — patrón 1',
-    difficulty: 3,
+    name: 'Rasgueo pop 4/4 — DDUUDU',
+    difficulty: 2,
     bpm: 90,
+    successCriterionText: 'Pulso uniforme a 120 bpm sin cortarse en el giro de mano',
     categoryKeys: ['rasgueo'],
+    type: 'strumming' as const,
+    strummingPayload: {
+      version: 1 as const,
+      timeSignature: '4/4' as const,
+      subdivision: 'eighth' as const,
+      bars: 1,
+      generationMode: 'fixed' as const,
+      // D-D-U-U-D-U
+      pattern: [
+        { beat: 0, stroke: 'down' as const },
+        { beat: 2, stroke: 'down' as const },
+        { beat: 3, stroke: 'up' as const },
+        { beat: 4, stroke: 'up' as const },
+        { beat: 6, stroke: 'down' as const },
+        { beat: 7, stroke: 'up' as const },
+      ],
+      randomConstraints: null,
+    },
+  },
+  {
+    name: 'Rasgueo vals 3/4 — DUU',
+    difficulty: 2,
+    bpm: 100,
+    categoryKeys: ['rasgueo'],
+    type: 'strumming' as const,
+    strummingPayload: {
+      version: 1 as const,
+      timeSignature: '3/4' as const,
+      subdivision: 'eighth' as const,
+      bars: 1,
+      generationMode: 'fixed' as const,
+      // Positions 0-5 = beat 1, 1&, 2, 2&, 3, 3&
+      pattern: [
+        { beat: 0, stroke: 'accent_down' as const }, // beat 1 (acento)
+        { beat: 2, stroke: 'up' as const }, // beat 2
+        { beat: 4, stroke: 'up' as const }, // beat 3
+      ],
+      randomConstraints: null,
+    },
+  },
+  {
+    name: 'Rasgueo flamenco rumba 4/4',
+    difficulty: 3,
+    bpm: 85,
+    categoryKeys: ['rasgueo'],
+    type: 'strumming' as const,
+    strummingPayload: {
+      version: 1 as const,
+      timeSignature: '4/4' as const,
+      subdivision: 'sixteenth' as const,
+      bars: 1,
+      generationMode: 'fixed' as const,
+      // Positions 0-15 = 16 sixteenth notes
+      // Rumba pattern: D . . . D . D U . U D . U . . .
+      pattern: [
+        { beat: 0, stroke: 'down' as const },
+        { beat: 4, stroke: 'down' as const },
+        { beat: 6, stroke: 'down' as const },
+        { beat: 7, stroke: 'up' as const },
+        { beat: 9, stroke: 'up' as const },
+        { beat: 10, stroke: 'down' as const },
+        { beat: 12, stroke: 'up' as const },
+      ],
+      randomConstraints: null,
+    },
   },
   // Fingerstyle
   {
@@ -401,6 +500,9 @@ async function main() {
   // 3. Exercises
   for (const ex of exerciseDefs) {
     const categoryIds = ex.categoryKeys.map((k) => idByKey[k]).filter(Boolean)
+    const exType = ex.type ?? 'free'
+    const payload =
+      exType === 'strumming' && ex.strummingPayload ? ex.strummingPayload : { version: 1 }
     await prisma.exercise.create({
       data: {
         name: ex.name,
@@ -411,8 +513,8 @@ async function main() {
           type: 'free',
           content: ex.successCriterionText ?? null,
         },
-        type: 'free',
-        payload: { version: 1 },
+        type: exType,
+        payload,
         categories: { create: categoryIds.map((categoryId) => ({ categoryId })) },
       },
     })
