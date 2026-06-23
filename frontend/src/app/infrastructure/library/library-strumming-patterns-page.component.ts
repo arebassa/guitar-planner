@@ -8,7 +8,7 @@ import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { TableModule } from 'primeng/table'
+import { Tag } from 'primeng/tag'
 import { Checkbox } from 'primeng/checkbox'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
@@ -26,7 +26,7 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
     Skeleton,
     Toast,
     ConfirmDialog,
-    TableModule,
+    Tag,
     Checkbox,
   ],
   providers: [ConfirmationService, MessageService],
@@ -40,7 +40,6 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
       .filter-panel {
         width: 240px;
         flex-shrink: 0;
-        border-right: 1px solid var(--surface-border);
         padding: 24px 20px;
         position: sticky;
         top: var(--topnav-height, 56px);
@@ -145,6 +144,52 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         gap: 8px;
       }
 
+      .card-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .pattern-card {
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius);
+        background: var(--surface-card);
+        overflow: hidden;
+      }
+
+      .pattern-card__row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+      }
+
+      .pattern-card__name {
+        flex: 1;
+        font-weight: 600;
+        font-size: var(--text-base);
+        color: var(--text-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+
+      .pattern-card__meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+      }
+
+      .pattern-card__actions {
+        display: flex;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+
       @media (max-width: 767px) {
         .page-layout {
           flex-direction: column;
@@ -153,9 +198,12 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         .filter-panel {
           width: 100%;
           position: static;
-          border-right: none;
           border-bottom: 1px solid var(--surface-border);
           height: auto;
+        }
+
+        .pattern-card__meta {
+          display: none;
         }
 
         .main-area {
@@ -272,29 +320,30 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
             <p-message severity="info" [text]="'library.strumming_pattern.empty' | translate" />
           }
         } @else {
-          <p-table [value]="filteredPatterns()" [sortField]="'name'" [sortOrder]="1">
-            <ng-template #header>
-              <tr>
-                <th pSortableColumn="name">
-                  {{ 'library.strumming_pattern.col.name' | translate }}
-                  <p-sortIcon field="name" />
-                </th>
-                <th>{{ 'library.strumming_pattern.col.time_signature' | translate }}</th>
-                <th>{{ 'library.strumming_pattern.col.subdivision' | translate }}</th>
-                <th>{{ 'library.strumming_pattern.col.bars' | translate }}</th>
-                <th></th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-pattern>
-              <tr>
-                <td>{{ pattern.name }}</td>
-                <td>{{ pattern.timeSignature }}</td>
-                <td>
-                  {{ 'library.strumming_pattern.subdivision.' + pattern.subdivision | translate }}
-                </td>
-                <td>{{ pattern.bars }}</td>
-                <td>
-                  <div style="display:flex;gap:2px;justify-content:flex-end">
+          <div class="card-list">
+            @for (pattern of filteredPatterns(); track pattern.id) {
+              <div class="pattern-card">
+                <div class="pattern-card__row">
+                  <span class="pattern-card__name">{{ pattern.name }}</span>
+                  <div class="pattern-card__meta">
+                    <p-tag [value]="pattern.timeSignature" severity="secondary" />
+                    <span>{{
+                      'library.strumming_pattern.subdivision.' + pattern.subdivision | translate
+                    }}</span>
+                    <span
+                      >{{ pattern.bars }}
+                      {{ 'library.strumming_pattern.col.bars' | translate }}</span
+                    >
+                  </div>
+                  <div class="pattern-card__actions" (click)="$event.stopPropagation()">
+                    <p-button
+                      [text]="true"
+                      icon="pi pi-eye"
+                      [ariaLabel]="'action.view' | translate"
+                      (onClick)="
+                        router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])
+                      "
+                    />
                     <p-button
                       [text]="true"
                       icon="pi pi-pencil"
@@ -317,10 +366,10 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
                       (onClick)="confirmDelete(pattern)"
                     />
                   </div>
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
+                </div>
+              </div>
+            }
+          </div>
         }
       </div>
     </div>

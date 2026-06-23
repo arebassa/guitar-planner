@@ -543,7 +543,8 @@
     "change": "Cambiar",
     "delete": "Eliminar",
     "add": "Añadir",
-    "duplicate": "Duplicar"
+    "duplicate": "Duplicar",
+    "view": "Ver"
   },
   "validation": {
     "exercise": {
