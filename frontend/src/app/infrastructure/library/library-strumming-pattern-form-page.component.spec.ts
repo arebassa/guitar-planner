@@ -18,8 +18,8 @@ const PATTERN: StrummingPattern = {
   pattern: [],
 }
 
-function makeRoute(id: string | null) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
+function makeRoute(id: string | null, viewOnly = false) {
+  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) }, data: { viewOnly } } }
 }
 
 describe('LibraryStrummingPatternFormPageComponent', () => {

@@ -77,17 +77,23 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
             {{ 'library.strumming_pattern.new' | translate }}
           }
         </h1>
-        <p-button
-          [label]="'action.save' | translate"
-          [disabled]="form.invalid || !isTouched()"
-          (onClick)="onSave()"
-        />
+        @if (!viewOnly()) {
+          <p-button
+            [label]="'action.save' | translate"
+            [disabled]="form.invalid || !isTouched()"
+            (onClick)="onSave()"
+          />
+        }
       </div>
       <app-validation-summary [items]="pendingValidations()" />
     </div>
 
     <div class="page-content">
-      <app-strumming-pattern-form [form]="form" (touched)="isTouched.set(true)" />
+      <app-strumming-pattern-form
+        [form]="form"
+        [readonly]="viewOnly()"
+        (touched)="isTouched.set(true)"
+      />
     </div>
   `,
 })
@@ -100,6 +106,7 @@ export class LibraryStrummingPatternFormPageComponent implements OnInit {
 
   readonly pattern = signal<StrummingPattern | null>(null)
   readonly isEditMode = computed(() => this.pattern() !== null)
+  readonly viewOnly = signal(false)
   readonly isTouched = signal(false)
 
   readonly form = new FormGroup({ ...createStrummingPatternFormControls() })
@@ -117,6 +124,9 @@ export class LibraryStrummingPatternFormPageComponent implements OnInit {
   })
 
   async ngOnInit(): Promise<void> {
+    const isViewOnly = !!this.route.snapshot.data['viewOnly']
+    this.viewOnly.set(isViewOnly)
+
     const id = this.route.snapshot.paramMap.get('id')
     if (id) {
       try {
@@ -130,6 +140,7 @@ export class LibraryStrummingPatternFormPageComponent implements OnInit {
           generationMode: p.generationMode,
           pattern: p.pattern,
         })
+        if (isViewOnly) this.form.disable()
       } catch {
         this.messageService.add({
           severity: 'error',

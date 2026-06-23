@@ -88,9 +88,13 @@ import type { PatternCell } from '../../domain/strumming-pattern'
         gap: 2px;
         padding: 2px;
       }
-      .grid-cell:hover {
+      .grid-cell:hover:not(.grid-cell--readonly) {
         border-color: var(--primary-color);
         background: var(--surface-hover);
+      }
+      .grid-cell--readonly {
+        cursor: default;
+        opacity: 0.85;
       }
       .grid-cell--beat-start {
         border-left: 2px solid var(--primary-color);
@@ -208,8 +212,10 @@ import type { PatternCell } from '../../domain/strumming-pattern'
                 class="grid-cell"
                 [class.grid-cell--beat-start]="cell.isBeatStart"
                 [class.grid-cell--active]="cell.stroke !== null"
+                [class.grid-cell--readonly]="readonly"
                 [ngClass]="'stroke-' + (cell.stroke ?? 'rest')"
-                (click)="onToggleCell(cell.index)"
+                [disabled]="readonly"
+                (click)="!readonly && onToggleCell(cell.index)"
               >
                 <span class="beat-label">{{ cell.beatLabel }}</span>
                 <span class="stroke-icon">{{ strokeIcon(cell.stroke) }}</span>
@@ -231,6 +237,7 @@ import type { PatternCell } from '../../domain/strumming-pattern'
 })
 export class StrummingPatternFormComponent implements OnInit {
   @Input({ required: true }) form!: FormGroup<ReturnType<typeof createStrummingPatternFormControls>>
+  @Input() readonly = false
   @Output() touched = new EventEmitter<void>()
 
   private readonly injector = inject(Injector)
