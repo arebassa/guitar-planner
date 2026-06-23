@@ -74,7 +74,6 @@ import type { PatternCell } from '../../domain/strumming-pattern'
       .pattern-grid {
         display: grid;
         gap: 4px;
-        overflow-x: auto;
       }
       .grid-cell {
         min-height: 56px;
@@ -201,7 +200,7 @@ import type { PatternCell } from '../../domain/strumming-pattern'
         <div class="pattern-grid-wrap">
           <div
             class="pattern-grid"
-            [style.grid-template-columns]="'repeat(' + gridColCount() + ', minmax(36px, 1fr))'"
+            [style.grid-template-columns]="'repeat(' + gridColCount() + ', minmax(0, 1fr))'"
           >
             @for (cell of gridCells(); track cell.index) {
               <button
