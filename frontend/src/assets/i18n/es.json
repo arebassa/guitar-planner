@@ -438,17 +438,38 @@
     },
     "strumming_pattern": {
       "title": "Patrones de rasgueo",
+      "subtitle": "Gestiona tus patrones de rasgueo",
       "new": "Nuevo patrón",
       "empty": "No hay patrones de rasgueo. Crea el primero.",
+      "empty_filtered": "No hay patrones que coincidan con los filtros.",
+      "search_placeholder": "Buscar por nombre...",
       "delete_in_use": "Este patrón está usado por ejercicios existentes",
       "save_error": "Error al guardar el patrón",
       "delete_error": "Error al eliminar el patrón",
       "delete_confirm": "¿Eliminar el patrón «{{name}}»?",
+      "duplicate_prefix": "Copia de",
+      "duplicate_error": "Error al duplicar el patrón",
       "load_error": "Error al cargar los patrones",
       "pick": "Patrón de rasgueo",
       "pick_placeholder": "Buscar patrón...",
       "create_inline": "Crear nuevo patrón",
       "save_and_use": "Guardar y usar",
+      "col": {
+        "name": "Nombre",
+        "time_signature": "Compás",
+        "subdivision": "Subdivisión",
+        "bars": "Compases"
+      },
+      "filter": {
+        "clear": "Limpiar filtros",
+        "time_signature": "Compás",
+        "subdivision": "Subdivisión",
+        "bars": "Compases"
+      },
+      "subdivision": {
+        "eighth": "Corcheas",
+        "sixteenth": "Semicorcheas"
+      },
       "field": {
         "name": "Nombre del patrón"
       }
@@ -521,7 +542,9 @@
     "archive": "Archivar",
     "change": "Cambiar",
     "delete": "Eliminar",
-    "add": "Añadir"
+    "add": "Añadir",
+    "duplicate": "Duplicar",
+    "view": "Ver"
   },
   "validation": {
     "exercise": {

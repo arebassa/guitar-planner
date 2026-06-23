@@ -1,11 +1,15 @@
-import { Component, OnInit, inject, signal } from '@angular/core'
+import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
+import { FormsModule } from '@angular/forms'
 import { Button } from 'primeng/button'
+import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
+import { Tag } from 'primeng/tag'
+import { Checkbox } from 'primeng/checkbox'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
@@ -13,69 +17,202 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
 @Component({
   selector: 'app-library-strumming-patterns-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Message, Skeleton, Toast, ConfirmDialog],
+  imports: [
+    TranslatePipe,
+    FormsModule,
+    Button,
+    InputText,
+    Message,
+    Skeleton,
+    Toast,
+    ConfirmDialog,
+    Tag,
+    Checkbox,
+  ],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
-      .sticky-header {
+      .page-layout {
+        display: flex;
+        min-height: calc(100vh - var(--topnav-height, 56px));
+      }
+
+      .filter-panel {
+        width: 240px;
+        flex-shrink: 0;
+        padding: 24px 20px;
         position: sticky;
         top: var(--topnav-height, 56px);
-        z-index: 99;
-        background: var(--surface-card);
-        border-bottom: 1px solid var(--surface-border);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        align-self: flex-start;
+        height: calc(100vh - var(--topnav-height, 56px));
+        overflow-y: auto;
       }
-      .sticky-header__bar {
+
+      .filter-section {
+        margin-bottom: 20px;
+      }
+
+      .filter-section-title {
+        display: block;
+        font-size: var(--text-xs);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-color-secondary);
+        margin-bottom: 8px;
+      }
+
+      .filter-check-row {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        padding: 12px 24px;
-        gap: 16px;
+        gap: 8px;
+        padding: 4px 0;
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+        cursor: pointer;
+        user-select: none;
       }
-      .sticky-header__bar h1 {
-        margin: 0;
-        font-size: 1.2rem;
-        font-weight: 700;
+
+      .filter-divider {
+        border-top: 1px solid var(--surface-border);
+        margin: 16px 0;
       }
-      .page-content {
+
+      .clear-btn {
+        display: block;
+        width: 100%;
+        text-align: left;
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+        cursor: pointer;
+        margin-bottom: 16px;
+        background: none;
+        border: none;
+        padding: 0;
+        font-family: inherit;
+      }
+
+      .clear-btn.active {
+        color: var(--primary-color);
+        font-weight: 600;
+      }
+
+      .main-area {
+        flex: 1;
+        min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 20px;
         padding: 24px;
       }
-      .pattern-list {
+
+      .page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .header-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .page-title {
+        font-size: var(--text-xl);
+        font-weight: 700;
+        color: var(--text-color);
+      }
+
+      .page-subtitle {
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+      }
+
+      .search-bar {
+        display: flex;
+      }
+
+      .search-input {
+        width: 100%;
+      }
+
+      .skeleton-list {
         display: flex;
         flex-direction: column;
         gap: 8px;
       }
-      .pattern-card {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 16px;
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        background: var(--surface-card);
-      }
-      .pattern-card__info {
+
+      .card-list {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 8px;
       }
-      .pattern-name {
+
+      .pattern-card {
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius);
+        background: var(--surface-card);
+        overflow: hidden;
+      }
+
+      .pattern-card__row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+      }
+
+      .pattern-card__name {
+        flex: 1;
         font-weight: 600;
+        font-size: var(--text-base);
+        color: var(--text-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
       }
-      .pattern-meta {
+
+      .pattern-card__meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
         font-size: var(--text-sm);
         color: var(--text-color-secondary);
       }
+
       .pattern-card__actions {
         display: flex;
-        gap: 4px;
+        gap: 2px;
+        flex-shrink: 0;
       }
+
       @media (max-width: 767px) {
-        .page-content {
+        .page-layout {
+          flex-direction: column;
+        }
+
+        .filter-panel {
+          width: 100%;
+          position: static;
+          border-bottom: 1px solid var(--surface-border);
+          height: auto;
+        }
+
+        .pattern-card__meta {
+          display: none;
+        }
+
+        .main-area {
           padding: 16px;
+        }
+
+        .page-header {
+          flex-direction: column;
+          gap: 12px;
         }
       }
     `,
@@ -84,54 +221,157 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
     <p-toast />
     <p-confirmdialog />
 
-    <div class="sticky-header">
-      <div class="sticky-header__bar">
-        <h1>{{ 'library.strumming_pattern.title' | translate }}</h1>
-        <p-button
-          icon="pi pi-plus"
-          [label]="'library.strumming_pattern.new' | translate"
-          (onClick)="router.navigate(['/library/strumming-patterns/new'])"
-        />
-      </div>
-    </div>
+    <div class="page-layout">
+      <aside class="filter-panel">
+        <div class="filter-section">
+          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
+            {{ 'library.strumming_pattern.filter.clear' | translate }}
+          </button>
+        </div>
 
-    <div class="page-content">
-      @if (loading()) {
-        @for (_ of [1, 2, 3]; track $index) {
-          <p-skeleton height="60px" styleClass="w-full" />
-        }
-      } @else if (patterns().length === 0) {
-        <p-message severity="info" [text]="'library.strumming_pattern.empty' | translate" />
-      } @else {
-        <div class="pattern-list">
-          @for (pattern of patterns(); track pattern.id) {
-            <div class="pattern-card">
-              <div class="pattern-card__info">
-                <span class="pattern-name">{{ pattern.name }}</span>
-                <span class="pattern-meta">
-                  {{ pattern.timeSignature }} · {{ pattern.bars }}
-                  {{ 'exercise.strumming.bars' | translate }}
-                </span>
-              </div>
-              <div class="pattern-card__actions">
-                <p-button
-                  [text]="true"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])"
-                />
-                <p-button
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(pattern)"
-                />
-              </div>
-            </div>
+        <div class="filter-section">
+          <span class="filter-section-title">{{
+            'library.strumming_pattern.filter.time_signature' | translate
+          }}</span>
+          @for (ts of timeSignatures; track ts) {
+            <label class="filter-check-row" [for]="'ts-' + ts">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="selectedTimeSignatures().has(ts)"
+                (ngModelChange)="onTimeSignatureToggle(ts)"
+                [inputId]="'ts-' + ts"
+              />
+              <span>{{ ts }}</span>
+            </label>
           }
         </div>
-      }
+
+        <div class="filter-section">
+          <span class="filter-section-title">{{
+            'library.strumming_pattern.filter.subdivision' | translate
+          }}</span>
+          @for (sub of subdivisions; track sub.value) {
+            <label class="filter-check-row" [for]="'sub-' + sub.value">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="selectedSubdivisions().has(sub.value)"
+                (ngModelChange)="onSubdivisionToggle(sub.value)"
+                [inputId]="'sub-' + sub.value"
+              />
+              <span>{{ sub.labelKey | translate }}</span>
+            </label>
+          }
+        </div>
+
+        <div class="filter-section">
+          <span class="filter-section-title">{{
+            'library.strumming_pattern.filter.bars' | translate
+          }}</span>
+          @for (b of barsValues; track b) {
+            <label class="filter-check-row" [for]="'bars-' + b">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="selectedBars().has(b)"
+                (ngModelChange)="onBarsToggle(b)"
+                [inputId]="'bars-' + b"
+              />
+              <span>{{ b }}</span>
+            </label>
+          }
+        </div>
+      </aside>
+
+      <div class="main-area">
+        <div class="page-header">
+          <div class="header-text">
+            <h1 class="page-title">{{ 'library.strumming_pattern.title' | translate }}</h1>
+            <p class="page-subtitle">{{ 'library.strumming_pattern.subtitle' | translate }}</p>
+          </div>
+          <p-button
+            icon="pi pi-plus"
+            [label]="'library.strumming_pattern.new' | translate"
+            (onClick)="router.navigate(['/library/strumming-patterns/new'])"
+          />
+        </div>
+
+        <div class="search-bar">
+          <input
+            pInputText
+            class="search-input"
+            [placeholder]="'library.strumming_pattern.search_placeholder' | translate"
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value)"
+          />
+        </div>
+
+        @if (loading()) {
+          <div class="skeleton-list">
+            <p-skeleton height="48px" styleClass="w-full" />
+            <p-skeleton height="48px" styleClass="w-full" />
+            <p-skeleton height="48px" styleClass="w-full" />
+          </div>
+        } @else if (filteredPatterns().length === 0) {
+          @if (hasActiveFilters() || searchQuery()) {
+            <p-message
+              severity="info"
+              [text]="'library.strumming_pattern.empty_filtered' | translate"
+            />
+          } @else {
+            <p-message severity="info" [text]="'library.strumming_pattern.empty' | translate" />
+          }
+        } @else {
+          <div class="card-list">
+            @for (pattern of filteredPatterns(); track pattern.id) {
+              <div class="pattern-card">
+                <div class="pattern-card__row">
+                  <span class="pattern-card__name">{{ pattern.name }}</span>
+                  <div class="pattern-card__meta">
+                    <p-tag [value]="pattern.timeSignature" severity="secondary" />
+                    <span>{{
+                      'library.strumming_pattern.subdivision.' + pattern.subdivision | translate
+                    }}</span>
+                    <span
+                      >{{ pattern.bars }}
+                      {{ 'library.strumming_pattern.col.bars' | translate }}</span
+                    >
+                  </div>
+                  <div class="pattern-card__actions" (click)="$event.stopPropagation()">
+                    <p-button
+                      [text]="true"
+                      icon="pi pi-eye"
+                      [ariaLabel]="'action.view' | translate"
+                      (onClick)="
+                        router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])
+                      "
+                    />
+                    <p-button
+                      [text]="true"
+                      icon="pi pi-pencil"
+                      [ariaLabel]="'action.edit' | translate"
+                      (onClick)="
+                        router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])
+                      "
+                    />
+                    <p-button
+                      [text]="true"
+                      icon="pi pi-copy"
+                      [ariaLabel]="'action.duplicate' | translate"
+                      (onClick)="onDuplicate(pattern)"
+                    />
+                    <p-button
+                      [text]="true"
+                      severity="danger"
+                      icon="pi pi-trash"
+                      [ariaLabel]="'action.delete' | translate"
+                      (onClick)="confirmDelete(pattern)"
+                    />
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
     </div>
   `,
 })
@@ -142,11 +382,94 @@ export class LibraryStrummingPatternsPageComponent implements OnInit {
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
-  readonly patterns = signal<StrummingPattern[]>([])
-  readonly loading = signal(false)
+  readonly allPatterns = signal<StrummingPattern[]>([])
+  readonly loading = signal(true)
+  readonly selectedTimeSignatures = signal<Set<string>>(new Set())
+  readonly selectedSubdivisions = signal<Set<string>>(new Set())
+  readonly selectedBars = signal<Set<number>>(new Set())
+  readonly searchQuery = signal('')
+
+  readonly timeSignatures = ['4/4', '3/4', '2/4', '6/8']
+  readonly subdivisions = [
+    { value: 'eighth', labelKey: 'library.strumming_pattern.subdivision.eighth' },
+    { value: 'sixteenth', labelKey: 'library.strumming_pattern.subdivision.sixteenth' },
+  ]
+  readonly barsValues = [1, 2, 3, 4, 5, 6, 7, 8]
+
+  readonly filteredPatterns = computed<StrummingPattern[]>(() => {
+    const q = this.searchQuery().trim().toLowerCase()
+    const ts = this.selectedTimeSignatures()
+    const subs = this.selectedSubdivisions()
+    const bars = this.selectedBars()
+
+    return this.allPatterns().filter((p) => {
+      if (ts.size > 0 && !ts.has(p.timeSignature)) return false
+      if (subs.size > 0 && !subs.has(p.subdivision)) return false
+      if (bars.size > 0 && !bars.has(p.bars)) return false
+      if (q && !p.name.toLowerCase().includes(q)) return false
+      return true
+    })
+  })
+
+  readonly hasActiveFilters = computed(
+    () =>
+      this.selectedTimeSignatures().size > 0 ||
+      this.selectedSubdivisions().size > 0 ||
+      this.selectedBars().size > 0,
+  )
 
   async ngOnInit(): Promise<void> {
-    await this.loadPatterns()
+    await this.load()
+  }
+
+  onTimeSignatureToggle(ts: string): void {
+    const next = new Set(this.selectedTimeSignatures())
+    if (next.has(ts)) next.delete(ts)
+    else next.add(ts)
+    this.selectedTimeSignatures.set(next)
+  }
+
+  onSubdivisionToggle(s: string): void {
+    const next = new Set(this.selectedSubdivisions())
+    if (next.has(s)) next.delete(s)
+    else next.add(s)
+    this.selectedSubdivisions.set(next)
+  }
+
+  onBarsToggle(b: number): void {
+    const next = new Set(this.selectedBars())
+    if (next.has(b)) next.delete(b)
+    else next.add(b)
+    this.selectedBars.set(next)
+  }
+
+  clearFilters(): void {
+    this.selectedTimeSignatures.set(new Set())
+    this.selectedSubdivisions.set(new Set())
+    this.selectedBars.set(new Set())
+    this.searchQuery.set('')
+  }
+
+  async onDuplicate(pattern: StrummingPattern): Promise<void> {
+    try {
+      const copy = await this.strummingPatternService.create({
+        name: `${this.t.instant('library.strumming_pattern.duplicate_prefix')} ${pattern.name}`,
+        timeSignature: pattern.timeSignature,
+        subdivision: pattern.subdivision,
+        bars: pattern.bars,
+        generationMode: pattern.generationMode,
+        pattern: pattern.pattern,
+        randomConstraints: pattern.randomConstraints,
+      })
+      await this.load()
+      void this.router.navigate(['/library/strumming-patterns', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.strumming_pattern.duplicate_error'),
+      })
+    }
   }
 
   confirmDelete(pattern: StrummingPattern): void {
@@ -155,7 +478,7 @@ export class LibraryStrummingPatternsPageComponent implements OnInit {
       accept: async () => {
         try {
           await this.strummingPatternService.delete(pattern.id)
-          await this.loadPatterns()
+          await this.load()
         } catch {
           this.messageService.add({
             severity: 'error',
@@ -167,10 +490,12 @@ export class LibraryStrummingPatternsPageComponent implements OnInit {
     })
   }
 
-  private async loadPatterns(): Promise<void> {
+  readonly patterns = this.allPatterns
+
+  private async load(): Promise<void> {
     this.loading.set(true)
     try {
-      this.patterns.set(await this.strummingPatternService.getAll())
+      this.allPatterns.set(await this.strummingPatternService.getAll())
     } catch {
       this.messageService.add({
         severity: 'error',
