@@ -588,6 +588,9 @@ async function main() {
   await prisma.chord.createMany({ data: chordDefs, skipDuplicates: true })
   console.log(`✓ ${chordDefs.length} chords`)
 
+  // Strumming patterns (always idempotent — has own guard)
+  await seedStrummingPatterns()
+
   // 2–5. Domain data — skip entirely if already seeded
   const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
   if (alreadySeeded) {
@@ -683,7 +686,6 @@ async function main() {
   })
   console.log('✓ 1 practice template')
   await seedFingerings()
-  await seedStrummingPatterns()
 }
 
 // ─── Chord fingerings from @tombatossals/chords-db ─────────────────────────────
