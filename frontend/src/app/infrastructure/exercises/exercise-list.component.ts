@@ -34,14 +34,6 @@ import type { Exercise } from '../../domain/exercise'
         padding: 12px 16px;
       }
 
-      .exercise-card__name {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-      }
-
       .exercise-name {
         font-weight: 600;
         font-size: var(--text-base);
@@ -76,6 +68,37 @@ import type { Exercise } from '../../domain/exercise'
         color: var(--surface-border);
       }
 
+      .exercise-card__body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .exercise-card__name {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .exercise-card__categories {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .category-chip {
+        font-size: 11px;
+        color: var(--text-color-secondary);
+        background: var(--surface-ground);
+        border: 1px solid var(--surface-border);
+        border-radius: 10px;
+        padding: 1px 8px;
+        white-space: nowrap;
+      }
+
       .exercise-card__actions {
         display: flex;
         gap: 2px;
@@ -94,10 +117,19 @@ import type { Exercise } from '../../domain/exercise'
       @for (ex of exercises; track ex.id) {
         <div class="exercise-card" [class.archived]="ex.archived">
           <div class="exercise-card__row">
-            <div class="exercise-card__name">
-              <span class="exercise-name">{{ ex.name }}</span>
-              @if (ex.favorite) {
-                <i class="pi pi-star-fill favorite-icon"></i>
+            <div class="exercise-card__body">
+              <div class="exercise-card__name">
+                <span class="exercise-name">{{ ex.name }}</span>
+                @if (ex.favorite) {
+                  <i class="pi pi-star-fill favorite-icon"></i>
+                }
+              </div>
+              @if (ex.categories.length > 0) {
+                <div class="exercise-card__categories">
+                  @for (cat of ex.categories; track cat.id) {
+                    <span class="category-chip">{{ cat.name }}</span>
+                  }
+                </div>
               }
             </div>
             <div class="exercise-card__meta">
