@@ -340,9 +340,7 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
                       [text]="true"
                       icon="pi pi-eye"
                       [ariaLabel]="'action.view' | translate"
-                      (onClick)="
-                        router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])
-                      "
+                      (onClick)="router.navigate(['/library/strumming-patterns', pattern.id])"
                     />
                     <p-button
                       [text]="true"

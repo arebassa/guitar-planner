@@ -74,6 +74,11 @@ export const routes: Routes = [
             children: [
               { path: '', component: LibraryStrummingPatternsPageComponent },
               { path: 'new', component: LibraryStrummingPatternFormPageComponent },
+              {
+                path: ':id',
+                component: LibraryStrummingPatternFormPageComponent,
+                data: { viewOnly: true },
+              },
               { path: ':id/edit', component: LibraryStrummingPatternFormPageComponent },
             ],
           },
