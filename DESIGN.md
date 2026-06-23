@@ -311,11 +311,30 @@ Component order (top to bottom):
 4. **Quick generate** — single `p-button` (primary) "Generate optimal practice". Disabled with tooltip if no default template set.
 5. **Tip card** — minimal card with tip text and associated category badge.
 
+### Filter panel (global convention)
+
+All two-column pages (exercise library, strumming patterns, categories) use the same **no-background** left panel style:
+
+| Property          | Value                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Width             | ~240px, fixed                                                                                                           |
+| Background        | **Transparent** — same as page background (`var(--surface-ground)`)                                                     |
+| Right border      | `border-right: 1px solid var(--surface-border)`                                                                         |
+| Padding           | `24px 20px`                                                                                                             |
+| Section labels    | Uppercase, 11px, `var(--text-color-secondary)`, `letter-spacing: 0.08em`                                                |
+| Filter items      | Plain text, no background pill; active item: `color: var(--primary-color)`, weight 600                                  |
+| "Limpiar filtros" | Link style, `var(--text-color-secondary)`, top of panel                                                                 |
+| Sticky            | `position: sticky; top: var(--topnav-height, 56px); height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto` |
+
+The panel blends into the page background — the only visual separator is the right border line. No card, no shadow.
+
+---
+
 ### Exercise library
 
-Two-column layout: fixed left panel (filters) + main table area.
+Two-column layout: fixed left panel (see Filter panel above) + main table area.
 
-**Left panel** (~240px, sticky, `var(--surface-card)` background, `border-right: 1px solid var(--surface-border)`):
+**Left panel** (~240px, no background — see Filter panel convention):
 
 - "Limpiar filtros" link at top — resets all filters
 - Category filter (tree or grouped list) — **inclusive**: selecting a parent includes all its descendants
@@ -363,7 +382,7 @@ Two-column layout: fixed left panel (filters) + main table area.
 
 **Page header**: title + subtitle + "Nuevo patrón" primary button top-right.
 
-**Left panel** (~240px, sticky, `var(--surface-card)` background, `border-right: 1px solid var(--surface-border)`):
+**Left panel** (~240px, no background — see Filter panel convention):
 
 - "Limpiar filtros" link at top
 - Time signature filter: button group or checkboxes (4/4 / 3/4 / 2/4 / 6/8)
@@ -387,7 +406,7 @@ Two-column layout: fixed left panel (filter) + main card area.
 
 **Page header**: title `h1` + subtitle line + "Nueva categoría" primary button top-right.
 
-**Left panel** (fixed width ~200px, sticky):
+**Left panel** (~200px, no background — see Filter panel convention):
 
 - Heading "Filtrar por tipo"
 - Filter buttons: All / Exercise / Tip / Shared — one active at a time, highlighted with `var(--primary-color)` border
