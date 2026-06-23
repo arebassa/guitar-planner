@@ -357,6 +357,30 @@ Sections rendered as `p-accordion` panels on mobile, always-expanded cards on de
 
 Drill-down into subcategories via breadcrumb + category selector.
 
+### Strumming patterns library
+
+Two-column layout: fixed left panel (filters) + main table area.
+
+**Page header**: title + subtitle + "Nuevo patrón" primary button top-right.
+
+**Left panel** (~240px, sticky, `var(--surface-card)` background, `border-right: 1px solid var(--surface-border)`):
+
+- "Limpiar filtros" link at top
+- Time signature filter: button group or checkboxes (4/4 / 3/4 / 2/4 / 6/8)
+- Subdivision filter: button group (Corcheas / Semicorcheas)
+- Bars filter: multi-select or range (1–8)
+- All filters additive (AND logic)
+
+**Search bar** above the table — filters by name in real time.
+
+**Main area** — `p-table` with columns: Name (sortable), Time signature, Subdivision, Bars, Actions.
+
+**Row actions**: View detail · Edit · Duplicate · Delete (`p-confirmdialog`). Duplicate creates a copy named "Copia de [nombre]" and opens the edit form.
+
+See `specs/ui/library-strumming-patterns-page.spec.md` for the zero-ambiguity implementation spec.
+
+---
+
 ### Categories page
 
 Two-column layout: fixed left panel (filter) + main card area.
