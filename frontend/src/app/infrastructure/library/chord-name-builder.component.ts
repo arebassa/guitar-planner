@@ -7,7 +7,6 @@ import type { AbstractControl } from '@angular/forms'
 const NATURAL_NOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
 
 const MODIFIERS = [
-  { value: '' as const, label: '♮' },
   { value: '#' as const, label: '#' },
   { value: 'b' as const, label: '♭' },
 ] as const
