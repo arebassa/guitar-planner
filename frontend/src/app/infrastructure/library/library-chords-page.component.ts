@@ -114,10 +114,66 @@ const QUALITY_GROUPS = [
         cursor: pointer;
         user-select: none;
       }
-      .filter-check-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0;
+      .quality-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 4px;
+      }
+      .quality-chip {
+        height: 28px;
+        padding: 0 8px;
+        min-width: 36px;
+        border: 1px solid var(--surface-border);
+        border-radius: 4px;
+        background: var(--surface-ground);
+        color: var(--text-color);
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          color 0.15s;
+      }
+      .quality-chip:hover:not(.quality-chip--active) {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+      .quality-chip--active {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+        color: var(--primary-color);
+      }
+      .tag-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .tag-chip {
+        height: 26px;
+        padding: 0 10px;
+        border: 1px solid var(--surface-border);
+        border-radius: 12px;
+        background: var(--surface-ground);
+        color: var(--text-color);
+        font-size: 0.8rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          color 0.15s;
+      }
+      .tag-chip:hover:not(.tag-chip--active) {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+      .tag-chip--active {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+        color: var(--primary-color);
       }
       .filter-divider {
         border-top: 1px solid var(--surface-border);
@@ -357,17 +413,16 @@ const QUALITY_GROUPS = [
           <span class="filter-section-title">{{ 'library.chord.filter.quality' | translate }}</span>
           @for (group of qualityGroups; track group.key) {
             <span class="filter-group-label">{{ group.labelKey | translate }}</span>
-            <div class="filter-check-grid">
+            <div class="quality-chips">
               @for (q of group.values; track q) {
-                <label class="filter-check-row" [for]="'q-' + q">
-                  <p-checkbox
-                    [binary]="true"
-                    [ngModel]="selectedQualities().has(q)"
-                    (ngModelChange)="toggleQuality(q)"
-                    [inputId]="'q-' + q"
-                  />
-                  <span>{{ q === 'major' ? ('library.chord.quality.major' | translate) : q }}</span>
-                </label>
+                <button
+                  type="button"
+                  class="quality-chip"
+                  [class.quality-chip--active]="selectedQualities().has(q)"
+                  (click)="toggleQuality(q)"
+                >
+                  {{ q === 'major' ? ('library.chord.quality.major' | translate) : q }}
+                </button>
               }
             </div>
           }
@@ -395,17 +450,18 @@ const QUALITY_GROUPS = [
         @if (allTags().length > 0) {
           <div class="filter-section">
             <span class="filter-section-title">{{ 'library.chord.filter.tags' | translate }}</span>
-            @for (tag of allTags(); track tag) {
-              <label class="filter-check-row" [for]="'tag-' + tag">
-                <p-checkbox
-                  [binary]="true"
-                  [ngModel]="selectedTags().has(tag)"
-                  (ngModelChange)="toggleTag(tag)"
-                  [inputId]="'tag-' + tag"
-                />
-                <span>{{ tag }}</span>
-              </label>
-            }
+            <div class="tag-chips">
+              @for (tag of allTags(); track tag) {
+                <button
+                  type="button"
+                  class="tag-chip"
+                  [class.tag-chip--active]="selectedTags().has(tag)"
+                  (click)="toggleTag(tag)"
+                >
+                  {{ tag }}
+                </button>
+              }
+            </div>
           </div>
         }
       </aside>
