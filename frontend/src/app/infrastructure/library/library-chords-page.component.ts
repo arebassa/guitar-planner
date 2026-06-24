@@ -7,7 +7,6 @@ import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { TableModule } from 'primeng/table'
 import { IconField } from 'primeng/iconfield'
 import { InputIcon } from 'primeng/inputicon'
 import { InputText } from 'primeng/inputtext'
@@ -66,7 +65,6 @@ const QUALITY_GROUPS = [
     Skeleton,
     Toast,
     ConfirmDialog,
-    TableModule,
     IconField,
     InputIcon,
     InputText,
@@ -190,6 +188,40 @@ const QUALITY_GROUPS = [
         display: flex;
         flex-direction: column;
         gap: 12px;
+      }
+      .chord-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .chord-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        background: var(--surface-card);
+        gap: 12px;
+      }
+      .chord-row__name {
+        font-weight: 600;
+        flex: 1;
+        min-width: 0;
+      }
+      .chord-row__meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        color: var(--text-color-secondary);
+        font-size: 0.875rem;
+      }
+      .chord-row__actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
       }
       .chord-grid {
         display: grid;
@@ -394,33 +426,26 @@ const QUALITY_GROUPS = [
             "
           />
         } @else if (viewMode() === 'table') {
-          <!-- Table mode -->
-          <p-table [value]="filteredChords()" sortField="name" [sortOrder]="1">
-            <ng-template #header>
-              <tr>
-                <th pSortableColumn="name">
-                  {{ 'library.chord.col.name' | translate }}
-                  <p-sortIcon field="name" />
-                </th>
-                <th>{{ 'library.chord.col.root' | translate }}</th>
-                <th>{{ 'library.chord.col.quality' | translate }}</th>
-                <th>{{ 'library.chord.col.difficulty' | translate }}</th>
-                <th>{{ 'library.chord.col.tags' | translate }}</th>
-                <th style="width: 9rem"></th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-chord>
-              <tr>
-                <td>{{ chord.name }}</td>
-                <td>{{ chord.root ?? '—' }}</td>
-                <td>{{ chord.quality ?? '—' }}</td>
-                <td>{{ chord.difficulty ? stars(chord.difficulty) : '' }}</td>
-                <td>
-                  @for (tag of chord.tags; track tag) {
-                    <p-tag [value]="tag" severity="secondary" styleClass="mr-1" />
+          <!-- List mode (card rows) -->
+          <div class="chord-list">
+            @for (chord of filteredChords(); track chord.id) {
+              <div class="chord-row">
+                <span class="chord-row__name">{{ chord.name }}</span>
+                <div class="chord-row__meta">
+                  @if (chord.root) {
+                    <p-tag [value]="chord.root" severity="secondary" />
                   }
-                </td>
-                <td style="text-align: right; white-space: nowrap">
+                  @if (chord.quality && chord.quality !== 'major') {
+                    <p-tag [value]="chord.quality" severity="secondary" />
+                  }
+                  @if (chord.difficulty) {
+                    <span>{{ stars(chord.difficulty) }}</span>
+                  }
+                  @for (tag of chord.tags; track tag) {
+                    <p-tag [value]="tag" severity="contrast" />
+                  }
+                </div>
+                <div class="chord-row__actions">
                   <p-button
                     [text]="true"
                     severity="secondary"
@@ -449,10 +474,10 @@ const QUALITY_GROUPS = [
                     [ariaLabel]="'action.delete' | translate"
                     (onClick)="confirmDelete(chord)"
                   />
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
+                </div>
+              </div>
+            }
+          </div>
         } @else {
           <!-- Grid mode -->
           <div class="chord-grid">

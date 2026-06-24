@@ -1,8 +1,6 @@
 import { Component, Input, OnInit, computed, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
-import { NgClass } from '@angular/common'
 import { TranslatePipe } from '@ngx-translate/core'
-import { FloatLabel } from 'primeng/floatlabel'
 import { InputText } from 'primeng/inputtext'
 import type { AbstractControl } from '@angular/forms'
 
@@ -53,7 +51,7 @@ function assembleName(root: string | null, quality: string | null): string {
 @Component({
   selector: 'app-chord-name-builder',
   standalone: true,
-  imports: [NgClass, FormsModule, TranslatePipe, FloatLabel, InputText],
+  imports: [FormsModule, TranslatePipe, InputText],
   styles: [
     `
       .chord-builder {
@@ -74,8 +72,9 @@ function assembleName(root: string | null, quality: string | null): string {
         color: var(--text-color-secondary);
       }
       .root-grid {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(6, auto);
+        justify-content: start;
         gap: 6px;
       }
       .root-btn {
@@ -144,12 +143,6 @@ function assembleName(root: string | null, quality: string | null): string {
         background: color-mix(in srgb, var(--primary-color) 15%, transparent);
         color: var(--primary-color);
       }
-      .preview-label {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: var(--primary-color);
-        min-height: 2rem;
-      }
     `,
   ],
   template: `
@@ -197,22 +190,16 @@ function assembleName(root: string | null, quality: string | null): string {
         </div>
       </div>
 
-      <!-- Assembled name preview + override field -->
+      <!-- Name override field -->
       <div class="builder-section">
         <span class="builder-section__title">{{ 'library.chord.builder.name' | translate }}</span>
-        @if (assembledName()) {
-          <span class="preview-label">{{ assembledName() }}</span>
-        }
-        <p-floatlabel>
-          <input
-            pInputText
-            id="field-chord-name"
-            [ngModel]="nameControl.value"
-            (ngModelChange)="nameControl.setValue($event)"
-            style="width: 100%"
-          />
-          <label for="field-chord-name">{{ 'library.chord.field.name' | translate }}</label>
-        </p-floatlabel>
+        <input
+          pInputText
+          id="field-chord-name"
+          [ngModel]="nameControl.value"
+          (ngModelChange)="nameControl.setValue($event)"
+          style="width: 100%"
+        />
       </div>
     </div>
   `,

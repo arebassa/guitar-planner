@@ -1,15 +1,19 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
 import { ActivatedRoute, Router } from '@angular/router'
-import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms'
+import {
+  FormsModule,
+  ReactiveFormsModule,
+  FormGroup,
+  FormControl,
+  Validators,
+} from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
-import { InputNumber } from 'primeng/inputnumber'
-import { FloatLabel } from 'primeng/floatlabel'
+import { Rating } from 'primeng/rating'
 import { Chip } from 'primeng/chip'
-import { InputText } from 'primeng/inputtext'
 import { AutoComplete } from 'primeng/autocomplete'
 import { MessageService } from 'primeng/api'
 import { ChordService } from '../../application/chord.service'
@@ -19,16 +23,15 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
   selector: 'app-library-chord-form-page',
   standalone: true,
   imports: [
+    FormsModule,
     ReactiveFormsModule,
     TranslatePipe,
     Button,
     Toast,
     Message,
     Skeleton,
-    InputNumber,
-    FloatLabel,
+    Rating,
     Chip,
-    InputText,
     AutoComplete,
     ChordNameBuilderComponent,
   ],
@@ -57,26 +60,28 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
         flex: 1;
       }
       .page-content {
+        display: grid;
+        grid-template-columns: 1fr 280px;
+        gap: 32px;
+        padding: 24px;
+        max-width: 960px;
+        align-items: start;
+      }
+      .metadata-col {
         display: flex;
         flex-direction: column;
-        gap: 16px;
-        padding: 24px;
-        max-width: 720px;
+        gap: 20px;
+        padding-top: 4px;
       }
       .field {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
       }
       .field label {
         font-size: 0.875rem;
-        font-weight: 500;
+        font-weight: 600;
         color: var(--text-color-secondary);
-      }
-      .tags-input-row {
-        display: flex;
-        gap: 8px;
-        align-items: center;
       }
       .tags-chips {
         display: flex;
@@ -86,6 +91,7 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
       }
       @media (max-width: 767px) {
         .page-content {
+          grid-template-columns: 1fr;
           padding: 16px;
         }
       }
@@ -106,35 +112,30 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
       </div>
     </div>
 
-    <div class="page-content">
-      @if (loading()) {
+    @if (loading()) {
+      <div style="padding: 24px">
         <p-skeleton height="300px" styleClass="w-full" />
-      } @else {
-        @if (loadError()) {
-          <p-message severity="error" [text]="'library.chord.load_error' | translate" />
-        } @else {
-          <!-- Chord name builder -->
-          <app-chord-name-builder
-            [nameControl]="form.controls.name"
-            [rootControl]="form.controls.root"
-            [qualityControl]="form.controls.quality"
-          />
+      </div>
+    } @else if (loadError()) {
+      <div style="padding: 24px">
+        <p-message severity="error" [text]="'library.chord.load_error' | translate" />
+      </div>
+    } @else {
+      <div class="page-content">
+        <!-- Left: chord name builder -->
+        <app-chord-name-builder
+          [nameControl]="form.controls.name"
+          [rootControl]="form.controls.root"
+          [qualityControl]="form.controls.quality"
+        />
 
-          <!-- Difficulty -->
+        <!-- Right: metadata -->
+        <div class="metadata-col">
           <div class="field">
             <label for="field-difficulty">{{ 'library.chord.field.difficulty' | translate }}</label>
-            <p-inputnumber
-              id="field-difficulty"
-              [formControl]="form.controls.difficulty"
-              [min]="1"
-              [max]="5"
-              [showButtons]="true"
-              [step]="1"
-              style="width: 140px"
-            />
+            <p-rating id="field-difficulty" [formControl]="form.controls.difficulty" [stars]="5" />
           </div>
 
-          <!-- Tags -->
           <div class="field">
             <label for="field-tags">{{ 'library.chord.field.tags' | translate }}</label>
             <p-autocomplete
@@ -148,7 +149,7 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
               [placeholder]="'library.chord.field.tags_placeholder' | translate"
               style="width: 100%"
             />
-            @if (form.controls.tags.value?.length > 0) {
+            @if (form.controls.tags.value.length > 0) {
               <div class="tags-chips">
                 @for (tag of form.controls.tags.value; track tag) {
                   <p-chip [label]="tag" [removable]="true" (onRemove)="removeTag(tag)" />
@@ -156,9 +157,9 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
               </div>
             }
           </div>
-        }
-      }
-    </div>
+        </div>
+      </div>
+    }
   `,
 })
 export class LibraryChordFormPageComponent implements OnInit {
