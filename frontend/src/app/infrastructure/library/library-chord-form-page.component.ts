@@ -13,8 +13,7 @@ import { Toast } from 'primeng/toast'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Rating } from 'primeng/rating'
-import { Chip } from 'primeng/chip'
-import { AutoComplete } from 'primeng/autocomplete'
+import { InputText } from 'primeng/inputtext'
 import { MessageService } from 'primeng/api'
 import { ChordService } from '../../application/chord.service'
 import { ChordNameBuilderComponent } from './chord-name-builder.component'
@@ -31,8 +30,7 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
     Message,
     Skeleton,
     Rating,
-    Chip,
-    AutoComplete,
+    InputText,
     ChordNameBuilderComponent,
   ],
   providers: [MessageService],
@@ -76,18 +74,49 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
       .field {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 8px;
       }
       .field label {
         font-size: 0.875rem;
         font-weight: 600;
         color: var(--text-color-secondary);
       }
-      .tags-chips {
+      .tag-picker {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-        margin-top: 6px;
+      }
+      .tag-chip {
+        height: 28px;
+        padding: 0 12px;
+        border: 1px solid var(--surface-border);
+        border-radius: 12px;
+        background: var(--surface-ground);
+        color: var(--text-color);
+        font-size: 0.8rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          color 0.15s;
+      }
+      .tag-chip:hover:not(.tag-chip--active) {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+      .tag-chip--active {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+        color: var(--primary-color);
+      }
+      .tag-new-row {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .tag-new-row input {
+        flex: 1;
       }
       @media (max-width: 767px) {
         .page-content {
@@ -137,25 +166,41 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
           </div>
 
           <div class="field">
-            <label for="field-tags">{{ 'library.chord.field.tags' | translate }}</label>
-            <p-autocomplete
-              id="field-tags"
-              [(ngModel)]="tagInput"
-              [ngModelOptions]="{ standalone: true }"
-              [suggestions]="tagSuggestions()"
-              (completeMethod)="filterTags($event)"
-              (keyup.enter)="addTagFromInput()"
-              (onSelect)="addTagFromSuggestion($event.value)"
-              [placeholder]="'library.chord.field.tags_placeholder' | translate"
-              style="width: 100%"
-            />
-            @if (form.controls.tags.value.length > 0) {
-              <div class="tags-chips">
-                @for (tag of form.controls.tags.value; track tag) {
-                  <p-chip [label]="tag" [removable]="true" (onRemove)="removeTag(tag)" />
+            <label>{{ 'library.chord.field.tags' | translate }}</label>
+
+            <!-- Existing tags as toggle chips -->
+            @if (allTags().length > 0) {
+              <div class="tag-picker">
+                @for (tag of allTags(); track tag) {
+                  <button
+                    type="button"
+                    class="tag-chip"
+                    [class.tag-chip--active]="isTagSelected(tag)"
+                    (click)="toggleTag(tag)"
+                  >
+                    {{ tag }}
+                  </button>
                 }
               </div>
             }
+
+            <!-- New tag input -->
+            <div class="tag-new-row">
+              <input
+                pInputText
+                [(ngModel)]="newTagInput"
+                [ngModelOptions]="{ standalone: true }"
+                (keyup.enter)="addNewTag()"
+                [placeholder]="'library.chord.field.tags_placeholder' | translate"
+              />
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-plus"
+                [ariaLabel]="'action.add' | translate"
+                (onClick)="addNewTag()"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -173,8 +218,7 @@ export class LibraryChordFormPageComponent implements OnInit {
   readonly loadError = signal(false)
   readonly isEditMode = signal(false)
   readonly allTags = signal<string[]>([])
-  readonly tagSuggestions = signal<string[]>([])
-  tagInput = ''
+  newTagInput = ''
 
   readonly form = new FormGroup({
     name: new FormControl('', {
@@ -199,7 +243,9 @@ export class LibraryChordFormPageComponent implements OnInit {
         this.chordId ? this.loadChord() : Promise.resolve(),
         this.chordService.getTags(),
       ])
-      this.allTags.set(tags)
+      // Merge DB tags with selected tags so picker always shows all relevant options
+      const merged = [...new Set([...tags, ...this.form.controls.tags.value])].sort()
+      this.allTags.set(merged)
     } catch {
       this.loadError.set(true)
     } finally {
@@ -207,29 +253,31 @@ export class LibraryChordFormPageComponent implements OnInit {
     }
   }
 
-  filterTags(event: { query: string }): void {
-    const q = event.query.toLowerCase()
-    const existing = new Set(this.form.controls.tags.value)
-    this.tagSuggestions.set(
-      this.allTags().filter((t) => t.toLowerCase().includes(q) && !existing.has(t)),
-    )
+  isTagSelected(tag: string): boolean {
+    return this.form.controls.tags.value.includes(tag)
   }
 
-  addTagFromInput(): void {
-    const val = this.tagInput.trim()
-    if (!val) return
-    this.addTag(val)
-    this.tagInput = ''
-  }
-
-  addTagFromSuggestion(tag: string): void {
-    this.addTag(tag)
-    this.tagInput = ''
-  }
-
-  removeTag(tag: string): void {
+  toggleTag(tag: string): void {
     const current = this.form.controls.tags.value
-    this.form.controls.tags.setValue(current.filter((t) => t !== tag))
+    if (current.includes(tag)) {
+      this.form.controls.tags.setValue(current.filter((t) => t !== tag))
+    } else {
+      this.form.controls.tags.setValue([...current, tag])
+    }
+  }
+
+  addNewTag(): void {
+    const val = this.newTagInput.trim()
+    if (!val) return
+    // Add to picker list if not already there
+    if (!this.allTags().includes(val)) {
+      this.allTags.set([...this.allTags(), val].sort())
+    }
+    // Select it
+    if (!this.form.controls.tags.value.includes(val)) {
+      this.form.controls.tags.setValue([...this.form.controls.tags.value, val])
+    }
+    this.newTagInput = ''
   }
 
   navigateBack(): void {
@@ -269,12 +317,5 @@ export class LibraryChordFormPageComponent implements OnInit {
       difficulty: chord.difficulty,
       tags: chord.tags,
     })
-  }
-
-  private addTag(tag: string): void {
-    const current = this.form.controls.tags.value
-    if (!current.includes(tag)) {
-      this.form.controls.tags.setValue([...current, tag])
-    }
   }
 }
