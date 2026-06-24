@@ -281,7 +281,7 @@ export class ChordNameBuilderComponent implements OnInit {
   }
 
   pickModifier(mod: '' | '#' | 'b'): void {
-    this.selectedModifier.set(mod)
+    this.selectedModifier.set(this.selectedModifier() === mod && mod !== '' ? '' : mod)
     this.rootControl?.setValue(this.selectedRoot())
     this.syncName()
   }
