@@ -168,22 +168,6 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
           <div class="field">
             <label>{{ 'library.chord.field.tags' | translate }}</label>
 
-            <!-- Existing tags as toggle chips -->
-            @if (allTags().length > 0) {
-              <div class="tag-picker">
-                @for (tag of allTags(); track tag) {
-                  <button
-                    type="button"
-                    class="tag-chip"
-                    [class.tag-chip--active]="isTagSelected(tag)"
-                    (click)="toggleTag(tag)"
-                  >
-                    {{ tag }}
-                  </button>
-                }
-              </div>
-            }
-
             <!-- New tag input -->
             <div class="tag-new-row">
               <input
@@ -201,6 +185,22 @@ import { ChordNameBuilderComponent } from './chord-name-builder.component'
                 (onClick)="addNewTag()"
               />
             </div>
+
+            <!-- Existing tags as toggle chips -->
+            @if (allTags().length > 0) {
+              <div class="tag-picker">
+                @for (tag of allTags(); track tag) {
+                  <button
+                    type="button"
+                    class="tag-chip"
+                    [class.tag-chip--active]="isTagSelected(tag)"
+                    (click)="toggleTag(tag)"
+                  >
+                    {{ tag }}
+                  </button>
+                }
+              </div>
+            }
           </div>
         </div>
       </div>
