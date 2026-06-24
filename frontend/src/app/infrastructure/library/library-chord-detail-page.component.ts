@@ -8,6 +8,7 @@ import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Dialog } from 'primeng/dialog'
+import { Tag } from 'primeng/tag'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { ChordService } from '../../application/chord.service'
 import { ChordFingeringService } from '../../application/chord-fingering.service'
@@ -31,6 +32,7 @@ import { ChordDiagramComponent } from './chord-diagram.component'
     Skeleton,
     ConfirmDialog,
     Dialog,
+    Tag,
     ChordFingeringEditorComponent,
     ChordDiagramComponent,
   ],
@@ -46,8 +48,6 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       }
       .sticky-header__bar {
-        max-width: 1400px;
-        margin: 0 auto;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -60,19 +60,71 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         font-weight: 700;
         flex: 1;
       }
-      .chord-body {
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .page-content {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        padding: 24px;
         max-width: 1400px;
         margin: 0 auto;
-        width: 100%;
+        box-sizing: border-box;
+      }
+      .chord-meta-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 20px;
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        background: var(--surface-card);
+      }
+      .chord-meta-card__left {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .chord-meta-card__right {
+        flex-shrink: 0;
+      }
+      .chord-meta__name {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary-color);
+      }
+      .chord-meta__subtitle {
+        font-size: 0.95rem;
+        color: var(--text-color-secondary);
+      }
+      .chord-meta__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .fingerings-section {
         display: flex;
         flex-direction: column;
         gap: 16px;
-        padding: 24px;
-        box-sizing: border-box;
+      }
+      .fingerings-section__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .fingerings-section__header h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
       }
       .fingerings-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
         gap: 16px;
       }
       .fingering-card {
@@ -99,8 +151,14 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         justify-content: flex-end;
       }
       @media (max-width: 767px) {
-        .chord-body {
+        .page-content {
           padding: 16px;
+        }
+        .chord-meta-card {
+          flex-direction: column;
+        }
+        .fingerings-grid {
+          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
         }
       }
     `,
@@ -109,7 +167,7 @@ import { ChordDiagramComponent } from './chord-diagram.component'
     <p-toast />
     <p-confirmdialog />
 
-    <!-- Editor dialog (create & edit) -->
+    <!-- Editor dialog -->
     <p-dialog
       [visible]="showDialog()"
       (visibleChange)="!$event && cancelEditor()"
@@ -137,53 +195,107 @@ import { ChordDiagramComponent } from './chord-diagram.component'
       </ng-template>
     </p-dialog>
 
+    <!-- Sticky header -->
     <div class="sticky-header">
       <div class="sticky-header__bar">
         <p-button [text]="true" icon="pi pi-arrow-left" (onClick)="navigateBack()" />
         <h1>{{ chord()?.name ?? '...' }}</h1>
-        <p-button
-          icon="pi pi-plus"
-          [label]="'library.chord.fingering.add' | translate"
-          (onClick)="startCreate()"
-        />
+        <div class="header-actions">
+          <p-button
+            [outlined]="true"
+            severity="secondary"
+            icon="pi pi-pencil"
+            [label]="'action.edit' | translate"
+            [disabled]="!chord()"
+            (onClick)="editChord()"
+          />
+          <p-button
+            [outlined]="true"
+            severity="danger"
+            icon="pi pi-trash"
+            [label]="'action.delete' | translate"
+            [disabled]="!chord()"
+            (onClick)="confirmDeleteChord()"
+          />
+        </div>
       </div>
     </div>
 
-    <div class="chord-body">
+    <div class="page-content">
       @if (loading()) {
-        @for (_ of [1, 2, 3]; track $index) {
-          <p-skeleton height="200px" styleClass="w-full" />
-        }
+        <p-skeleton height="120px" styleClass="w-full" />
+        <p-skeleton height="200px" styleClass="w-full" />
       } @else if (loadError()) {
         <p-message severity="error" [text]="'library.chord.load_error' | translate" />
       } @else {
-        @if (fingerings().length === 0) {
-          <p-message severity="info" [text]="'library.chord.fingering.empty' | translate" />
-        }
-
-        <div class="fingerings-grid">
-          @for (f of fingerings(); track f.id) {
-            <div class="fingering-card">
-              <app-chord-diagram [fingeringData]="f.fingeringData" />
-              <span class="fingering-card__label">{{ f.label }}</span>
-              <div class="fingering-card__actions">
-                <p-button
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="startEdit(f)"
-                />
-                <p-button
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(f)"
-                />
+        <!-- Chord metadata card -->
+        <div class="chord-meta-card">
+          <div class="chord-meta-card__left">
+            <h2 class="chord-meta__name">{{ chord()?.name }}</h2>
+            @if (chord()?.root || chord()?.quality) {
+              <span class="chord-meta__subtitle">
+                {{ chord()?.root
+                }}{{
+                  chord()?.quality && chord()?.quality !== 'major' ? ' ' + chord()?.quality : ''
+                }}
+              </span>
+            }
+            @if ((chord()?.tags ?? []).length > 0) {
+              <div class="chord-meta__tags">
+                @for (tag of chord()?.tags ?? []; track tag) {
+                  <p-tag [value]="tag" severity="secondary" />
+                }
               </div>
-            </div>
+            }
+          </div>
+          <div class="chord-meta-card__right">
+            @if (chord()?.difficulty) {
+              <p-tag severity="info" [value]="stars(chord()!.difficulty!)" />
+            }
+          </div>
+        </div>
+
+        <!-- Fingerings section -->
+        <div class="fingerings-section">
+          <div class="fingerings-section__header">
+            <h3>{{ 'library.chord.fingering.title' | translate }}</h3>
+            <p-button
+              [outlined]="true"
+              severity="secondary"
+              icon="pi pi-plus"
+              [label]="'library.chord.fingering.add' | translate"
+              (onClick)="startCreate()"
+            />
+          </div>
+
+          @if (fingerings().length === 0) {
+            <p-message severity="info" [text]="'library.chord.fingering.empty' | translate" />
           }
+
+          <div class="fingerings-grid">
+            @for (f of fingerings(); track f.id) {
+              <div class="fingering-card">
+                <app-chord-diagram [fingeringData]="f.fingeringData" />
+                <span class="fingering-card__label">{{ f.label }}</span>
+                <div class="fingering-card__actions">
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'action.edit' | translate"
+                    (onClick)="startEdit(f)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="danger"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'action.delete' | translate"
+                    (onClick)="confirmDelete(f)"
+                  />
+                </div>
+              </div>
+            }
+          </div>
         </div>
       }
     </div>
@@ -232,8 +344,36 @@ export class LibraryChordDetailPageComponent implements OnInit {
     }
   }
 
+  stars(n: number): string {
+    return '★'.repeat(n)
+  }
+
   navigateBack(): void {
     void this.router.navigate(['/library/chords'])
+  }
+
+  editChord(): void {
+    void this.router.navigate(['/library/chords', this.chordId, 'edit'])
+  }
+
+  confirmDeleteChord(): void {
+    const chord = this.chord()
+    if (!chord) return
+    this.confirmationService.confirm({
+      message: this.t.instant('library.chord.delete_confirm', { name: chord.name }),
+      accept: async () => {
+        try {
+          await this.chordService.delete(this.chordId)
+          void this.router.navigate(['/library/chords'])
+        } catch {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.t.instant('common.error'),
+            detail: this.t.instant('library.chord.delete_error'),
+          })
+        }
+      },
+    })
   }
 
   startCreate(): void {

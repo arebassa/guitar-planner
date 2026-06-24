@@ -4,6 +4,7 @@ import type { UpdateChord } from '../../../application/usecases/UpdateChord.js'
 import type { DeleteChord } from '../../../application/usecases/DeleteChord.js'
 import type { GetChords } from '../../../application/usecases/GetChords.js'
 import type { GetChord } from '../../../application/usecases/GetChord.js'
+import type { GetChordTags } from '../../../application/usecases/GetChordTags.js'
 import type { CreateChordData, UpdateChordData } from '../../../domain/ports/chord.repository.js'
 
 export interface ChordUseCases {
@@ -12,9 +13,15 @@ export interface ChordUseCases {
   delete: DeleteChord
   getAll: GetChords
   getOne: GetChord
+  getTags: GetChordTags
 }
 
 export function registerChordRoutes(app: FastifyInstance, useCases: ChordUseCases): void {
+  app.get('/library/chords/tags', async (_request, reply) => {
+    const tags = await useCases.getTags.execute()
+    return reply.send(tags)
+  })
+
   app.get<{ Querystring: { q?: string } }>('/library/chords', async (request, reply) => {
     const chords = await useCases.getAll.execute(request.query.q)
     return reply.send(chords)

@@ -276,6 +276,10 @@ model ExerciseAttachment {
 model Chord {
   id         String           @id @default(uuid())
   name       String           @unique
+  root       String?
+  quality    String?
+  difficulty Int?
+  tags       String[]
   fingerings ChordFingering[]
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt

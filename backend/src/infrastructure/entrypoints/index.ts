@@ -91,6 +91,7 @@ import { UpdateChord } from '../../application/usecases/UpdateChord.js'
 import { DeleteChord } from '../../application/usecases/DeleteChord.js'
 import { GetChords } from '../../application/usecases/GetChords.js'
 import { GetChord } from '../../application/usecases/GetChord.js'
+import { GetChordTags } from '../../application/usecases/GetChordTags.js'
 import { CreateChordFingering } from '../../application/usecases/CreateChordFingering.js'
 import { UpdateChordFingering } from '../../application/usecases/UpdateChordFingering.js'
 import { DeleteChordFingering } from '../../application/usecases/DeleteChordFingering.js'
@@ -217,6 +218,7 @@ registerChordRoutes(app, {
   delete: new DeleteChord(chordRepo),
   getAll: new GetChords(chordRepo),
   getOne: new GetChord(chordRepo),
+  getTags: new GetChordTags(chordRepo),
 })
 
 registerChordFingeringRoutes(app, {

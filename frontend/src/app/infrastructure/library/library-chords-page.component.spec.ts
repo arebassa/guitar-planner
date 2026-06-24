@@ -8,22 +8,38 @@ import { LibraryChordsPageComponent } from './library-chords-page.component'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
 
-const CHORD_A: Chord = { id: 'c1', name: 'Am' }
-const CHORD_B: Chord = { id: 'c2', name: 'Bm' }
+const mkChord = (overrides: Partial<Chord> & Pick<Chord, 'id' | 'name'>): Chord => ({
+  root: null,
+  quality: null,
+  difficulty: null,
+  tags: [],
+  ...overrides,
+})
+
+const CHORD_A = mkChord({
+  id: 'c1',
+  name: 'Am',
+  root: 'A',
+  quality: 'm',
+  difficulty: 2,
+  tags: ['open'],
+})
+const CHORD_B = mkChord({ id: 'c2', name: 'Bm', root: 'B', quality: 'm' })
+const CHORD_C = mkChord({ id: 'c3', name: 'C', root: 'C', quality: 'major', difficulty: 1 })
 
 describe('LibraryChordsPageComponent', () => {
   let comp: LibraryChordsPageComponent
-  let mockChordSvc: { search: jest.Mock; create: jest.Mock; update: jest.Mock; delete: jest.Mock }
+  let mockChordSvc: { search: jest.Mock; create: jest.Mock; delete: jest.Mock; getTags: jest.Mock }
   let mockRouter: { navigate: jest.Mock }
   let mockConfirmSvc: { confirm: jest.Mock }
   let mockMsgSvc: { add: jest.Mock }
 
   beforeEach(() => {
     mockChordSvc = {
-      search: jest.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD_A, CHORD_B]),
+      search: jest.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD_A, CHORD_B, CHORD_C]),
       create: jest.fn<() => Promise<Chord>>().mockResolvedValue(CHORD_A),
-      update: jest.fn<() => Promise<Chord>>().mockResolvedValue(CHORD_A),
       delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      getTags: jest.fn<() => Promise<string[]>>().mockResolvedValue(['open']),
     }
     mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
     mockConfirmSvc = { confirm: jest.fn() }
@@ -35,7 +51,10 @@ describe('LibraryChordsPageComponent', () => {
         { provide: Router, useValue: mockRouter },
         { provide: ConfirmationService, useValue: mockConfirmSvc },
         { provide: MessageService, useValue: mockMsgSvc },
-        { provide: TranslateService, useValue: { instant: jest.fn((k: string) => k) } },
+        {
+          provide: TranslateService,
+          useValue: { instant: jest.fn((k: string, p?: any) => p?.name ?? k) },
+        },
       ],
     })
 
@@ -44,10 +63,12 @@ describe('LibraryChordsPageComponent', () => {
   })
 
   describe('ngOnInit', () => {
-    it('loads all chords via search("")', async () => {
+    it('loads chords and tags in parallel', async () => {
       await comp.ngOnInit()
       expect(mockChordSvc.search).toHaveBeenCalledWith('')
-      expect(comp.chords().length).toBe(2)
+      expect(mockChordSvc.getTags).toHaveBeenCalled()
+      expect(comp.allChords().length).toBe(3)
+      expect(comp.allTags()).toEqual(['open'])
     })
 
     it('sets loading to false after load', async () => {
@@ -55,64 +76,126 @@ describe('LibraryChordsPageComponent', () => {
       expect(comp.loading()).toBe(false)
     })
 
-    it('shows error toast when search fails', async () => {
+    it('shows error toast when load fails', async () => {
       mockChordSvc.search.mockRejectedValue(new Error('network'))
       await comp.ngOnInit()
       expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
     })
   })
 
-  describe('onFormSave — create', () => {
-    it('calls chordService.create when no editingId', async () => {
-      comp.formName = 'Dm'
-      await comp.onFormSave()
-      expect(mockChordSvc.create).toHaveBeenCalledWith('Dm')
-      expect(mockChordSvc.update).not.toHaveBeenCalled()
+  describe('filteredChords', () => {
+    beforeEach(async () => {
+      await comp.ngOnInit()
     })
 
-    it('reloads chords after creating', async () => {
-      comp.formName = 'Dm'
-      await comp.onFormSave()
-      expect(mockChordSvc.search).toHaveBeenCalledWith('')
+    it('returns all chords when no filters active', () => {
+      expect(comp.filteredChords().length).toBe(3)
     })
 
-    it('resets the form after creating', async () => {
-      comp.formName = 'Dm'
-      await comp.onFormSave()
-      expect(comp.formName).toBe('')
-      expect(comp.showForm).toBe(false)
+    it('filters by search query (case-insensitive)', () => {
+      comp.searchQuery.set('am')
+      expect(comp.filteredChords().map((c) => c.id)).toEqual(['c1'])
+    })
+
+    it('filters by selected root', () => {
+      comp.toggleRoot('A')
+      expect(comp.filteredChords().map((c) => c.id)).toEqual(['c1'])
+    })
+
+    it('filters by selected quality', () => {
+      comp.toggleQuality('major')
+      expect(comp.filteredChords().map((c) => c.id)).toEqual(['c3'])
+    })
+
+    it('filters by selected difficulty', () => {
+      comp.toggleDifficulty(2)
+      expect(comp.filteredChords().map((c) => c.id)).toEqual(['c1'])
+    })
+
+    it('filters by selected tag', () => {
+      comp.toggleTag('open')
+      expect(comp.filteredChords().map((c) => c.id)).toEqual(['c1'])
+    })
+
+    it('combines multiple filters with AND logic', () => {
+      comp.toggleRoot('A')
+      comp.toggleQuality('m')
+      expect(comp.filteredChords().map((c) => c.id)).toEqual(['c1'])
+    })
+
+    it('returns empty when no chord matches combined filters', () => {
+      comp.toggleRoot('A')
+      comp.toggleQuality('major')
+      expect(comp.filteredChords().length).toBe(0)
     })
   })
 
-  describe('onFormSave — update', () => {
-    it('calls chordService.update with the editing id', async () => {
-      comp.editingId.set('c1')
-      comp.formName = 'Am7'
-      await comp.onFormSave()
-      expect(mockChordSvc.update).toHaveBeenCalledWith('c1', 'Am7')
-      expect(mockChordSvc.create).not.toHaveBeenCalled()
+  describe('clearFilters', () => {
+    beforeEach(async () => {
+      await comp.ngOnInit()
     })
 
-    it('clears editingId after updating', async () => {
-      comp.editingId.set('c1')
-      comp.formName = 'Am7'
-      await comp.onFormSave()
-      expect(comp.editingId()).toBeNull()
+    it('resets all filters', () => {
+      comp.toggleRoot('A')
+      comp.toggleQuality('m')
+      comp.searchQuery.set('test')
+      comp.clearFilters()
+      expect(comp.selectedRoots().size).toBe(0)
+      expect(comp.selectedQualities().size).toBe(0)
+      expect(comp.searchQuery()).toBe('')
+      expect(comp.filteredChords().length).toBe(3)
     })
   })
 
-  describe('onFormSave — validation', () => {
-    it('does NOT call any service when formName is blank', async () => {
-      comp.formName = '   '
-      await comp.onFormSave()
-      expect(mockChordSvc.create).not.toHaveBeenCalled()
-      expect(mockChordSvc.update).not.toHaveBeenCalled()
+  describe('toggleRoot / toggleQuality / toggleDifficulty / toggleTag', () => {
+    it('toggles root on/off', () => {
+      comp.toggleRoot('C')
+      expect(comp.selectedRoots().has('C')).toBe(true)
+      comp.toggleRoot('C')
+      expect(comp.selectedRoots().has('C')).toBe(false)
     })
 
-    it('shows error toast when service throws', async () => {
-      mockChordSvc.create.mockRejectedValue(new Error('server error'))
-      comp.formName = 'Em'
-      await comp.onFormSave()
+    it('toggles quality on/off', () => {
+      comp.toggleQuality('m7')
+      expect(comp.selectedQualities().has('m7')).toBe(true)
+      comp.toggleQuality('m7')
+      expect(comp.selectedQualities().has('m7')).toBe(false)
+    })
+
+    it('toggles difficulty on/off', () => {
+      comp.toggleDifficulty(3)
+      expect(comp.selectedDifficulties().has(3)).toBe(true)
+      comp.toggleDifficulty(3)
+      expect(comp.selectedDifficulties().has(3)).toBe(false)
+    })
+  })
+
+  describe('viewDetail', () => {
+    it('navigates to /library/chords/:id', () => {
+      comp.viewDetail(CHORD_A)
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/chords', 'c1'])
+    })
+  })
+
+  describe('editChord', () => {
+    it('navigates to /library/chords/:id/edit', () => {
+      comp.editChord(CHORD_A)
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/chords', 'c1', 'edit'])
+    })
+  })
+
+  describe('onDuplicate', () => {
+    it('creates a copy with duplicate_prefix + name and navigates to edit', async () => {
+      await comp.onDuplicate(CHORD_A)
+      expect(mockChordSvc.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: expect.stringContaining('Am') }),
+      )
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/chords', 'c1', 'edit'])
+    })
+
+    it('shows error toast when duplicate fails', async () => {
+      mockChordSvc.create.mockRejectedValue(new Error('error'))
+      await comp.onDuplicate(CHORD_A)
       expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
     })
   })
@@ -126,7 +209,6 @@ describe('LibraryChordsPageComponent', () => {
     })
 
     it('calls chordService.delete on accept', async () => {
-      mockChordSvc.search.mockResolvedValue([CHORD_B])
       let acceptPromise: Promise<void>
       mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => {
         acceptPromise = accept()
@@ -137,7 +219,7 @@ describe('LibraryChordsPageComponent', () => {
     })
 
     it('shows error toast when delete fails', async () => {
-      mockChordSvc.delete.mockRejectedValue(new Error('delete failed'))
+      mockChordSvc.delete.mockRejectedValue(new Error('del failed'))
       let acceptPromise: Promise<void>
       mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => {
         acceptPromise = accept()
@@ -148,26 +230,14 @@ describe('LibraryChordsPageComponent', () => {
     })
   })
 
-  describe('filteredByNote', () => {
-    beforeEach(async () => {
-      await comp.ngOnInit()
+  describe('viewMode', () => {
+    it('starts in table mode', () => {
+      expect(comp.viewMode()).toBe('table')
     })
 
-    it('filters chords by selected note prefix', () => {
-      comp.selectedNote.set('A')
-      expect(comp.filteredByNote().every((c) => c.name.toLowerCase().startsWith('a'))).toBe(true)
-    })
-
-    it('returns all chords when no note is selected', () => {
-      comp.selectedNote.set(null)
-      expect(comp.filteredByNote().length).toBe(2)
-    })
-  })
-
-  describe('viewDetail', () => {
-    it('navigates to /library/chords/:id', () => {
-      comp.viewDetail(CHORD_A)
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/chords', 'c1'])
+    it('switches to grid mode', () => {
+      comp.viewMode.set('grid')
+      expect(comp.viewMode()).toBe('grid')
     })
   })
 })
