@@ -7,8 +7,6 @@ import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { IconField } from 'primeng/iconfield'
-import { InputIcon } from 'primeng/inputicon'
 import { InputText } from 'primeng/inputtext'
 import { Checkbox } from 'primeng/checkbox'
 import { Tag } from 'primeng/tag'
@@ -65,8 +63,6 @@ const QUALITY_GROUPS = [
     Skeleton,
     Toast,
     ConfirmDialog,
-    IconField,
-    InputIcon,
     InputText,
     Checkbox,
     Tag,
@@ -74,82 +70,70 @@ const QUALITY_GROUPS = [
   providers: [ConfirmationService, MessageService],
   styles: [
     `
-      .sticky-header {
-        position: sticky;
-        top: var(--topnav-height, 56px);
-        z-index: 99;
-        background: var(--surface-card);
-        border-bottom: 1px solid var(--surface-border);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      }
-      .sticky-header__bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 24px;
-        gap: 16px;
-      }
-      .sticky-header__bar h1 {
-        margin: 0;
-        font-size: 1.2rem;
-        font-weight: 700;
-        flex: 1;
-      }
-      .header-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
       .page-layout {
         display: flex;
-        gap: 24px;
-        padding: 24px;
+        min-height: calc(100vh - var(--topnav-height, 56px));
       }
       .filter-panel {
         width: 240px;
         flex-shrink: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-      .filter-clear-btn {
-        background: none;
-        border: none;
-        color: var(--primary-color);
-        cursor: pointer;
-        font-size: 0.875rem;
-        padding: 0;
-        text-align: left;
-        font-family: inherit;
+        padding: 24px 20px;
+        position: sticky;
+        top: var(--topnav-height, 56px);
+        align-self: flex-start;
+        height: calc(100vh - var(--topnav-height, 56px));
+        overflow-y: auto;
       }
       .filter-section {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
+        margin-bottom: 20px;
       }
-      .filter-section__title {
-        font-size: 0.8rem;
-        font-weight: 600;
+      .filter-section-title {
+        display: block;
+        font-size: var(--text-xs);
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.08em;
         color: var(--text-color-secondary);
+        margin-bottom: 8px;
       }
-      .filter-group {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        margin-bottom: 4px;
-      }
-      .filter-group__label {
-        font-size: 0.75rem;
+      .filter-group-label {
+        display: block;
+        font-size: var(--text-xs);
         color: var(--text-color-secondary);
         font-style: italic;
+        margin-bottom: 4px;
+        margin-top: 8px;
       }
-      .filter-checkbox {
+      .filter-check-row {
         display: flex;
         align-items: center;
-        gap: 6px;
-        font-size: 0.875rem;
+        gap: 8px;
+        padding: 4px 0;
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+        cursor: pointer;
+        user-select: none;
+      }
+      .filter-divider {
+        border-top: 1px solid var(--surface-border);
+        margin: 16px 0;
+      }
+      .clear-btn {
+        display: block;
+        width: 100%;
+        text-align: left;
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+        cursor: pointer;
+        margin-bottom: 16px;
+        background: none;
+        border: none;
+        padding: 0;
+        font-family: inherit;
+      }
+      .clear-btn.active {
+        color: var(--primary-color);
+        font-weight: 600;
       }
       .root-grid {
         display: flex;
@@ -187,7 +171,44 @@ const QUALITY_GROUPS = [
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 20px;
+        padding: 24px;
+      }
+      .page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .header-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .page-title {
+        font-size: var(--text-xl);
+        font-weight: 700;
+        color: var(--text-color);
+      }
+      .page-subtitle {
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+      }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .search-bar {
+        display: flex;
+      }
+      .search-input {
+        width: 100%;
+      }
+      .skeleton-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
       .chord-list {
         display: flex;
@@ -195,31 +216,34 @@ const QUALITY_GROUPS = [
         gap: 8px;
       }
       .chord-row {
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius);
+        background: var(--surface-card);
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        padding: 12px 16px;
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        background: var(--surface-card);
         gap: 12px;
+        padding: 12px 16px;
       }
       .chord-row__name {
-        font-weight: 600;
         flex: 1;
+        font-weight: 600;
+        font-size: var(--text-base);
+        color: var(--text-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         min-width: 0;
       }
       .chord-row__meta {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         flex-shrink: 0;
+        font-size: var(--text-sm);
         color: var(--text-color-secondary);
-        font-size: 0.875rem;
       }
       .chord-row__actions {
         display: flex;
-        align-items: center;
         gap: 2px;
         flex-shrink: 0;
       }
@@ -234,7 +258,7 @@ const QUALITY_GROUPS = [
         gap: 6px;
         padding: 12px;
         border: 1px solid var(--surface-border);
-        border-radius: 8px;
+        border-radius: var(--radius);
         background: var(--surface-card);
       }
       .chord-card__header {
@@ -273,10 +297,22 @@ const QUALITY_GROUPS = [
       @media (max-width: 767px) {
         .page-layout {
           flex-direction: column;
-          padding: 16px;
         }
         .filter-panel {
           width: 100%;
+          position: static;
+          border-bottom: 1px solid var(--surface-border);
+          height: auto;
+        }
+        .chord-row__meta {
+          display: none;
+        }
+        .main-area {
+          padding: 16px;
+        }
+        .page-header {
+          flex-direction: column;
+          gap: 12px;
         }
       }
     `,
@@ -285,44 +321,18 @@ const QUALITY_GROUPS = [
     <p-toast />
     <p-confirmdialog />
 
-    <div class="sticky-header">
-      <div class="sticky-header__bar">
-        <h1>{{ 'library.chord.title' | translate }}</h1>
-        <div class="header-actions">
-          @if (viewMode() === 'table') {
-            <p-button
-              [text]="true"
-              icon="pi pi-th-large"
-              [ariaLabel]="'library.chord.view_grid' | translate"
-              (onClick)="viewMode.set('grid')"
-            />
-          } @else {
-            <p-button
-              [text]="true"
-              icon="pi pi-list"
-              [ariaLabel]="'library.chord.view_table' | translate"
-              (onClick)="viewMode.set('table')"
-            />
-          }
-          <p-button
-            icon="pi pi-plus"
-            [label]="'library.chord.new' | translate"
-            (onClick)="router.navigate(['/library/chords/new'])"
-          />
-        </div>
-      </div>
-    </div>
-
     <div class="page-layout">
       <!-- Filter panel -->
-      <div class="filter-panel">
-        <button class="filter-clear-btn" (click)="clearFilters()">
-          {{ 'library.chord.filter.clear' | translate }}
-        </button>
+      <aside class="filter-panel">
+        <div class="filter-section">
+          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
+            {{ 'library.chord.filter.clear' | translate }}
+          </button>
+        </div>
 
         <!-- Root filter -->
         <div class="filter-section">
-          <span class="filter-section__title">{{ 'library.chord.filter.root' | translate }}</span>
+          <span class="filter-section-title">{{ 'library.chord.filter.root' | translate }}</span>
           <div class="root-grid">
             @for (root of roots; track root) {
               <button
@@ -339,78 +349,104 @@ const QUALITY_GROUPS = [
 
         <!-- Quality filter -->
         <div class="filter-section">
-          <span class="filter-section__title">{{
-            'library.chord.filter.quality' | translate
-          }}</span>
+          <span class="filter-section-title">{{ 'library.chord.filter.quality' | translate }}</span>
           @for (group of qualityGroups; track group.key) {
-            <div class="filter-group">
-              <span class="filter-group__label">{{ group.labelKey | translate }}</span>
-              @for (q of group.values; track q) {
-                <div class="filter-checkbox">
-                  <p-checkbox
-                    [binary]="true"
-                    [ngModel]="selectedQualities().has(q)"
-                    (ngModelChange)="toggleQuality(q)"
-                    [inputId]="'q-' + q"
-                  />
-                  <label [for]="'q-' + q">{{
-                    q === 'major' ? ('library.chord.quality.major' | translate) : q
-                  }}</label>
-                </div>
-              }
-            </div>
+            <span class="filter-group-label">{{ group.labelKey | translate }}</span>
+            @for (q of group.values; track q) {
+              <label class="filter-check-row" [for]="'q-' + q">
+                <p-checkbox
+                  [binary]="true"
+                  [ngModel]="selectedQualities().has(q)"
+                  (ngModelChange)="toggleQuality(q)"
+                  [inputId]="'q-' + q"
+                />
+                <span>{{ q === 'major' ? ('library.chord.quality.major' | translate) : q }}</span>
+              </label>
+            }
           }
         </div>
 
         <!-- Difficulty filter -->
         <div class="filter-section">
-          <span class="filter-section__title">{{
+          <span class="filter-section-title">{{
             'library.chord.filter.difficulty' | translate
           }}</span>
           @for (d of [1, 2, 3, 4, 5]; track d) {
-            <div class="filter-checkbox">
+            <label class="filter-check-row" [for]="'diff-' + d">
               <p-checkbox
                 [binary]="true"
                 [ngModel]="selectedDifficulties().has(d)"
                 (ngModelChange)="toggleDifficulty(d)"
                 [inputId]="'diff-' + d"
               />
-              <label [for]="'diff-' + d">{{ stars(d) }}</label>
-            </div>
+              <span>{{ stars(d) }}</span>
+            </label>
           }
         </div>
 
         <!-- Tags filter -->
         @if (allTags().length > 0) {
           <div class="filter-section">
-            <span class="filter-section__title">{{ 'library.chord.filter.tags' | translate }}</span>
+            <span class="filter-section-title">{{ 'library.chord.filter.tags' | translate }}</span>
             @for (tag of allTags(); track tag) {
-              <div class="filter-checkbox">
+              <label class="filter-check-row" [for]="'tag-' + tag">
                 <p-checkbox
                   [binary]="true"
                   [ngModel]="selectedTags().has(tag)"
                   (ngModelChange)="toggleTag(tag)"
                   [inputId]="'tag-' + tag"
                 />
-                <label [for]="'tag-' + tag">{{ tag }}</label>
-              </div>
+                <span>{{ tag }}</span>
+              </label>
             }
           </div>
         }
-      </div>
+      </aside>
 
       <!-- Main area -->
       <div class="main-area">
+        <!-- Page header -->
+        <div class="page-header">
+          <div class="header-text">
+            <h1 class="page-title">{{ 'library.chord.title' | translate }}</h1>
+            <p class="page-subtitle">{{ 'library.chord.subtitle' | translate }}</p>
+          </div>
+          <div class="header-actions">
+            @if (viewMode() === 'table') {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-th-large"
+                [ariaLabel]="'library.chord.view_grid' | translate"
+                (onClick)="viewMode.set('grid')"
+              />
+            } @else {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-list"
+                [ariaLabel]="'library.chord.view_table' | translate"
+                (onClick)="viewMode.set('table')"
+              />
+            }
+            <p-button
+              icon="pi pi-plus"
+              [label]="'library.chord.new' | translate"
+              (onClick)="router.navigate(['/library/chords/new'])"
+            />
+          </div>
+        </div>
+
         <!-- Search -->
-        <p-iconfield>
-          <p-inputicon styleClass="pi pi-search" />
+        <div class="search-bar">
           <input
             pInputText
+            class="search-input"
             [placeholder]="'library.chord.search_placeholder' | translate"
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
           />
-        </p-iconfield>
+        </div>
 
         @if (loading()) {
           @for (_ of [1, 2, 3, 4, 5]; track $index) {
@@ -560,6 +596,15 @@ export class LibraryChordsPageComponent implements OnInit {
   readonly selectedDifficulties = signal<Set<number>>(new Set())
   readonly selectedTags = signal<Set<string>>(new Set())
   readonly viewMode = signal<'table' | 'grid'>('table')
+
+  readonly hasActiveFilters = computed(
+    () =>
+      this.searchQuery().length > 0 ||
+      this.selectedRoots().size > 0 ||
+      this.selectedQualities().size > 0 ||
+      this.selectedDifficulties().size > 0 ||
+      this.selectedTags().size > 0,
+  )
 
   readonly filteredChords = computed(() => {
     const query = this.searchQuery().toLowerCase()

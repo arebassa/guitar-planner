@@ -406,6 +406,7 @@
   "library": {
     "chord": {
       "title": "Acordes",
+      "subtitle": "Gestiona tu biblioteca de acordes",
       "new": "Nuevo acorde",
       "empty": "No hay acordes. Crea el primero.",
       "empty_filtered": "No hay acordes que coincidan con los filtros.",
