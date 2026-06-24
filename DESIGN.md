@@ -422,6 +422,73 @@ Two-column layout: fixed left panel (filter) + main card area.
 
 See `specs/ui/categories-page.spec.md` for the zero-ambiguity implementation spec.
 
+### Chord library
+
+Two-column layout: fixed left panel (filters) + main content area with dual-mode list (table ↔ grid).
+
+**Page header**: title + subtitle + "Nuevo acorde" primary button top-right + **mode toggle icon** (table/grid switch) aligned left of the new button.
+
+**Left panel** (~240px, no background — see Filter panel convention):
+
+- "Limpiar filtros" link at top
+- Root filter: button grid of 12 chromatic roots (C · C#/Db · D · D#/Eb · E · F · F#/Gb · G · G#/Ab · A · A#/Bb · B), multi-select
+- Quality filter: grouped checkboxes (Basic / Extended / Altered — same groups as the builder)
+- Difficulty filter: multi-select (1–5)
+- Tags filter: multi-select chips from available tags
+- All filters additive (AND logic)
+
+**Search bar** above the table/grid — filters by name in real time.
+
+**Table mode** (`p-table`) — columns: Name (sortable), Root, Quality, Difficulty (stars), Tags (`p-tag` chips), Actions.
+
+**Grid mode** — responsive card grid (`auto-fill, minmax(200px, 1fr)`). Each card:
+
+- Chord name (text-lg, weight 700, `var(--primary-color)`)
+- Root + quality line (text-sm, `var(--text-color-secondary)`)
+- Difficulty badge (`p-tag`)
+- Tags as small chips
+- Actions: view · edit · duplicate · delete (icon buttons, revealed on hover)
+
+**Row / card actions**: View detail · Edit · Duplicate · Delete (`p-confirmdialog`). Duplicate creates a copy named "Copia de [nombre]".
+
+**Mode toggle**: a single icon button (`pi-th-large` for grid, `pi-list` for table) in the header. State preserved per session via a `signal<'table' | 'grid'>`.
+
+See `specs/ui/library-chords-page.spec.md` for the zero-ambiguity implementation spec.
+
+### Chord detail
+
+Full-width single-column page.
+
+**Header section** (card):
+
+- Chord name (`text-2xl`, weight 700)
+- Root + quality as secondary line (`text-base`, `var(--text-color-secondary)`)
+- Difficulty badge (`p-tag`, right-aligned)
+- Tags as `p-tag` chips
+- "Editar" ghost button + "Eliminar" danger ghost button (top-right of card)
+
+**Fingerings section** — below the header:
+
+- Section heading "Digitaciones" + "Añadir digitación" ghost button
+- Full-width card grid of fingering cards (`auto-fill, minmax(200px, 1fr)`)
+- Each fingering card: SVG diagram (from `svguitar` via rendering adapter) + label below
+- Empty state: illustration + "Sin digitaciones" + CTA "Añadir primera digitación"
+- Delete button on each fingering card (danger ghost, `p-confirmdialog`)
+
+### Chord name builder (form widget)
+
+Used in both the create and edit forms. Sits above the name `p-inputtext`.
+
+**Root picker**: button group of 12 roots — `C · C#/Db · D · D#/Eb · E · F · F#/Gb · G · G#/Ab · A · A#/Bb · B`. Single-select; active root highlighted with `var(--primary-color)` border.
+
+**Quality picker**: three collapsible groups or a flat segmented list — Basic / Extended / Altered. Each quality shown as a small button/chip. Single-select.
+
+**Preview label**: assembled name shown in real time (`root + quality`, e.g. `Am7`). Major quality produces no suffix (`C`, not `Cmaj`).
+
+**Name override field**: a `pInputText` below the preview, pre-filled with the assembled name. The user may edit it freely. The field's value (not the assembled preview) is what gets saved.
+
+See ADR-0026 for rationale.
+
 ### Onboarding
 
 `p-stepper` (5 steps). Full-screen, centered. No navigation visible. Progress indicator at top.

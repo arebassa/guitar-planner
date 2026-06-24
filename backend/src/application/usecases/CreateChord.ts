@@ -8,6 +8,12 @@ export class CreateChord {
     if (!data.name?.trim()) {
       throw Object.assign(new Error('Chord name is required'), { status: 400 })
     }
-    return this.repo.create({ name: data.name.trim() })
+    return this.repo.create({
+      name: data.name.trim(),
+      root: data.root,
+      quality: data.quality,
+      difficulty: data.difficulty,
+      tags: data.tags,
+    })
   }
 }

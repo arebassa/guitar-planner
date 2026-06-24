@@ -10,7 +10,14 @@ import { ChordFingeringService } from '../../application/chord-fingering.service
 import type { Chord } from '../../domain/chord'
 import type { ChordFingering } from '../../domain/chord-fingering'
 
-const CHORD: Chord = { id: 'chord-1', name: 'Am' }
+const CHORD: Chord = {
+  id: 'chord-1',
+  name: 'Am',
+  root: 'A',
+  quality: 'm',
+  difficulty: 2,
+  tags: ['open'],
+}
 const FINGERING: ChordFingering = {
   id: 'f1',
   label: 'Open Am',
@@ -28,7 +35,7 @@ function makeRoute(id: string) {
 
 describe('LibraryChordDetailPageComponent', () => {
   let comp: LibraryChordDetailPageComponent
-  let mockChordSvc: { getById: jest.Mock }
+  let mockChordSvc: { getById: jest.Mock; delete: jest.Mock }
   let mockFingeringSvc: {
     getAll: jest.Mock
     create: jest.Mock
@@ -40,7 +47,10 @@ describe('LibraryChordDetailPageComponent', () => {
   let mockMsgSvc: { add: jest.Mock }
 
   beforeEach(() => {
-    mockChordSvc = { getById: jest.fn<() => Promise<Chord>>().mockResolvedValue(CHORD) }
+    mockChordSvc = {
+      getById: jest.fn<() => Promise<Chord>>().mockResolvedValue(CHORD),
+      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    }
     mockFingeringSvc = {
       getAll: jest.fn<() => Promise<ChordFingering[]>>().mockResolvedValue([FINGERING]),
       create: jest.fn<() => Promise<ChordFingering>>().mockResolvedValue(FINGERING),
@@ -162,6 +172,27 @@ describe('LibraryChordDetailPageComponent', () => {
   describe('navigateBack', () => {
     it('navigates to /library/chords', () => {
       comp.navigateBack()
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/chords'])
+    })
+  })
+
+  describe('editChord', () => {
+    it('navigates to /library/chords/:id/edit', () => {
+      comp.editChord()
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/chords', 'chord-1', 'edit'])
+    })
+  })
+
+  describe('confirmDeleteChord', () => {
+    it('calls chordService.delete on accept and navigates back', async () => {
+      await comp.ngOnInit()
+      let acceptPromise: Promise<void>
+      mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => {
+        acceptPromise = accept()
+      })
+      comp.confirmDeleteChord()
+      await acceptPromise!
+      expect(mockChordSvc.delete).toHaveBeenCalledWith('chord-1')
       expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/chords'])
     })
   })
