@@ -314,40 +314,47 @@ const QUALITY_GROUPS = [
         gap: 12px;
       }
       .chord-card {
-        position: relative;
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        padding: 16px 16px 12px;
+        padding: 16px 16px 8px;
         border: 1px solid var(--surface-border);
         border-radius: var(--radius);
         background: var(--surface-card);
         cursor: pointer;
         transition: border-color 0.15s;
+        min-height: 110px;
       }
       .chord-card:hover {
         border-color: var(--primary-color);
+      }
+      .chord-card__header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
       }
       .chord-card__name {
         font-size: 1.25rem;
         font-weight: 700;
         color: var(--primary-color);
         line-height: 1.2;
-      }
-      .chord-card__sub {
-        font-size: 0.8rem;
-        color: var(--text-color-secondary);
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .chord-card__diff {
         font-size: 0.75rem;
         color: var(--text-color-secondary);
+        flex-shrink: 0;
         letter-spacing: 0.05em;
       }
       .chord-card__tags {
         display: flex;
         flex-wrap: wrap;
         gap: 4px;
-        margin-top: 4px;
+        margin-top: 6px;
       }
       .chord-tag {
         font-size: 11px;
@@ -360,12 +367,9 @@ const QUALITY_GROUPS = [
       .chord-card__actions {
         display: flex;
         gap: 2px;
-        margin-top: 8px;
-        opacity: 0;
-        transition: opacity 0.15s;
-      }
-      .chord-card:hover .chord-card__actions {
-        opacity: 1;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--surface-border);
       }
       @media (max-width: 767px) {
         .page-layout {
@@ -594,16 +598,12 @@ const QUALITY_GROUPS = [
           <div class="chord-grid">
             @for (chord of filteredChords(); track chord.id) {
               <div class="chord-card" (click)="viewDetail(chord)">
-                <span class="chord-card__name">{{ chord.name }}</span>
-                @if (chord.root || chord.quality) {
-                  <span class="chord-card__sub">
-                    {{ chord.root
-                    }}{{ chord.quality && chord.quality !== 'major' ? ' ' + chord.quality : '' }}
-                  </span>
-                }
-                @if (chord.difficulty) {
-                  <span class="chord-card__diff">{{ stars(chord.difficulty) }}</span>
-                }
+                <div class="chord-card__header">
+                  <span class="chord-card__name">{{ chord.name }}</span>
+                  @if (chord.difficulty) {
+                    <span class="chord-card__diff">{{ stars(chord.difficulty) }}</span>
+                  }
+                </div>
                 @if (chord.tags.length > 0) {
                   <div class="chord-card__tags">
                     @for (tag of chord.tags; track tag) {
