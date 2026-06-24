@@ -310,42 +310,44 @@ const QUALITY_GROUPS = [
       }
       .chord-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
         gap: 12px;
       }
       .chord-card {
+        position: relative;
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        padding: 12px;
+        gap: 4px;
+        padding: 16px 16px 12px;
         border: 1px solid var(--surface-border);
         border-radius: var(--radius);
         background: var(--surface-card);
+        cursor: pointer;
+        transition: border-color 0.15s;
       }
-      .chord-card__header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 8px;
+      .chord-card:hover {
+        border-color: var(--primary-color);
       }
       .chord-card__name {
-        font-size: 1.1rem;
+        font-size: 1.25rem;
         font-weight: 700;
         color: var(--primary-color);
+        line-height: 1.2;
       }
-      .chord-card__actions {
-        display: flex;
-        gap: 2px;
-        flex-shrink: 0;
-      }
-      .chord-card__meta {
+      .chord-card__sub {
         font-size: 0.8rem;
         color: var(--text-color-secondary);
+      }
+      .chord-card__diff {
+        font-size: 0.75rem;
+        color: var(--text-color-secondary);
+        letter-spacing: 0.05em;
       }
       .chord-card__tags {
         display: flex;
         flex-wrap: wrap;
         gap: 4px;
+        margin-top: 4px;
       }
       .chord-tag {
         font-size: 11px;
@@ -354,6 +356,16 @@ const QUALITY_GROUPS = [
         background: var(--surface-ground);
         border: 1px solid var(--surface-border);
         color: var(--text-color-secondary);
+      }
+      .chord-card__actions {
+        display: flex;
+        gap: 2px;
+        margin-top: 8px;
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .chord-card:hover .chord-card__actions {
+        opacity: 1;
       }
       @media (max-width: 767px) {
         .page-layout {
@@ -581,48 +593,16 @@ const QUALITY_GROUPS = [
           <!-- Grid mode -->
           <div class="chord-grid">
             @for (chord of filteredChords(); track chord.id) {
-              <div class="chord-card">
-                <div class="chord-card__header">
-                  <span class="chord-card__name">{{ chord.name }}</span>
-                  <div class="chord-card__actions">
-                    <p-button
-                      [text]="true"
-                      severity="secondary"
-                      icon="pi pi-eye"
-                      [ariaLabel]="'action.view' | translate"
-                      (onClick)="viewDetail(chord)"
-                    />
-                    <p-button
-                      [text]="true"
-                      severity="secondary"
-                      icon="pi pi-pencil"
-                      [ariaLabel]="'action.edit' | translate"
-                      (onClick)="editChord(chord)"
-                    />
-                    <p-button
-                      [text]="true"
-                      severity="secondary"
-                      icon="pi pi-copy"
-                      [ariaLabel]="'action.duplicate' | translate"
-                      (onClick)="onDuplicate(chord)"
-                    />
-                    <p-button
-                      [text]="true"
-                      severity="danger"
-                      icon="pi pi-trash"
-                      [ariaLabel]="'action.delete' | translate"
-                      (onClick)="confirmDelete(chord)"
-                    />
-                  </div>
-                </div>
+              <div class="chord-card" (click)="viewDetail(chord)">
+                <span class="chord-card__name">{{ chord.name }}</span>
                 @if (chord.root || chord.quality) {
-                  <span class="chord-card__meta">
+                  <span class="chord-card__sub">
                     {{ chord.root
                     }}{{ chord.quality && chord.quality !== 'major' ? ' ' + chord.quality : '' }}
                   </span>
                 }
                 @if (chord.difficulty) {
-                  <p-tag severity="secondary" [value]="stars(chord.difficulty)" />
+                  <span class="chord-card__diff">{{ stars(chord.difficulty) }}</span>
                 }
                 @if (chord.tags.length > 0) {
                   <div class="chord-card__tags">
@@ -631,6 +611,29 @@ const QUALITY_GROUPS = [
                     }
                   </div>
                 }
+                <div class="chord-card__actions" (click)="$event.stopPropagation()">
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'action.edit' | translate"
+                    (onClick)="editChord(chord)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="onDuplicate(chord)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="danger"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'action.delete' | translate"
+                    (onClick)="confirmDelete(chord)"
+                  />
+                </div>
               </div>
             }
           </div>
