@@ -14,24 +14,11 @@ import { ConfirmationService, MessageService } from 'primeng/api'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
 
-const ROOTS = [
-  'C',
-  'C#',
-  'Db',
-  'D',
-  'D#',
-  'Eb',
-  'E',
-  'F',
-  'F#',
-  'Gb',
-  'G',
-  'G#',
-  'Ab',
-  'A',
-  'A#',
-  'Bb',
-  'B',
+const NATURAL_NOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
+
+const ROOT_MODIFIERS = [
+  { value: '#' as const, label: '#' },
+  { value: 'b' as const, label: '♭' },
 ] as const
 
 const QUALITY_GROUPS = [
@@ -196,21 +183,33 @@ const QUALITY_GROUPS = [
         color: var(--primary-color);
         font-weight: 600;
       }
-      .root-grid {
+      .root-filter {
         display: flex;
-        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .root-modifier-col {
+        display: flex;
+        flex-direction: column;
         gap: 4px;
+        padding-right: 4px;
+        border-right: 1px solid var(--surface-border);
+      }
+      .root-notes-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        flex: 1;
       }
       .root-btn {
-        min-width: 36px;
         height: 28px;
-        padding: 0 6px;
+        padding: 0;
         border: 1px solid var(--surface-border);
         border-radius: 4px;
         background: var(--surface-ground);
         color: var(--text-color);
         font-size: 0.8rem;
-        font-weight: 600;
+        font-weight: 700;
         font-family: inherit;
         cursor: pointer;
         transition:
@@ -223,6 +222,31 @@ const QUALITY_GROUPS = [
         color: var(--primary-color);
       }
       .root-btn--active {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+        color: var(--primary-color);
+      }
+      .modifier-btn {
+        width: 32px;
+        height: 28px;
+        padding: 0;
+        border: 1px solid var(--surface-border);
+        border-radius: 4px;
+        background: var(--surface-ground);
+        color: var(--text-color-secondary);
+        font-size: 0.8rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          color 0.15s;
+      }
+      .modifier-btn:hover:not(.modifier-btn--active) {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+      .modifier-btn--active {
         border-color: var(--primary-color);
         background: color-mix(in srgb, var(--primary-color) 15%, transparent);
         color: var(--primary-color);
@@ -410,17 +434,31 @@ const QUALITY_GROUPS = [
         <!-- Root filter -->
         <div class="filter-section">
           <span class="filter-section-title">{{ 'library.chord.filter.root' | translate }}</span>
-          <div class="root-grid">
-            @for (root of roots; track root) {
-              <button
-                type="button"
-                class="root-btn"
-                [class.root-btn--active]="selectedRoots().has(root)"
-                (click)="toggleRoot(root)"
-              >
-                {{ root }}
-              </button>
-            }
+          <div class="root-filter">
+            <div class="root-modifier-col">
+              @for (mod of rootModifiers; track mod.value) {
+                <button
+                  type="button"
+                  class="modifier-btn"
+                  [class.modifier-btn--active]="selectedRootModifiers().has(mod.value)"
+                  (click)="toggleRootModifier(mod.value)"
+                >
+                  {{ mod.label }}
+                </button>
+              }
+            </div>
+            <div class="root-notes-grid">
+              @for (note of naturalNotes; track note) {
+                <button
+                  type="button"
+                  class="root-btn"
+                  [class.root-btn--active]="selectedRootNaturals().has(note)"
+                  (click)="toggleRootNatural(note)"
+                >
+                  {{ note }}
+                </button>
+              }
+            </div>
           </div>
         </div>
 
@@ -649,7 +687,8 @@ export class LibraryChordsPageComponent implements OnInit {
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
-  readonly roots = ROOTS
+  readonly naturalNotes = NATURAL_NOTES
+  readonly rootModifiers = ROOT_MODIFIERS
   readonly qualityGroups = QUALITY_GROUPS
 
   readonly allChords = signal<Chord[]>([])
@@ -657,16 +696,31 @@ export class LibraryChordsPageComponent implements OnInit {
   readonly loading = signal(false)
 
   readonly searchQuery = signal('')
-  readonly selectedRoots = signal<Set<string>>(new Set())
+  readonly selectedRootNaturals = signal<Set<string>>(new Set())
+  readonly selectedRootModifiers = signal<Set<'#' | 'b'>>(new Set())
   readonly selectedQualities = signal<Set<string>>(new Set())
   readonly selectedDifficulties = signal<Set<number>>(new Set())
   readonly selectedTags = signal<Set<string>>(new Set())
   readonly viewMode = signal<'table' | 'grid'>('table')
 
+  readonly selectedRoots = computed<Set<string>>(() => {
+    const naturals = this.selectedRootNaturals()
+    if (naturals.size === 0) return new Set()
+    const mods = this.selectedRootModifiers()
+    const result = new Set<string>()
+    for (const n of naturals) {
+      result.add(n)
+      if (mods.has('#')) result.add(n + '#')
+      if (mods.has('b')) result.add(n + 'b')
+    }
+    return result
+  })
+
   readonly hasActiveFilters = computed(
     () =>
       this.searchQuery().length > 0 ||
-      this.selectedRoots().size > 0 ||
+      this.selectedRootNaturals().size > 0 ||
+      this.selectedRootModifiers().size > 0 ||
       this.selectedQualities().size > 0 ||
       this.selectedDifficulties().size > 0 ||
       this.selectedTags().size > 0,
@@ -693,10 +747,16 @@ export class LibraryChordsPageComponent implements OnInit {
     await this.loadData()
   }
 
-  toggleRoot(root: string): void {
-    const s = new Set(this.selectedRoots())
-    s.has(root) ? s.delete(root) : s.add(root)
-    this.selectedRoots.set(s)
+  toggleRootNatural(note: string): void {
+    const s = new Set(this.selectedRootNaturals())
+    s.has(note) ? s.delete(note) : s.add(note)
+    this.selectedRootNaturals.set(s)
+  }
+
+  toggleRootModifier(mod: '#' | 'b'): void {
+    const s = new Set(this.selectedRootModifiers())
+    s.has(mod) ? s.delete(mod) : s.add(mod)
+    this.selectedRootModifiers.set(s)
   }
 
   toggleQuality(q: string): void {
@@ -719,7 +779,8 @@ export class LibraryChordsPageComponent implements OnInit {
 
   clearFilters(): void {
     this.searchQuery.set('')
-    this.selectedRoots.set(new Set())
+    this.selectedRootNaturals.set(new Set())
+    this.selectedRootModifiers.set(new Set())
     this.selectedQualities.set(new Set())
     this.selectedDifficulties.set(new Set())
     this.selectedTags.set(new Set())

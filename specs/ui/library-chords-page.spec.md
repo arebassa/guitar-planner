@@ -5,11 +5,11 @@
 - **Type**: page
 - **Selector**: `app-library-chords-page`
 - **File**: `frontend/src/app/infrastructure/library/library-chords-page.component.ts`
-- **Route (list)**: `/library/chords`
+- **Route**: `/library/chords`
 
 ## Purpose
 
-Página de gestión de la biblioteca de acordes. Lista todos los acordes con panel de filtros (raíz, calidad, dificultad, tags), modo dual tabla/cuadrícula y acciones Ver/Editar/Duplicar/Eliminar.
+Página de gestión de la biblioteca de acordes. Lista todos los acordes con panel de filtros lateral (raíz, calidad, dificultad, tags), modo dual lista/cuadrícula y acciones Ver/Editar/Duplicar/Eliminar.
 
 ## State
 
@@ -21,15 +21,16 @@ Página de gestión de la biblioteca de acordes. Lista todos los acordes con pan
 - `selectedQualities = signal<Set<string>>(new Set())` — calidades seleccionadas
 - `selectedDifficulties = signal<Set<number>>(new Set())` — dificultades seleccionadas (1–5)
 - `selectedTags = signal<Set<string>>(new Set())` — tags seleccionados
-- `viewMode = signal<'table' | 'grid'>('table')` — modo de visualización
+- `viewMode = signal<'table' | 'grid'>('table')` — modo de visualización; 'table' = lista de filas
 - `filteredChords = computed<Chord[]>(...)` — AND de todos los filtros activos + búsqueda
+- `hasActiveFilters = computed<boolean>(...)` — true si hay algún filtro o búsqueda activos
 - `chordService = inject(ChordService)`
 - `router = inject(Router)`
 - `confirmationService = inject(ConfirmationService)`
 - `messageService = inject(MessageService)`
 - `t = inject(TranslateService)`
 
-## Roots constant
+## Constants
 
 ```typescript
 const ROOTS = [
@@ -51,11 +52,7 @@ const ROOTS = [
   'Bb',
   'B',
 ] as const
-```
 
-## Quality groups constant
-
-```typescript
 const QUALITY_GROUPS = [
   {
     key: 'basic',
@@ -81,82 +78,83 @@ const QUALITY_GROUPS = [
 p-toast
 p-confirmdialog
 
-div.sticky-header
-  div.sticky-header__bar
-    h1 → 'library.chord.title' | translate
-    div.header-actions
-      p-button [text] icon="pi pi-th-large" *ngIf viewMode()==='table'
-        aria-label: 'library.chord.view_grid' | translate
-        (onClick): viewMode.set('grid')
-      p-button [text] icon="pi pi-list" *ngIf viewMode()==='grid'
-        aria-label: 'library.chord.view_table' | translate
-        (onClick): viewMode.set('table')
-      p-button [primary] icon="pi pi-plus"
-        label: 'library.chord.new' | translate
-        (onClick): router.navigate(['/library/chords/new'])
-
 div.page-layout
-  // LEFT PANEL — filters
-  div.filter-panel
-    button.filter-clear-btn (click): clearFilters()
-      'library.chord.filter.clear' | translate
 
-    // Root filter
+  // LEFT PANEL — sticky filter sidebar
+  aside.filter-panel
+
     div.filter-section
-      span.filter-section__title → 'library.chord.filter.root' | translate
+      button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
+        → 'library.chord.filter.clear' | translate
+
+    // Root filter — toggle buttons
+    div.filter-section
+      span.filter-section-title → 'library.chord.filter.root' | translate
       div.root-grid
         @for root of roots; track root
-          button.root-btn
+          button.root-btn type="button"
             [class.root-btn--active]="selectedRoots().has(root)"
             (click): toggleRoot(root)
             → root
 
-    // Quality filter
+    // Quality filter — toggle-button chips grouped
     div.filter-section
-      span.filter-section__title → 'library.chord.filter.quality' | translate
+      span.filter-section-title → 'library.chord.filter.quality' | translate
       @for group of qualityGroups; track group.key
-        div.filter-group
-          span.filter-group__label → group.labelKey | translate
+        span.filter-group-label → group.labelKey | translate
+        div.quality-chips
           @for q of group.values; track q
-            div.filter-checkbox
-              p-checkbox
-                [binary]=true
-                [ngModel]="selectedQualities().has(q)"
-                (ngModelChange)="toggleQuality(q)"
-                inputId="q-{{ q }}"
-              label for="q-{{ q }}" → quality display text (see i18n)
+            button.quality-chip type="button"
+              [class.quality-chip--active]="selectedQualities().has(q)"
+              (click): toggleQuality(q)
+              → q === 'major' ? ('library.chord.quality.major' | translate) : q
 
-    // Difficulty filter
+    // Difficulty filter — checkboxes (star labels)
     div.filter-section
-      span.filter-section__title → 'library.chord.filter.difficulty' | translate
+      span.filter-section-title → 'library.chord.filter.difficulty' | translate
       @for d of [1,2,3,4,5]; track d
-        div.filter-checkbox
-          p-checkbox
-            [binary]=true
+        label.filter-check-row for="diff-{{ d }}"
+          p-checkbox [binary]=true
             [ngModel]="selectedDifficulties().has(d)"
             (ngModelChange)="toggleDifficulty(d)"
             inputId="diff-{{ d }}"
-          label for="diff-{{ d }}" → '★'.repeat(d)
+          span → stars(d)   // e.g. '★★★'
 
-    // Tags filter
+    // Tags filter — toggle-button chips (only if tags exist)
     @if allTags().length > 0
       div.filter-section
-        span.filter-section__title → 'library.chord.filter.tags' | translate
-        @for tag of allTags(); track tag
-          div.filter-checkbox
-            p-checkbox
-              [binary]=true
-              [ngModel]="selectedTags().has(tag)"
-              (ngModelChange)="toggleTag(tag)"
-              inputId="tag-{{ tag }}"
-            label for="tag-{{ tag }}" → tag
+        span.filter-section-title → 'library.chord.filter.tags' | translate
+        div.tag-chips
+          @for tag of allTags(); track tag
+            button.tag-chip type="button"
+              [class.tag-chip--active]="selectedTags().has(tag)"
+              (click): toggleTag(tag)
+              → tag
 
   // MAIN AREA
   div.main-area
-    // Search bar
-    p-iconfield
-      p-inputicon styleClass="pi pi-search"
-      input pInputText
+
+    // Page header (title + actions)
+    div.page-header
+      div.header-text
+        h1.page-title → 'library.chord.title' | translate
+        p.page-subtitle → 'library.chord.subtitle' | translate
+      div.header-actions
+        @if viewMode() === 'table'
+          p-button [text] severity="secondary" icon="pi pi-th-large"
+            [ariaLabel]: 'library.chord.view_grid' | translate
+            (onClick): viewMode.set('grid')
+        @else
+          p-button [text] severity="secondary" icon="pi pi-list"
+            [ariaLabel]: 'library.chord.view_table' | translate
+            (onClick): viewMode.set('table')
+        p-button icon="pi pi-plus"
+          [label]: 'library.chord.new' | translate
+          (onClick): router.navigate(['/library/chords/new'])
+
+    // Full-width search
+    div.search-bar
+      input pInputText class="search-input"
         [placeholder]="'library.chord.search_placeholder' | translate"
         [ngModel]="searchQuery()"
         (ngModelChange)="searchQuery.set($event)"
@@ -166,35 +164,26 @@ div.page-layout
 
     @else if filteredChords().length === 0
       p-message severity="info"
-        [text]: allChords().length === 0 ? ('library.chord.empty' | translate) : ('library.chord.empty_filtered' | translate)
+        [text]: allChords().length === 0
+          ? ('library.chord.empty' | translate)
+          : ('library.chord.empty_filtered' | translate)
 
     @else if viewMode() === 'table'
-      // TABLE MODE
-      p-table
-        [value]="filteredChords()"
-        sortField="name" [sortOrder]=1
-
-        ng-template #header
-          tr
-            th pSortableColumn="name" → 'library.chord.col.name' | translate
-            th → 'library.chord.col.root' | translate
-            th → 'library.chord.col.quality' | translate
-            th → 'library.chord.col.difficulty' | translate
-            th → 'library.chord.col.tags' | translate
-            th style="width:7rem"
-
-        ng-template #body let-chord
-          tr
-            td → chord.name
-            td → chord.root ?? '—'
-            td → chord.quality ?? '—'
-            td
+      // LIST MODE — card rows
+      div.chord-list
+        @for chord of filteredChords(); track chord.id
+          div.chord-row
+            span.chord-row__name → chord.name
+            div.chord-row__meta
+              @if chord.root
+                p-tag [value]="chord.root" severity="secondary"
+              @if chord.quality && chord.quality !== 'major'
+                p-tag [value]="chord.quality" severity="secondary"
               @if chord.difficulty
-                span → '★'.repeat(chord.difficulty)
-            td
+                span → stars(chord.difficulty)
               @for tag of chord.tags; track tag
-                p-tag [value]="tag" severity="secondary"
-            td style="text-align:right; white-space:nowrap"
+                p-tag [value]="tag" severity="contrast"
+            div.chord-row__actions
               p-button [text] severity="secondary" icon="pi pi-eye"
                 [ariaLabel]: 'action.view' | translate
                 (onClick): viewDetail(chord)
@@ -208,84 +197,67 @@ div.page-layout
                 [ariaLabel]: 'action.delete' | translate
                 (onClick): confirmDelete(chord)
 
-        ng-template #emptymessage
-          tr
-            td colspan="6" style="text-align:center; padding:24px"
-              p-message severity="info" [text]: 'library.chord.empty_filtered' | translate
-
     @else
-      // GRID MODE
+      // GRID MODE — clickable cards with hover actions
       div.chord-grid
         @for chord of filteredChords(); track chord.id
-          div.chord-card
+          div.chord-card (click): viewDetail(chord)
             div.chord-card__header
-              span.chord-card__name {{ chord.name }}
-              div.chord-card__actions
-                p-button [text] severity="secondary" icon="pi pi-eye"
-                  [ariaLabel]: 'action.view' | translate
-                  (onClick): viewDetail(chord)
-                p-button [text] severity="secondary" icon="pi pi-pencil"
-                  [ariaLabel]: 'action.edit' | translate
-                  (onClick): editChord(chord)
-                p-button [text] severity="secondary" icon="pi pi-copy"
-                  [ariaLabel]: 'action.duplicate' | translate
-                  (onClick): onDuplicate(chord)
-                p-button [text] severity="danger" icon="pi pi-trash"
-                  [ariaLabel]: 'action.delete' | translate
-                  (onClick): confirmDelete(chord)
-            @if chord.root || chord.quality
-              span.chord-card__meta {{ chord.root }}{{ chord.quality && chord.quality !== 'major' ? ' ' + chord.quality : '' }}
-            @if chord.difficulty
-              p-tag severity="secondary" [value]="'★'.repeat(chord.difficulty)"
+              span.chord-card__name → chord.name
+              @if chord.difficulty
+                span.chord-card__diff → stars(chord.difficulty)
             @if chord.tags.length > 0
               div.chord-card__tags
                 @for tag of chord.tags; track tag
-                  span.chord-tag {{ tag }}
+                  span.chord-tag → tag
+            div.chord-card__actions (click)="$event.stopPropagation()"
+              p-button [text] severity="secondary" icon="pi pi-pencil"
+                [ariaLabel]: 'action.edit' | translate
+                (onClick): editChord(chord)
+              p-button [text] severity="secondary" icon="pi pi-copy"
+                [ariaLabel]: 'action.duplicate' | translate
+                (onClick): onDuplicate(chord)
+              p-button [text] severity="danger" icon="pi pi-trash"
+                [ariaLabel]: 'action.delete' | translate
+                (onClick): confirmDelete(chord)
 ```
 
 ## Interactions
 
 - **ngOnInit**: llama `loadData()`.
 - **loadData()**: carga en paralelo `ChordService.search('')` → `allChords.set(...)` y `ChordService.getTags()` → `allTags.set(...)`. En error: `p-toast severity="error"` con `i18n: 'library.chord.load_error'`.
-- **filteredChords** (computed): aplica todos los filtros en AND: searchQuery por `chord.name` (insensible a mayúsculas), selectedRoots por `chord.root`, selectedQualities por `chord.quality`, selectedDifficulties por `chord.difficulty`, selectedTags por `chord.tags.includes(tag)` (todos los tags seleccionados deben estar presentes).
-- **toggleRoot(root)**: crea nuevo `Set` basado en `selectedRoots()`, añade o elimina `root`, llama `selectedRoots.set(...)`.
-- **toggleQuality(q)**: igual con `selectedQualities`.
-- **toggleDifficulty(d)**: igual con `selectedDifficulties`.
-- **toggleTag(tag)**: igual con `selectedTags`.
-- **clearFilters()**: resetea `searchQuery`, `selectedRoots`, `selectedQualities`, `selectedDifficulties`, `selectedTags` a valores iniciales.
+- **filteredChords** (computed): AND de: `searchQuery` sobre `chord.name` (insensible a mayúsculas), `selectedRoots` sobre `chord.root`, `selectedQualities` sobre `chord.quality`, `selectedDifficulties` sobre `chord.difficulty`, `selectedTags` — todos los tags seleccionados deben estar en `chord.tags`.
+- **hasActiveFilters** (computed): true si `searchQuery().length > 0` o cualquier Set de filtros tiene `size > 0`.
+- **toggleRoot/Quality/Difficulty/Tag**: crea nuevo `Set` a partir del actual, añade o elimina el valor, actualiza el signal.
+- **clearFilters()**: resetea `searchQuery` a `''` y todos los Sets a `new Set()`.
+- **stars(n)**: retorna `'★'.repeat(n)`.
 - **viewDetail(chord)**: `router.navigate(['/library/chords', chord.id])`.
 - **editChord(chord)**: `router.navigate(['/library/chords', chord.id, 'edit'])`.
-- **onDuplicate(chord)**: llama `ChordService.create({ name: "${t.instant('library.chord.duplicate_prefix')} ${chord.name}", root: chord.root, quality: chord.quality, difficulty: chord.difficulty, tags: chord.tags })` → recarga lista + navega a `/library/chords/${new.id}/edit`. En error: `p-toast severity="error"` con `i18n: 'library.chord.duplicate_error'`.
-- **confirmDelete(chord)**: `p-confirmdialog` con mensaje `i18n: 'library.chord.delete_confirm'` interpolando `chord.name` → en confirmar: `ChordService.delete(chord.id)` → recarga lista. En error: `p-toast severity="error"` con `i18n: 'library.chord.delete_error'`.
+- **onDuplicate(chord)**: `ChordService.create({ name: t.instant('library.chord.duplicate_prefix') + ' ' + chord.name, root, quality, difficulty, tags })` → recarga lista + navega a `/library/chords/${new.id}/edit`. En error: `p-toast severity="error"` con `i18n: 'library.chord.duplicate_error'`.
+- **confirmDelete(chord)**: `ConfirmationService` con mensaje `i18n: 'library.chord.delete_confirm'` (interpolando `chord.name`) → en confirmar: `ChordService.delete(chord.id)` → recarga lista. En error: `p-toast severity="error"` con `i18n: 'library.chord.delete_error'`.
+- **Grid card click**: `viewDetail(chord)` — el div `chord-card__actions` para propagación con `$event.stopPropagation()`.
 
 ## Layout
 
-### Page structure
-
-- `.sticky-header` sticky top `var(--topnav-height, 56px)`.
-- `.page-layout`: `display: flex; gap: 24px; padding: 24px;`
-- `.filter-panel`: `width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px;` — sin fondo, sin borde.
-- `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px;`
-
-### Sticky header
-
-`height: auto; background: var(--surface-card); border-bottom: 1px solid var(--surface-border); box-shadow: 0 2px 8px rgba(0,0,0,0.15);`
-
-### Filter panel
-
-No background, no border. Secciones separadas por gap. Botón "Limpiar filtros" con `color: var(--primary-color); background: none; border: none; cursor: pointer; font-size: 0.875rem; padding: 0;`.
+- `.page-layout`: `display: flex; min-height: calc(100vh - var(--topnav-height, 56px));`
+- `aside.filter-panel`: `width: 240px; flex-shrink: 0; padding: 24px 20px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
+- `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: 24px;`
+- `.page-header`: `display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;`
+- `.search-bar > .search-input`: `width: 100%`
 
 ## Responsive
 
-| Element         | Mobile (< 768px)         | Desktop (≥ 768px)     |
-| --------------- | ------------------------ | --------------------- |
-| `.page-layout`  | `flex-direction: column` | `flex-direction: row` |
-| `.filter-panel` | `width: 100%`            | `width: 240px`        |
-| Page padding    | `16px`                   | `24px`                |
+| Element            | Mobile (< 768px)                              | Desktop (≥ 768px)      |
+| ------------------ | --------------------------------------------- | ---------------------- |
+| `.page-layout`     | `flex-direction: column`                      | `flex-direction: row`  |
+| `.filter-panel`    | `width: 100%; position: static; height: auto` | `width: 240px; sticky` |
+| `.chord-row__meta` | `display: none`                               | visible                |
+| `.main-area`       | `padding: 16px`                               | `padding: 24px`        |
+| `.page-header`     | `flex-direction: column; gap: 12px`           | `flex-direction: row`  |
 
 ## Loading state
 
-`@if loading()` muestra 5 `p-skeleton height="44px"`. No hay estado de error de carga separado — el error se muestra como `p-toast`.
+`@if loading()` muestra 5 `p-skeleton height="44px" styleClass="w-full"`. Error en carga → `p-toast severity="error"`.
 
 ## Empty states
 
@@ -295,81 +267,66 @@ No background, no border. Secciones separadas por gap. Botón "Limpiar filtros" 
 ## CSS classes
 
 ```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-.sticky-header__bar h1 {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 700;
-  flex: 1;
-}
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .page-layout {
   display: flex;
-  gap: 24px;
-  padding: 24px;
+  min-height: calc(100vh - var(--topnav-height, 56px));
 }
 .filter-panel {
   width: 240px;
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.filter-clear-btn {
-  background: none;
-  border: none;
-  color: var(--primary-color);
-  cursor: pointer;
-  font-size: 0.875rem;
-  padding: 0;
-  text-align: left;
+  padding: 24px 20px;
+  position: sticky;
+  top: var(--topnav-height, 56px);
+  align-self: flex-start;
+  height: calc(100vh - var(--topnav-height, 56px));
+  overflow-y: auto;
 }
 .filter-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  margin-bottom: 20px;
 }
-.filter-section__title {
-  font-size: 0.8rem;
-  font-weight: 600;
+.filter-section-title {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   color: var(--text-color-secondary);
+  margin-bottom: 8px;
 }
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 4px;
-}
-.filter-group__label {
-  font-size: 0.75rem;
+.filter-group-label {
+  display: block;
+  font-size: var(--text-xs);
   color: var(--text-color-secondary);
   font-style: italic;
+  margin-bottom: 4px;
+  margin-top: 8px;
 }
-.filter-checkbox {
+.filter-check-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.875rem;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: var(--text-sm);
+  color: var(--text-color-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+.clear-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: var(--text-sm);
+  color: var(--text-color-secondary);
+  cursor: pointer;
+  margin-bottom: 16px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+}
+.clear-btn.active {
+  color: var(--primary-color);
+  font-weight: 600;
 }
 .root-grid {
   display: flex;
@@ -386,15 +343,79 @@ No background, no border. Secciones separadas por gap. Botón "Limpiar filtros" 
   color: var(--text-color);
   font-size: 0.8rem;
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
   transition:
     border-color 0.15s,
-    background 0.15s;
+    background 0.15s,
+    color 0.15s;
 }
 .root-btn:hover:not(.root-btn--active) {
   border-color: var(--primary-color);
+  color: var(--primary-color);
 }
 .root-btn--active {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+  color: var(--primary-color);
+}
+.quality-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.quality-chip {
+  height: 28px;
+  padding: 0 8px;
+  min-width: 36px;
+  border: 1px solid var(--surface-border);
+  border-radius: 4px;
+  background: var(--surface-ground);
+  color: var(--text-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+.quality-chip:hover:not(.quality-chip--active) {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+.quality-chip--active {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+  color: var(--primary-color);
+}
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tag-chip {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  background: var(--surface-ground);
+  color: var(--text-color);
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+.tag-chip:hover:not(.tag-chip--active) {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+.tag-chip--active {
   border-color: var(--primary-color);
   background: color-mix(in srgb, var(--primary-color) 15%, transparent);
   color: var(--primary-color);
@@ -404,46 +425,124 @@ No background, no border. Secciones separadas por gap. Botón "Limpiar filtros" 
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+}
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.page-title {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--text-color);
+}
+.page-subtitle {
+  font-size: var(--text-sm);
+  color: var(--text-color-secondary);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.search-bar {
+  display: flex;
+}
+.search-input {
+  width: 100%;
+}
+.chord-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chord-row {
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  display: flex;
+  align-items: center;
   gap: 12px;
+  padding: 12px 16px;
+}
+.chord-row__name {
+  flex: 1;
+  font-weight: 600;
+  font-size: var(--text-base);
+  color: var(--text-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.chord-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  color: var(--text-color-secondary);
+}
+.chord-row__actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
 }
 .chord-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 12px;
 }
 .chord-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px;
+  padding: 16px 16px 8px;
   border: 1px solid var(--surface-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface-card);
+  cursor: pointer;
+  transition: border-color 0.15s;
+  min-height: 110px;
+}
+.chord-card:hover {
+  border-color: var(--primary-color);
 }
 .chord-card__header {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
 }
 .chord-card__name {
-  font-size: 1.1rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--primary-color);
+  line-height: 1.2;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.chord-card__actions {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-.chord-card__meta {
-  font-size: 0.8rem;
+.chord-card__diff {
+  font-size: 0.75rem;
   color: var(--text-color-secondary);
+  flex-shrink: 0;
+  letter-spacing: 0.05em;
 }
 .chord-card__tags {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  margin-top: 6px;
 }
 .chord-tag {
   font-size: 11px;
@@ -453,15 +552,17 @@ No background, no border. Secciones separadas por gap. Botón "Limpiar filtros" 
   border: 1px solid var(--surface-border);
   color: var(--text-color-secondary);
 }
-
-@media (max-width: 767px) {
-  .page-layout {
-    flex-direction: column;
-    padding: 16px;
-  }
-  .filter-panel {
-    width: 100%;
-  }
+.chord-card__actions {
+  display: flex;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--surface-border);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.chord-card:hover .chord-card__actions {
+  opacity: 1;
 }
 ```
 
@@ -470,23 +571,18 @@ No background, no border. Secciones separadas por gap. Botón "Limpiar filtros" 
 | Key                                     | Spanish                                       |
 | --------------------------------------- | --------------------------------------------- |
 | `library.chord.title`                   | Acordes                                       |
+| `library.chord.subtitle`                | Gestiona tu biblioteca de acordes             |
 | `library.chord.new`                     | Nuevo acorde                                  |
 | `library.chord.empty`                   | No hay acordes. Crea el primero.              |
 | `library.chord.empty_filtered`          | No hay acordes que coincidan con los filtros. |
 | `library.chord.search_placeholder`      | Buscar acorde...                              |
 | `library.chord.load_error`              | Error al cargar los acordes                   |
-| `library.chord.save_error`              | Error al guardar el acorde                    |
 | `library.chord.delete_error`            | Error al eliminar el acorde                   |
 | `library.chord.delete_confirm`          | ¿Eliminar el acorde «{{name}}»?               |
 | `library.chord.duplicate_prefix`        | Copia de                                      |
 | `library.chord.duplicate_error`         | Error al duplicar el acorde                   |
 | `library.chord.view_grid`               | Ver en cuadrícula                             |
 | `library.chord.view_table`              | Ver en tabla                                  |
-| `library.chord.col.name`                | Nombre                                        |
-| `library.chord.col.root`                | Raíz                                          |
-| `library.chord.col.quality`             | Calidad                                       |
-| `library.chord.col.difficulty`          | Dificultad                                    |
-| `library.chord.col.tags`                | Tags                                          |
 | `library.chord.filter.clear`            | Limpiar filtros                               |
 | `library.chord.filter.root`             | Raíz                                          |
 | `library.chord.filter.quality`          | Calidad                                       |
@@ -496,26 +592,3 @@ No background, no border. Secciones separadas por gap. Botón "Limpiar filtros" 
 | `library.chord.filter.difficulty`       | Dificultad                                    |
 | `library.chord.filter.tags`             | Tags                                          |
 | `library.chord.quality.major`           | mayor                                         |
-| `library.chord.quality.m`               | menor                                         |
-| `library.chord.quality.7`               | 7                                             |
-| `library.chord.quality.maj7`            | maj7                                          |
-| `library.chord.quality.m7`              | m7                                            |
-| `library.chord.quality.dim`             | dim                                           |
-| `library.chord.quality.aug`             | aug                                           |
-| `library.chord.quality.sus2`            | sus2                                          |
-| `library.chord.quality.sus4`            | sus4                                          |
-| `library.chord.quality.m9`              | m9                                            |
-| `library.chord.quality.9`               | 9                                             |
-| `library.chord.quality.11`              | 11                                            |
-| `library.chord.quality.13`              | 13                                            |
-| `library.chord.quality.add9`            | add9                                          |
-| `library.chord.quality.6`               | 6                                             |
-| `library.chord.quality.m6`              | m6                                            |
-| `library.chord.quality.7sus4`           | 7sus4                                         |
-| `library.chord.quality.7b5`             | 7b5                                           |
-| `library.chord.quality.7#5`             | 7#5                                           |
-| `library.chord.quality.7b9`             | 7b9                                           |
-| `library.chord.quality.7#9`             | 7#9                                           |
-| `library.chord.quality.7#11`            | 7#11                                          |
-| `library.chord.quality.13b9`            | 13b9                                          |
-| `library.chord.quality.13#9`            | 13#9                                          |
