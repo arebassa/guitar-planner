@@ -114,6 +114,11 @@ const QUALITY_GROUPS = [
         cursor: pointer;
         user-select: none;
       }
+      .filter-check-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+      }
       .filter-divider {
         border-top: 1px solid var(--surface-border);
         margin: 16px 0;
@@ -352,17 +357,19 @@ const QUALITY_GROUPS = [
           <span class="filter-section-title">{{ 'library.chord.filter.quality' | translate }}</span>
           @for (group of qualityGroups; track group.key) {
             <span class="filter-group-label">{{ group.labelKey | translate }}</span>
-            @for (q of group.values; track q) {
-              <label class="filter-check-row" [for]="'q-' + q">
-                <p-checkbox
-                  [binary]="true"
-                  [ngModel]="selectedQualities().has(q)"
-                  (ngModelChange)="toggleQuality(q)"
-                  [inputId]="'q-' + q"
-                />
-                <span>{{ q === 'major' ? ('library.chord.quality.major' | translate) : q }}</span>
-              </label>
-            }
+            <div class="filter-check-grid">
+              @for (q of group.values; track q) {
+                <label class="filter-check-row" [for]="'q-' + q">
+                  <p-checkbox
+                    [binary]="true"
+                    [ngModel]="selectedQualities().has(q)"
+                    (ngModelChange)="toggleQuality(q)"
+                    [inputId]="'q-' + q"
+                  />
+                  <span>{{ q === 'major' ? ('library.chord.quality.major' | translate) : q }}</span>
+                </label>
+              }
+            </div>
           }
         </div>
 
