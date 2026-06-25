@@ -21,6 +21,7 @@ import { LibraryStrummingPatternsPageComponent } from './infrastructure/library/
 import { LibraryStrummingPatternFormPageComponent } from './infrastructure/library/library-strumming-pattern-form-page.component'
 import { LibraryChordProgressionsPageComponent } from './infrastructure/library/library-chord-progressions-page.component'
 import { LibraryChordProgressionFormPageComponent } from './infrastructure/library/library-chord-progression-form-page.component'
+import { SettingsPageComponent } from './infrastructure/settings/settings-page.component'
 
 export const routes: Routes = [
   {
@@ -52,6 +53,7 @@ export const routes: Routes = [
         ],
       },
       { path: 'history', component: PracticeHistoryComponent },
+      { path: 'settings', component: SettingsPageComponent },
       {
         path: 'tips',
         children: [

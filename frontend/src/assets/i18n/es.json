@@ -637,5 +637,21 @@
       "degrees_required": "Añade al menos un grado a la progresión",
       "pattern_required": "Selecciona un patrón de rasgueo"
     }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "subtitle": "Personaliza tu experiencia de práctica",
+    "keybindings": {
+      "title": "Atajos de teclado",
+      "subtitle": "Personaliza los controles del modo ejecución (solo en escritorio)",
+      "increment": "Incrementar contador",
+      "reset": "Reiniciar contador",
+      "fail": "Fallar ejercicio",
+      "register": "Registrar ejecución",
+      "skip": "Saltar ejercicio",
+      "capture_hint": "Presiona una tecla...",
+      "change": "Cambiar",
+      "saved": "Ajustes guardados"
+    }
   }
 }

@@ -17,6 +17,7 @@ model UserSettings {
   importBackupRetention       Int               @default(5)
   defaultOptimalTemplateId    String?
   defaultOptimalTemplate      PracticeTemplate? @relation(fields: [defaultOptimalTemplateId], references: [id], onDelete: SetNull)
+  keybindings                 Json?
   createdAt                   DateTime          @default(now())
   updatedAt                   DateTime          @updatedAt
 }

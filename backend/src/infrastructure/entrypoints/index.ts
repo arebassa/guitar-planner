@@ -82,7 +82,11 @@ import { registerChordRoutes } from './routes/chord.routes.js'
 import { registerChordFingeringRoutes } from './routes/chord-fingering.routes.js'
 import { registerStrummingPatternRoutes } from './routes/strumming-pattern.routes.js'
 import { registerChordProgressionRoutes } from './routes/chord-progression.routes.js'
+import { registerSettingsRoutes } from './routes/settings.routes.js'
 import { DatabaseChordAdapter } from '../adapters/chord/database-chord.adapter.js'
+import { DatabaseSettingsAdapter } from '../adapters/settings/database-settings.adapter.js'
+import { GetSettings } from '../../application/usecases/GetSettings.js'
+import { UpdateSettings } from '../../application/usecases/UpdateSettings.js'
 import { DatabaseChordFingeringAdapter } from '../adapters/chord-fingering/database-chord-fingering.adapter.js'
 import { DatabaseStrummingPatternAdapter } from '../adapters/strumming-pattern/database-strumming-pattern.adapter.js'
 import { DatabaseChordProgressionAdapter } from '../adapters/chord-progression/database-chord-progression.adapter.js'
@@ -108,6 +112,8 @@ import { GetChordProgressions } from '../../application/usecases/GetChordProgres
 import { GetChordProgression } from '../../application/usecases/GetChordProgression.js'
 
 const prisma = new PrismaClient()
+
+const settingsRepo = new DatabaseSettingsAdapter(prisma)
 
 const chordRepo = new DatabaseChordAdapter(prisma)
 const chordFingeringRepo = new DatabaseChordFingeringAdapter(prisma)
@@ -234,6 +240,11 @@ registerStrummingPatternRoutes(app, {
   delete: new DeleteStrummingPattern(strummingPatternRepo, exerciseRepo),
   getAll: new GetStrummingPatterns(strummingPatternRepo),
   getOne: new GetStrummingPattern(strummingPatternRepo),
+})
+
+registerSettingsRoutes(app, {
+  get: new GetSettings(settingsRepo),
+  update: new UpdateSettings(settingsRepo),
 })
 
 registerChordProgressionRoutes(app, {
