@@ -96,7 +96,7 @@ import type { Practice } from '../../domain/practice'
               <span class="tip-icon">💡</span>
               <div class="tip-body">
                 <div class="tip-label">{{ 'tip.label' | translate }}</div>
-                <p class="tip-content">{{ data()!.tip!.content }}</p>
+                <div class="tip-content" [innerHTML]="data()!.tip!.content"></div>
               </div>
             </div>
           }
