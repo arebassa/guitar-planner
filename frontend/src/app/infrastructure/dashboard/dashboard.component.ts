@@ -3,7 +3,6 @@ import { Router } from '@angular/router'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { DashboardService } from '../../application/dashboard.service'
-import { ActivePracticeService } from '../../application/active-practice.service'
 import { WeeklyGoalComponent } from './weekly-goal.component'
 import { ActivePracticeComponent } from './active-practice.component'
 import type { DashboardData } from '../../domain/dashboard'
@@ -131,7 +130,6 @@ import type { Practice } from '../../domain/practice'
 })
 export class DashboardComponent implements OnInit {
   private readonly svc = inject(DashboardService)
-  private readonly activePracticeSvc = inject(ActivePracticeService)
   protected readonly router = inject(Router)
 
   protected readonly data = signal<DashboardData | null>(null)
@@ -146,6 +144,6 @@ export class DashboardComponent implements OnInit {
   }
 
   onResume(practice: Practice): void {
-    this.activePracticeSvc.start(practice)
+    void this.router.navigate(['/practices', practice.id, 'execute'])
   }
 }

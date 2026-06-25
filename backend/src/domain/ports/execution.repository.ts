@@ -8,6 +8,11 @@ export interface ExecuteData {
   durationSeconds?: number | null
 }
 
+export interface CompleteData {
+  overallRating?: number | null
+  notes?: string | null
+}
+
 export interface ExecutionRepository {
   findById(id: string): Promise<Practice | null>
   findActive(): Promise<Practice | null>
@@ -16,6 +21,6 @@ export interface ExecutionRepository {
   resume(id: string): Promise<void>
   execute(practiceId: string, pexId: string, data: ExecuteData): Promise<Practice>
   skip(practiceId: string, pexId: string): Promise<Practice>
-  complete(id: string): Promise<Practice>
+  complete(id: string, data?: CompleteData): Promise<Practice>
   endRest(practiceId: string, skipped?: boolean): Promise<void>
 }

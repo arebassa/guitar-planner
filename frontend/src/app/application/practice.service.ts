@@ -69,8 +69,11 @@ export class PracticeService {
     )
   }
 
-  complete(id: string): Promise<Practice> {
-    return firstValueFrom(this.http.post<Practice>(`/practices/${id}/complete`, {}))
+  complete(
+    id: string,
+    data?: { overallRating?: number | null; notes?: string | null },
+  ): Promise<Practice> {
+    return firstValueFrom(this.http.post<Practice>(`/practices/${id}/complete`, data ?? {}))
   }
 
   endRest(id: string, skipped = false): Promise<void> {

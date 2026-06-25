@@ -299,6 +299,7 @@
     "outdated": "Desactualizada",
     "regenerated": "Regenerada",
     "start": "Iniciar",
+    "resume": "Reanudar",
     "regenerate": "Regenerar",
     "discard": "Descartar",
     "blocked_by_active": "Hay una práctica activa en curso:"
@@ -310,10 +311,19 @@
     "finish": "Finalizar",
     "exercises_done": "ejercicios completados",
     "paused": "Práctica pausada",
-    "rest": "Descanso",
-    "skip_rest": "Saltar descanso",
-    "difficulty": "Dificultad",
-    "min": "min",
+    "paused_banner": "⏸ Práctica pausada",
+    "progress": "{{done}} / {{total}} ejercicios",
+    "rest": {
+      "title": "Descansa",
+      "next": "A continuación: {{name}}",
+      "skip": "Saltar descanso"
+    },
+    "exercise": {
+      "variation": "Variación: {{name}}",
+      "difficulty": "Dificultad: {{value}}/5",
+      "bpm": "{{value}} BPM",
+      "planned_duration": "{{value}} min"
+    },
     "criterion": {
       "title": "Criterio de éxito",
       "free": {
@@ -321,15 +331,15 @@
       },
       "bpm_target": {
         "label": "Objetivo: {{bpm}} BPM",
-        "met": "✓ BPM alcanzado",
-        "not_met": "✗ BPM no alcanzado"
+        "met": "✓ Objetivo alcanzado",
+        "not_met": "✗ Objetivo no alcanzado"
       },
       "repetitions": {
         "target": "Objetivo: {{count}} repeticiones",
         "reached": "¡Objetivo alcanzado!"
       },
       "consecutive": {
-        "target": "Objetivo: {{count}} repeticiones consecutivas",
+        "target": "Objetivo: {{count}} series sin fallo",
         "reached": "¡Objetivo alcanzado!",
         "fail": "Fallo"
       },
@@ -339,6 +349,47 @@
         "fail": "Fallo"
       }
     },
+    "form": {
+      "rating": "Valoración *",
+      "rating_labels": {
+        "1": "Sin control",
+        "2": "Difícil / muchos errores",
+        "3": "Aceptable",
+        "4": "Bien",
+        "5": "Dominado"
+      },
+      "actual_bpm": "BPM real",
+      "notes": "Notas",
+      "notes_placeholder": "Observaciones sobre esta ejecución..."
+    },
+    "action": {
+      "register": "Registrar",
+      "skip": "Saltar"
+    },
+    "all_done": {
+      "message": "Todos los ejercicios completados",
+      "action": "Completar práctica"
+    },
+    "finish_dialog": {
+      "title": "Completar práctica",
+      "pending_warning": "Quedan {{count}} ejercicios sin realizar — la práctica se marcará como parcialmente completada.",
+      "overall_rating": "Valoración general (opcional)",
+      "notes": "Notas generales (opcional)",
+      "confirm": "Completar práctica",
+      "cancel": "Cancelar"
+    },
+    "list": {
+      "state": {
+        "pending": "Pendiente",
+        "performed": "Realizado",
+        "skipped": "Saltado",
+        "not_performed": "No realizado"
+      }
+    },
+    "loading": {
+      "error": "No se pudo cargar la práctica",
+      "error_action": "Volver"
+    },
     "reps": "reps",
     "rating": "Valoración",
     "actual_bpm": "BPM real",
@@ -346,7 +397,6 @@
     "notes": "Notas",
     "execute": "Hecho",
     "skip": "Saltar",
-    "all_done": "Todos los ejercicios realizados.",
     "complete": "Completar práctica",
     "state": {
       "pending": "Pendiente",

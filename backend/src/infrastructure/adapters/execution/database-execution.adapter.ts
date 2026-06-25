@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client'
 import type {
   ExecutionRepository,
   ExecuteData,
+  CompleteData,
 } from '../../../domain/ports/execution.repository.js'
 import type { Practice, PlannedExercise, Execution } from '../../../domain/model/practice.entity.js'
 
@@ -127,7 +128,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
     return this.toEntity(row)
   }
 
-  async complete(id: string): Promise<Practice> {
+  async complete(id: string, data?: CompleteData): Promise<Practice> {
     const pendingExercises = await this.prisma.plannedExercise.findMany({
       where: { practiceId: id, state: 'pending' },
       select: { id: true },
@@ -147,7 +148,12 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
         : []),
       this.prisma.practice.update({
         where: { id },
-        data: { state: finalState, completedAt: now },
+        data: {
+          state: finalState,
+          completedAt: now,
+          ...(data?.overallRating !== undefined && { overallRating: data.overallRating }),
+          ...(data?.notes !== undefined && { notes: data.notes }),
+        },
       }),
     ])
 

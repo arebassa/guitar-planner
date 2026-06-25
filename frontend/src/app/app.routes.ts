@@ -11,6 +11,7 @@ import { ExercisePrintComponent } from './infrastructure/exercises/exercise-prin
 import { TemplatesPageComponent } from './infrastructure/templates/templates-page.component'
 import { PracticeStackComponent } from './infrastructure/practices/practice-stack.component'
 import { PracticeHistoryComponent } from './infrastructure/practices/practice-history.component'
+import { PracticeExecutionPageComponent } from './infrastructure/practices/practice-execution-page.component'
 import { TipsPageComponent } from './infrastructure/tips/tips-page.component'
 import { TipNewPageComponent } from './infrastructure/tips/tip-new-page.component'
 import { TipEditPageComponent } from './infrastructure/tips/tip-edit-page.component'
@@ -27,6 +28,10 @@ export const routes: Routes = [
   {
     path: 'print/exercise/:id',
     component: ExercisePrintComponent,
+  },
+  {
+    path: 'practices/:id/execute',
+    component: PracticeExecutionPageComponent,
   },
   {
     path: '',
