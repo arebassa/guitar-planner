@@ -1,7 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { FormsModule } from '@angular/forms'
 import { Button } from 'primeng/button'
 import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
@@ -9,7 +8,6 @@ import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Tag } from 'primeng/tag'
-import { Checkbox } from 'primeng/checkbox'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
@@ -17,18 +15,7 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
 @Component({
   selector: 'app-library-strumming-patterns-page',
   standalone: true,
-  imports: [
-    TranslatePipe,
-    FormsModule,
-    Button,
-    InputText,
-    Message,
-    Skeleton,
-    Toast,
-    ConfirmDialog,
-    Tag,
-    Checkbox,
-  ],
+  imports: [TranslatePipe, Button, InputText, Message, Skeleton, Toast, ConfirmDialog, Tag],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
@@ -62,15 +49,38 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         margin-bottom: 8px;
       }
 
-      .filter-check-row {
+      .filter-chips {
         display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 4px 0;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .filter-chip {
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--surface-border);
+        border-radius: 4px;
+        background: var(--surface-ground);
+        color: var(--text-color);
         font-size: var(--text-sm);
-        color: var(--text-color-secondary);
+        font-weight: 500;
+        font-family: inherit;
         cursor: pointer;
-        user-select: none;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          color 0.15s;
+      }
+
+      .filter-chip:hover:not(.filter-chip--active) {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+
+      .filter-chip--active {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+        color: var(--primary-color);
       }
 
       .filter-divider {
@@ -233,51 +243,54 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
           <span class="filter-section-title">{{
             'library.strumming_pattern.filter.time_signature' | translate
           }}</span>
-          @for (ts of timeSignatures; track ts) {
-            <label class="filter-check-row" [for]="'ts-' + ts">
-              <p-checkbox
-                [binary]="true"
-                [ngModel]="selectedTimeSignatures().has(ts)"
-                (ngModelChange)="onTimeSignatureToggle(ts)"
-                [inputId]="'ts-' + ts"
-              />
-              <span>{{ ts }}</span>
-            </label>
-          }
+          <div class="filter-chips">
+            @for (ts of timeSignatures; track ts) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.filter-chip--active]="selectedTimeSignatures().has(ts)"
+                (click)="onTimeSignatureToggle(ts)"
+              >
+                {{ ts }}
+              </button>
+            }
+          </div>
         </div>
 
         <div class="filter-section">
           <span class="filter-section-title">{{
             'library.strumming_pattern.filter.subdivision' | translate
           }}</span>
-          @for (sub of subdivisions; track sub.value) {
-            <label class="filter-check-row" [for]="'sub-' + sub.value">
-              <p-checkbox
-                [binary]="true"
-                [ngModel]="selectedSubdivisions().has(sub.value)"
-                (ngModelChange)="onSubdivisionToggle(sub.value)"
-                [inputId]="'sub-' + sub.value"
-              />
-              <span>{{ sub.labelKey | translate }}</span>
-            </label>
-          }
+          <div class="filter-chips">
+            @for (sub of subdivisions; track sub.value) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.filter-chip--active]="selectedSubdivisions().has(sub.value)"
+                (click)="onSubdivisionToggle(sub.value)"
+              >
+                {{ sub.labelKey | translate }}
+              </button>
+            }
+          </div>
         </div>
 
         <div class="filter-section">
           <span class="filter-section-title">{{
             'library.strumming_pattern.filter.bars' | translate
           }}</span>
-          @for (b of barsValues; track b) {
-            <label class="filter-check-row" [for]="'bars-' + b">
-              <p-checkbox
-                [binary]="true"
-                [ngModel]="selectedBars().has(b)"
-                (ngModelChange)="onBarsToggle(b)"
-                [inputId]="'bars-' + b"
-              />
-              <span>{{ b }}</span>
-            </label>
-          }
+          <div class="filter-chips">
+            @for (b of barsValues; track b) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.filter-chip--active]="selectedBars().has(b)"
+                (click)="onBarsToggle(b)"
+              >
+                {{ b }}
+              </button>
+            }
+          </div>
         </div>
       </aside>
 
