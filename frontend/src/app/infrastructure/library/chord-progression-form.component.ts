@@ -2,7 +2,6 @@ import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '
 import { ReactiveFormsModule, type FormGroup } from '@angular/forms'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
-import { FloatLabel } from 'primeng/floatlabel'
 import { InputText } from 'primeng/inputtext'
 import { AutoComplete } from 'primeng/autocomplete'
 import { OrderList } from 'primeng/orderlist'
@@ -14,15 +13,7 @@ import { createChordProgressionFormControls } from './chord-progression-form.uti
 @Component({
   selector: 'app-chord-progression-form',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    FormsModule,
-    TranslatePipe,
-    FloatLabel,
-    InputText,
-    AutoComplete,
-    OrderList,
-  ],
+  imports: [ReactiveFormsModule, FormsModule, TranslatePipe, InputText, AutoComplete, OrderList],
   styles: [
     `
       .chord-progression-form {
@@ -44,7 +35,10 @@ import { createChordProgressionFormControls } from './chord-progression-form.uti
   ],
   template: `
     <div class="chord-progression-form">
-      <p-floatlabel>
+      <div class="field">
+        <label for="field-progression-name">{{
+          'library.chord_progression.field.name' | translate
+        }}</label>
         <input
           pInputText
           id="field-progression-name"
@@ -52,10 +46,7 @@ import { createChordProgressionFormControls } from './chord-progression-form.uti
           (blur)="touched.emit()"
           style="width: 100%"
         />
-        <label for="field-progression-name">{{
-          'library.chord_progression.field.name' | translate
-        }}</label>
-      </p-floatlabel>
+      </div>
 
       <div class="field">
         <label for="field-progression-chords">{{
@@ -85,17 +76,17 @@ import { createChordProgressionFormControls } from './chord-progression-form.uti
         }
       </div>
 
-      <p-floatlabel>
+      <div class="field">
+        <label for="field-progression-key">{{
+          'library.chord_progression.field.key' | translate
+        }}</label>
         <input
           pInputText
           id="field-progression-key"
           [formControl]="ctrl('key')"
           style="width: 100%"
         />
-        <label for="field-progression-key">{{
-          'library.chord_progression.field.key' | translate
-        }}</label>
-      </p-floatlabel>
+      </div>
     </div>
   `,
 })
