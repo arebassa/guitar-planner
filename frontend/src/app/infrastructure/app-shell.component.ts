@@ -5,13 +5,11 @@ import { Subscription } from 'rxjs'
 import { filter } from 'rxjs/operators'
 import { Menubar } from 'primeng/menubar'
 import type { MenuItem } from 'primeng/api'
-import { PracticeExecutionComponent } from './practices/practice-execution.component'
-import { ActivePracticeService } from '../application/active-practice.service'
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [TranslatePipe, RouterOutlet, RouterLink, Menubar, PracticeExecutionComponent],
+  imports: [TranslatePipe, RouterOutlet, RouterLink, Menubar],
   styles: [
     `
       :host {
@@ -36,10 +34,6 @@ import { ActivePracticeService } from '../application/active-practice.service'
         padding-right: 24px;
       }
 
-      .exec-wrap {
-        flex: 1;
-      }
-
       .main-outlet {
         flex: 1;
         min-width: 0;
@@ -49,31 +43,22 @@ import { ActivePracticeService } from '../application/active-practice.service'
     `,
   ],
   template: `
-    @if (activePractice()) {
-      <div class="exec-wrap">
-        <app-practice-execution [practice]="activePractice()!" (done)="onExecutionDone()" />
-      </div>
-    } @else {
-      <div class="shell">
-        <p-menubar [model]="menuItems" styleClass="app-menubar">
-          <ng-template #start>
-            <a routerLink="/dashboard" class="brand">{{ 'app.title' | translate }}</a>
-          </ng-template>
-        </p-menubar>
-        <main class="main-outlet">
-          <router-outlet />
-        </main>
-      </div>
-    }
+    <div class="shell">
+      <p-menubar [model]="menuItems" styleClass="app-menubar">
+        <ng-template #start>
+          <a routerLink="/dashboard" class="brand">{{ 'app.title' | translate }}</a>
+        </ng-template>
+      </p-menubar>
+      <main class="main-outlet">
+        <router-outlet />
+      </main>
+    </div>
   `,
 })
 export class AppShellComponent implements OnInit, OnDestroy {
-  private readonly activePracticeSvc = inject(ActivePracticeService)
   private readonly t = inject(TranslateService)
   private readonly router = inject(Router)
   private readonly cdr = inject(ChangeDetectorRef)
-
-  readonly activePractice = this.activePracticeSvc.practice
 
   menuItems: MenuItem[] = []
   private subs = new Subscription()
@@ -96,10 +81,6 @@ export class AppShellComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subs.unsubscribe()
-  }
-
-  onExecutionDone(): void {
-    this.activePracticeSvc.end()
   }
 
   private isActive(url: string): boolean {

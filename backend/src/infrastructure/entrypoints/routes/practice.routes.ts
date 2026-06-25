@@ -12,7 +12,7 @@ import type { RecordExecution } from '../../../application/usecases/RecordExecut
 import type { SkipExercise } from '../../../application/usecases/SkipExercise.js'
 import type { CompletePractice } from '../../../application/usecases/CompletePractice.js'
 import type { EndRest } from '../../../application/usecases/EndRest.js'
-import type { ExecuteData } from '../../../domain/ports/execution.repository.js'
+import type { ExecuteData, CompleteData } from '../../../domain/ports/execution.repository.js'
 
 export interface PracticeUseCases {
   generate: GeneratePractice
@@ -127,16 +127,19 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
     }
   })
 
-  app.post<{ Params: { id: string } }>('/practices/:id/complete', async (request, reply) => {
-    try {
-      const practice = await useCases.complete.execute(request.params.id)
-      return reply.status(200).send(practice)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error'
-      const status = (err as { status?: number }).status ?? 400
-      return reply.status(status).send({ error: msg })
-    }
-  })
+  app.post<{ Params: { id: string }; Body: CompleteData }>(
+    '/practices/:id/complete',
+    async (request, reply) => {
+      try {
+        const practice = await useCases.complete.execute(request.params.id, request.body)
+        return reply.status(200).send(practice)
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error'
+        const status = (err as { status?: number }).status ?? 400
+        return reply.status(status).send({ error: msg })
+      }
+    },
+  )
 
   app.post<{ Params: { id: string; pexId: string }; Body: ExecuteData }>(
     '/practices/:id/planned-exercises/:pexId/execute',

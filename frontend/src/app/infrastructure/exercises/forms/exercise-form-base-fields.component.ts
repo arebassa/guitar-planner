@@ -143,7 +143,10 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
         </div>
 
         <!-- Criterio de éxito -->
-        <app-success-criterion-field [formControl]="ctrl('successCriteria')" />
+        <app-success-criterion-field
+          [formControl]="ctrl('successCriteria')"
+          (touched)="touched.emit()"
+        />
 
         <!-- Opciones avanzadas -->
         <p-accordion [value]="null">

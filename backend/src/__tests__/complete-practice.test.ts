@@ -58,8 +58,15 @@ describe('CompletePractice', () => {
     const repo = makeRepo()
     const uc = new CompletePractice(repo)
     const result = await uc.execute('p-1')
-    expect(repo.complete).toHaveBeenCalledWith('p-1')
+    expect(repo.complete).toHaveBeenCalledWith('p-1', undefined)
     expect(result.state).toBe('completed')
+  })
+
+  it('calls repo.complete with overallRating and notes when provided', async () => {
+    const repo = makeRepo()
+    const uc = new CompletePractice(repo)
+    await uc.execute('p-1', { overallRating: 4, notes: 'great session' })
+    expect(repo.complete).toHaveBeenCalledWith('p-1', { overallRating: 4, notes: 'great session' })
   })
 
   it('calls repo.complete when practice is paused', async () => {
@@ -71,7 +78,7 @@ describe('CompletePractice', () => {
     })
     const uc = new CompletePractice(repo)
     const result = await uc.execute('p-1')
-    expect(repo.complete).toHaveBeenCalledWith('p-1')
+    expect(repo.complete).toHaveBeenCalledWith('p-1', undefined)
     expect(result.state).toBe('partially_completed')
   })
 })

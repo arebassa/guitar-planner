@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
+import { Router } from '@angular/router'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Select } from 'primeng/select'
 import { InputNumber } from 'primeng/inputnumber'
@@ -7,7 +8,6 @@ import { Button } from 'primeng/button'
 import { Tag } from 'primeng/tag'
 import { PracticeService } from '../../application/practice.service'
 import { TemplateService } from '../../application/template.service'
-import { ActivePracticeService } from '../../application/active-practice.service'
 import type { Practice } from '../../domain/practice'
 import type { PracticeTemplate } from '../../domain/template'
 
@@ -169,11 +169,19 @@ import type { PracticeTemplate } from '../../domain/template'
           </ul>
 
           <div class="card-actions">
-            <p-button
-              [label]="'practice.start' | translate"
-              [disabled]="!!blockingPractice()"
-              (onClick)="start(p)"
-            />
+            @if (p.state === 'in_progress' || p.state === 'paused') {
+              <p-button
+                [label]="'practice.resume' | translate"
+                icon="pi pi-play"
+                (onClick)="navigate(p)"
+              />
+            } @else {
+              <p-button
+                [label]="'practice.start' | translate"
+                [disabled]="!!blockingPractice()"
+                (onClick)="start(p)"
+              />
+            }
             <p-button
               [label]="'practice.regenerate' | translate"
               icon="pi pi-refresh"
@@ -199,7 +207,7 @@ import type { PracticeTemplate } from '../../domain/template'
 export class PracticeStackComponent implements OnInit {
   private readonly practiceSvc = inject(PracticeService)
   private readonly templateSvc = inject(TemplateService)
-  private readonly activePracticeSvc = inject(ActivePracticeService)
+  private readonly router = inject(Router)
 
   templates = signal<PracticeTemplate[]>([])
   practices = signal<Practice[]>([])
@@ -221,7 +229,11 @@ export class PracticeStackComponent implements OnInit {
 
   async start(practice: Practice): Promise<void> {
     const started = await this.practiceSvc.start(practice.id)
-    this.activePracticeSvc.start(started)
+    void this.router.navigate(['/practices', started.id, 'execute'])
+  }
+
+  navigate(practice: Practice): void {
+    void this.router.navigate(['/practices', practice.id, 'execute'])
   }
 
   async regenerate(id: string): Promise<void> {

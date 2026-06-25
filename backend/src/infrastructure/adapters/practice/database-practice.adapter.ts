@@ -176,7 +176,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
   async findPending(): Promise<PracticeWithMeta[]> {
     const cutoff = new Date(Date.now() - OUTDATED_DAYS * 86_400_000)
     const rows = await this.prisma.practice.findMany({
-      where: { state: 'pending' },
+      where: { state: { in: ['pending', 'in_progress', 'paused'] } },
       include: practiceInclude,
       orderBy: { createdAt: 'desc' },
     })
