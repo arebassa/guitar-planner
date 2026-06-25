@@ -21,7 +21,7 @@ export async function createApp(uploadsRoot = UPLOADS_ROOT): Promise<FastifyInst
   })
 
   await app.register(swaggerUi, {
-    routePrefix: '/api/docs',
+    routePrefix: '/docs',
     uiConfig: { docExpansion: 'list', deepLinking: true },
   })
 
