@@ -17,6 +17,8 @@
   "dependencies": {
     "@fastify/multipart": "^8.3.1",
     "@fastify/static": "^7.0.4",
+    "@fastify/swagger": "^8.15.0",
+    "@fastify/swagger-ui": "^4.2.0",
     "@prisma/client": "^5.22.0",
     "@tombatossals/chords-db": "^0.5.1",
     "fastify": "^4.28.0",

@@ -1,12 +1,29 @@
 import Fastify, { type FastifyInstance } from 'fastify'
 import multipart from '@fastify/multipart'
 import staticFiles from '@fastify/static'
+import swagger from '@fastify/swagger'
+import swaggerUi from '@fastify/swagger-ui'
 import { join } from 'path'
 
 export const UPLOADS_ROOT = process.env['UPLOADS_ROOT'] ?? join(process.cwd(), 'uploads')
 
 export function createApp(uploadsRoot = UPLOADS_ROOT): FastifyInstance {
   const app = Fastify({ logger: false })
+
+  app.register(swagger, {
+    openapi: {
+      info: {
+        title: 'Guitar Planner API',
+        description: 'REST API for the Guitar Planner application',
+        version: '1.0.0',
+      },
+    },
+  })
+
+  app.register(swaggerUi, {
+    routePrefix: '/api/docs',
+    uiConfig: { docExpansion: 'list', deepLinking: true },
+  })
 
   app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } })
 
