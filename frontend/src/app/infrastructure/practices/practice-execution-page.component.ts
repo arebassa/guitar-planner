@@ -630,7 +630,7 @@ function formatTime(s: number): string {
       </div>
     } @else if (error()) {
       <div class="execution-error">
-        <p-message severity="error" [value]="'execution.loading.error' | translate" />
+        <p-message severity="error" [text]="'execution.loading.error' | translate" />
         <p-button
           [text]="true"
           [label]="'execution.loading.error_action' | translate"
@@ -944,12 +944,13 @@ function formatTime(s: number): string {
 
                 <div class="form-field">
                   <label class="form-label">{{ 'execution.form.notes' | translate }}</label>
-                  <p-textarea
+                  <textarea
+                    pTextarea
                     [(ngModel)]="execNotesValue"
-                    [rows]="2"
+                    rows="2"
                     [autoResize]="true"
                     [placeholder]="'execution.form.notes_placeholder' | translate"
-                  />
+                  ></textarea>
                 </div>
               </div>
 
@@ -1026,7 +1027,7 @@ function formatTime(s: number): string {
             @if (pendingCount() > 0) {
               <p-message
                 severity="warn"
-                [value]="
+                [text]="
                   'execution.finish_dialog.pending_warning' | translate: { count: pendingCount() }
                 "
               />
@@ -1051,7 +1052,12 @@ function formatTime(s: number): string {
 
             <div class="form-field">
               <label class="form-label">{{ 'execution.finish_dialog.notes' | translate }}</label>
-              <p-textarea [(ngModel)]="overallNotesValue" [rows]="3" [autoResize]="true" />
+              <textarea
+                pTextarea
+                [(ngModel)]="overallNotesValue"
+                rows="3"
+                [autoResize]="true"
+              ></textarea>
             </div>
           </div>
 
