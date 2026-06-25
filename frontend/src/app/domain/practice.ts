@@ -1,3 +1,11 @@
+export interface SuccessCriterionPayload {
+  version: 1
+  type: 'free' | 'bpm_target' | 'repetitions' | 'consecutive_repetitions'
+  content?: string
+  bpm?: number
+  count?: number
+}
+
 export interface Execution {
   id: string
   plannedExerciseId: string
@@ -23,7 +31,7 @@ export interface PlannedExercise {
   snapshotDifficulty: number
   snapshotBpm: number | null
   snapshotCategoryName: string | null
-  snapshotSuccessCriterion: string | null
+  snapshotSuccessCriteria: SuccessCriterionPayload | null
   snapshotVariationName: string | null
   snapshotVariationBpm: number | null
   snapshotVariationDifficulty: number | null
