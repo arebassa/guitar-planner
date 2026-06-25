@@ -59,6 +59,10 @@ Before implementing, apply these model changes:
 - `execNotes = signal<string | null>(null)`
 - `repCount = signal(0)` — ephemeral counter for `repetitions` and `consecutive_repetitions` criterion types
 - `criterionReached = computed<boolean>` — true when `repCount()` >= criterion target
+- `exerciseElapsedSeconds = signal(0)` — counts up from 0 while the current exercise is active (resets to 0 on each new exercise)
+- `exerciseCountdownSeconds = computed<number>(() => Math.max(0, (currentExercise()?.plannedDurationMinutes ?? 0) * 60 - exerciseElapsedSeconds()))` — seconds remaining for current exercise
+- `exerciseCountdownFormatted = computed<string>` — `MM:SS` from `exerciseCountdownSeconds()`
+- `exerciseTimerExpired = computed<boolean>(() => exerciseElapsedSeconds() >= (currentExercise()?.plannedDurationMinutes ?? 0) * 60)` — true when planned time has elapsed
 - `overallRating = signal(0)` — for finish dialog (optional, 0 = not set)
 - `overallNotes = signal<string | null>(null)` — for finish dialog
 - `keybindings = signal<ExecutionKeybindings>(DEFAULT_KEYBINDINGS)` — loaded from UserSettings; falls back to defaults if null
@@ -180,8 +184,9 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
               @if currentExercise()!.snapshotBpm || currentExercise()!.snapshotVariationBpm
                 span.exercise-bpm
                   'execution.exercise.bpm' | translate  ← snapshotVariationBpm ?? snapshotBpm
-              span.exercise-duration
-                'execution.exercise.planned_duration' | translate  ← plannedDurationMinutes
+              span.exercise-timer
+                [class.exercise-timer--expired]: exerciseTimerExpired()
+                ← exerciseCountdownFormatted()
 
           ── Section 2: Type-specific content (ExerciseRenderer) ──
           ─ Rendered by the ExerciseType plugin's screen renderer ─
@@ -389,7 +394,7 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 - **ngOnInit()**:
   1. Load `keybindings` from `userSettingsService.get()`. If `settings.keybindings` is null, keep `DEFAULT_KEYBINDINGS`.
   2. Load practice: `practiceService.getById(route.snapshot.params['id'])`. On success: `practice.set(result); loading.set(false)`. On error: `error.set('...'); loading.set(false)`.
-  3. Start elapsed timer: `setInterval(() => { if (practice()?.state === 'in_progress') elapsedSeconds.update(s => s + 1) }, 1000)`.
+  3. Start a single `setInterval` at 1 s. On each tick: if `practice()?.state === 'in_progress'`, increment both `elapsedSeconds` and `exerciseElapsedSeconds`.
   4. If `practice().startedAt` is set, initialize `elapsedSeconds` from it.
   5. Register `(keydown)` listener on `document` (desktop only — skip if `window.ontouchstart !== undefined`). Map events to: `increment → incrementRep()`, `reset → resetRep()`, `fail → failRep()`, `register → registerExecution()`, `skip → skipExercise()`. The key values are read from `keybindings()`.
 
@@ -405,7 +410,7 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 
 - **failRep()**: only for `consecutive_repetitions`. `repCount.set(0)`.
 
-- **registerExecution()**: guard: `if (rating() === 0) return`. Call `practiceService.execute(practice()!.id, currentExercise()!.id, { rating: rating(), actualBpm: actualBpm(), criteriaMet: resolveCriteriaMet(), notes: execNotes() })`. On success: `practice.set(result)`. Reset form signals to initial values. Start rest if more exercises remain (`currentExercise() !== null` after update) using rest duration from `practice().template` (fallback: 30 seconds).
+- **registerExecution()**: guard: `if (rating() === 0) return`. Call `practiceService.execute(practice()!.id, currentExercise()!.id, { rating: rating(), actualBpm: actualBpm(), criteriaMet: resolveCriteriaMet(), notes: execNotes() })`. On success: `practice.set(result)`. Reset form signals to initial values. Reset `exerciseElapsedSeconds` to 0. Start rest if more exercises remain (`currentExercise() !== null` after update) using rest duration from `practice().template` (fallback: 30 seconds).
 
 - **resolveCriteriaMet()**: returns `boolean | null` based on criterion type:
   - `free` → value of `criteriaMet()` checkbox
@@ -674,6 +679,19 @@ While `loading()` is true: show `div.execution-skeleton` with skeleton shapes mi
   font-size: var(--text-sm);
   color: var(--text-color-secondary);
   flex-wrap: wrap;
+  align-items: center;
+}
+
+.exercise-timer {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-color-secondary);
+  transition: color 0.3s ease;
+}
+
+.exercise-timer--expired {
+  color: var(--warning-color);
 }
 
 /* Type content */
