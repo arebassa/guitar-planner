@@ -146,6 +146,11 @@ export class AppShellComponent implements OnInit, OnDestroy {
           { label: i('nav.tips'), routerLink: '/tips' },
         ],
       },
+      {
+        label: i('nav.settings'),
+        routerLink: '/settings',
+        styleClass: sc(this.isActive('/settings')),
+      },
     ]
   }
 }
