@@ -64,14 +64,14 @@ describe('Variation routes (integration)', () => {
     await p.$disconnect()
   })
 
-  function buildApp() {
+  async function buildApp() {
     const exerciseRepo = new DatabaseExerciseAdapter(p)
     const variationRepo = new DatabaseVariationAdapter(p)
     const catalog = new DatabaseCatalogAdapter(p)
     const registry = new ExerciseTypeRegistryAdapter()
     registry.register(new FreeExerciseTypePlugin())
     registry.register(new RepertoireExerciseTypePlugin())
-    const app = createApp()
+    const app = await createApp()
     registerExerciseRoutes(app, {
       create: new CreateExercise(exerciseRepo, catalog, registry),
       update: new UpdateExercise(exerciseRepo, catalog),
@@ -91,7 +91,7 @@ describe('Variation routes (integration)', () => {
   }
 
   it('POST /exercises/:id/variations creates a variation with accepted state', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: `/exercises/${exerciseId}/variations`,
@@ -106,7 +106,7 @@ describe('Variation routes (integration)', () => {
   })
 
   it('GET /exercises/:id/variations returns list with resolved values', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'GET',
       url: `/exercises/${exerciseId}/variations`,
@@ -122,7 +122,7 @@ describe('Variation routes (integration)', () => {
   })
 
   it('GET /exercises/:id/variations/:varId returns single resolved variation', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: `/exercises/${exerciseId}/variations`,
@@ -143,7 +143,7 @@ describe('Variation routes (integration)', () => {
   })
 
   it('PATCH /exercises/:id/variations/:varId updates fields', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: `/exercises/${exerciseId}/variations`,
@@ -162,7 +162,7 @@ describe('Variation routes (integration)', () => {
   })
 
   it('POST /exercises/:id/variations/:varId/archive archives the variation', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: `/exercises/${exerciseId}/variations`,
@@ -179,7 +179,7 @@ describe('Variation routes (integration)', () => {
   })
 
   it('GET /exercises/:id/variations excludes archived by default', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'GET',
       url: `/exercises/${exerciseId}/variations`,
@@ -188,7 +188,7 @@ describe('Variation routes (integration)', () => {
   })
 
   it('GET /exercises/:id/variations?archived=true includes archived', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'GET',
       url: `/exercises/${exerciseId}/variations?archived=true`,
@@ -197,7 +197,7 @@ describe('Variation routes (integration)', () => {
   })
 
   it('POST with empty name returns 400', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: `/exercises/${exerciseId}/variations`,
@@ -208,7 +208,7 @@ describe('Variation routes (integration)', () => {
   })
 
   it('POST to unknown exercise returns 404', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: '/exercises/00000000-0000-0000-0000-000000000000/variations',

@@ -89,13 +89,13 @@ describe('Exercise routes (integration)', () => {
     await p.$disconnect()
   })
 
-  function buildApp() {
+  async function buildApp() {
     const repo = new DatabaseExerciseAdapter(p)
     const catalog = new DatabaseCatalogAdapter(p)
     const registry = new ExerciseTypeRegistryAdapter()
     registry.register(new FreeExerciseTypePlugin())
     registry.register(new RepertoireExerciseTypePlugin())
-    const app = createApp()
+    const app = await createApp()
     registerExerciseRoutes(app, {
       create: new CreateExercise(repo, catalog, registry),
       update: new UpdateExercise(repo, catalog),
@@ -108,7 +108,7 @@ describe('Exercise routes (integration)', () => {
   }
 
   it('POST /exercises creates an exercise', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: '/exercises',
@@ -124,7 +124,7 @@ describe('Exercise routes (integration)', () => {
   })
 
   it('GET /exercises returns list', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/exercises' })
     expect(res.statusCode).toBe(200)
     expect(Array.isArray(res.json())).toBe(true)
@@ -132,7 +132,7 @@ describe('Exercise routes (integration)', () => {
   })
 
   it('GET /exercises?categoryId= filters by category', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: `/exercises?categoryId=${categoryId}` })
     expect(res.statusCode).toBe(200)
     expect(
@@ -145,7 +145,7 @@ describe('Exercise routes (integration)', () => {
   })
 
   it('GET /exercises/:id returns full detail', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/exercises',
@@ -159,7 +159,7 @@ describe('Exercise routes (integration)', () => {
   })
 
   it('PATCH /exercises/:id updates fields', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/exercises',
@@ -178,7 +178,7 @@ describe('Exercise routes (integration)', () => {
   })
 
   it('POST /exercises/:id/archive archives the exercise', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/exercises',
@@ -192,19 +192,19 @@ describe('Exercise routes (integration)', () => {
   })
 
   it('GET /exercises excludes archived by default', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/exercises' })
     expect(res.json().every((e: { archived: boolean }) => !e.archived)).toBe(true)
   })
 
   it('GET /exercises?archived=true includes archived', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/exercises?archived=true' })
     expect(res.json().some((e: { archived: boolean }) => e.archived)).toBe(true)
   })
 
   it('POST /exercises/:id/duplicate creates an independent copy', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/exercises',
@@ -219,7 +219,7 @@ describe('Exercise routes (integration)', () => {
   })
 
   it('POST /exercises creates a repertoire exercise with all fields', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: '/exercises',
@@ -247,7 +247,7 @@ describe('Exercise routes (integration)', () => {
   })
 
   it('POST /exercises with invalid repertoireStatusKey returns 422', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: '/exercises',
@@ -262,7 +262,7 @@ describe('Exercise routes (integration)', () => {
   })
 
   it('POST /exercises/:id/duplicate copies repertoire fields', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/exercises',

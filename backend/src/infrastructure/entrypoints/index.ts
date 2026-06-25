@@ -151,7 +151,7 @@ const generatePractice = new GeneratePractice(
   DEFAULT_SCORING_CONFIG.varietyGateRecentCount,
 )
 
-const app = createApp()
+const app = await createApp()
 
 registerCatalogRoutes(app, catalog)
 registerCategoryRoutes(app, {

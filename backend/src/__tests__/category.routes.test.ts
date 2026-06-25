@@ -37,9 +37,9 @@ describe('Category routes (integration)', () => {
     await p.$disconnect()
   })
 
-  function buildApp() {
+  async function buildApp() {
     const repo = new DatabaseCategoryAdapter(p)
-    const app = createApp()
+    const app = await createApp()
     registerCategoryRoutes(app, {
       create: new CreateCategory(repo),
       update: new UpdateCategory(repo),
@@ -50,7 +50,7 @@ describe('Category routes (integration)', () => {
   }
 
   it('POST /categories creates a root category', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: '/categories',
@@ -64,7 +64,7 @@ describe('Category routes (integration)', () => {
   })
 
   it('GET /categories returns nested tree', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     // Create parent first
     const createParent = await app.inject({
       method: 'POST',
@@ -92,7 +92,7 @@ describe('Category routes (integration)', () => {
   })
 
   it('PATCH /categories/:id updates name', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/categories',
@@ -110,7 +110,7 @@ describe('Category routes (integration)', () => {
   })
 
   it('POST /categories/:id/archive archives a category', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/categories',
@@ -124,7 +124,7 @@ describe('Category routes (integration)', () => {
   })
 
   it('GET /categories excludes archived by default', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     // Archive all then create one active
     await p.category.updateMany({ data: { archived: true } })
     await app.inject({
@@ -139,14 +139,14 @@ describe('Category routes (integration)', () => {
   })
 
   it('GET /categories?includeArchived=true includes archived', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/categories?includeArchived=true' })
     const tree = res.json()
     expect(tree.some((c: { archived: boolean }) => c.archived)).toBe(true)
   })
 
   it('PATCH /categories/:id returns 422 when parentId creates a cycle', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     // Create: root → child
     const createRoot = await app.inject({
       method: 'POST',

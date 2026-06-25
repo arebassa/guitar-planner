@@ -80,7 +80,7 @@ describe('Practice routes (integration)', () => {
     await p.$disconnect()
   })
 
-  function buildApp() {
+  async function buildApp() {
     const templateRepo = new DatabaseTemplateAdapter(p)
     const practiceRepo = new DatabasePracticeAdapter(p)
     const executionRepo = new DatabaseExecutionAdapter(p)
@@ -91,7 +91,7 @@ describe('Practice routes (integration)', () => {
       scoring,
       DEFAULT_SCORING_CONFIG.varietyGateRecentCount,
     )
-    const app = createApp()
+    const app = await createApp()
     registerTemplateRoutes(app, {
       create: new CreateTemplate(templateRepo),
       update: new UpdateTemplate(templateRepo),
@@ -119,7 +119,7 @@ describe('Practice routes (integration)', () => {
     return app
   }
 
-  async function createTemplate(app: ReturnType<typeof buildApp>) {
+  async function createTemplate(app: Awaited<ReturnType<typeof buildApp>>) {
     const res = await app.inject({
       method: 'POST',
       url: '/templates',
@@ -135,7 +135,7 @@ describe('Practice routes (integration)', () => {
   }
 
   it('POST /templates/:id/practices generates a practice with snapshot fields', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     await createTemplate(app)
 
     const res = await app.inject({
@@ -162,7 +162,7 @@ describe('Practice routes (integration)', () => {
   })
 
   it('POST /templates/:id/practices with ?count=2 generates 2 practices', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: `/templates/${templateId}/practices?count=2`,
@@ -172,7 +172,7 @@ describe('Practice routes (integration)', () => {
   })
 
   it('GET /practices returns pending practices with isOutdated flag', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/practices' })
     expect(res.statusCode).toBe(200)
     const list = res.json()
@@ -183,7 +183,7 @@ describe('Practice routes (integration)', () => {
   })
 
   it('DELETE /practices/:id discards a pending practice', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const genRes = await app.inject({
       method: 'POST',
       url: `/templates/${templateId}/practices`,
@@ -198,7 +198,7 @@ describe('Practice routes (integration)', () => {
   })
 
   it('POST /practices/:id/regenerate creates a new parallel practice', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const genRes = await app.inject({
       method: 'POST',
       url: `/templates/${templateId}/practices`,
@@ -217,13 +217,13 @@ describe('Practice routes (integration)', () => {
   })
 
   it('DELETE /practices/:id returns 404 for unknown practice', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'DELETE', url: '/practices/nonexistent' })
     expect(res.statusCode).toBe(404)
   })
 
   it('GET /practices?status=completed,partially_completed returns history with duration fields', async () => {
-    const app = buildApp()
+    const app = await buildApp()
 
     // Generate and complete a practice
     const genRes = await app.inject({
@@ -263,7 +263,7 @@ describe('Practice routes (integration)', () => {
   })
 
   it('GET /practices?status=... excludes pending, in_progress, paused practices', async () => {
-    const app = buildApp()
+    const app = await buildApp()
 
     // generate a fresh pending practice
     const genRes = await app.inject({
@@ -284,7 +284,7 @@ describe('Practice routes (integration)', () => {
   })
 
   it('GET /practices/:id returns practice with planned exercises', async () => {
-    const app = buildApp()
+    const app = await buildApp()
 
     const genRes = await app.inject({
       method: 'POST',
@@ -301,7 +301,7 @@ describe('Practice routes (integration)', () => {
   })
 
   it('GET /practices/:id returns 404 for unknown id', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/practices/nonexistent' })
     expect(res.statusCode).toBe(404)
   })

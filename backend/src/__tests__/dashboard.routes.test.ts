@@ -85,7 +85,7 @@ describe('Dashboard routes (integration)', () => {
     await p.$disconnect()
   })
 
-  function buildApp() {
+  async function buildApp() {
     const practiceRepo = new DatabasePracticeAdapter(p)
     const executionRepo = new DatabaseExecutionAdapter(p)
     const templateRepo = new DatabaseTemplateAdapter(p)
@@ -99,7 +99,7 @@ describe('Dashboard routes (integration)', () => {
       scoring,
       DEFAULT_SCORING_CONFIG.varietyGateRecentCount,
     )
-    const app = createApp()
+    const app = await createApp()
     registerDashboardRoutes(app, new GetDashboard(dashRepo, tipRepo, selector))
     registerTemplateRoutes(app, {
       create: new CreateTemplate(templateRepo),
@@ -128,7 +128,7 @@ describe('Dashboard routes (integration)', () => {
     return app
   }
 
-  async function createTemplate(app: ReturnType<typeof buildApp>) {
+  async function createTemplate(app: Awaited<ReturnType<typeof buildApp>>) {
     const res = await app.inject({
       method: 'POST',
       url: '/templates',
@@ -143,7 +143,7 @@ describe('Dashboard routes (integration)', () => {
   }
 
   it('GET /dashboard returns weekly goal, pending count, and null tip when none exist', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/dashboard' })
     expect(res.statusCode).toBe(200)
     const body = res.json()
@@ -159,7 +159,7 @@ describe('Dashboard routes (integration)', () => {
   })
 
   it('GET /dashboard reflects correct weekly counts after completing a practice', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     await createTemplate(app)
 
     const genRes = await app.inject({
@@ -183,7 +183,7 @@ describe('Dashboard routes (integration)', () => {
   })
 
   it('GET /dashboard shows active practice when one is in_progress', async () => {
-    const app = buildApp()
+    const app = await buildApp()
 
     const genRes = await app.inject({
       method: 'POST',
@@ -200,7 +200,7 @@ describe('Dashboard routes (integration)', () => {
   })
 
   it('GET /dashboard tip is null when no active tips exist', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     await p.tip.updateMany({ data: { active: false } })
 
     const res = await app.inject({ method: 'GET', url: '/dashboard' })

@@ -87,7 +87,7 @@ describe('Attachment routes (integration)', () => {
     await p.$disconnect()
   })
 
-  function buildApp() {
+  async function buildApp() {
     const exerciseRepo = new DatabaseExerciseAdapter(p)
     const catalog = new DatabaseCatalogAdapter(p)
     const registry = new ExerciseTypeRegistryAdapter()
@@ -96,7 +96,7 @@ describe('Attachment routes (integration)', () => {
     const attachmentRepo = new DatabaseAttachmentAdapter(p)
     const storage = makeInMemoryStorage()
 
-    const app = createApp('/tmp')
+    const app = await createApp('/tmp')
     registerExerciseRoutes(app, {
       create: new CreateExercise(exerciseRepo, catalog, registry),
       update: new UpdateExercise(exerciseRepo, catalog),
@@ -114,7 +114,7 @@ describe('Attachment routes (integration)', () => {
   }
 
   it('GET /exercises/:id/attachments returns empty list', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const ex = await p.exercise.create({
       data: { name: 'Test', difficulty: 3, categories: { create: [{ categoryId }] } },
     })
@@ -125,7 +125,7 @@ describe('Attachment routes (integration)', () => {
   })
 
   it('POST /exercises/:id/attachments uploads a file', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const form = new FormData()
     form.append('file', Buffer.from('fake image data'), {
       filename: 'photo.jpg',
@@ -145,7 +145,7 @@ describe('Attachment routes (integration)', () => {
   })
 
   it('GET /exercises/:id/attachments lists uploaded attachment', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: `/exercises/${exerciseId}/attachments` })
     expect(res.statusCode).toBe(200)
     const list = res.json()
@@ -154,7 +154,7 @@ describe('Attachment routes (integration)', () => {
   })
 
   it('POST rejects disallowed mime type', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const form = new FormData()
     form.append('file', Buffer.from('exe content'), {
       filename: 'virus.exe',
@@ -170,7 +170,7 @@ describe('Attachment routes (integration)', () => {
   })
 
   it('DELETE /exercises/:id/attachments/:attachmentId removes attachment', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const attachments = await p.exerciseAttachment.findMany({ where: { exerciseId } })
     const attachmentId = attachments[0]!.id
 
@@ -185,7 +185,7 @@ describe('Attachment routes (integration)', () => {
   })
 
   it('DELETE returns 404 for unknown attachment', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'DELETE',
       url: `/exercises/${exerciseId}/attachments/nonexistent-id`,
@@ -194,7 +194,7 @@ describe('Attachment routes (integration)', () => {
   })
 
   it('POST returns 404 for unknown exercise', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const form = new FormData()
     form.append('file', Buffer.from('data'), {
       filename: 'file.jpg',

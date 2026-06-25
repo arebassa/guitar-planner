@@ -18,7 +18,7 @@ function makeMockCatalog(entries: CatalogEntry[]): CatalogPort {
 
 describe('GET /catalogs/:name', () => {
   it('returns 200 with all entries for a valid catalog name', async () => {
-    const app = createApp()
+    const app = await createApp()
     registerCatalogRoutes(app, makeMockCatalog(repertoireStatusEntries))
 
     const res = await app.inject({ method: 'GET', url: '/catalogs/repertoire_status' })
@@ -29,7 +29,7 @@ describe('GET /catalogs/:name', () => {
   })
 
   it('returns 404 for an unknown catalog name', async () => {
-    const app = createApp()
+    const app = await createApp()
     registerCatalogRoutes(app, makeMockCatalog([]))
 
     const res = await app.inject({ method: 'GET', url: '/catalogs/unknown_catalog' })

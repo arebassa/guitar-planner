@@ -35,10 +35,10 @@ describe('Tip routes (integration)', () => {
     await p.$disconnect()
   })
 
-  function buildApp() {
+  async function buildApp() {
     const repo = new DatabaseTipAdapter(p)
     const selector = new WeightedRandomTipSelector()
-    const app = createApp()
+    const app = await createApp()
     registerTipRoutes(app, {
       create: new CreateTip(repo),
       update: new UpdateTip(repo),
@@ -50,7 +50,7 @@ describe('Tip routes (integration)', () => {
   }
 
   it('POST /tips creates a tip', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: '/tips',
@@ -64,7 +64,7 @@ describe('Tip routes (integration)', () => {
   })
 
   it('GET /tips lists all tips with display stats', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/tips' })
     expect(res.statusCode).toBe(200)
     const list = res.json()
@@ -75,7 +75,7 @@ describe('Tip routes (integration)', () => {
   })
 
   it('GET /tips/next returns a tip and updates display stats', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/tips/next?context=dashboard' })
     expect(res.statusCode).toBe(200)
     const tip = res.json()
@@ -84,7 +84,7 @@ describe('Tip routes (integration)', () => {
   })
 
   it('GET /tips/next returns 204 when no active tips', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     await p.tip.updateMany({ data: { active: false } })
 
     const res = await app.inject({ method: 'GET', url: '/tips/next?context=dashboard' })
@@ -94,7 +94,7 @@ describe('Tip routes (integration)', () => {
   })
 
   it('PATCH /tips/:id updates content and active', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const createRes = await app.inject({
       method: 'POST',
       url: '/tips',
@@ -114,7 +114,7 @@ describe('Tip routes (integration)', () => {
   })
 
   it('DELETE /tips/:id removes the tip', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const createRes = await app.inject({
       method: 'POST',
       url: '/tips',
@@ -130,7 +130,7 @@ describe('Tip routes (integration)', () => {
   })
 
   it('DELETE /tips/:id returns 404 for unknown tip', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'DELETE', url: '/tips/nonexistent' })
     expect(res.statusCode).toBe(404)
   })

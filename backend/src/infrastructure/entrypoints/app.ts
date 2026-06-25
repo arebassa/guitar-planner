@@ -7,10 +7,10 @@ import { join } from 'path'
 
 export const UPLOADS_ROOT = process.env['UPLOADS_ROOT'] ?? join(process.cwd(), 'uploads')
 
-export function createApp(uploadsRoot = UPLOADS_ROOT): FastifyInstance {
+export async function createApp(uploadsRoot = UPLOADS_ROOT): Promise<FastifyInstance> {
   const app = Fastify({ logger: false })
 
-  app.register(swagger, {
+  await app.register(swagger, {
     openapi: {
       info: {
         title: 'Guitar Planner API',
@@ -20,7 +20,7 @@ export function createApp(uploadsRoot = UPLOADS_ROOT): FastifyInstance {
     },
   })
 
-  app.register(swaggerUi, {
+  await app.register(swaggerUi, {
     routePrefix: '/api/docs',
     uiConfig: { docExpansion: 'list', deepLinking: true },
   })

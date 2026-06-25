@@ -47,9 +47,9 @@ describe('Template routes (integration)', () => {
     await p.$disconnect()
   })
 
-  function buildApp() {
+  async function buildApp() {
     const repo = new DatabaseTemplateAdapter(p)
-    const app = createApp()
+    const app = await createApp()
     registerTemplateRoutes(app, {
       create: new CreateTemplate(repo),
       update: new UpdateTemplate(repo),
@@ -63,7 +63,7 @@ describe('Template routes (integration)', () => {
   }
 
   it('POST /templates creates a template with 3 blocks summing to 100%', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: '/templates',
@@ -88,7 +88,7 @@ describe('Template routes (integration)', () => {
   })
 
   it('POST /templates returns 422 when block percentages do not sum to 100', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: '/templates',
@@ -106,7 +106,7 @@ describe('Template routes (integration)', () => {
   })
 
   it('GET /templates lists active templates', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/templates' })
     expect(res.statusCode).toBe(200)
     const list = res.json()
@@ -116,7 +116,7 @@ describe('Template routes (integration)', () => {
   })
 
   it('GET /templates/:id returns template with all blocks', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/templates',
@@ -135,7 +135,7 @@ describe('Template routes (integration)', () => {
   })
 
   it('PATCH /templates/:id updates name and replaces blocks', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/templates',
@@ -164,7 +164,7 @@ describe('Template routes (integration)', () => {
   })
 
   it('PATCH /templates/:id returns 422 when new blocks do not sum to 100', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/templates',
@@ -187,7 +187,7 @@ describe('Template routes (integration)', () => {
   })
 
   it('POST /templates/:id/archive archives the template', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/templates',
@@ -205,7 +205,7 @@ describe('Template routes (integration)', () => {
   })
 
   it('GET /templates excludes archived by default, includes with ?archived=true', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const activeRes = await app.inject({ method: 'GET', url: '/templates' })
     expect(activeRes.json().every((t: { archived: boolean }) => !t.archived)).toBe(true)
 
@@ -214,7 +214,7 @@ describe('Template routes (integration)', () => {
   })
 
   it('POST /templates/:id/duplicate creates an independent copy', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/templates',
@@ -240,7 +240,7 @@ describe('Template routes (integration)', () => {
   })
 
   it('GET /templates/:id/block-warnings returns warnings for under-stocked blocks', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const created = await app.inject({
       method: 'POST',
       url: '/templates',

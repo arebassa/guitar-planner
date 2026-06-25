@@ -83,7 +83,7 @@ describe('Execution routes (integration)', () => {
     await p.$disconnect()
   })
 
-  function buildApp() {
+  async function buildApp() {
     const templateRepo = new DatabaseTemplateAdapter(p)
     const practiceRepo = new DatabasePracticeAdapter(p)
     const executionRepo = new DatabaseExecutionAdapter(p)
@@ -94,7 +94,7 @@ describe('Execution routes (integration)', () => {
       scoring,
       DEFAULT_SCORING_CONFIG.varietyGateRecentCount,
     )
-    const app = createApp()
+    const app = await createApp()
     registerTemplateRoutes(app, {
       create: new CreateTemplate(templateRepo),
       update: new UpdateTemplate(templateRepo),
@@ -123,7 +123,7 @@ describe('Execution routes (integration)', () => {
   }
 
   async function setup() {
-    const app = buildApp()
+    const app = await buildApp()
 
     const tmplRes = await app.inject({
       method: 'POST',
@@ -223,7 +223,7 @@ describe('Execution routes (integration)', () => {
   })
 
   it('POST /practices/:id/start returns 409 if another practice is active', async () => {
-    const app = buildApp()
+    const app = await buildApp()
 
     // Generate a new practice
     const genRes = await app.inject({
@@ -243,7 +243,7 @@ describe('Execution routes (integration)', () => {
   })
 
   it('execute returns 400 when rating is missing', async () => {
-    const app = buildApp()
+    const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
       url: `/practices/${practiceId}/planned-exercises/${pexIds[0]}/execute`,
@@ -253,7 +253,7 @@ describe('Execution routes (integration)', () => {
   })
 
   it('pause and resume create and close PracticeTimeEvent', async () => {
-    const app = buildApp()
+    const app = await buildApp()
 
     // Generate and start a fresh practice
     const genRes = await app.inject({

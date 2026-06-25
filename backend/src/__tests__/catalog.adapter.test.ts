@@ -124,7 +124,7 @@ describe('DatabaseCatalogAdapter (integration — requires DB)', () => {
   it('GET /catalogs/repertoire_status returns all 6 initial values', async () => {
     if (!prisma) return
     const adapter = new DatabaseCatalogAdapter(prisma)
-    const app = createApp()
+    const app = await createApp()
     registerCatalogRoutes(app, adapter)
 
     const res = await app.inject({ method: 'GET', url: '/catalogs/repertoire_status' })
