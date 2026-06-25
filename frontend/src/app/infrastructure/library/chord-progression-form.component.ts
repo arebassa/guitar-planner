@@ -72,7 +72,7 @@ import { createChordProgressionFormControls } from './chord-progression-form.uti
           (onUnselect)="onChordRemoved($event)"
           [placeholder]="'library.chord_progression.field.chords_placeholder' | translate"
         >
-          <ng-template #selectedItem let-chord>{{ chord.name }}</ng-template>
+          <ng-template #selecteditem let-chord>{{ chord.name }}</ng-template>
           <ng-template #item let-chord>{{ chord.name }}</ng-template>
         </p-autocomplete>
 
