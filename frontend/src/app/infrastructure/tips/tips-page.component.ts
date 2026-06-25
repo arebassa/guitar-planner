@@ -50,19 +50,18 @@ import type { Tip } from '../../domain/tip'
                 />
               </td>
               <td>
-                <div style="display:flex;gap:6px;justify-content:flex-end">
+                <div style="display:flex;gap:2px;justify-content:flex-end">
                   <p-button
-                    [label]="'tip.edit' | translate"
-                    size="small"
-                    severity="secondary"
-                    [outlined]="true"
+                    [text]="true"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'tip.edit' | translate"
                     (onClick)="editTip(tip)"
                   />
                   <p-button
-                    [label]="'tip.delete' | translate"
-                    size="small"
+                    [text]="true"
                     severity="danger"
-                    [outlined]="true"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'tip.delete' | translate"
                     (onClick)="remove(tip.id)"
                   />
                 </div>
