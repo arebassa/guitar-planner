@@ -48,9 +48,7 @@ import type { CategoryTreeNode } from '../../domain/category'
       .filter-panel {
         width: 240px;
         flex-shrink: 0;
-        background: var(--surface-card);
-        border-right: 1px solid var(--surface-border);
-        padding: 16px;
+        padding: 24px 20px;
         position: sticky;
         top: var(--topnav-height, 56px);
         align-self: flex-start;
@@ -119,7 +117,7 @@ import type { CategoryTreeNode } from '../../domain/category'
       }
 
       .star-on {
-        color: var(--warning-color);
+        color: var(--text-color-secondary);
       }
 
       .star-off {

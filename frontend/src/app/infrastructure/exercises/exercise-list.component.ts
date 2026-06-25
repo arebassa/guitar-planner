@@ -44,7 +44,7 @@ import type { Exercise } from '../../domain/exercise'
       }
 
       .favorite-icon {
-        color: var(--warning-color);
+        color: var(--primary-color);
         font-size: 13px;
         flex-shrink: 0;
       }
@@ -61,7 +61,7 @@ import type { Exercise } from '../../domain/exercise'
       }
 
       .star-on {
-        color: var(--warning-color);
+        color: var(--text-color-secondary);
       }
 
       .star-off {

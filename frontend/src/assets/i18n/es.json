@@ -306,6 +306,7 @@
   },
   "execution": {
     "title": "Ejecutando práctica",
+    "elapsed_label": "Tiempo",
     "pause": "Pausar",
     "resume": "Reanudar",
     "finish": "Finalizar",
@@ -322,7 +323,9 @@
       "variation": "Variación: {{name}}",
       "difficulty": "Dificultad: {{value}}/5",
       "bpm": "{{value}} BPM",
-      "planned_duration": "{{value}} min"
+      "planned_duration": "{{value}} min",
+      "time_remaining": "Tiempo restante",
+      "category": "Cat."
     },
     "criterion": {
       "title": "Criterio de éxito",
@@ -358,12 +361,13 @@
         "4": "Bien",
         "5": "Dominado"
       },
+      "rating_required": "Selecciona una valoración para registrar",
       "actual_bpm": "BPM real",
       "notes": "Notas",
       "notes_placeholder": "Observaciones sobre esta ejecución..."
     },
     "action": {
-      "register": "Registrar",
+      "register": "Hecho",
       "skip": "Saltar"
     },
     "all_done": {
