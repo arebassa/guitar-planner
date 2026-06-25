@@ -50,42 +50,41 @@ import type { CategoryTreeNode } from '../../domain/category'
         text-transform: uppercase;
         letter-spacing: 0.6px;
         color: var(--text-color-secondary);
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
 
-      .filter-pills {
+      .filter-chips {
         display: flex;
-        flex-direction: column;
-        gap: 2px;
+        flex-wrap: wrap;
+        gap: 4px;
       }
 
-      .filter-pill {
-        display: block;
-        width: 100%;
-        text-align: left;
-        padding: 8px 14px;
-        border-radius: var(--radius-sm);
-        border: none;
-        background: transparent;
-        color: var(--text-color-secondary);
+      .filter-chip {
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--surface-border);
+        border-radius: 4px;
+        background: var(--surface-ground);
+        color: var(--text-color);
         font-size: var(--text-sm);
         font-weight: 500;
-        cursor: pointer;
         font-family: inherit;
+        cursor: pointer;
         transition:
+          border-color 0.15s,
           background 0.15s,
           color 0.15s;
       }
 
-      .filter-pill:hover {
-        background: var(--surface-hover);
-        color: var(--text-color);
+      .filter-chip:hover:not(.filter-chip--active) {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
       }
 
-      .filter-pill.active {
-        background: var(--primary-color);
-        color: var(--primary-color-text);
-        font-weight: 600;
+      .filter-chip--active {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+        color: var(--primary-color);
       }
 
       .main-area {
@@ -159,16 +158,6 @@ import type { CategoryTreeNode } from '../../domain/category'
           position: static;
         }
 
-        .filter-pills {
-          flex-direction: row;
-          flex-wrap: wrap;
-        }
-
-        .filter-pill {
-          width: auto;
-          display: inline-flex;
-        }
-
         .page-header {
           flex-direction: column;
           gap: 12px;
@@ -183,11 +172,12 @@ import type { CategoryTreeNode } from '../../domain/category'
     <div class="categories-layout">
       <aside class="filter-panel">
         <span class="filter-label">{{ 'category.filter.label' | translate }}</span>
-        <div class="filter-pills">
+        <div class="filter-chips">
           @for (opt of filterOptions; track opt.value) {
             <button
-              class="filter-pill"
-              [class.active]="selectedType() === opt.value"
+              type="button"
+              class="filter-chip"
+              [class.filter-chip--active]="selectedType() === opt.value"
               (click)="selectedType.set(opt.value)"
             >
               {{ opt.labelKey | translate }}
