@@ -1,4 +1,4 @@
-import { Component, forwardRef, signal } from '@angular/core'
+import { Component, EventEmitter, Output, forwardRef, signal } from '@angular/core'
 import {
   ControlValueAccessor,
   FormControl,
@@ -169,6 +169,8 @@ function editorValue(html: string | null): string | null {
   `,
 })
 export class SuccessCriterionFieldComponent implements ControlValueAccessor {
+  @Output() readonly touched = new EventEmitter<void>()
+
   readonly selectedType = signal<CriterionType>('free')
   readonly numericValue = signal<number>(1)
   readonly editorControl = new FormControl<string | null>(null)
@@ -189,6 +191,7 @@ export class SuccessCriterionFieldComponent implements ControlValueAccessor {
   constructor() {
     this.editorControl.valueChanges.subscribe(() => {
       this._onChange(this.buildValue())
+      this.touched.emit()
     })
   }
 
@@ -224,11 +227,13 @@ export class SuccessCriterionFieldComponent implements ControlValueAccessor {
   onTypeChange(type: CriterionType): void {
     this.selectedType.set(type)
     this._onChange(this.buildValue())
+    this.touched.emit()
   }
 
   onValueChange(val: number): void {
     this.numericValue.set(val)
     this._onChange(this.buildValue())
+    this.touched.emit()
   }
 
   private buildValue(): SuccessCriterion {
