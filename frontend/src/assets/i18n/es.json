@@ -314,7 +314,31 @@
     "skip_rest": "Saltar descanso",
     "difficulty": "Dificultad",
     "min": "min",
-    "criterion": "Criterio",
+    "criterion": {
+      "title": "Criterio de éxito",
+      "free": {
+        "met": "Criterio cumplido"
+      },
+      "bpm_target": {
+        "label": "Objetivo: {{bpm}} BPM",
+        "met": "✓ BPM alcanzado",
+        "not_met": "✗ BPM no alcanzado"
+      },
+      "repetitions": {
+        "target": "Objetivo: {{count}} repeticiones",
+        "reached": "¡Objetivo alcanzado!"
+      },
+      "consecutive": {
+        "target": "Objetivo: {{count}} repeticiones consecutivas",
+        "reached": "¡Objetivo alcanzado!",
+        "fail": "Fallo"
+      },
+      "btn": {
+        "increment": "Incrementar",
+        "reset": "Reiniciar",
+        "fail": "Fallo"
+      }
+    },
     "reps": "reps",
     "rating": "Valoración",
     "actual_bpm": "BPM real",

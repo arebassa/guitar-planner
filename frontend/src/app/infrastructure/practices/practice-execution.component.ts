@@ -12,12 +12,43 @@ import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { InputNumber } from 'primeng/inputnumber'
 import { PracticeService } from '../../application/practice.service'
-import type { Practice, PlannedExercise } from '../../domain/practice'
+import { UserSettingsService } from '../../application/user-settings.service'
+import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
+import type { Practice, PlannedExercise, SuccessCriterionPayload } from '../../domain/practice'
+import { CriterionFreeComponent } from '../shared/criterion-free.component'
+import { CriterionBpmTargetComponent } from '../shared/criterion-bpm-target.component'
+import { CriterionCounterComponent } from '../shared/criterion-counter.component'
+import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.component'
 
 @Component({
   selector: 'app-practice-execution',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, InputNumber],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    InputNumber,
+    CriterionFreeComponent,
+    CriterionBpmTargetComponent,
+    CriterionCounterComponent,
+    CriterionConsecutiveComponent,
+  ],
+  styles: [
+    `
+      .criterion-section {
+        padding: 16px 0;
+        border-top: 1px solid var(--surface-border);
+        margin-top: 12px;
+      }
+      .criterion-title {
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--text-color-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 12px;
+      }
+    `,
+  ],
   template: `
     <div class="execution-screen">
       <div class="execution-header">
@@ -62,21 +93,41 @@ import type { Practice, PlannedExercise } from '../../domain/practice'
             }
             — {{ currentExercise()!.plannedDurationMinutes }} {{ 'execution.min' | translate }}
           </p>
-          @if (currentExercise()!.snapshotSuccessCriterion) {
-            <p class="criterion">
-              <em
-                >{{ 'execution.criterion' | translate }}:
-                {{ currentExercise()!.snapshotSuccessCriterion }}</em
-              >
-            </p>
-          }
 
-          <div class="counter-widget">
-            <button (click)="decrement()">−</button>
-            <span class="rep-count">{{ repCount() }}</span>
-            <button (click)="increment()">+</button>
-            <span>{{ 'execution.reps' | translate }}</span>
-          </div>
+          @if (currentExercise()!.snapshotSuccessCriteria) {
+            <div class="criterion-section">
+              <h3 class="criterion-title">{{ 'execution.criterion.title' | translate }}</h3>
+
+              @switch (currentExercise()!.snapshotSuccessCriteria!.type) {
+                @case ('free') {
+                  <app-criterion-free
+                    [criterion]="currentExercise()!.snapshotSuccessCriteria!"
+                    (criteriaMetChange)="criteriaMet.set($event)"
+                  />
+                }
+                @case ('bpm_target') {
+                  <app-criterion-bpm-target
+                    [criterion]="currentExercise()!.snapshotSuccessCriteria!"
+                    [actualBpm]="actualBpm"
+                  />
+                }
+                @case ('repetitions') {
+                  <app-criterion-counter
+                    [criterion]="currentExercise()!.snapshotSuccessCriteria!"
+                    [keybindings]="keybindings()"
+                    (reachedChange)="onCounterReached($event)"
+                  />
+                }
+                @case ('consecutive_repetitions') {
+                  <app-criterion-consecutive
+                    [criterion]="currentExercise()!.snapshotSuccessCriteria!"
+                    [keybindings]="keybindings()"
+                    (reachedChange)="onCounterReached($event)"
+                  />
+                }
+              }
+            </div>
+          }
 
           <div class="execution-form">
             <label>
@@ -102,13 +153,6 @@ import type { Practice, PlannedExercise } from '../../domain/practice'
                   incrementButtonIcon="pi pi-plus"
                   decrementButtonIcon="pi pi-minus"
                 />
-              </label>
-            }
-
-            @if (currentExercise()!.snapshotSuccessCriterion) {
-              <label>
-                <input type="checkbox" [(ngModel)]="criteriaMet" />
-                {{ 'execution.criteria_met' | translate }}
               </label>
             }
 
@@ -151,15 +195,17 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
   readonly done = output<void>()
 
   private readonly svc = inject(PracticeService)
+  private readonly settingsSvc = inject(UserSettingsService)
 
   practice = signal<Practice>(null!)
   rating = signal(0)
   actualBpm: number | null = null
-  criteriaMet: boolean | null = null
+  criteriaMet = signal<boolean | null>(null)
   execNotes: string | null = null
-  repCount = signal(0)
+  counterReached = signal(false)
   elapsedSeconds = signal(0)
   restCountdown = signal(0)
+  keybindings = signal<ExecutionKeybindings>(DEFAULT_KEYBINDINGS)
 
   private timerRef: ReturnType<typeof setInterval> | null = null
   private restRef: ReturnType<typeof setInterval> | null = null
@@ -180,18 +226,31 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
     return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
   })
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.practice.set(this.practiceInput())
     if (this.practice().startedAt) {
       this.startedAt = new Date(this.practice().startedAt!).getTime()
       this.elapsedSeconds.set(Math.floor((Date.now() - this.startedAt) / 1000))
     }
     this.startTimer()
+
+    try {
+      const settings = await this.settingsSvc.get()
+      if (settings.keybindings) {
+        this.keybindings.set(settings.keybindings)
+      }
+    } catch {
+      // keep defaults
+    }
   }
 
   ngOnDestroy(): void {
     this.stopTimer()
     this.stopRest()
+  }
+
+  onCounterReached(reached: boolean): void {
+    this.counterReached.set(reached)
   }
 
   async pause(): Promise<void> {
@@ -219,7 +278,7 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
     const updated = await this.svc.execute(this.practice().id, pe.id, {
       rating: this.rating(),
       actualBpm: this.actualBpm,
-      criteriaMet: this.criteriaMet,
+      criteriaMet: this.resolveCriteriaMet(pe),
       notes: this.execNotes,
     })
     this.practice.set(updated)
@@ -241,12 +300,18 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
     void this.svc.endRest(this.practice().id, true)
   }
 
-  increment(): void {
-    this.repCount.update((n) => n + 1)
-  }
-
-  decrement(): void {
-    this.repCount.update((n) => Math.max(0, n - 1))
+  private resolveCriteriaMet(pe: PlannedExercise): boolean | null {
+    const c = pe.snapshotSuccessCriteria
+    if (!c) return null
+    switch (c.type) {
+      case 'free':
+        return this.criteriaMet()
+      case 'bpm_target':
+        return this.actualBpm !== null && c.bpm !== undefined ? this.actualBpm >= c.bpm : null
+      case 'repetitions':
+      case 'consecutive_repetitions':
+        return this.counterReached()
+    }
   }
 
   private startTimer(): void {
@@ -265,7 +330,6 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
   }
 
   private checkAndStartRest(): void {
-    const template = this.practiceInput()
     const hasMore = this.currentExercise() !== null
     if (hasMore) {
       const restSecs = 30
@@ -281,7 +345,6 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
         })
       }, 1000)
     }
-    void template
   }
 
   private stopRest(): void {
@@ -294,8 +357,8 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
   private resetForm(): void {
     this.rating.set(0)
     this.actualBpm = null
-    this.criteriaMet = null
+    this.criteriaMet.set(null)
     this.execNotes = null
-    this.repCount.set(0)
+    this.counterReached.set(false)
   }
 }
