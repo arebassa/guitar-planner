@@ -95,4 +95,10 @@ export class PracticeService {
   schedule(id: string, scheduledDate: string | null, label: string | null): Promise<Practice> {
     return firstValueFrom(this.http.patch<Practice>(`/practices/${id}`, { scheduledDate, label }))
   }
+
+  bulkGenerate(
+    slots: { date: string; templateId: string; label?: string | null }[],
+  ): Promise<Practice[]> {
+    return firstValueFrom(this.http.post<Practice[]>('/practices/bulk-generate', { slots }))
+  }
 }
