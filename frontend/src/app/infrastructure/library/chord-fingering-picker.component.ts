@@ -9,7 +9,6 @@ import {
   ViewChild,
   inject,
   signal,
-  computed,
 } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
@@ -169,9 +168,9 @@ export class ChordFingeringPickerComponent implements OnInit, OnChanges {
 
   private loadPromise: Promise<void> | null = null
 
-  readonly selectedFingering = computed(
-    () => this.fingerings().find((f) => f.id === this.value) ?? null,
-  )
+  selectedFingering(): ChordFingering | null {
+    return this.fingerings().find((f) => f.id === this.value) ?? null
+  }
 
   ngOnInit(): void {
     if (this.value) {
