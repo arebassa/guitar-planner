@@ -13,6 +13,8 @@ function makeHistoryItem(state: string, completedAt: Date): PracticeWithDuration
     overallRating: null,
     notes: null,
     regeneratedFromId: null,
+    scheduledDate: null,
+    label: null,
     plannedExercises: [],
     startedAt: new Date(completedAt.getTime() - 3600_000),
     completedAt,

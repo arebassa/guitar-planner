@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify'
 import type { GeneratePractice } from '../../../application/usecases/GeneratePractice.js'
 import type { GetPractices } from '../../../application/usecases/GetPractices.js'
+import type { GetPracticesByDate } from '../../../application/usecases/GetPracticesByDate.js'
+import type { GetUnscheduledPractices } from '../../../application/usecases/GetUnscheduledPractices.js'
+import type { GetPracticeLabels } from '../../../application/usecases/GetPracticeLabels.js'
 import type { GetPracticeHistory } from '../../../application/usecases/GetPracticeHistory.js'
 import type { GetPracticeById } from '../../../application/usecases/GetPracticeById.js'
 import type { DiscardPractice } from '../../../application/usecases/DiscardPractice.js'
@@ -12,11 +15,15 @@ import type { RecordExecution } from '../../../application/usecases/RecordExecut
 import type { SkipExercise } from '../../../application/usecases/SkipExercise.js'
 import type { CompletePractice } from '../../../application/usecases/CompletePractice.js'
 import type { EndRest } from '../../../application/usecases/EndRest.js'
+import type { UpdatePracticeSchedule } from '../../../application/usecases/UpdatePracticeSchedule.js'
 import type { ExecuteData, CompleteData } from '../../../domain/ports/execution.repository.js'
 
 export interface PracticeUseCases {
   generate: GeneratePractice
   getPending: GetPractices
+  getPracticesByDate: GetPracticesByDate
+  getUnscheduled: GetUnscheduledPractices
+  getLabels: GetPracticeLabels
   getHistory: GetPracticeHistory
   getById: GetPracticeById
   discard: DiscardPractice
@@ -28,6 +35,7 @@ export interface PracticeUseCases {
   skip: SkipExercise
   complete: CompletePractice
   endRest: EndRest
+  updateSchedule: UpdatePracticeSchedule
 }
 
 export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeUseCases): void {
@@ -46,20 +54,40 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
     },
   )
 
-  app.get<{ Querystring: { status?: string; page?: string; pageSize?: string } }>(
-    '/practices',
-    async (request, reply) => {
-      const { status, page: pageStr, pageSize: pageSizeStr } = request.query
-      if (status === 'completed,partially_completed' || status === 'history') {
-        const page = Math.max(1, parseInt(pageStr ?? '1', 10))
-        const pageSize = Math.min(100, Math.max(1, parseInt(pageSizeStr ?? '20', 10)))
-        const result = await useCases.getHistory.execute(page, pageSize)
-        return reply.send(result)
-      }
-      const practices = await useCases.getPending.execute()
+  app.get('/practices/labels', async (_request, reply) => {
+    const labels = await useCases.getLabels.execute()
+    return reply.send(labels)
+  })
+
+  app.get<{
+    Querystring: {
+      status?: string
+      date?: string
+      scheduledDate?: string
+      page?: string
+      pageSize?: string
+    }
+  }>('/practices', async (request, reply) => {
+    const { status, date, scheduledDate, page: pageStr, pageSize: pageSizeStr } = request.query
+    if (status === 'completed,partially_completed' || status === 'history') {
+      const page = Math.max(1, parseInt(pageStr ?? '1', 10))
+      const pageSize = Math.min(100, Math.max(1, parseInt(pageSizeStr ?? '20', 10)))
+      const result = await useCases.getHistory.execute(page, pageSize)
+      return reply.send(result)
+    }
+    if (date) {
+      const parsed = new Date(date)
+      if (isNaN(parsed.getTime())) return reply.status(400).send({ error: 'Invalid date' })
+      const practices = await useCases.getPracticesByDate.execute(parsed)
       return reply.send(practices)
-    },
-  )
+    }
+    if (scheduledDate === 'none') {
+      const practices = await useCases.getUnscheduled.execute()
+      return reply.send(practices)
+    }
+    const practices = await useCases.getPending.execute()
+    return reply.send(practices)
+  })
 
   app.get<{ Params: { id: string } }>('/practices/:id', async (request, reply) => {
     try {
@@ -68,6 +96,24 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 404
+      return reply.status(status).send({ error: msg })
+    }
+  })
+
+  app.patch<{
+    Params: { id: string }
+    Body: { scheduledDate?: string | null; label?: string | null }
+  }>('/practices/:id', async (request, reply) => {
+    try {
+      const { scheduledDate, label } = request.body
+      const practice = await useCases.updateSchedule.execute(request.params.id, {
+        scheduledDate: scheduledDate ? new Date(scheduledDate) : null,
+        label: label ?? null,
+      })
+      return reply.send(practice)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 400
       return reply.status(status).send({ error: msg })
     }
   })

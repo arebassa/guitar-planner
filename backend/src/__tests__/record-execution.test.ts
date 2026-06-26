@@ -39,6 +39,8 @@ function makePractice(overrides: Partial<Practice> = {}): Practice {
     overallRating: null,
     notes: null,
     regeneratedFromId: null,
+    scheduledDate: null,
+    label: null,
     startedAt: new Date(),
     completedAt: null,
     createdAt: new Date(),

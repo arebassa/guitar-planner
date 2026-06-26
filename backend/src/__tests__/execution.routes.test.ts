@@ -28,6 +28,10 @@ import { RecordExecution } from '../application/usecases/RecordExecution.js'
 import { SkipExercise } from '../application/usecases/SkipExercise.js'
 import { CompletePractice } from '../application/usecases/CompletePractice.js'
 import { EndRest } from '../application/usecases/EndRest.js'
+import { UpdatePracticeSchedule } from '../application/usecases/UpdatePracticeSchedule.js'
+import { GetPracticesByDate } from '../application/usecases/GetPracticesByDate.js'
+import { GetUnscheduledPractices } from '../application/usecases/GetUnscheduledPractices.js'
+import { GetPracticeLabels } from '../application/usecases/GetPracticeLabels.js'
 
 let prisma: PrismaClient | null = null
 try {
@@ -118,6 +122,10 @@ describe('Execution routes (integration)', () => {
       skip: new SkipExercise(executionRepo),
       complete: new CompletePractice(executionRepo),
       endRest: new EndRest(executionRepo),
+      updateSchedule: new UpdatePracticeSchedule(practiceRepo),
+      getPracticesByDate: new GetPracticesByDate(practiceRepo),
+      getUnscheduled: new GetUnscheduledPractices(practiceRepo),
+      getLabels: new GetPracticeLabels(practiceRepo),
     })
     return app
   }
