@@ -25,8 +25,8 @@ import type { ChordFingering } from '../../domain/chord-fingering'
   styles: [
     `
       .cfp-trigger-thumb {
-        width: 40px;
-        height: 50px;
+        width: 100%;
+        aspect-ratio: 4 / 5;
         cursor: pointer;
         border: 1px solid var(--surface-border);
         border-radius: var(--radius-sm, 4px);

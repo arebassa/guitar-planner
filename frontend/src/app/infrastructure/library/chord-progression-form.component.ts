@@ -42,57 +42,61 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
       }
       .chord-drag-list {
         display: flex;
-        flex-direction: column;
-        gap: 4px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
       }
       .chord-drag-item {
         display: flex;
+        flex-direction: column;
         align-items: center;
-        gap: 8px;
-        padding: 4px 8px;
+        gap: 6px;
+        padding: 8px 6px 6px;
+        width: 72px;
         background: var(--surface-hover);
         border: 1px solid transparent;
-        border-radius: 4px;
-        transition: border-color 0.15s;
+        border-radius: 6px;
+        cursor: grab;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
         box-sizing: border-box;
+        user-select: none;
       }
       .chord-drag-item:hover {
-        border-color: var(--surface-border);
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 6%, var(--surface-hover));
       }
-      .chord-drag-handle {
-        cursor: grab;
-        color: var(--text-color-secondary);
-        display: flex;
-        align-items: center;
-        padding: 2px 2px;
-        flex-shrink: 0;
-      }
-      .chord-drag-handle:active {
-        cursor: grabbing;
-      }
-      .chord-drag-name {
-        flex: 1;
-        font-size: 14px;
+      .chord-card-name {
+        font-size: 12px;
+        font-weight: 600;
         color: var(--text-color);
-        min-width: 0;
+        text-align: center;
+        width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .cdk-drag-preview {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 6px 6px;
+        width: 72px;
         background: var(--surface-card);
         border: 1px solid var(--primary-color);
-        border-radius: 4px;
-        padding: 4px 8px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+        border-radius: 6px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+        box-sizing: border-box;
       }
       .cdk-drag-placeholder {
-        background: var(--surface-border);
-        border-radius: 4px;
-        opacity: 0.4;
+        width: 72px;
+        min-height: 96px;
+        background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+        border: 1px dashed var(--primary-color);
+        border-radius: 6px;
+        opacity: 0.6;
       }
       .cdk-drag-animating {
         transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
@@ -140,15 +144,13 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
           <div cdkDropList (cdkDropListDropped)="onDrop($event)" class="chord-drag-list">
             @for (ref of orderedChords; track ref.chordId) {
               <div cdkDrag class="chord-drag-item">
-                <span class="chord-drag-handle" cdkDragHandle>
-                  <i class="pi pi-bars"></i>
-                </span>
-                <span class="chord-drag-name">{{ chordNameById(ref.chordId) }}</span>
                 <app-chord-fingering-picker
+                  style="width: 60px"
                   [chordId]="ref.chordId"
                   [value]="ref.fingeringId"
                   (valueChange)="onFingeringChange(ref.chordId, $event)"
                 />
+                <span class="chord-card-name">{{ chordNameById(ref.chordId) }}</span>
               </div>
             }
           </div>
