@@ -366,6 +366,16 @@ interface BulkSlot {
         margin-bottom: 10px;
       }
 
+      .panel-click-hint {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        color: var(--text-color-secondary);
+        opacity: 0.6;
+        margin-top: 4px;
+      }
+
       .panel-divider {
         border: none;
         border-top: 1px solid var(--surface-border);
@@ -490,7 +500,8 @@ interface BulkSlot {
                           [class.completed]="
                             p.state === 'completed' || p.state === 'partially_completed'
                           "
-                          [title]="p.label ?? p.totalDurationMinutes + ' min'"
+                          (mouseenter)="onChipHover(p, $event)"
+                          (mouseleave)="onChipLeave()"
                           (click)="onPracticeChipClick(p, $event)"
                         >
                           @if (p.state === 'completed' || p.state === 'partially_completed') {
@@ -777,7 +788,7 @@ interface BulkSlot {
     <!-- ─── Per-session side panel ─── -->
     <p-popover #sessionPanel>
       @if (selectedPractice()) {
-        <div class="side-panel">
+        <div class="side-panel" (mouseenter)="cancelHide()" (mouseleave)="onPanelLeave()">
           @if (selectedPractice()!.label) {
             <div class="panel-label">{{ selectedPractice()!.label }}</div>
           }
@@ -789,56 +800,64 @@ interface BulkSlot {
             {{ 'practice.minutes' | translate }}
           </div>
 
-          <hr class="panel-divider" />
+          @if (panelMode() === 'info') {
+            <div class="panel-click-hint">
+              <i class="pi pi-mouse"></i>
+              {{ 'calendar.panel.click_hint' | translate }}
+            </div>
+          }
 
-          <div class="panel-actions">
-            @if (
-              selectedPractice()!.state === 'pending' ||
-              selectedPractice()!.state === 'in_progress' ||
-              selectedPractice()!.state === 'paused'
-            ) {
+          @if (panelMode() === 'actions') {
+            <hr class="panel-divider" />
+            <div class="panel-actions">
+              @if (
+                selectedPractice()!.state === 'pending' ||
+                selectedPractice()!.state === 'in_progress' ||
+                selectedPractice()!.state === 'paused'
+              ) {
+                <p-button
+                  [text]="true"
+                  icon="pi pi-play"
+                  [pTooltip]="
+                    selectedPractice()!.state === 'pending'
+                      ? ('practice.start' | translate)
+                      : ('practice.resume' | translate)
+                  "
+                  tooltipPosition="bottom"
+                  (onClick)="panelStartAndClose()"
+                />
+              }
+              @if (
+                selectedPractice()!.state !== 'completed' &&
+                selectedPractice()!.state !== 'partially_completed'
+              ) {
+                <p-button
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-calendar"
+                  [pTooltip]="'calendar.panel.reschedule' | translate"
+                  tooltipPosition="bottom"
+                  (onClick)="panelReschedule()"
+                />
+                <p-button
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-refresh"
+                  [pTooltip]="'calendar.panel.regenerate' | translate"
+                  tooltipPosition="bottom"
+                  (onClick)="panelRegenerate()"
+                />
+              }
               <p-button
                 [text]="true"
-                icon="pi pi-play"
-                [pTooltip]="
-                  selectedPractice()!.state === 'pending'
-                    ? ('practice.start' | translate)
-                    : ('practice.resume' | translate)
-                "
+                severity="danger"
+                icon="pi pi-trash"
+                [pTooltip]="'practice.discard' | translate"
                 tooltipPosition="bottom"
-                (onClick)="panelStartAndClose()"
+                (onClick)="panelDelete()"
               />
-            }
-            @if (
-              selectedPractice()!.state !== 'completed' &&
-              selectedPractice()!.state !== 'partially_completed'
-            ) {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-calendar"
-                [pTooltip]="'calendar.panel.reschedule' | translate"
-                tooltipPosition="bottom"
-                (onClick)="panelReschedule()"
-              />
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-refresh"
-                [pTooltip]="'calendar.panel.regenerate' | translate"
-                tooltipPosition="bottom"
-                (onClick)="panelRegenerate()"
-              />
-            }
-            <p-button
-              [text]="true"
-              severity="danger"
-              icon="pi pi-trash"
-              [pTooltip]="'practice.discard' | translate"
-              tooltipPosition="bottom"
-              (onClick)="panelDelete()"
-            />
-          </div>
+            </div>
+          }
         </div>
       }
     </p-popover>
@@ -1034,6 +1053,8 @@ export class CalendarPageComponent implements OnInit {
 
   // Side panel
   readonly selectedPractice = signal<Practice | null>(null)
+  readonly panelMode = signal<'info' | 'actions'>('info')
+  private hideTimer: ReturnType<typeof setTimeout> | null = null
 
   // Reschedule dialog (from panel)
   rescheduleDialogVisible = false
@@ -1087,10 +1108,42 @@ export class CalendarPageComponent implements OnInit {
     }
   }
 
+  onChipHover(practice: Practice, event: MouseEvent): void {
+    this.clearHideTimer()
+    this.selectedPractice.set(practice)
+    this.panelMode.set('info')
+    this.sessionPanelRef.show(event)
+  }
+
+  onChipLeave(): void {
+    if (this.panelMode() === 'info') {
+      this.hideTimer = setTimeout(() => this.sessionPanelRef.hide(), 180)
+    }
+  }
+
   onPracticeChipClick(practice: Practice, event: MouseEvent): void {
     event.stopPropagation()
+    this.clearHideTimer()
     this.selectedPractice.set(practice)
-    this.sessionPanelRef.toggle(event)
+    this.panelMode.set('actions')
+    this.sessionPanelRef.show(event)
+  }
+
+  cancelHide(): void {
+    this.clearHideTimer()
+  }
+
+  onPanelLeave(): void {
+    if (this.panelMode() === 'info') {
+      this.hideTimer = setTimeout(() => this.sessionPanelRef.hide(), 180)
+    }
+  }
+
+  private clearHideTimer(): void {
+    if (this.hideTimer !== null) {
+      clearTimeout(this.hideTimer)
+      this.hideTimer = null
+    }
   }
 
   // Unscheduled stack actions

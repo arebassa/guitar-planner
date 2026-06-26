@@ -773,6 +773,7 @@
       "error": "No se pudieron generar las prácticas."
     },
     "panel": {
+      "click_hint": "Clic para acciones",
       "reschedule": "Reprogramar",
       "regenerate": "Regenerar",
       "regenerate_confirm": "¿Descartar la práctica actual y generar una nueva con la misma plantilla y fecha?",
