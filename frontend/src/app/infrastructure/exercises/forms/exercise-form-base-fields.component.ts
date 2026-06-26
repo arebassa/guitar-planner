@@ -26,6 +26,7 @@ import { TreeSelect } from 'primeng/treeselect'
 import type { TreeNode } from 'primeng/api'
 import { CategoryService } from '../../../application/category.service'
 import { ExerciseAttachmentPanelComponent } from '../exercise-attachment-panel.component'
+import { ExerciseBookReferencePanelComponent } from '../exercise-book-reference-panel.component'
 import type { Exercise } from '../../../domain/exercise'
 import { SuccessCriterionFieldComponent } from './success-criterion-field.component'
 import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
@@ -51,6 +52,7 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
     ToggleSwitch,
     DatePicker,
     ExerciseAttachmentPanelComponent,
+    ExerciseBookReferencePanelComponent,
     SuccessCriterionFieldComponent,
   ],
   styles: [
@@ -269,6 +271,11 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
           <label>{{ 'exercise.section.attachments' | translate }}</label>
           <app-exercise-attachment-panel #attachmentPanel [exerciseId]="exerciseId" />
         </div>
+
+        <!-- Libros -->
+        <div class="field">
+          <app-exercise-book-reference-panel #bookRefsPanel [exerciseId]="exerciseId" />
+        </div>
       </div>
     </p-panel>
   `,
@@ -279,6 +286,7 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
   @Output() readonly touched = new EventEmitter<void>()
 
   @ViewChild('attachmentPanel') private readonly attachmentPanel?: ExerciseAttachmentPanelComponent
+  @ViewChild('bookRefsPanel') private readonly bookRefsPanel?: ExerciseBookReferencePanelComponent
 
   private readonly categoryService = inject(CategoryService)
   private readonly _exerciseToFill = signal<Exercise | null>(null)
@@ -326,6 +334,10 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
 
   getStagedFiles(): File[] {
     return this.attachmentPanel?.getStagedFiles() ?? []
+  }
+
+  getBufferedBookRefs(): Array<{ bookId: string; pages: string | null; notes: string | null }> {
+    return this.bookRefsPanel?.getBufferedRefs() ?? []
   }
 
   private doFill(ex: Exercise, nodes: TreeNode[]): void {

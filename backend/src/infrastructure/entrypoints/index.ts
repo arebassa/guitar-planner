@@ -116,13 +116,20 @@ import { DeleteChordProgression } from '../../application/usecases/DeleteChordPr
 import { GetChordProgressions } from '../../application/usecases/GetChordProgressions.js'
 import { GetChordProgression } from '../../application/usecases/GetChordProgression.js'
 import { registerBookRoutes } from './routes/book.routes.js'
+import { registerBookReferenceRoutes } from './routes/book-reference.routes.js'
 import { DatabaseBookAdapter } from '../adapters/book/database-book.adapter.js'
+import { DatabaseBookReferenceAdapter } from '../adapters/book/database-book-reference.adapter.js'
 import { CreateBook } from '../../application/usecases/CreateBook.js'
 import { GetBooks } from '../../application/usecases/GetBooks.js'
 import { GetBook } from '../../application/usecases/GetBook.js'
 import { UpdateBook } from '../../application/usecases/UpdateBook.js'
 import { DeleteBook } from '../../application/usecases/DeleteBook.js'
 import { UploadBookCover } from '../../application/usecases/UploadBookCover.js'
+import { CreateBookReference } from '../../application/usecases/CreateBookReference.js'
+import { GetBookReferences } from '../../application/usecases/GetBookReferences.js'
+import { GetBookExercises } from '../../application/usecases/GetBookExercises.js'
+import { UpdateBookReference } from '../../application/usecases/UpdateBookReference.js'
+import { DeleteBookReference } from '../../application/usecases/DeleteBookReference.js'
 
 const prisma = new PrismaClient()
 
@@ -282,6 +289,15 @@ registerBookRoutes(app, {
   delete: new DeleteBook(bookRepo),
   uploadCover: new UploadBookCover(bookRepo, fileStorage),
   storage: fileStorage,
+})
+
+const bookReferenceRepo = new DatabaseBookReferenceAdapter(prisma)
+registerBookReferenceRoutes(app, {
+  create: new CreateBookReference(bookReferenceRepo, bookRepo),
+  getByExercise: new GetBookReferences(bookReferenceRepo),
+  getByBook: new GetBookExercises(bookReferenceRepo),
+  update: new UpdateBookReference(bookReferenceRepo),
+  delete: new DeleteBookReference(bookReferenceRepo),
 })
 
 await app.listen({ port: 3000, host: '0.0.0.0' })

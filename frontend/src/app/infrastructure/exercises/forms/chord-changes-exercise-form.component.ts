@@ -31,6 +31,7 @@ import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.com
 import { ChordProgressionFormComponent } from '../../library/chord-progression-form.component'
 import { ChordFingeringPickerComponent } from '../../library/chord-fingering-picker.component'
 import { AttachmentService } from '../../../application/attachment.service'
+import { BookReferenceService } from '../../../application/book-reference.service'
 import { ExerciseService } from '../../../application/exercise.service'
 import { VariationService } from '../../../application/variation.service'
 import { ChordService } from '../../../application/chord.service'
@@ -626,6 +627,7 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   private readonly exerciseService = inject(ExerciseService)
   private readonly variationService = inject(VariationService)
   private readonly attachmentService = inject(AttachmentService)
+  private readonly bookRefService = inject(BookReferenceService)
   private readonly chordService = inject(ChordService)
   private readonly chordProgressionService = inject(ChordProgressionService)
   private readonly confirmationService = inject(ConfirmationService)
@@ -749,6 +751,9 @@ export class ChordChangesExerciseFormComponent implements OnInit {
         const staged = this.baseFields?.getStagedFiles() ?? []
         for (const file of staged) {
           await this.attachmentService.upload(created.id, file)
+        }
+        for (const ref of this.baseFields?.getBufferedBookRefs() ?? []) {
+          await this.bookRefService.create(created.id, ref)
         }
       }
       this.router.navigate(['/exercises'])

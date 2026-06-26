@@ -22,6 +22,7 @@ import {
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { StrummingPatternFormComponent } from '../../library/strumming-pattern-form.component'
 import { AttachmentService } from '../../../application/attachment.service'
+import { BookReferenceService } from '../../../application/book-reference.service'
 import { ExerciseService } from '../../../application/exercise.service'
 import { VariationService } from '../../../application/variation.service'
 import { StrummingPatternService } from '../../../application/strumming-pattern.service'
@@ -426,6 +427,7 @@ export class StrummingExerciseFormComponent implements OnInit {
   private readonly exerciseService = inject(ExerciseService)
   private readonly variationService = inject(VariationService)
   private readonly attachmentService = inject(AttachmentService)
+  private readonly bookRefService = inject(BookReferenceService)
   private readonly strummingPatternService = inject(StrummingPatternService)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
@@ -570,6 +572,9 @@ export class StrummingExerciseFormComponent implements OnInit {
         const staged = this.baseFields?.getStagedFiles() ?? []
         for (const file of staged) {
           await this.attachmentService.upload(created.id, file)
+        }
+        for (const ref of this.baseFields?.getBufferedBookRefs() ?? []) {
+          await this.bookRefService.create(created.id, ref)
         }
       }
       this.router.navigate(['/exercises'])
