@@ -1,13 +1,15 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
+import { NgComponentOutlet } from '@angular/common'
 import { ActivatedRoute } from '@angular/router'
 import { ExerciseService } from '../../application/exercise.service'
 import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 import type { Exercise } from '../../domain/exercise'
+import type { Type } from '@angular/core'
 
 @Component({
   selector: 'app-exercise-print',
   standalone: true,
-  imports: [],
+  imports: [NgComponentOutlet],
   styles: [
     `
       :host {
@@ -30,8 +32,13 @@ import type { Exercise } from '../../domain/exercise'
     @if (exercise()) {
       <div class="print-shell">
         <h1 class="print-title">{{ exercise()!.name }}</h1>
-        <div class="print-meta">Type: {{ exercise()!.type }}</div>
-        <!-- Plugin renderer content goes here (pdf target) -->
+        <div class="print-meta">{{ exercise()!.type }}</div>
+        @if (pdfComponent()) {
+          <ng-container
+            [ngComponentOutlet]="pdfComponent()!"
+            [ngComponentOutletInputs]="{ payload: exercise()!.payload ?? {} }"
+          />
+        }
       </div>
     } @else if (error()) {
       <p>{{ error() }}</p>
@@ -47,12 +54,15 @@ export class ExercisePrintComponent implements OnInit {
 
   exercise = signal<Exercise | null>(null)
   error = signal<string | null>(null)
+  pdfComponent = signal<Type<unknown> | null>(null)
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id') ?? ''
     try {
       const ex = await this.exerciseSvc.getOne(id)
       this.exercise.set(ex)
+      const plugin = this.registry.resolve(ex.type)
+      this.pdfComponent.set(plugin?.pdfComponent ?? null)
     } catch {
       this.error.set('Exercise not found')
     }

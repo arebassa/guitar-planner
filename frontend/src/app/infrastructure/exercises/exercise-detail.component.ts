@@ -1,9 +1,11 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
+import { NgComponentOutlet } from '@angular/common'
 import { TranslatePipe } from '@ngx-translate/core'
 import { FormsModule } from '@angular/forms'
 import { Button } from 'primeng/button'
 import { ToggleSwitch } from 'primeng/toggleswitch'
 import { VariationService } from '../../application/variation.service'
+import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 import { VariationListComponent } from './variation-list.component'
 import { VariationFormComponent } from './variation-form.component'
 import { ExerciseAttachmentPanelComponent } from './exercise-attachment-panel.component'
@@ -14,6 +16,7 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
   selector: 'app-exercise-detail',
   standalone: true,
   imports: [
+    NgComponentOutlet,
     TranslatePipe,
     FormsModule,
     Button,
@@ -242,6 +245,16 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
         </fieldset>
       }
 
+      @if (screenComponent()) {
+        <fieldset class="repertoire-section">
+          <legend>{{ 'exercise.type_' + exercise.type | translate }}</legend>
+          <ng-container
+            [ngComponentOutlet]="screenComponent()!"
+            [ngComponentOutletInputs]="{ payload: exercise.payload ?? {} }"
+          />
+        </fieldset>
+      }
+
       <app-exercise-attachment-panel [exerciseId]="exercise.id" />
 
       <hr class="section-divider" />
@@ -304,6 +317,9 @@ export class ExerciseDetailComponent implements OnInit {
   @Output() closed = new EventEmitter<void>()
 
   private readonly variationSvc = inject(VariationService)
+  private readonly registry = inject(ExerciseTypeRegistryService)
+
+  screenComponent = signal<import('@angular/core').Type<unknown> | null>(null)
 
   variations = signal<Variation[]>([])
   showForm = signal(false)
@@ -311,6 +327,8 @@ export class ExerciseDetailComponent implements OnInit {
   variationBeingEdited = signal<Variation | null>(null)
 
   async ngOnInit(): Promise<void> {
+    const plugin = this.registry.resolve(this.exercise.type)
+    this.screenComponent.set(plugin?.screenComponent ?? null)
     await this.loadVariations()
   }
 
