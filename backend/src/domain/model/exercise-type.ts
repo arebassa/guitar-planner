@@ -4,6 +4,7 @@ export const EXERCISE_TYPE = {
   CHORD_CHANGES: 'chord_changes',
   STRUMMING: 'strumming',
   CHORD_PROGRESSION: 'chord_progression',
+  FRETBOARD_NOTES: 'fretboard_notes',
 } as const
 
 export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE]
