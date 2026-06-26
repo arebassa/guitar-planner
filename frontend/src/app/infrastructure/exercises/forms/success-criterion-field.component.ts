@@ -10,6 +10,7 @@ import { TranslatePipe } from '@ngx-translate/core'
 import { Editor } from 'primeng/editor'
 import { InputNumber } from 'primeng/inputnumber'
 import { Select } from 'primeng/select'
+import { BpmInputComponent } from '../../shared/bpm-input.component'
 import type { CriterionType, SuccessCriterion } from '../../../domain/success-criterion'
 
 function editorValue(html: string | null): string | null {
@@ -27,7 +28,15 @@ function editorValue(html: string | null): string | null {
       multi: true,
     },
   ],
-  imports: [FormsModule, ReactiveFormsModule, TranslatePipe, Select, InputNumber, Editor],
+  imports: [
+    FormsModule,
+    ReactiveFormsModule,
+    TranslatePipe,
+    Select,
+    InputNumber,
+    BpmInputComponent,
+    Editor,
+  ],
   styles: [
     `
       .criterion-row {
@@ -84,17 +93,25 @@ function editorValue(html: string | null): string | null {
 
       @if (selectedType() !== 'free') {
         <div class="criterion-value">
-          <p-inputnumber
-            id="field-criterion-value"
-            [ngModel]="numericValue()"
-            (ngModelChange)="onValueChange($event)"
-            [min]="1"
-            [max]="selectedType() === 'bpm_target' ? 300 : 100"
-            [step]="selectedType() === 'bpm_target' ? 5 : 1"
-            [showButtons]="true"
-            buttonLayout="stacked"
-            [suffix]="selectedType() === 'bpm_target' ? ' bpm' : ''"
-          />
+          @if (selectedType() === 'bpm_target') {
+            <app-bpm-input
+              inputId="field-criterion-value"
+              [ngModel]="numericValue()"
+              (ngModelChange)="onValueChange($event)"
+            />
+          } @else {
+            <p-inputnumber
+              id="field-criterion-value"
+              [ngModel]="numericValue()"
+              (ngModelChange)="onValueChange($event)"
+              [min]="1"
+              [max]="100"
+              [step]="1"
+              [showButtons]="true"
+              buttonLayout="stacked"
+              [inputStyle]="{ width: '100px' }"
+            />
+          }
         </div>
       }
     </div>

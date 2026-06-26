@@ -17,6 +17,7 @@ import { DatePicker } from 'primeng/datepicker'
 import { Editor } from 'primeng/editor'
 import { FloatLabel } from 'primeng/floatlabel'
 import { InputNumber } from 'primeng/inputnumber'
+import { BpmInputComponent } from '../../shared/bpm-input.component'
 import { InputText } from 'primeng/inputtext'
 import { Panel } from 'primeng/panel'
 import { Rating } from 'primeng/rating'
@@ -43,6 +44,7 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
     Rating,
     TreeSelect,
     InputNumber,
+    BpmInputComponent,
     Editor,
     Accordion,
     AccordionPanel,
@@ -71,6 +73,13 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
         align-items: end;
       }
 
+      .fields-advanced-row {
+        display: grid;
+        grid-template-columns: 180px auto auto auto auto;
+        gap: 16px;
+        align-items: start;
+      }
+
       .field {
         display: flex;
         flex-direction: column;
@@ -82,7 +91,8 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
       }
 
       @media (max-width: 767px) {
-        .fields-compact-row {
+        .fields-compact-row,
+        .fields-advanced-row {
           grid-template-columns: 1fr;
         }
       }
@@ -118,16 +128,7 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
 
           <div class="field">
             <label for="field-bpm">{{ 'exercise.field.bpm' | translate }}</label>
-            <p-inputnumber
-              id="field-bpm"
-              [formControl]="ctrl('bpm')"
-              [showButtons]="true"
-              buttonLayout="stacked"
-              [step]="5"
-              [min]="20"
-              [max]="300"
-              suffix=" bpm"
-            />
+            <app-bpm-input inputId="field-bpm" [formControl]="ctrl('bpm')" />
           </div>
 
           <div class="field field--grow">
@@ -203,7 +204,7 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
             <p-accordion-header>{{ 'exercise.section.advanced' | translate }}</p-accordion-header>
             <p-accordion-content>
               <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 16px;">
-                <div class="fields-compact-row">
+                <div class="fields-advanced-row">
                   <div class="field">
                     <label for="field-priority">{{
                       'exercise.field.manual_priority' | translate
@@ -215,6 +216,7 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
                       optionLabel="label"
                       optionValue="value"
                       [showClear]="true"
+                      styleClass="w-full"
                     >
                       <ng-template #selectedItem let-opt>
                         <span [style.color]="opt.color"
@@ -252,24 +254,26 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
                       [min]="0"
                       [max]="5"
                       [suffix]="' / 5'"
+                      [inputStyle]="{ width: '52px' }"
                     />
                     <span style="font-size: var(--text-xs); color: var(--text-color-secondary)">
                       {{ physicalIntensityLabel() }}
                     </span>
                   </div>
 
-                  <p-floatlabel>
+                  <div class="field">
+                    <label for="field-temporary-block">{{
+                      'exercise.field.temporary_block_until' | translate
+                    }}</label>
                     <p-datepicker
                       id="field-temporary-block"
                       [formControl]="ctrl('temporaryBlockUntil')"
                       [minDate]="today"
                       dateFormat="dd/mm/yy"
                       appendTo="body"
+                      [inputStyle]="{ width: '110px' }"
                     />
-                    <label for="field-temporary-block">{{
-                      'exercise.field.temporary_block_until' | translate
-                    }}</label>
-                  </p-floatlabel>
+                  </div>
                 </div>
 
                 <p-floatlabel>

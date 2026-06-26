@@ -7,6 +7,7 @@ import { Button } from 'primeng/button'
 import { Card } from 'primeng/card'
 import { FloatLabel } from 'primeng/floatlabel'
 import { InputNumber } from 'primeng/inputnumber'
+import { BpmInputComponent } from '../../shared/bpm-input.component'
 import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { Tag } from 'primeng/tag'
@@ -42,6 +43,7 @@ import {
     FloatLabel,
     InputText,
     InputNumber,
+    BpmInputComponent,
     Message,
     Tag,
     ConfirmDialog,
@@ -247,15 +249,9 @@ import {
 
                   <div class="field">
                     <label for="field-var-bpm">{{ 'variation.field.bpm' | translate }}</label>
-                    <p-inputnumber
-                      id="field-var-bpm"
+                    <app-bpm-input
+                      inputId="field-var-bpm"
                       [formControl]="variationForm.controls.bpm"
-                      [showButtons]="true"
-                      buttonLayout="stacked"
-                      [step]="5"
-                      [min]="20"
-                      [max]="300"
-                      suffix=" bpm"
                       [placeholder]="'variation.field.bpm_placeholder' | translate"
                     />
                   </div>
