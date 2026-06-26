@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router, ActivatedRoute } from '@angular/router'
 import { FormGroup } from '@angular/forms'
+import { toSignal } from '@angular/core/rxjs-interop'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Card } from 'primeng/card'
@@ -90,7 +91,9 @@ import type { ChordProgression } from '../../domain/chord-progression'
 
     <div class="page-content">
       <p-card>
-        <app-chord-progression-form [form]="form" (touched)="isTouched.set(true)" />
+        @if (loaded()) {
+          <app-chord-progression-form [form]="form" (touched)="isTouched.set(true)" />
+        }
       </p-card>
     </div>
   `,
@@ -105,11 +108,16 @@ export class LibraryChordProgressionFormPageComponent implements OnInit {
   readonly progression = signal<ChordProgression | null>(null)
   readonly isEditMode = computed(() => this.progression() !== null)
   readonly isTouched = signal(false)
+  readonly loaded = signal(false)
 
   readonly form = new FormGroup({ ...createChordProgressionFormControls() })
+  private readonly formStatus = toSignal(this.form.statusChanges, {
+    initialValue: this.form.status,
+  })
 
   readonly pendingValidations = computed<ValidationItem[]>(() => {
     if (!this.isTouched()) return []
+    const _status = this.formStatus()
     const items: ValidationItem[] = []
     if (this.form.controls.name.invalid) {
       items.push({
@@ -145,6 +153,7 @@ export class LibraryChordProgressionFormPageComponent implements OnInit {
         })
       }
     }
+    this.loaded.set(true)
   }
 
   async onSave(): Promise<void> {
