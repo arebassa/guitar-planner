@@ -1,5 +1,17 @@
 import type { Type } from '@angular/core'
 
+export const EXERCISE_TYPES = [
+  'free',
+  'strumming',
+  'scales',
+  'chord_progression',
+  'chord_changes',
+  'repertoire',
+  'fretboard_notes',
+] as const
+
+export type ExerciseType = (typeof EXERCISE_TYPES)[number]
+
 export interface ExerciseTypePlugin {
   readonly typeId: string
   defaultPayload(): Record<string, unknown>
