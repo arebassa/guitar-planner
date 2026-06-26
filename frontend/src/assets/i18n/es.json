@@ -20,6 +20,7 @@
     "chords": "Acordes",
     "strumming_patterns": "Rasgueos",
     "chord_progressions": "Progresiones",
+    "books": "Libros",
     "tips": "Consejos",
     "settings": "Ajustes",
     "appearance": "Apariencia",
@@ -610,6 +611,40 @@
         "name": "Nombre del patrón"
       }
     },
+    "book": {
+      "title": "Libros",
+      "new": "Nuevo libro",
+      "new_title": "Nuevo libro",
+      "edit_title": "Editar libro",
+      "detail_title": "Detalle del libro",
+      "empty": "No hay libros. Crea el primero.",
+      "search_placeholder": "Buscar libro...",
+      "load_error": "Error al cargar los libros",
+      "save_error": "Error al guardar el libro",
+      "delete_error": "Error al eliminar el libro",
+      "cover_error": "Error al subir la portada",
+      "delete_confirm": "¿Eliminar el libro «{{title}}»?",
+      "field": {
+        "title": "Título",
+        "title_placeholder": "Nombre del libro",
+        "author": "Autor",
+        "author_placeholder": "Nombre del autor",
+        "year": "Año",
+        "year_placeholder": "2024",
+        "publisher": "Editorial",
+        "publisher_placeholder": "Nombre de la editorial",
+        "edition": "Edición",
+        "edition_placeholder": "Ej. 3ª edición",
+        "isbn": "ISBN",
+        "isbn_placeholder": "978-...",
+        "url": "URL",
+        "url_placeholder": "https://...",
+        "notes": "Notas",
+        "notes_placeholder": "Notas sobre el libro...",
+        "cover": "Portada",
+        "cover_upload": "Subir portada"
+      }
+    },
     "chord_progression": {
       "title": "Progresiones de acordes",
       "new": "Nueva progresión",
@@ -712,6 +747,9 @@
     },
     "strumming": {
       "pattern_required": "Selecciona un patrón de rasgueo"
+    },
+    "book": {
+      "title_required": "El título del libro es obligatorio"
     },
     "chord_progression": {
       "name_required": "El nombre de la progresión es obligatorio",
