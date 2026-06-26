@@ -7,15 +7,13 @@ import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
-import { Checkbox } from 'primeng/checkbox'
-import { ToggleSwitch } from 'primeng/toggleswitch'
 import { MessageService } from 'primeng/api'
 import { ExerciseService } from '../../application/exercise.service'
 import { CategoryService } from '../../application/category.service'
 import { ExerciseListComponent } from './exercise-list.component'
 import { ExerciseDetailComponent } from './exercise-detail.component'
 import { ExerciseTypeSelectDialogComponent } from './exercise-type-select-dialog.component'
-import { CategoryFilterNodeComponent } from './category-filter-node.component'
+import { ExerciseFilterPanelComponent } from './exercise-filter-panel.component'
 import type { Exercise, ManualPriority } from '../../domain/exercise'
 import type { CategoryTreeNode } from '../../domain/category'
 
@@ -30,12 +28,10 @@ import type { CategoryTreeNode } from '../../domain/category'
     Message,
     Skeleton,
     Toast,
-    Checkbox,
-    ToggleSwitch,
     ExerciseListComponent,
     ExerciseDetailComponent,
     ExerciseTypeSelectDialogComponent,
-    CategoryFilterNodeComponent,
+    ExerciseFilterPanelComponent,
   ],
   providers: [MessageService],
   styles: [
@@ -212,124 +208,29 @@ import type { CategoryTreeNode } from '../../domain/category'
 
     <div class="exercises-layout">
       <aside class="filter-panel">
-        <div class="filter-section">
-          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
-            {{ 'exercise.filter.clear' | translate }}
-          </button>
-        </div>
-
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.categories' | translate }}</span>
-          <div class="category-filter-tree">
-            @for (node of categoryTree(); track node.id) {
-              <app-category-filter-node
-                [node]="node"
-                [expanded]="categoryExpanded()"
-                [selectedId]="selectedCategoryId()"
-                [depth]="0"
-                (toggleExpand)="onCategoryToggleExpand($event)"
-                (selectCategory)="selectedCategoryId.set($event)"
-              />
-            }
-          </div>
-        </div>
-
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.difficulty' | translate }}</span>
-          @for (d of difficultyValues; track d) {
-            <label class="filter-check-row" [for]="'diff-' + d">
-              <p-checkbox
-                [binary]="true"
-                [ngModel]="selectedDifficulties().has(d)"
-                (ngModelChange)="onDifficultyToggle(d)"
-                [inputId]="'diff-' + d"
-              />
-              <span class="difficulty-label">
-                @for (i of difficultyValues; track i) {
-                  <span [class.star-on]="i <= d" [class.star-off]="i > d">★</span>
-                }
-              </span>
-            </label>
-          }
-        </div>
-
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.type' | translate }}</span>
-          @for (t of exerciseTypes; track t.value) {
-            <label class="filter-check-row" [for]="'type-' + t.value">
-              <p-checkbox
-                [binary]="true"
-                [ngModel]="selectedTypes().has(t.value)"
-                (ngModelChange)="onTypeToggle(t.value)"
-                [inputId]="'type-' + t.value"
-              />
-              <span>{{ t.labelKey | translate }}</span>
-            </label>
-          }
-        </div>
-
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.priority' | translate }}</span>
-          @for (p of priorityOptions; track p.labelKey) {
-            <label class="filter-check-row" [for]="'prio-' + p.labelKey">
-              <p-checkbox
-                [binary]="true"
-                [ngModel]="selectedPriorities().has(p.value)"
-                (ngModelChange)="onPriorityToggle(p.value)"
-                [inputId]="'prio-' + p.labelKey"
-              />
-              <span>{{ p.labelKey | translate }}</span>
-            </label>
-          }
-        </div>
-
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.intensity' | translate }}</span>
-          @for (v of intensityValues; track v) {
-            <label class="filter-check-row" [for]="'int-' + v">
-              <p-checkbox
-                [binary]="true"
-                [ngModel]="selectedIntensities().has(v)"
-                (ngModelChange)="onIntensityToggle(v)"
-                [inputId]="'int-' + v"
-              />
-              <span class="difficulty-label">{{
-                'exercise.physical_intensity.' + v | translate
-              }}</span>
-            </label>
-          }
-        </div>
-
-        <div class="filter-divider"></div>
-
-        <label class="filter-check-row" for="toggle-warmup">
-          <p-toggleswitch
-            [ngModel]="showWarmupOnly()"
-            (ngModelChange)="showWarmupOnly.set($event)"
-            inputId="toggle-warmup"
-          />
-          <span>{{ 'exercise.filter.warmup_only' | translate }}</span>
-        </label>
-
-        <div class="filter-divider"></div>
-
-        <label class="filter-check-row" for="toggle-archived">
-          <p-toggleswitch
-            [ngModel]="showArchived()"
-            (ngModelChange)="showArchived.set($event)"
-            inputId="toggle-archived"
-          />
-          <span>{{ 'exercise.show_archived' | translate }}</span>
-        </label>
-
-        <label class="filter-check-row" for="toggle-favorites">
-          <p-toggleswitch
-            [ngModel]="showFavorites()"
-            (ngModelChange)="showFavorites.set($event)"
-            inputId="toggle-favorites"
-          />
-          <span>{{ 'exercise.only_favorites' | translate }}</span>
-        </label>
+        <app-exercise-filter-panel
+          [categoryTree]="categoryTree()"
+          [selectedCategoryId]="selectedCategoryId()"
+          [categoryExpanded]="categoryExpanded()"
+          [selectedDifficulties]="selectedDifficulties()"
+          [selectedTypes]="selectedTypes()"
+          [selectedPriorities]="selectedPriorities()"
+          [selectedIntensities]="selectedIntensities()"
+          [showArchived]="showArchived()"
+          [showFavorites]="showFavorites()"
+          [showWarmupOnly]="showWarmupOnly()"
+          [hasActiveFilters]="hasActiveFilters()"
+          (clearFilters)="clearFilters()"
+          (categoryToggleExpand)="onCategoryToggleExpand($event)"
+          (selectCategory)="selectedCategoryId.set($event)"
+          (difficultyToggle)="onDifficultyToggle($event)"
+          (typeToggle)="onTypeToggle($event)"
+          (priorityToggle)="onPriorityToggle($event)"
+          (intensityToggle)="onIntensityToggle($event)"
+          (showArchivedChange)="showArchived.set($event)"
+          (showFavoritesChange)="showFavorites.set($event)"
+          (showWarmupOnlyChange)="showWarmupOnly.set($event)"
+        />
       </aside>
 
       <div class="main-area">
@@ -408,25 +309,6 @@ export class ExercisesPageComponent implements OnInit {
   readonly selectedExercise = signal<Exercise | null>(null)
 
   showTypeDialog = false
-
-  readonly difficultyValues = [1, 2, 3, 4, 5]
-  readonly intensityValues = [0, 1, 2, 3, 4, 5]
-
-  readonly exerciseTypes = [
-    { value: 'free', labelKey: 'exercise.type_free' },
-    { value: 'strumming', labelKey: 'exercise.type_strumming' },
-    { value: 'scales', labelKey: 'exercise.type_scales' },
-    { value: 'chord_progression', labelKey: 'exercise.type_chord_progression' },
-    { value: 'chord_changes', labelKey: 'exercise.type_chord_changes' },
-    { value: 'repertoire', labelKey: 'exercise.type_repertoire' },
-  ]
-
-  readonly priorityOptions: { value: ManualPriority | null; labelKey: string }[] = [
-    { value: null, labelKey: 'exercise.priority_none' },
-    { value: 'low', labelKey: 'exercise.priority_low' },
-    { value: 'normal', labelKey: 'exercise.priority_normal' },
-    { value: 'high', labelKey: 'exercise.priority_high' },
-  ]
 
   readonly selectedCategoryIds = computed<Set<string>>(() => {
     const id = this.selectedCategoryId()
