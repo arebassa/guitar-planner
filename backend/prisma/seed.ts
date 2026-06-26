@@ -421,10 +421,18 @@ const COMMON_CHORD_NAMES = [
   'Gsus4',
 ]
 
+function parseChordRootAndQuality(name: string): { root: string; quality: string } {
+  const i = name.length > 1 && (name[1] === '#' || name[1] === 'b') ? 2 : 1
+  const root = name.slice(0, i)
+  const suffix = name.slice(i)
+  return { root, quality: suffix === '' ? 'major' : suffix }
+}
+
 // Use the same slug IDs as the old frontend ChordService for backward compat
 const chordDefs = COMMON_CHORD_NAMES.map((name) => ({
   id: name.toLowerCase().replace(/[^a-z0-9]/g, '_'),
   name,
+  ...parseChordRootAndQuality(name),
 }))
 
 // ─── Tips ──────────────────────────────────────────────────────────────────────
@@ -584,9 +592,28 @@ async function main() {
   await prisma.catalogValue.createMany({ data: catalogValues, skipDuplicates: true })
   console.log(`✓ ${catalogValues.length} catalog values`)
 
-  // Chords (always idempotent)
-  await prisma.chord.createMany({ data: chordDefs, skipDuplicates: true })
-  console.log(`✓ ${chordDefs.length} chords`)
+  // Ensure seed chords exist; update root/quality from the current chord name (handles renames)
+  for (const chord of chordDefs) {
+    const existing = await prisma.chord.findUnique({
+      where: { id: chord.id },
+      select: { name: true },
+    })
+    if (!existing) {
+      await prisma.chord.create({ data: chord })
+    } else {
+      const derived = parseChordRootAndQuality(existing.name)
+      await prisma.chord.update({ where: { id: chord.id }, data: derived })
+    }
+  }
+  // Backfill any chord (user-created) with null root/quality
+  const nullChords = await prisma.chord.findMany({
+    where: { OR: [{ root: null }, { quality: null }] },
+    select: { id: true, name: true },
+  })
+  for (const c of nullChords) {
+    await prisma.chord.update({ where: { id: c.id }, data: parseChordRootAndQuality(c.name) })
+  }
+  console.log(`✓ ${chordDefs.length} seed chords + ${nullChords.length} user chords backfilled`)
 
   // Strumming patterns (always idempotent — has own guard)
   await seedStrummingPatterns()
