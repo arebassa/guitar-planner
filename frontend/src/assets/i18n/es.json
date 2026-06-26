@@ -771,6 +771,7 @@
     },
     "scale": {
       "title": "Escalas",
+      "subtitle": "Gestiona tu biblioteca de escalas",
       "new": "Nueva escala",
       "edit": "Editar escala",
       "name": "Escala",
