@@ -296,6 +296,7 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
           <div
             #progressionList="cdkDropList"
             cdkDropList
+            cdkDropListOrientation="mixed"
             [cdkDropListData]="orderedChords"
             (cdkDropListDropped)="onDrop($event)"
             class="chord-drag-list"
