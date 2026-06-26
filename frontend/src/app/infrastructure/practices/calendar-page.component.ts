@@ -649,6 +649,7 @@ interface BulkSlot {
           [(ngModel)]="scheduleDate"
           dateFormat="yy-mm-dd"
           [showIcon]="true"
+          appendTo="body"
           style="width: 100%"
         />
       </div>
@@ -698,6 +699,7 @@ interface BulkSlot {
           [(ngModel)]="bulkFrom"
           dateFormat="yy-mm-dd"
           [showIcon]="true"
+          appendTo="body"
           style="width: 100%"
         />
       </div>
@@ -707,6 +709,7 @@ interface BulkSlot {
           [(ngModel)]="bulkTo"
           dateFormat="yy-mm-dd"
           [showIcon]="true"
+          appendTo="body"
           style="width: 100%"
         />
       </div>
@@ -863,6 +866,7 @@ interface BulkSlot {
           [(ngModel)]="rescheduleDate"
           dateFormat="yy-mm-dd"
           [showIcon]="true"
+          appendTo="body"
           style="width: 100%"
         />
       </div>
