@@ -20,9 +20,11 @@ import { Textarea } from 'primeng/textarea'
 import { Checkbox } from 'primeng/checkbox'
 import { Editor } from 'primeng/editor'
 import { PracticeService } from '../../application/practice.service'
+import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise, SuccessCriterionPayload } from '../../domain/practice'
+import type { BookReference } from '../../domain/book-reference'
 
 const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 const CIRCUMFERENCE = 2 * Math.PI * 54
@@ -308,6 +310,27 @@ function formatTime(s: number): string {
         display: flex;
         flex-direction: column;
         gap: 12px;
+      }
+
+      .exercise-card__books {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .book-ref-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+      }
+      .book-ref-icon {
+        flex-shrink: 0;
+      }
+      .book-ref-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       .criterion-title {
@@ -1039,6 +1062,19 @@ function formatTime(s: number): string {
                 </div>
               }
 
+              @if (currentBookRefs().length > 0) {
+                <div class="exercise-card__books">
+                  @for (ref of currentBookRefs(); track ref.id) {
+                    <div class="book-ref-row">
+                      <span class="book-ref-icon">📖</span>
+                      <span class="book-ref-text">
+                        {{ ref.bookTitle }}{{ ref.pages ? ' — p. ' + ref.pages : '' }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+
               <div class="exercise-card__form">
                 <div class="form-rating-row">
                   <div class="form-rating">
@@ -1259,16 +1295,24 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   protected readonly router = inject(Router)
   private readonly route = inject(ActivatedRoute)
   private readonly practiceSvc = inject(PracticeService)
+  private readonly bookRefSvc = inject(BookReferenceService)
   private readonly settingsSvc = inject(UserSettingsService)
   private readonly cdr = inject(ChangeDetectorRef)
 
   readonly practice = signal<Practice | null>(null)
   readonly loading = signal(true)
   readonly error = signal<string | null>(null)
+  readonly bookRefsByExercise = signal<Map<string, BookReference[]>>(new Map())
 
   readonly currentExercise = computed<PlannedExercise | null>(
     () => this.practice()?.plannedExercises.find((pe) => pe.state === 'pending') ?? null,
   )
+
+  readonly currentBookRefs = computed<BookReference[]>(() => {
+    const ex = this.currentExercise()
+    if (!ex?.exerciseId) return []
+    return this.bookRefsByExercise().get(ex.exerciseId) ?? []
+  })
   readonly doneCount = computed<number>(
     () => this.practice()?.plannedExercises.filter((pe) => pe.state !== 'pending').length ?? 0,
   )
@@ -1389,6 +1433,9 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
         this.elapsedSeconds.set(Math.floor((Date.now() - new Date(p.startedAt).getTime()) / 1000))
       }
       this.loading.set(false)
+      void this.loadBookRefs(
+        p.plannedExercises.map((pe) => pe.exerciseId).filter((id): id is string => id !== null),
+      )
     } catch {
       this.error.set('load-failed')
       this.loading.set(false)
@@ -1407,6 +1454,21 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       this.boundKeydown = (e: KeyboardEvent) => this.onKeydown(e)
       document.addEventListener('keydown', this.boundKeydown)
     }
+  }
+
+  private async loadBookRefs(exerciseIds: string[]): Promise<void> {
+    const map = new Map<string, BookReference[]>()
+    await Promise.all(
+      exerciseIds.map(async (exId) => {
+        try {
+          const refs = await this.bookRefSvc.getByExercise(exId)
+          if (refs.length > 0) map.set(exId, refs)
+        } catch {
+          // silently ignore
+        }
+      }),
+    )
+    this.bookRefsByExercise.set(map)
   }
 
   ngOnDestroy(): void {

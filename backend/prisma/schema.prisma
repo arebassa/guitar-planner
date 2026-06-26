@@ -30,9 +30,10 @@ model Category {
   archived  Boolean            @default(false)
   parent    Category?          @relation("CategoryHierarchy", fields: [parentId], references: [id])
   children  Category[]         @relation("CategoryHierarchy")
-  exercises ExerciseCategory[]
-  blocks    Block[]
-  tips      Tip[]
+  exercises      ExerciseCategory[]
+  books          BookCategory[]
+  blocks         Block[]
+  tips           Tip[]
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 }
@@ -73,6 +74,7 @@ model Exercise {
   plannedExercises      PlannedExercise[]
   suggestedProgressions SuggestedProgression[]
   attachments           ExerciseAttachment[]
+  bookReferences        BookReference[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -338,4 +340,44 @@ model ImportError {
   field     String?
   message   String
   createdAt DateTime        @default(now())
+}
+
+model Book {
+  id             String          @id @default(uuid())
+  title          String
+  author         String?
+  publisher      String?
+  year           Int?
+  edition        String?
+  isbn           String?
+  url            String?
+  notes          String?
+  coverImagePath String?
+  categories     BookCategory[]
+  bookReferences BookReference[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model BookCategory {
+  bookId     String
+  categoryId String
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@id([bookId, categoryId])
+}
+
+model BookReference {
+  id         String   @id @default(uuid())
+  exerciseId String
+  bookId     String
+  pages      String?
+  notes      String?
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([exerciseId, bookId])
 }

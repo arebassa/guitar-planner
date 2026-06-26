@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
-import { ActivatedRoute, Router } from '@angular/router'
+import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
@@ -7,12 +7,14 @@ import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Skeleton } from 'primeng/skeleton'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { BookService } from '../../application/book.service'
+import { BookReferenceService } from '../../application/book-reference.service'
 import type { Book } from '../../domain/book'
+import type { ExerciseReferenceRow } from '../../domain/book-reference'
 
 @Component({
   selector: 'app-library-book-detail-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Toast, ConfirmDialog, Skeleton],
+  imports: [TranslatePipe, Button, Toast, ConfirmDialog, Skeleton, RouterLink],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
@@ -127,6 +129,42 @@ import type { Book } from '../../domain/book'
         white-space: pre-wrap;
         line-height: 1.6;
       }
+      .exercises-section {
+        padding: 24px;
+        max-width: 800px;
+      }
+      .exercises-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-color-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin: 0 0 12px;
+      }
+      .exercise-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border: 1px solid var(--surface-border);
+        border-radius: 6px;
+        background: var(--surface-card);
+        text-decoration: none;
+        color: var(--text-color);
+        transition: border-color 0.15s;
+        margin-bottom: 6px;
+      }
+      .exercise-row:hover {
+        border-color: var(--primary-color);
+      }
+      .exercise-name {
+        font-weight: 600;
+        font-size: var(--text-sm);
+      }
+      .exercise-pages {
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+      }
       @media (max-width: 767px) {
         .page-content {
           flex-direction: column;
@@ -144,6 +182,9 @@ import type { Book } from '../../domain/book'
         }
         .sticky-header__bar {
           padding: 12px 16px;
+        }
+        .exercises-section {
+          padding: 16px;
         }
       }
     `,
@@ -237,6 +278,20 @@ import type { Book } from '../../domain/book'
           }
         </div>
       </div>
+
+      @if (exercises().length > 0) {
+        <div class="exercises-section">
+          <h3 class="exercises-title">{{ 'library.book.exercises_title' | translate }}</h3>
+          @for (ex of exercises(); track ex.exerciseId) {
+            <a class="exercise-row" [routerLink]="['/exercises', ex.exerciseId, 'edit']">
+              <span class="exercise-name">{{ ex.exerciseName }}</span>
+              @if (ex.pages) {
+                <span class="exercise-pages">p. {{ ex.pages }}</span>
+              }
+            </a>
+          }
+        </div>
+      }
     }
   `,
 })
@@ -244,11 +299,13 @@ export class LibraryBookDetailPageComponent implements OnInit {
   readonly router = inject(Router)
   private readonly route = inject(ActivatedRoute)
   private readonly bookService = inject(BookService)
+  private readonly bookRefService = inject(BookReferenceService)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
   readonly book = signal<Book | null>(null)
+  readonly exercises = signal<ExerciseReferenceRow[]>([])
   readonly loading = signal(false)
 
   async ngOnInit(): Promise<void> {
@@ -256,8 +313,12 @@ export class LibraryBookDetailPageComponent implements OnInit {
     if (!id) return
     this.loading.set(true)
     try {
-      const b = await this.bookService.getById(id)
+      const [b, exs] = await Promise.all([
+        this.bookService.getById(id),
+        this.bookRefService.getByBook(id),
+      ])
       this.book.set(b)
+      this.exercises.set(exs)
     } catch {
       this.messageService.add({
         severity: 'error',

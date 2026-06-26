@@ -158,7 +158,15 @@
       "attachments": "Archivos adjuntos",
       "variations": "Variaciones",
       "chord_changes": "Chord Changes",
-      "strumming": "Rasgueo"
+      "strumming": "Rasgueo",
+      "books": "Libros"
+    },
+    "book_ref": {
+      "search_placeholder": "Buscar libro...",
+      "pages": "Páginas",
+      "pages_placeholder": "Ej. 45–52",
+      "notes": "Notas",
+      "notes_placeholder": "Observaciones..."
     },
     "strumming": {
       "new_title": "Nuevo ejercicio — Rasgueo",
@@ -624,6 +632,7 @@
       "delete_error": "Error al eliminar el libro",
       "cover_error": "Error al subir la portada",
       "delete_confirm": "¿Eliminar el libro «{{title}}»?",
+      "exercises_title": "Ejercicios que citan este libro",
       "field": {
         "title": "Título",
         "title_placeholder": "Nombre del libro",
@@ -642,7 +651,13 @@
         "notes": "Notas",
         "notes_placeholder": "Notas sobre el libro...",
         "cover": "Portada",
-        "cover_upload": "Subir portada"
+        "cover_upload": "Subir portada",
+        "categories": "Categorías",
+        "categories_placeholder": "Seleccionar categorías"
+      },
+      "filter": {
+        "categories": "Categorías",
+        "clear": "Limpiar filtros"
       }
     },
     "chord_progression": {

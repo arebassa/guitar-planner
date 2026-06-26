@@ -26,6 +26,7 @@ import { TreeSelect } from 'primeng/treeselect'
 import type { TreeNode } from 'primeng/api'
 import { CategoryService } from '../../../application/category.service'
 import { ExerciseAttachmentPanelComponent } from '../exercise-attachment-panel.component'
+import { ExerciseBooksSectionComponent } from '../exercise-books-section.component'
 import type { Exercise } from '../../../domain/exercise'
 import { SuccessCriterionFieldComponent } from './success-criterion-field.component'
 import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
@@ -51,6 +52,7 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
     ToggleSwitch,
     DatePicker,
     ExerciseAttachmentPanelComponent,
+    ExerciseBooksSectionComponent,
     SuccessCriterionFieldComponent,
   ],
   styles: [
@@ -148,6 +150,53 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
           (touched)="touched.emit()"
         />
 
+        <!-- Notas -->
+        <div class="field">
+          <label for="field-notes">{{ 'exercise.field.notes' | translate }}</label>
+          <p-editor id="field-notes" [formControl]="ctrl('notes')" [style]="{ height: '180px' }">
+            <ng-template #header>
+              <span class="ql-formats">
+                <select class="ql-header">
+                  <option value="1"></option>
+                  <option value="2"></option>
+                  <option value="3"></option>
+                  <option selected></option>
+                </select>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-bold"></button>
+                <button type="button" class="ql-italic"></button>
+                <button type="button" class="ql-underline"></button>
+                <button type="button" class="ql-strike"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-list" value="ordered"></button>
+                <button type="button" class="ql-list" value="bullet"></button>
+                <button type="button" class="ql-indent" value="-1"></button>
+                <button type="button" class="ql-indent" value="+1"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-blockquote"></button>
+                <button type="button" class="ql-code-block"></button>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-align"></select>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-color"></select>
+                <select class="ql-background"></select>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-link"></button>
+                <button type="button" class="ql-image"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-clean"></button>
+              </span>
+            </ng-template>
+          </p-editor>
+        </div>
+
         <!-- Opciones avanzadas -->
         <p-accordion [value]="null">
           <p-accordion-panel value="advanced">
@@ -209,60 +258,13 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
                   />
                   <label for="field-url">{{ 'exercise.field.url' | translate }}</label>
                 </p-floatlabel>
-
-                <div class="field">
-                  <label for="field-notes">{{ 'exercise.field.notes' | translate }}</label>
-                  <p-editor
-                    id="field-notes"
-                    [formControl]="ctrl('notes')"
-                    [style]="{ height: '120px' }"
-                  >
-                    <ng-template #header>
-                      <span class="ql-formats">
-                        <select class="ql-header">
-                          <option value="1"></option>
-                          <option value="2"></option>
-                          <option value="3"></option>
-                          <option selected></option>
-                        </select>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-bold"></button>
-                        <button type="button" class="ql-italic"></button>
-                        <button type="button" class="ql-underline"></button>
-                        <button type="button" class="ql-strike"></button>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-list" value="ordered"></button>
-                        <button type="button" class="ql-list" value="bullet"></button>
-                        <button type="button" class="ql-indent" value="-1"></button>
-                        <button type="button" class="ql-indent" value="+1"></button>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-blockquote"></button>
-                        <button type="button" class="ql-code-block"></button>
-                      </span>
-                      <span class="ql-formats">
-                        <select class="ql-align"></select>
-                      </span>
-                      <span class="ql-formats">
-                        <select class="ql-color"></select>
-                        <select class="ql-background"></select>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-link"></button>
-                        <button type="button" class="ql-image"></button>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-clean"></button>
-                      </span>
-                    </ng-template>
-                  </p-editor>
-                </div>
               </div>
             </p-accordion-content>
           </p-accordion-panel>
         </p-accordion>
+
+        <!-- Libros -->
+        <app-exercise-books-section #bookRefsPanel [exerciseId]="exerciseId" />
 
         <!-- Adjuntos -->
         <div class="field">
@@ -279,6 +281,7 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
   @Output() readonly touched = new EventEmitter<void>()
 
   @ViewChild('attachmentPanel') private readonly attachmentPanel?: ExerciseAttachmentPanelComponent
+  @ViewChild('bookRefsPanel') private readonly bookRefsPanel?: ExerciseBooksSectionComponent
 
   private readonly categoryService = inject(CategoryService)
   private readonly _exerciseToFill = signal<Exercise | null>(null)
@@ -326,6 +329,10 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
 
   getStagedFiles(): File[] {
     return this.attachmentPanel?.getStagedFiles() ?? []
+  }
+
+  getBufferedBookRefs(): Array<{ bookId: string; pages: string | null; notes: string | null }> {
+    return this.bookRefsPanel?.getBufferedRefs() ?? []
   }
 
   private doFill(ex: Exercise, nodes: TreeNode[]): void {
