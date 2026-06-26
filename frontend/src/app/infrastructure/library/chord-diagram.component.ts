@@ -6,10 +6,8 @@ const FRET_ROWS = 5
 @Component({
   selector: 'app-chord-diagram',
   standalone: true,
-  template: `<div
-    #diagram
-    style="width: 100%; min-height: 100px; border-radius: 4px; overflow: hidden;"
-  ></div>`,
+  styles: [':host { display: block; width: 100%; }'],
+  template: `<div #diagram style="width: 100%; border-radius: 4px; overflow: hidden;"></div>`,
 })
 export class ChordDiagramComponent implements OnChanges {
   @Input({ required: true }) fingeringData!: ChordFingeringData
