@@ -19,7 +19,9 @@ import { CriterionFreeComponent } from '../shared/criterion-free.component'
 import { CriterionBpmTargetComponent } from '../shared/criterion-bpm-target.component'
 import { CriterionCounterComponent } from '../shared/criterion-counter.component'
 import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.component'
+import { NgComponentOutlet } from '@angular/common'
 import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-execution.component'
+import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 
 @Component({
   selector: 'app-practice-execution',
@@ -27,6 +29,7 @@ import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-e
   imports: [
     FormsModule,
     TranslatePipe,
+    NgComponentOutlet,
     InputNumber,
     CriterionFreeComponent,
     CriterionBpmTargetComponent,
@@ -87,6 +90,14 @@ import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-e
         @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
           <div class="exercise-card">
             <h3>{{ currentExercise()!.snapshotExerciseName }}</h3>
+            @if (currentExerciseScreenComponent()) {
+              <div style="margin-bottom: 12px;">
+                <ng-container
+                  [ngComponentOutlet]="currentExerciseScreenComponent()!"
+                  [ngComponentOutletInputs]="{ payload: currentExercise()!.snapshotPayload ?? {} }"
+                />
+              </div>
+            }
             <app-fretboard-notes-execution
               [payload]="currentExercise()!.snapshotPayload!"
               [successCriteria]="currentExercise()!.snapshotSuccessCriteria"
@@ -214,6 +225,7 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
 
   private readonly svc = inject(PracticeService)
   private readonly settingsSvc = inject(UserSettingsService)
+  private readonly registry = inject(ExerciseTypeRegistryService)
 
   practice = signal<Practice>(null!)
   rating = signal(0)
@@ -232,6 +244,14 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
   readonly currentExercise = computed<PlannedExercise | null>(() => {
     return this.practice().plannedExercises.find((pe) => pe.state === 'pending') ?? null
   })
+
+  readonly currentExerciseScreenComponent = computed<import('@angular/core').Type<unknown> | null>(
+    () => {
+      const type = this.currentExercise()?.snapshotExerciseType
+      if (!type) return null
+      return this.registry.resolve(type)?.screenComponent ?? null
+    },
+  )
 
   readonly doneCount = computed(
     () => this.practice().plannedExercises.filter((pe) => pe.state !== 'pending').length,
