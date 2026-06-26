@@ -72,6 +72,7 @@ import { RepertoireExerciseTypePlugin } from '../adapters/exercise-type/repertoi
 import { ChordChangesExerciseTypePlugin } from '../adapters/exercise-type/chord-changes-exercise-type.plugin.js'
 import { StrummingExerciseTypePlugin } from '../adapters/exercise-type/strumming-exercise-type.plugin.js'
 import { ChordProgressionExerciseTypePlugin } from '../adapters/exercise-type/chord-progression-exercise-type.plugin.js'
+import { FretboardNotesExerciseTypePlugin } from '../adapters/exercise-type/fretboard-notes-exercise-type.plugin.js'
 import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
 import { FreeCriterionPlugin } from '../adapters/success-criterion/free-criterion.plugin.js'
 import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
@@ -149,6 +150,7 @@ exerciseTypeRegistry.register(new RepertoireExerciseTypePlugin())
 exerciseTypeRegistry.register(new ChordChangesExerciseTypePlugin())
 exerciseTypeRegistry.register(new StrummingExerciseTypePlugin())
 exerciseTypeRegistry.register(new ChordProgressionExerciseTypePlugin())
+exerciseTypeRegistry.register(new FretboardNotesExerciseTypePlugin())
 
 const criterionRegistry = new SuccessCriterionRegistryAdapter()
 criterionRegistry.register(new FreeCriterionPlugin())
