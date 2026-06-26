@@ -787,9 +787,6 @@ interface BulkSlot {
             {{ 'practice.exercises' | translate }} ·
             {{ selectedPractice()!.totalDurationMinutes }}
             {{ 'practice.minutes' | translate }}
-            @if (selectedPractice()!.scheduledDate) {
-              · {{ selectedPractice()!.scheduledDate | slice: 0 : 10 }}
-            }
           </div>
 
           <hr class="panel-divider" />
