@@ -370,10 +370,7 @@ import type { CategoryTreeNode } from '../../domain/category'
           @if (hasActiveFilters() || searchQuery()) {
             <p-message severity="info" [text]="'exercise.empty_filtered' | translate" />
           } @else {
-            <div class="empty-cta">
-              <p-message severity="info" [text]="'exercise.empty' | translate" />
-              <p-button [label]="'exercise.add' | translate" (onClick)="showTypeDialog = true" />
-            </div>
+            <p-message severity="info" [text]="'exercise.empty' | translate" />
           }
         } @else {
           <app-exercise-list

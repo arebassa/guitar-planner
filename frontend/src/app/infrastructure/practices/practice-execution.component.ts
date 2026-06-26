@@ -99,7 +99,7 @@ import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-reg
               </div>
             }
             <app-fretboard-notes-execution
-              [payload]="currentExercise()!.snapshotPayload!"
+              [payload]="$any(currentExercise()!.snapshotPayload)"
               [successCriteria]="currentExercise()!.snapshotSuccessCriteria"
               (completed)="onFretboardCompleted($event)"
             />

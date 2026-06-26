@@ -1,6 +1,12 @@
 import { Component, Input, OnInit, ViewChild, computed, inject, signal } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms'
+import {
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms'
 import { Router, ActivatedRoute } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
@@ -65,6 +71,7 @@ interface FretboardPayloadV1 {
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    FormsModule,
     TranslatePipe,
     Button,
     Card,
@@ -375,12 +382,11 @@ interface FretboardPayloadV1 {
                   [min]="1"
                   [step]="1"
                   [inputStyle]="{ width: '80px' }"
-                  [disabled]="infinite()"
+                  [disabled]="infiniteValue"
                 />
                 <p-toggleswitch
-                  [(ngModel)]="infiniteValue"
-                  (ngModelChange)="onInfiniteChange($event)"
-                  [ngModelOptions]="{ standalone: true }"
+                  [ngModel]="infiniteValue"
+                  (onChange)="setInfinite($event.checked)"
                 />
                 <span style="font-size: 0.9rem">{{
                   'exercise.fretboard_notes.infinite' | translate
@@ -628,6 +634,11 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
 
   setAllNotes(): void {
     this.allowedNotes.set(new Set(CHROMATIC_NOTES))
+  }
+
+  setInfinite(infinite: boolean): void {
+    this.infiniteValue = infinite
+    this.onInfiniteChange(infinite)
   }
 
   onInfiniteChange(infinite: boolean): void {
