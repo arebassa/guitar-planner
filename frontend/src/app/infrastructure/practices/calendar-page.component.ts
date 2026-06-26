@@ -1,5 +1,6 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core'
+import { Component, OnInit, ViewChild, inject, signal, computed } from '@angular/core'
 import { FormsModule } from '@angular/forms'
+import { SlicePipe } from '@angular/common'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
@@ -7,10 +8,12 @@ import { Select } from 'primeng/select'
 import { InputNumber } from 'primeng/inputnumber'
 import { Tag } from 'primeng/tag'
 import { Dialog } from 'primeng/dialog'
+import { ConfirmDialog } from 'primeng/confirmdialog'
 import { InputText } from 'primeng/inputtext'
 import { DatePicker } from 'primeng/datepicker'
 import { Toast } from 'primeng/toast'
-import { MessageService } from 'primeng/api'
+import { Popover } from 'primeng/popover'
+import { ConfirmationService, MessageService } from 'primeng/api'
 import { PracticeService } from '../../application/practice.service'
 import { TemplateService } from '../../application/template.service'
 import type { Practice } from '../../domain/practice'
@@ -24,6 +27,11 @@ interface CalendarDay {
   practices: Practice[]
 }
 
+interface BulkSlot {
+  templateId: string
+  label: string
+}
+
 @Component({
   selector: 'app-calendar-page',
   standalone: true,
@@ -35,19 +43,16 @@ interface CalendarDay {
     InputNumber,
     Tag,
     Dialog,
+    ConfirmDialog,
     InputText,
     DatePicker,
     Toast,
+    Popover,
+    SlicePipe,
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   styles: [
     `
-      .calendar-page {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-      }
-
       .tabs {
         display: flex;
         border-bottom: 1px solid var(--surface-border);
@@ -81,12 +86,18 @@ interface CalendarDay {
         overflow-y: auto;
       }
 
-      /* Calendar tab */
       .calendar-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         margin-bottom: 16px;
+        gap: 12px;
+      }
+
+      .calendar-header-center {
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
 
       .calendar-title {
@@ -94,6 +105,34 @@ interface CalendarDay {
         font-weight: 700;
         color: var(--text-color);
         text-transform: capitalize;
+        min-width: 220px;
+        text-align: center;
+      }
+
+      .view-toggle {
+        display: flex;
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+
+      .view-toggle-btn {
+        padding: 6px 12px;
+        background: none;
+        border: none;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-color-secondary);
+        cursor: pointer;
+        font-family: inherit;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+
+      .view-toggle-btn.active {
+        background: var(--primary-color);
+        color: #fff;
       }
 
       .calendar-grid {
@@ -118,6 +157,12 @@ interface CalendarDay {
         padding: 6px;
         min-height: 80px;
         width: calc(100% / 7);
+        cursor: pointer;
+        transition: background 0.1s;
+      }
+
+      .calendar-cell:hover {
+        background: var(--surface-hover);
       }
 
       .calendar-cell.other-month {
@@ -129,11 +174,6 @@ interface CalendarDay {
         background: var(--primary-color);
         color: #fff;
         border-radius: 50%;
-        width: 24px;
-        height: 24px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
       }
 
       .day-number {
@@ -157,7 +197,12 @@ interface CalendarDay {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        cursor: default;
+        cursor: pointer;
+        transition: opacity 0.1s;
+      }
+
+      .practice-chip:hover {
+        opacity: 0.8;
       }
 
       .practice-chip.pending {
@@ -236,7 +281,7 @@ interface CalendarDay {
         flex-wrap: wrap;
       }
 
-      /* Schedule dialog */
+      /* Dialogs / labels */
       .dialog-field {
         display: flex;
         flex-direction: column;
@@ -278,6 +323,51 @@ interface CalendarDay {
         color: var(--primary-color);
       }
 
+      /* Bulk generate slot row */
+      .slot-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      /* Side panel */
+      .side-panel {
+        min-width: 280px;
+        max-width: 340px;
+      }
+
+      .panel-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-color-secondary);
+        margin-bottom: 4px;
+      }
+
+      .panel-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-color);
+        margin-bottom: 12px;
+      }
+
+      .panel-meta {
+        font-size: 13px;
+        color: var(--text-color-secondary);
+        margin-bottom: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .panel-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
       @media (max-width: 767px) {
         .tab-content {
           padding: 16px;
@@ -292,11 +382,16 @@ interface CalendarDay {
         .card-meta {
           display: none;
         }
+        .calendar-title {
+          min-width: 0;
+          font-size: 15px;
+        }
       }
     `,
   ],
   template: `
     <p-toast />
+    <p-confirmdialog />
 
     <div class="page-content" style="padding: 0">
       <div class="tabs">
@@ -322,21 +417,41 @@ interface CalendarDay {
       </div>
 
       <div class="tab-content">
+        <!-- ─── Calendario tab ─── -->
         @if (activeTab() === 'calendar') {
           <div class="calendar-header">
-            <p-button
-              [text]="true"
-              icon="pi pi-chevron-left"
-              [ariaLabel]="'calendar.prev_month' | translate"
-              (onClick)="prevMonth()"
-            />
-            <span class="calendar-title">{{ monthLabel() }}</span>
-            <p-button
-              [text]="true"
-              icon="pi pi-chevron-right"
-              [ariaLabel]="'calendar.next_month' | translate"
-              (onClick)="nextMonth()"
-            />
+            <div style="display:flex;align-items:center;gap:4px">
+              <p-button [text]="true" icon="pi pi-chevron-left" (onClick)="prev()" />
+              <div class="calendar-header-center">
+                <span class="calendar-title">{{ periodLabel() }}</span>
+              </div>
+              <p-button [text]="true" icon="pi pi-chevron-right" (onClick)="next()" />
+            </div>
+
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="view-toggle">
+                <button
+                  class="view-toggle-btn"
+                  [class.active]="viewMode() === 'month'"
+                  (click)="setView('month')"
+                >
+                  {{ 'calendar.view.month' | translate }}
+                </button>
+                <button
+                  class="view-toggle-btn"
+                  [class.active]="viewMode() === 'week'"
+                  (click)="setView('week')"
+                >
+                  {{ 'calendar.view.week' | translate }}
+                </button>
+              </div>
+              <p-button
+                icon="pi pi-plus"
+                [label]="'calendar.bulk_generate.btn' | translate"
+                size="small"
+                (onClick)="openBulkDialog(null)"
+              />
+            </div>
           </div>
 
           <table class="calendar-grid">
@@ -355,6 +470,7 @@ interface CalendarDay {
                       class="calendar-cell"
                       [class.other-month]="!day.isCurrentMonth"
                       [class.today]="day.isToday"
+                      (click)="onDayCellClick(day, $event)"
                     >
                       <div class="day-number">{{ day.date.getDate() }}</div>
                       @for (p of day.practices; track p.id) {
@@ -365,6 +481,7 @@ interface CalendarDay {
                             p.state === 'completed' || p.state === 'partially_completed'
                           "
                           [title]="p.label ?? p.totalDurationMinutes + ' min'"
+                          (click)="onPracticeChipClick(p, $event)"
                         >
                           @if (p.state === 'completed' || p.state === 'partially_completed') {
                             ✓
@@ -380,6 +497,7 @@ interface CalendarDay {
           </table>
         }
 
+        <!-- ─── Sin fecha tab ─── -->
         @if (activeTab() === 'unscheduled') {
           <div>
             <div class="generate-row">
@@ -401,7 +519,7 @@ interface CalendarDay {
               <p-button
                 [label]="'practice.generate' | translate"
                 [disabled]="!selectedTemplateId"
-                (onClick)="generate()"
+                (onClick)="generateUnscheduled()"
               />
             </div>
 
@@ -492,7 +610,7 @@ interface CalendarDay {
                     severity="secondary"
                     [outlined]="true"
                     size="small"
-                    (onClick)="regenerate(p.id)"
+                    (onClick)="regenerateUnscheduled(p.id)"
                   />
                   <p-button
                     [label]="'practice.discard' | translate"
@@ -510,6 +628,7 @@ interface CalendarDay {
       </div>
     </div>
 
+    <!-- ─── Schedule dialog (assign date to an unscheduled practice) ─── -->
     <p-dialog
       [(visible)]="scheduleDialogVisible"
       [header]="'calendar.schedule_dialog.title' | translate"
@@ -522,7 +641,6 @@ interface CalendarDay {
           [(ngModel)]="scheduleDate"
           dateFormat="yy-mm-dd"
           [showIcon]="true"
-          [minDate]="today"
           style="width: 100%"
         />
       </div>
@@ -558,16 +676,225 @@ interface CalendarDay {
         />
       </ng-template>
     </p-dialog>
+
+    <!-- ─── Bulk generate dialog ─── -->
+    <p-dialog
+      [(visible)]="bulkDialogVisible"
+      [header]="'calendar.bulk_generate.title' | translate"
+      [modal]="true"
+      [style]="{ width: '480px' }"
+    >
+      <div class="dialog-field">
+        <label>{{ 'calendar.bulk_generate.from' | translate }}</label>
+        <p-datepicker
+          [(ngModel)]="bulkFrom"
+          dateFormat="yy-mm-dd"
+          [showIcon]="true"
+          style="width: 100%"
+        />
+      </div>
+      <div class="dialog-field">
+        <label>{{ 'calendar.bulk_generate.to' | translate }}</label>
+        <p-datepicker
+          [(ngModel)]="bulkTo"
+          dateFormat="yy-mm-dd"
+          [showIcon]="true"
+          style="width: 100%"
+        />
+      </div>
+
+      <div
+        style="margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--text-color-secondary);"
+      >
+        {{ 'calendar.bulk_generate.slots' | translate }}
+      </div>
+
+      @for (slot of bulkSlots; track $index; let i = $index) {
+        <div class="slot-row">
+          <p-select
+            [(ngModel)]="slot.templateId"
+            [options]="templateOptions()"
+            optionValue="value"
+            optionLabel="label"
+            [placeholder]="'practice.choose' | translate"
+            style="flex:1; min-width: 0"
+          />
+          <input
+            pInputText
+            [(ngModel)]="slot.label"
+            [placeholder]="'calendar.schedule_dialog.label_placeholder' | translate"
+            style="width: 110px"
+          />
+          @if (bulkSlots.length > 1) {
+            <p-button
+              [text]="true"
+              icon="pi pi-times"
+              severity="danger"
+              (onClick)="removeSlot(i)"
+            />
+          }
+        </div>
+      }
+
+      <p-button
+        [text]="true"
+        icon="pi pi-plus"
+        [label]="'calendar.bulk_generate.add_slot' | translate"
+        size="small"
+        (onClick)="addSlot()"
+        style="margin-top: 4px"
+      />
+
+      <ng-template #footer>
+        <p-button
+          [label]="'action.cancel' | translate"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="bulkDialogVisible = false"
+        />
+        <p-button
+          [label]="'calendar.bulk_generate.generate' | translate"
+          [disabled]="!bulkFrom || !bulkTo || !bulkSlots[0]?.templateId"
+          (onClick)="saveBulkGenerate()"
+        />
+      </ng-template>
+    </p-dialog>
+
+    <!-- ─── Per-session side panel ─── -->
+    <p-popover #sessionPanel>
+      @if (selectedPractice()) {
+        <div class="side-panel">
+          @if (selectedPractice()!.label) {
+            <div class="panel-label">{{ selectedPractice()!.label }}</div>
+          }
+          <div class="panel-title">
+            {{ templateNameById(selectedPractice()!.templateId) }}
+          </div>
+          <div class="panel-meta">
+            <span>
+              {{ selectedPractice()!.plannedExercises.length }}
+              {{ 'practice.exercises' | translate }} —
+              {{ selectedPractice()!.totalDurationMinutes }}
+              {{ 'practice.minutes' | translate }}
+            </span>
+            @if (selectedPractice()!.scheduledDate) {
+              <span>📅 {{ selectedPractice()!.scheduledDate | slice: 0 : 10 }}</span>
+            }
+          </div>
+
+          <div class="panel-actions">
+            @if (
+              selectedPractice()!.state === 'pending' ||
+              selectedPractice()!.state === 'in_progress' ||
+              selectedPractice()!.state === 'paused'
+            ) {
+              <p-button
+                [label]="
+                  selectedPractice()!.state === 'pending'
+                    ? ('practice.start' | translate)
+                    : ('practice.resume' | translate)
+                "
+                icon="pi pi-play"
+                style="width: 100%"
+                (onClick)="panelStartAndClose()"
+              />
+            }
+            @if (
+              selectedPractice()!.state !== 'completed' &&
+              selectedPractice()!.state !== 'partially_completed'
+            ) {
+              <p-button
+                [label]="'calendar.panel.reschedule' | translate"
+                icon="pi pi-calendar"
+                severity="secondary"
+                [outlined]="true"
+                style="width: 100%"
+                (onClick)="panelReschedule()"
+              />
+              <p-button
+                [label]="'calendar.panel.regenerate' | translate"
+                icon="pi pi-refresh"
+                severity="secondary"
+                [outlined]="true"
+                style="width: 100%"
+                (onClick)="panelRegenerate()"
+              />
+            }
+            <p-button
+              [label]="'practice.discard' | translate"
+              icon="pi pi-trash"
+              severity="danger"
+              [outlined]="true"
+              style="width: 100%"
+              (onClick)="panelDelete()"
+            />
+          </div>
+        </div>
+      }
+    </p-popover>
+
+    <!-- ─── Reschedule dialog (from side panel) ─── -->
+    <p-dialog
+      [(visible)]="rescheduleDialogVisible"
+      [header]="'calendar.panel.reschedule' | translate"
+      [modal]="true"
+      [style]="{ width: '380px' }"
+    >
+      <div class="dialog-field">
+        <label>{{ 'calendar.schedule_dialog.date' | translate }}</label>
+        <p-datepicker
+          [(ngModel)]="rescheduleDate"
+          dateFormat="yy-mm-dd"
+          [showIcon]="true"
+          style="width: 100%"
+        />
+      </div>
+      <div class="dialog-field">
+        <label>{{ 'calendar.schedule_dialog.label' | translate }}</label>
+        <input
+          pInputText
+          [(ngModel)]="rescheduleLabel"
+          [placeholder]="'calendar.schedule_dialog.label_placeholder' | translate"
+          style="width: 100%"
+        />
+        @if (existingLabels().length > 0) {
+          <div class="label-chips">
+            @for (lbl of existingLabels(); track lbl) {
+              <button type="button" class="label-chip" (click)="rescheduleLabel = lbl">
+                {{ lbl }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <ng-template #footer>
+        <p-button
+          [label]="'action.cancel' | translate"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="rescheduleDialogVisible = false"
+        />
+        <p-button
+          [label]="'action.save' | translate"
+          [disabled]="!rescheduleDate"
+          (onClick)="saveReschedule()"
+        />
+      </ng-template>
+    </p-dialog>
   `,
 })
 export class CalendarPageComponent implements OnInit {
+  @ViewChild('sessionPanel') sessionPanelRef!: Popover
+
   private readonly practiceSvc = inject(PracticeService)
   private readonly templateSvc = inject(TemplateService)
   private readonly messageService = inject(MessageService)
+  private readonly confirmationService = inject(ConfirmationService)
   private readonly t = inject(TranslateService)
   protected readonly router = inject(Router)
 
   readonly activeTab = signal<'calendar' | 'unscheduled'>('calendar')
+  readonly viewMode = signal<'month' | 'week'>('month')
 
   readonly currentDate = signal(new Date())
   readonly today = new Date()
@@ -584,29 +911,56 @@ export class CalendarPageComponent implements OnInit {
 
   readonly weekDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
-  readonly monthLabel = computed(() => {
+  readonly templates = signal<PracticeTemplate[]>([])
+  readonly templateOptions = signal<{ value: string; label: string }[]>([])
+  private readonly templateMap = signal<Map<string, string>>(new Map())
+
+  readonly periodLabel = computed(() => {
     const d = this.currentDate()
-    return d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
+    if (this.viewMode() === 'month') {
+      return d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
+    }
+    const weekStart = this.weekStart(d)
+    const weekEnd = new Date(weekStart)
+    weekEnd.setDate(weekEnd.getDate() + 6)
+    const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
+    return `${weekStart.toLocaleDateString('es-ES', opts)} – ${weekEnd.toLocaleDateString('es-ES', { ...opts, year: 'numeric' })}`
   })
 
   readonly calendarWeeks = computed<CalendarDay[][]>(() => {
     const d = this.currentDate()
+    const practicesMap = this.allCalendarPractices()
+    const todayStr = this.today.toISOString().split('T')[0]
+
+    if (this.viewMode() === 'week') {
+      const ws = this.weekStart(d)
+      const days: CalendarDay[] = []
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(ws)
+        date.setDate(ws.getDate() + i)
+        const dateStr = date.toISOString().split('T')[0]
+        days.push({
+          date,
+          dateStr,
+          isCurrentMonth: true,
+          isToday: dateStr === todayStr,
+          practices: practicesMap.get(dateStr) ?? [],
+        })
+      }
+      return [days]
+    }
+
+    // Monthly
     const year = d.getFullYear()
     const month = d.getMonth()
-
     const firstDay = new Date(year, month, 1)
     const lastDay = new Date(year, month + 1, 0)
 
-    // Monday-first: 0=Mon, 6=Sun
     let startDow = firstDay.getDay() - 1
     if (startDow < 0) startDow = 6
 
-    const todayStr = this.today.toISOString().split('T')[0]
-    const practicesMap = this.allCalendarPractices()
-
     const days: CalendarDay[] = []
 
-    // Previous month padding
     for (let i = startDow - 1; i >= 0; i--) {
       const date = new Date(year, month, -i)
       const dateStr = date.toISOString().split('T')[0]
@@ -619,7 +973,6 @@ export class CalendarPageComponent implements OnInit {
       })
     }
 
-    // Current month
     for (let d2 = 1; d2 <= lastDay.getDate(); d2++) {
       const date = new Date(year, month, d2)
       const dateStr = date.toISOString().split('T')[0]
@@ -632,7 +985,6 @@ export class CalendarPageComponent implements OnInit {
       })
     }
 
-    // Next month padding to fill last row
     const remaining = 7 - (days.length % 7)
     if (remaining < 7) {
       for (let i = 1; i <= remaining; i++) {
@@ -649,45 +1001,89 @@ export class CalendarPageComponent implements OnInit {
     }
 
     const weeks: CalendarDay[][] = []
-    for (let i = 0; i < days.length; i += 7) {
-      weeks.push(days.slice(i, i + 7))
-    }
+    for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7))
     return weeks
   })
 
+  // Unscheduled stack controls
   generateCount = 1
   selectedTemplateId = ''
-  readonly templates = signal<PracticeTemplate[]>([])
-  readonly templateOptions = signal<{ value: string; label: string }[]>([])
 
-  // Schedule dialog state
+  // Assign-date dialog
   scheduleDialogVisible = false
   scheduleDate: Date | null = null
   scheduleLabel = ''
   private schedulingPracticeId: string | null = null
 
+  // Bulk generate dialog
+  bulkDialogVisible = false
+  bulkFrom: Date | null = null
+  bulkTo: Date | null = null
+  bulkSlots: BulkSlot[] = [{ templateId: '', label: '' }]
+
+  // Side panel
+  readonly selectedPractice = signal<Practice | null>(null)
+
+  // Reschedule dialog (from panel)
+  rescheduleDialogVisible = false
+  rescheduleDate: Date | null = null
+  rescheduleLabel = ''
+
   async ngOnInit(): Promise<void> {
     await Promise.all([
-      this.loadCalendarMonth(),
+      this.loadCalendarPeriod(),
       this.loadUnscheduled(),
       this.loadLabels(),
       this.loadTemplates(),
     ])
   }
 
-  prevMonth(): void {
-    const d = this.currentDate()
-    this.currentDate.set(new Date(d.getFullYear(), d.getMonth() - 1, 1))
-    void this.loadCalendarMonth()
+  setView(mode: 'month' | 'week'): void {
+    this.viewMode.set(mode)
+    void this.loadCalendarPeriod()
   }
 
-  nextMonth(): void {
+  prev(): void {
     const d = this.currentDate()
-    this.currentDate.set(new Date(d.getFullYear(), d.getMonth() + 1, 1))
-    void this.loadCalendarMonth()
+    if (this.viewMode() === 'month') {
+      this.currentDate.set(new Date(d.getFullYear(), d.getMonth() - 1, 1))
+    } else {
+      const prev = new Date(d)
+      prev.setDate(d.getDate() - 7)
+      this.currentDate.set(prev)
+    }
+    void this.loadCalendarPeriod()
   }
 
-  async generate(): Promise<void> {
+  next(): void {
+    const d = this.currentDate()
+    if (this.viewMode() === 'month') {
+      this.currentDate.set(new Date(d.getFullYear(), d.getMonth() + 1, 1))
+    } else {
+      const next = new Date(d)
+      next.setDate(d.getDate() + 7)
+      this.currentDate.set(next)
+    }
+    void this.loadCalendarPeriod()
+  }
+
+  onDayCellClick(day: CalendarDay, event: MouseEvent): void {
+    // Only open bulk dialog when clicking on an empty cell (no practice chips)
+    const target = event.target as HTMLElement
+    if (target.classList.contains('practice-chip')) return
+    if (day.practices.length === 0) {
+      this.openBulkDialog(day.date)
+    }
+  }
+
+  onPracticeChipClick(practice: Practice, event: MouseEvent): void {
+    event.stopPropagation()
+    this.selectedPractice.set(practice)
+    this.sessionPanelRef.toggle(event)
+  }
+
+  // Unscheduled stack actions
+  async generateUnscheduled(): Promise<void> {
     if (!this.selectedTemplateId) return
     await this.practiceSvc.generate(this.selectedTemplateId, this.generateCount)
     await this.loadUnscheduled()
@@ -702,16 +1098,17 @@ export class CalendarPageComponent implements OnInit {
     void this.router.navigate(['/practices', practice.id, 'execute'])
   }
 
-  async regenerate(id: string): Promise<void> {
+  async regenerateUnscheduled(id: string): Promise<void> {
     await this.practiceSvc.regenerate(id)
     await this.loadUnscheduled()
   }
 
   async discard(id: string): Promise<void> {
     await this.practiceSvc.discard(id)
-    await this.loadUnscheduled()
+    await Promise.all([this.loadUnscheduled(), this.loadCalendarPeriod()])
   }
 
+  // Assign date (unscheduled → calendar)
   openScheduleDialog(practice: Practice): void {
     this.schedulingPracticeId = practice.id
     this.scheduleDate = null
@@ -729,7 +1126,7 @@ export class CalendarPageComponent implements OnInit {
         this.scheduleLabel || null,
       )
       this.scheduleDialogVisible = false
-      await Promise.all([this.loadCalendarMonth(), this.loadUnscheduled(), this.loadLabels()])
+      await Promise.all([this.loadCalendarPeriod(), this.loadUnscheduled(), this.loadLabels()])
     } catch {
       this.messageService.add({
         severity: 'error',
@@ -739,28 +1136,179 @@ export class CalendarPageComponent implements OnInit {
     }
   }
 
-  private async loadCalendarMonth(): Promise<void> {
-    const d = this.currentDate()
-    const year = d.getFullYear()
-    const month = d.getMonth()
+  // Bulk generate
+  openBulkDialog(prefillDate: Date | null): void {
+    this.bulkFrom = prefillDate
+    this.bulkTo = prefillDate
+    this.bulkSlots = [{ templateId: '', label: '' }]
+    this.bulkDialogVisible = true
+  }
 
-    const firstDay = new Date(year, month, 1)
-    const lastDay = new Date(year, month + 1, 0)
+  addSlot(): void {
+    this.bulkSlots = [...this.bulkSlots, { templateId: '', label: '' }]
+  }
+
+  removeSlot(index: number): void {
+    this.bulkSlots = this.bulkSlots.filter((_, i) => i !== index)
+  }
+
+  async saveBulkGenerate(): Promise<void> {
+    if (!this.bulkFrom || !this.bulkTo) return
+    const validSlots = this.bulkSlots.filter((s) => s.templateId)
+    if (validSlots.length === 0) return
+
+    const dates: string[] = []
+    const cur = new Date(this.bulkFrom)
+    const end = new Date(this.bulkTo)
+    while (cur <= end) {
+      dates.push(cur.toISOString().split('T')[0])
+      cur.setDate(cur.getDate() + 1)
+    }
+
+    const slots = dates.flatMap((date) =>
+      validSlots.map((s) => ({ date, templateId: s.templateId, label: s.label || null })),
+    )
+
+    try {
+      await this.practiceSvc.bulkGenerate(slots)
+      this.bulkDialogVisible = false
+      await Promise.all([this.loadCalendarPeriod(), this.loadLabels()])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('calendar.bulk_generate.error'),
+      })
+    }
+  }
+
+  // Side panel actions
+  panelStartAndClose(): void {
+    this.sessionPanelRef.hide()
+    const p = this.selectedPractice()
+    if (!p) return
+    if (p.state === 'in_progress' || p.state === 'paused') {
+      this.navigate(p)
+    } else {
+      void this.start(p)
+    }
+  }
+
+  panelReschedule(): void {
+    const p = this.selectedPractice()
+    if (!p) return
+    this.sessionPanelRef.hide()
+    this.rescheduleDate = p.scheduledDate ? new Date(p.scheduledDate) : null
+    this.rescheduleLabel = p.label ?? ''
+    this.rescheduleDialogVisible = true
+  }
+
+  async saveReschedule(): Promise<void> {
+    const p = this.selectedPractice()
+    if (!p || !this.rescheduleDate) return
+    try {
+      const dateStr = this.rescheduleDate.toISOString().split('T')[0]
+      await this.practiceSvc.schedule(p.id, dateStr, this.rescheduleLabel || null)
+      this.rescheduleDialogVisible = false
+      await Promise.all([this.loadCalendarPeriod(), this.loadLabels()])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('calendar.schedule_error'),
+      })
+    }
+  }
+
+  panelRegenerate(): void {
+    const p = this.selectedPractice()
+    if (!p) return
+    this.confirmationService.confirm({
+      message: this.t.instant('calendar.panel.regenerate_confirm'),
+      accept: async () => {
+        try {
+          await this.practiceSvc.discard(p.id)
+          if (p.templateId) {
+            const [newPractice] = await this.practiceSvc.generate(p.templateId, 1)
+            if (p.scheduledDate) {
+              const dateStr = (p.scheduledDate as string).slice(0, 10)
+              await this.practiceSvc.schedule(newPractice.id, dateStr, p.label)
+            }
+          }
+          this.sessionPanelRef.hide()
+          await this.loadCalendarPeriod()
+        } catch {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.t.instant('common.error'),
+            detail: this.t.instant('calendar.panel.regenerate_error'),
+          })
+        }
+      },
+    })
+  }
+
+  panelDelete(): void {
+    const p = this.selectedPractice()
+    if (!p) return
+    this.confirmationService.confirm({
+      message: this.t.instant('calendar.panel.delete_confirm'),
+      accept: async () => {
+        try {
+          await this.practiceSvc.discard(p.id)
+          this.sessionPanelRef.hide()
+          await Promise.all([this.loadCalendarPeriod(), this.loadUnscheduled()])
+        } catch {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.t.instant('common.error'),
+            detail: this.t.instant('calendar.panel.delete_error'),
+          })
+        }
+      },
+    })
+  }
+
+  templateNameById(id: string | null): string {
+    if (!id) return ''
+    return this.templateMap().get(id) ?? id.slice(0, 8)
+  }
+
+  private weekStart(d: Date): Date {
+    const day = d.getDay()
+    const diff = day === 0 ? -6 : 1 - day
+    const ws = new Date(d)
+    ws.setDate(d.getDate() + diff)
+    ws.setHours(0, 0, 0, 0)
+    return ws
+  }
+
+  private async loadCalendarPeriod(): Promise<void> {
+    const d = this.currentDate()
+    const dates: string[] = []
+
+    if (this.viewMode() === 'week') {
+      const ws = this.weekStart(d)
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(ws)
+        date.setDate(ws.getDate() + i)
+        dates.push(date.toISOString().split('T')[0])
+      }
+    } else {
+      const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+      for (let day = 1; day <= lastDay; day++) {
+        dates.push(new Date(d.getFullYear(), d.getMonth(), day).toISOString().split('T')[0])
+      }
+    }
 
     const map = new Map<string, Practice[]>()
-
-    // Load each day in the current month
-    const datePromises: Promise<void>[] = []
-    for (let day = 1; day <= lastDay.getDate(); day++) {
-      const date = new Date(year, month, day)
-      const dateStr = date.toISOString().split('T')[0]
-      datePromises.push(
+    await Promise.all(
+      dates.map((dateStr) =>
         this.practiceSvc.getByDate(dateStr).then((practices) => {
           if (practices.length > 0) map.set(dateStr, practices)
         }),
-      )
-    }
-    await Promise.all(datePromises)
+      ),
+    )
     this.allCalendarPractices.set(map)
   }
 
@@ -773,7 +1321,11 @@ export class CalendarPageComponent implements OnInit {
   }
 
   private async loadTemplates(): Promise<void> {
-    this.templates.set(await this.templateSvc.getAll())
-    this.templateOptions.set(this.templates().map((t) => ({ value: t.id, label: t.name })))
+    const templates = await this.templateSvc.getAll()
+    this.templates.set(templates)
+    this.templateOptions.set(templates.map((t) => ({ value: t.id, label: t.name })))
+    const map = new Map<string, string>()
+    for (const t of templates) map.set(t.id, t.name)
+    this.templateMap.set(map)
   }
 }

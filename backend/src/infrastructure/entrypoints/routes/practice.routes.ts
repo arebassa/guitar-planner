@@ -16,6 +16,10 @@ import type { SkipExercise } from '../../../application/usecases/SkipExercise.js
 import type { CompletePractice } from '../../../application/usecases/CompletePractice.js'
 import type { EndRest } from '../../../application/usecases/EndRest.js'
 import type { UpdatePracticeSchedule } from '../../../application/usecases/UpdatePracticeSchedule.js'
+import type {
+  BulkGeneratePractices,
+  BulkSlot,
+} from '../../../application/usecases/BulkGeneratePractices.js'
 import type { ExecuteData, CompleteData } from '../../../domain/ports/execution.repository.js'
 
 export interface PracticeUseCases {
@@ -36,6 +40,7 @@ export interface PracticeUseCases {
   complete: CompletePractice
   endRest: EndRest
   updateSchedule: UpdatePracticeSchedule
+  bulkGenerate: BulkGeneratePractices
 }
 
 export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeUseCases): void {
@@ -53,6 +58,21 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
       }
     },
   )
+
+  app.post<{ Body: { slots: BulkSlot[] } }>('/practices/bulk-generate', async (request, reply) => {
+    try {
+      const { slots } = request.body
+      if (!Array.isArray(slots) || slots.length === 0) {
+        return reply.status(400).send({ error: 'slots must be a non-empty array' })
+      }
+      const practices = await useCases.bulkGenerate.execute(slots)
+      return reply.status(201).send(practices)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 400
+      return reply.status(status).send({ error: msg })
+    }
+  })
 
   app.get('/practices/labels', async (_request, reply) => {
     const labels = await useCases.getLabels.execute()

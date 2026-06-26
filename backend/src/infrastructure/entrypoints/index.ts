@@ -51,6 +51,7 @@ import { UpdatePracticeSchedule } from '../../application/usecases/UpdatePractic
 import { GetPracticesByDate } from '../../application/usecases/GetPracticesByDate.js'
 import { GetUnscheduledPractices } from '../../application/usecases/GetUnscheduledPractices.js'
 import { GetPracticeLabels } from '../../application/usecases/GetPracticeLabels.js'
+import { BulkGeneratePractices } from '../../application/usecases/BulkGeneratePractices.js'
 import { CreateTip } from '../../application/usecases/CreateTip.js'
 import { UpdateTip } from '../../application/usecases/UpdateTip.js'
 import { DeleteTip } from '../../application/usecases/DeleteTip.js'
@@ -218,6 +219,7 @@ registerPracticeRoutes(app, {
   complete: new CompletePractice(executionRepo),
   endRest: new EndRest(executionRepo),
   updateSchedule: new UpdatePracticeSchedule(practiceRepo),
+  bulkGenerate: new BulkGeneratePractices(generatePractice, practiceRepo),
 })
 
 registerAttachmentRoutes(app, {

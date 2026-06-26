@@ -757,6 +757,28 @@
       "label": "Franja (opcional)",
       "label_placeholder": "Ej. Mañana, Tarde...",
       "save": "Programar"
+    },
+    "view": {
+      "month": "Mes",
+      "week": "Semana"
+    },
+    "bulk_generate": {
+      "btn": "Generar",
+      "title": "Generar prácticas",
+      "from": "Desde",
+      "to": "Hasta",
+      "slots": "Franjas por día",
+      "add_slot": "Añadir franja",
+      "generate": "Generar",
+      "error": "No se pudieron generar las prácticas."
+    },
+    "panel": {
+      "reschedule": "Reprogramar",
+      "regenerate": "Regenerar",
+      "regenerate_confirm": "¿Descartar la práctica actual y generar una nueva con la misma plantilla y fecha?",
+      "regenerate_error": "No se pudo regenerar la práctica.",
+      "delete_confirm": "¿Eliminar esta práctica? Esta acción no se puede deshacer.",
+      "delete_error": "No se pudo eliminar la práctica."
     }
   }
 }

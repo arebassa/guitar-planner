@@ -30,6 +30,7 @@ import { UpdatePracticeSchedule } from '../application/usecases/UpdatePracticeSc
 import { GetPracticesByDate } from '../application/usecases/GetPracticesByDate.js'
 import { GetUnscheduledPractices } from '../application/usecases/GetUnscheduledPractices.js'
 import { GetPracticeLabels } from '../application/usecases/GetPracticeLabels.js'
+import { BulkGeneratePractices } from '../application/usecases/BulkGeneratePractices.js'
 import { CreateTemplate } from '../application/usecases/CreateTemplate.js'
 import { UpdateTemplate } from '../application/usecases/UpdateTemplate.js'
 import { ArchiveTemplate } from '../application/usecases/ArchiveTemplate.js'
@@ -132,6 +133,7 @@ describe('Dashboard routes (integration)', () => {
       getPracticesByDate: new GetPracticesByDate(practiceRepo),
       getUnscheduled: new GetUnscheduledPractices(practiceRepo),
       getLabels: new GetPracticeLabels(practiceRepo),
+      bulkGenerate: new BulkGeneratePractices(generate, practiceRepo),
     })
     return app
   }
