@@ -627,7 +627,8 @@
         "chords": "Acordes",
         "chords_placeholder": "Buscar acorde...",
         "key": "Tonalidad (opcional)"
-      }
+      },
+      "drag_hint": "Arrastra un acorde para añadirlo a la progresión"
     }
   },
   "attachment": {

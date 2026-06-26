@@ -40,11 +40,72 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         font-weight: 500;
         color: var(--text-color-secondary);
       }
+      /* ── Palette (drag source) ── */
+      .chord-palette {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px;
+        background: var(--surface-ground);
+        border: 1px dashed var(--surface-border);
+        border-radius: 6px;
+        min-height: 38px;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .chord-palette.cdk-drop-list-receiving {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 5%, var(--surface-ground));
+      }
+      .chord-pill {
+        display: flex;
+        align-items: center;
+        padding: 4px 10px;
+        background: var(--surface-hover);
+        border: 1px solid var(--surface-border);
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-color);
+        cursor: grab;
+        user-select: none;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .chord-pill:hover {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 8%, var(--surface-hover));
+      }
+      .chord-pill-preview {
+        padding: 4px 10px;
+        background: var(--surface-card);
+        border: 1px solid var(--primary-color);
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-color);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      }
+      /* ── Progression grid (drag target + reorder) ── */
       .chord-drag-list {
         display: flex;
         flex-direction: row;
         flex-wrap: wrap;
         gap: 8px;
+        padding: 8px;
+        border: 1px dashed transparent;
+        border-radius: 6px;
+        min-height: 60px;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .chord-drag-list.cdk-drop-list-receiving {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 4%, transparent);
       }
       .chord-drag-item {
         display: flex;
@@ -104,6 +165,11 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
       .chord-drag-list.cdk-drop-list-dragging .chord-drag-item:not(.cdk-drag-placeholder) {
         transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
       }
+      .palette-hint {
+        font-size: 11px;
+        color: var(--text-color-secondary);
+        align-self: center;
+      }
     `,
   ],
   template: `
@@ -140,15 +206,45 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
           <ng-template #item let-chord>{{ chord.name }}</ng-template>
         </p-autocomplete>
 
-        @if (selectedChords().length > 0) {
-          <div cdkDropList (cdkDropListDropped)="onDrop($event)" class="chord-drag-list">
-            @for (ref of orderedChords; track ref.chordId) {
+        @if (paletteChords().length > 0) {
+          <!-- Palette: draggable chord pills, connected to progression grid -->
+          <div
+            #paletteList="cdkDropList"
+            cdkDropList
+            cdkDropListSortingDisabled
+            [cdkDropListConnectedTo]="[progressionList]"
+            [cdkDropListData]="autocompleteSelection"
+            [cdkDropListEnterPredicate]="rejectAll"
+            class="chord-palette"
+          >
+            @for (chord of autocompleteSelection; track chord.id) {
+              <div cdkDrag [cdkDragData]="chord" class="chord-pill">
+                {{ chord.name }}
+                <ng-template cdkDragPreview>
+                  <div class="chord-pill-preview">{{ chord.name }}</div>
+                </ng-template>
+              </div>
+            }
+            <span class="palette-hint">{{
+              'library.chord_progression.drag_hint' | translate
+            }}</span>
+          </div>
+
+          <!-- Progression grid: accepts drops from palette + reorderable -->
+          <div
+            #progressionList="cdkDropList"
+            cdkDropList
+            [cdkDropListData]="orderedChords"
+            (cdkDropListDropped)="onDrop($event)"
+            class="chord-drag-list"
+          >
+            @for (ref of orderedChords; track $index) {
               <div cdkDrag class="chord-drag-item">
                 <app-chord-fingering-picker
                   style="width: 60px"
                   [chordId]="ref.chordId"
                   [value]="ref.fingeringId"
-                  (valueChange)="onFingeringChange(ref.chordId, $event)"
+                  (valueChange)="onFingeringChange($index, $event)"
                 />
                 <span class="chord-card-name">{{ chordNameById(ref.chordId) }}</span>
               </div>
@@ -178,20 +274,29 @@ export class ChordProgressionFormComponent implements OnInit {
   private readonly chordService = inject(ChordService)
 
   readonly chordSearchResults = signal<Chord[]>([])
-  readonly selectedChords = signal<ChordRef[]>([])
+  /** Unique chords in the palette (no fingerings — those live in orderedChords). */
+  readonly paletteChords = signal<ChordRef[]>([])
   private readonly chordNameCache = new Map<string, string>()
 
   autocompleteSelection: Chord[] = []
+  /** The progression sequence — may contain repeated chords. */
   orderedChords: ChordRef[] = []
 
   ngOnInit(): void {
     const existing = this.ctrl('chords').value
     if (existing.length > 0) {
-      this.selectedChords.set(existing)
       this.orderedChords = [...existing]
+      // Build unique palette from the progression
+      const seen = new Set<string>()
+      const palette = existing.filter((ref) => {
+        if (seen.has(ref.chordId)) return false
+        seen.add(ref.chordId)
+        return true
+      })
+      this.paletteChords.set(palette)
       this.chordService.search('').then((chords) => {
         for (const c of chords) this.chordNameCache.set(c.id, c.name)
-        this.autocompleteSelection = existing
+        this.autocompleteSelection = palette
           .map((ref) => chords.find((c) => c.id === ref.chordId))
           .filter((c): c is Chord => c !== undefined)
       })
@@ -215,40 +320,50 @@ export class ChordProgressionFormComponent implements OnInit {
     const chord = event.value
     this.chordNameCache.set(chord.id, chord.name)
     const ref: ChordRef = { chordId: chord.id, fingeringId: null }
-    const updated = [...this.selectedChords(), ref]
-    this.selectedChords.set(updated)
-    this.orderedChords = updated
-    this.ctrl('chords').setValue(updated)
+    // Add to palette (unique)
+    this.paletteChords.update((list) => [...list, ref])
+    // Auto-add one instance to the progression
+    this.orderedChords = [...this.orderedChords, ref]
+    this.ctrl('chords').setValue([...this.orderedChords])
     this.touched.emit()
   }
 
   onChordRemoved(event: { value: Chord }): void {
-    const updated = this.selectedChords().filter((r) => r.chordId !== event.value.id)
-    this.selectedChords.set(updated)
-    this.orderedChords = updated
-    this.ctrl('chords').setValue(updated)
+    // Remove from palette
+    this.paletteChords.update((list) => list.filter((r) => r.chordId !== event.value.id))
+    // Remove ALL instances from progression
+    this.orderedChords = this.orderedChords.filter((r) => r.chordId !== event.value.id)
+    this.ctrl('chords').setValue([...this.orderedChords])
     this.touched.emit()
   }
 
-  onDrop(event: CdkDragDrop<ChordRef[]>): void {
-    moveItemInArray(this.orderedChords, event.previousIndex, event.currentIndex)
-    const updated = [...this.orderedChords]
-    this.selectedChords.set(updated)
-    this.ctrl('chords').setValue(updated)
+  onDrop(event: CdkDragDrop<unknown>): void {
+    if (event.previousContainer === event.container) {
+      // Reorder within progression
+      moveItemInArray(this.orderedChords, event.previousIndex, event.currentIndex)
+    } else {
+      // Drag from palette — insert a new instance at drop position
+      const chord = event.item.data as Chord
+      this.orderedChords = [
+        ...this.orderedChords.slice(0, event.currentIndex),
+        { chordId: chord.id, fingeringId: null },
+        ...this.orderedChords.slice(event.currentIndex),
+      ]
+    }
+    this.ctrl('chords').setValue([...this.orderedChords])
     this.touched.emit()
   }
 
-  onFingeringChange(chordId: string, fingeringId: string | null): void {
-    const updated = this.selectedChords().map((r) =>
-      r.chordId === chordId ? { ...r, fingeringId } : r,
-    )
-    this.selectedChords.set(updated)
-    this.orderedChords = updated
-    this.ctrl('chords').setValue(updated)
+  onFingeringChange(index: number, fingeringId: string | null): void {
+    this.orderedChords = this.orderedChords.map((r, i) => (i === index ? { ...r, fingeringId } : r))
+    this.ctrl('chords').setValue([...this.orderedChords])
     this.touched.emit()
   }
 
   chordNameById(id: string): string {
     return this.chordNameCache.get(id) ?? id
   }
+
+  /** Prevents progression cards from being dropped back onto the palette. */
+  readonly rejectAll = () => false
 }
