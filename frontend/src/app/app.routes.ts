@@ -31,6 +31,8 @@ import { LibraryFretboardDrillFormPageComponent } from './infrastructure/library
 import { LibraryScalesPageComponent } from './infrastructure/library/library-scales-page.component'
 import { LibraryScaleFormPageComponent } from './infrastructure/library/library-scale-form-page.component'
 import { LibraryScaleDetailPageComponent } from './infrastructure/library/library-scale-detail-page.component'
+import { LibraryScaleTypesPageComponent } from './infrastructure/library/library-scale-types-page.component'
+import { LibraryScaleTypeFormPageComponent } from './infrastructure/library/library-scale-type-form-page.component'
 import { SettingsPageComponent } from './infrastructure/settings/settings-page.component'
 
 export const routes: Routes = [
@@ -125,6 +127,14 @@ export const routes: Routes = [
               { path: '', component: LibraryFretboardDrillsPageComponent },
               { path: 'new', component: LibraryFretboardDrillFormPageComponent },
               { path: ':id/edit', component: LibraryFretboardDrillFormPageComponent },
+            ],
+          },
+          {
+            path: 'scale-types',
+            children: [
+              { path: '', component: LibraryScaleTypesPageComponent },
+              { path: 'new', component: LibraryScaleTypeFormPageComponent },
+              { path: ':id/edit', component: LibraryScaleTypeFormPageComponent },
             ],
           },
           {

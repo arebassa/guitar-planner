@@ -140,12 +140,19 @@ import { GetBookExercises } from '../../application/usecases/GetBookExercises.js
 import { UpdateBookReference } from '../../application/usecases/UpdateBookReference.js'
 import { DeleteBookReference } from '../../application/usecases/DeleteBookReference.js'
 import { registerScaleRoutes } from './routes/scale.routes.js'
+import { registerScaleTypeRoutes } from './routes/scale-type.routes.js'
 import { DatabaseScaleAdapter } from '../adapters/scale/database-scale.adapter.js'
+import { DatabaseScaleTypeAdapter } from '../adapters/scale-type/database-scale-type.adapter.js'
 import { CreateScale } from '../../application/usecases/CreateScale.js'
 import { UpdateScale } from '../../application/usecases/UpdateScale.js'
 import { DeleteScale } from '../../application/usecases/DeleteScale.js'
 import { GetScales } from '../../application/usecases/GetScales.js'
 import { GetScale } from '../../application/usecases/GetScale.js'
+import { CreateScaleType } from '../../application/usecases/CreateScaleType.js'
+import { UpdateScaleType } from '../../application/usecases/UpdateScaleType.js'
+import { DeleteScaleType } from '../../application/usecases/DeleteScaleType.js'
+import { GetScaleTypes } from '../../application/usecases/GetScaleTypes.js'
+import { GetScaleType } from '../../application/usecases/GetScaleType.js'
 import {
   AddScaleFingering,
   UpdateScaleFingering,
@@ -163,6 +170,7 @@ const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
 const scaleRepo = new DatabaseScaleAdapter(prisma)
+const scaleTypeRepo = new DatabaseScaleTypeAdapter(prisma)
 
 const fileStorage = new DiskFileStorageAdapter(UPLOADS_ROOT)
 const attachmentRepo = new DatabaseAttachmentAdapter(prisma)
@@ -325,9 +333,17 @@ registerFretboardDrillRoutes(app, {
   getOne: new GetFretboardDrill(fretboardDrillRepo),
 })
 
+registerScaleTypeRoutes(app, {
+  create: new CreateScaleType(scaleTypeRepo),
+  update: new UpdateScaleType(scaleTypeRepo),
+  delete: new DeleteScaleType(scaleTypeRepo),
+  getAll: new GetScaleTypes(scaleTypeRepo),
+  getOne: new GetScaleType(scaleTypeRepo),
+})
+
 registerScaleRoutes(app, {
-  create: new CreateScale(scaleRepo),
-  update: new UpdateScale(scaleRepo),
+  create: new CreateScale(scaleRepo, scaleTypeRepo),
+  update: new UpdateScale(scaleRepo, scaleTypeRepo),
   delete: new DeleteScale(scaleRepo),
   getAll: new GetScales(scaleRepo),
   getOne: new GetScale(scaleRepo),

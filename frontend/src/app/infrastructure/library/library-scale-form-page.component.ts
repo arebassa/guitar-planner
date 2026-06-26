@@ -8,13 +8,9 @@ import { Toast } from 'primeng/toast'
 import { Skeleton } from 'primeng/skeleton'
 import { MessageService } from 'primeng/api'
 import { ScaleService } from '../../application/scale.service'
+import { ScaleTypeService } from '../../application/scale-type.service'
 import type { Scale, ScaleType, ChromaticRoot } from '../../domain/scale'
-import {
-  CHROMATIC_ROOTS,
-  SCALE_TYPE_FAMILIES,
-  SCALE_TYPE_LABELS,
-  deriveScaleName,
-} from '../../domain/scale'
+import { CHROMATIC_ROOTS } from '../../domain/scale'
 
 @Component({
   selector: 'app-library-scale-form-page',
@@ -86,11 +82,6 @@ import {
         color: #0f172a;
         border-color: var(--primary-color);
       }
-      .family-label {
-        font-size: 0.75rem;
-        color: var(--text-muted);
-        margin: 8px 0 4px 0;
-      }
       .derived-name {
         margin-top: 16px;
         padding: 12px 16px;
@@ -155,16 +146,17 @@ import {
 
         <div class="section-card">
           <div class="section-title">{{ 'library.scale.type_label' | translate }}</div>
-          @for (family of families; track family.label) {
-            <div class="family-label">{{ family.label }}</div>
-            <div class="chip-group" style="margin-bottom:4px">
-              @for (t of family.types; track t) {
+          @if (typesLoading()) {
+            <p-skeleton height="80px" styleClass="w-full" />
+          } @else {
+            <div class="chip-group">
+              @for (st of scaleTypes(); track st.id) {
                 <button
                   class="chip"
-                  [class.active]="selectedType() === t"
-                  (click)="selectedType.set(t)"
+                  [class.active]="selectedTypeId() === st.id"
+                  (click)="selectedTypeId.set(st.id)"
                 >
-                  {{ typeLabel(t) }}
+                  {{ st.name }}
                 </button>
               }
             </div>
@@ -182,30 +174,33 @@ export class LibraryScaleFormPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
   private readonly service = inject(ScaleService)
+  private readonly scaleTypeService = inject(ScaleTypeService)
   private readonly t = inject(TranslateService)
   private readonly messageService = inject(MessageService)
 
   readonly loading = signal(false)
   readonly loadError = signal(false)
+  readonly typesLoading = signal(false)
   readonly scale = signal<Scale | null>(null)
+  readonly scaleTypes = signal<ScaleType[]>([])
   readonly isEditMode = computed(() => this.scale() !== null)
   readonly selectedRoot = signal<ChromaticRoot>('C')
-  readonly selectedType = signal<ScaleType>('major')
+  readonly selectedTypeId = signal<string | null>(null)
+
   readonly derivedName = computed(() => {
     const r = this.selectedRoot()
-    const t = this.selectedType()
-    return r && t ? deriveScaleName(r, t) : ''
+    const tid = this.selectedTypeId()
+    if (!r || !tid) return ''
+    const st = this.scaleTypes().find((s) => s.id === tid)
+    return st ? `${r} ${st.name}` : ''
   })
-  readonly canSave = computed(() => !!this.selectedRoot() && !!this.selectedType())
+
+  readonly canSave = computed(() => !!this.selectedRoot() && !!this.selectedTypeId())
 
   readonly allRoots = CHROMATIC_ROOTS
-  readonly families = SCALE_TYPE_FAMILIES
-
-  typeLabel(t: ScaleType): string {
-    return SCALE_TYPE_LABELS[t]
-  }
 
   async ngOnInit(): Promise<void> {
+    await this.loadTypes()
     const id = this.route.snapshot.paramMap.get('id')
     if (id) {
       this.loading.set(true)
@@ -213,7 +208,7 @@ export class LibraryScaleFormPageComponent implements OnInit {
         const s = await this.service.getById(id)
         this.scale.set(s)
         this.selectedRoot.set(s.root)
-        this.selectedType.set(s.scaleType)
+        this.selectedTypeId.set(s.scaleTypeId)
       } catch {
         this.loadError.set(true)
       } finally {
@@ -232,10 +227,13 @@ export class LibraryScaleFormPageComponent implements OnInit {
       if (this.isEditMode()) {
         await this.service.update(this.scale()!.id, {
           root: this.selectedRoot(),
-          scaleType: this.selectedType(),
+          scaleTypeId: this.selectedTypeId()!,
         })
       } else {
-        await this.service.create({ root: this.selectedRoot(), scaleType: this.selectedType() })
+        await this.service.create({
+          root: this.selectedRoot(),
+          scaleTypeId: this.selectedTypeId()!,
+        })
       }
       void this.router.navigate(['/library/scales'])
     } catch {
@@ -244,6 +242,17 @@ export class LibraryScaleFormPageComponent implements OnInit {
         summary: this.t.instant('common.error'),
         detail: this.t.instant('library.scale.save_error'),
       })
+    }
+  }
+
+  private async loadTypes(): Promise<void> {
+    this.typesLoading.set(true)
+    try {
+      this.scaleTypes.set(await this.scaleTypeService.getAll())
+    } catch {
+      // silently ignore
+    } finally {
+      this.typesLoading.set(false)
     }
   }
 }

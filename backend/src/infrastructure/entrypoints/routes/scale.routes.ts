@@ -25,18 +25,21 @@ export interface ScaleUseCases {
 }
 
 export function registerScaleRoutes(app: FastifyInstance, useCases: ScaleUseCases): void {
-  app.get<{ Querystring: { q?: string; root?: string | string[]; scaleType?: string | string[] } }>(
-    '/library/scales',
-    async (request, reply) => {
-      const { q, root, scaleType } = request.query
-      const scales = await useCases.getAll.execute({
-        q,
-        root: root ? (Array.isArray(root) ? root : [root]) : undefined,
-        scaleType: scaleType ? (Array.isArray(scaleType) ? scaleType : [scaleType]) : undefined,
-      })
-      return reply.send(scales)
-    },
-  )
+  app.get<{
+    Querystring: { q?: string; root?: string | string[]; scaleTypeId?: string | string[] }
+  }>('/library/scales', async (request, reply) => {
+    const { q, root, scaleTypeId } = request.query
+    const scales = await useCases.getAll.execute({
+      q,
+      root: root ? (Array.isArray(root) ? root : [root]) : undefined,
+      scaleTypeId: scaleTypeId
+        ? Array.isArray(scaleTypeId)
+          ? scaleTypeId
+          : [scaleTypeId]
+        : undefined,
+    })
+    return reply.send(scales)
+  })
 
   app.get<{ Params: { id: string } }>('/library/scales/:id', async (request, reply) => {
     try {

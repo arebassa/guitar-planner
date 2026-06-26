@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core'
-import { SCALE_TYPE_LABELS, type ScaleType, type ScaleDirection } from '../../domain/scale'
+import type { ScaleDirection } from '../../domain/scale'
 
 @Component({
   selector: 'app-scales-pdf-renderer',

@@ -1,3 +1,5 @@
+import type { ScaleType } from './scale-type.entity.js'
+
 export const CHROMATIC_ROOTS = [
   'C',
   'C#',
@@ -14,43 +16,8 @@ export const CHROMATIC_ROOTS = [
 ] as const
 export type ChromaticRoot = (typeof CHROMATIC_ROOTS)[number]
 
-export const SCALE_TYPES = [
-  'major',
-  'minor_natural',
-  'minor_harmonic',
-  'minor_melodic',
-  'pentatonic_major',
-  'pentatonic_minor',
-  'blues',
-  'dorian',
-  'phrygian',
-  'lydian',
-  'mixolydian',
-  'locrian',
-  'chromatic',
-  'whole_tone',
-] as const
-export type ScaleType = (typeof SCALE_TYPES)[number]
-
-export const SCALE_TYPE_LABELS: Record<ScaleType, string> = {
-  major: 'Mayor',
-  minor_natural: 'Menor natural',
-  minor_harmonic: 'Menor armónica',
-  minor_melodic: 'Menor melódica',
-  pentatonic_major: 'Pentatónica mayor',
-  pentatonic_minor: 'Pentatónica menor',
-  blues: 'Blues',
-  dorian: 'Dórico',
-  phrygian: 'Frigio',
-  lydian: 'Lidio',
-  mixolydian: 'Mixolidio',
-  locrian: 'Locrio',
-  chromatic: 'Cromática',
-  whole_tone: 'Tonos enteros',
-}
-
-export function deriveScaleName(root: ChromaticRoot, scaleType: ScaleType): string {
-  return `${root} ${SCALE_TYPE_LABELS[scaleType]}`
+export function deriveScaleName(root: ChromaticRoot, scaleTypeName: string): string {
+  return `${root} ${scaleTypeName}`
 }
 
 export interface ScalePosition {
@@ -75,6 +42,7 @@ export interface ScaleFingering {
 export interface Scale {
   readonly id: string
   readonly root: ChromaticRoot
+  readonly scaleTypeId: string
   readonly scaleType: ScaleType
   readonly name: string
   readonly fingerings: ScaleFingering[]
