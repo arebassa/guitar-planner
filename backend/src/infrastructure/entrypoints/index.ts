@@ -117,6 +117,13 @@ import { DeleteChordProgression } from '../../application/usecases/DeleteChordPr
 import { GetChordProgressions } from '../../application/usecases/GetChordProgressions.js'
 import { GetChordProgression } from '../../application/usecases/GetChordProgression.js'
 import { registerBookRoutes } from './routes/book.routes.js'
+import { registerFretboardDrillRoutes } from './routes/fretboard-drill.routes.js'
+import { DatabaseFretboardDrillAdapter } from '../adapters/fretboard-drill/database-fretboard-drill.adapter.js'
+import { CreateFretboardDrill } from '../../application/usecases/CreateFretboardDrill.js'
+import { UpdateFretboardDrill } from '../../application/usecases/UpdateFretboardDrill.js'
+import { DeleteFretboardDrill } from '../../application/usecases/DeleteFretboardDrill.js'
+import { GetFretboardDrills } from '../../application/usecases/GetFretboardDrills.js'
+import { GetFretboardDrill } from '../../application/usecases/GetFretboardDrill.js'
 import { registerBookReferenceRoutes } from './routes/book-reference.routes.js'
 import { DatabaseBookAdapter } from '../adapters/book/database-book.adapter.js'
 import { DatabaseBookReferenceAdapter } from '../adapters/book/database-book-reference.adapter.js'
@@ -140,6 +147,7 @@ const chordRepo = new DatabaseChordAdapter(prisma)
 const chordFingeringRepo = new DatabaseChordFingeringAdapter(prisma)
 const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
+const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
 
 const fileStorage = new DiskFileStorageAdapter(UPLOADS_ROOT)
 const attachmentRepo = new DatabaseAttachmentAdapter(prisma)
@@ -291,6 +299,14 @@ registerBookRoutes(app, {
   delete: new DeleteBook(bookRepo),
   uploadCover: new UploadBookCover(bookRepo, fileStorage),
   storage: fileStorage,
+})
+
+registerFretboardDrillRoutes(app, {
+  create: new CreateFretboardDrill(fretboardDrillRepo),
+  update: new UpdateFretboardDrill(fretboardDrillRepo),
+  delete: new DeleteFretboardDrill(fretboardDrillRepo),
+  getAll: new GetFretboardDrills(fretboardDrillRepo),
+  getOne: new GetFretboardDrill(fretboardDrillRepo),
 })
 
 const bookReferenceRepo = new DatabaseBookReferenceAdapter(prisma)
