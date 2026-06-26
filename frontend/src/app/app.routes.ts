@@ -26,6 +26,8 @@ import { LibraryChordProgressionFormPageComponent } from './infrastructure/libra
 import { LibraryBooksPageComponent } from './infrastructure/library/library-books-page.component'
 import { LibraryBookFormPageComponent } from './infrastructure/library/library-book-form-page.component'
 import { LibraryBookDetailPageComponent } from './infrastructure/library/library-book-detail-page.component'
+import { LibraryFretboardDrillsPageComponent } from './infrastructure/library/library-fretboard-drills-page.component'
+import { LibraryFretboardDrillFormPageComponent } from './infrastructure/library/library-fretboard-drill-form-page.component'
 import { SettingsPageComponent } from './infrastructure/settings/settings-page.component'
 
 export const routes: Routes = [
@@ -112,6 +114,14 @@ export const routes: Routes = [
               { path: 'new', component: LibraryBookFormPageComponent },
               { path: ':id', component: LibraryBookDetailPageComponent },
               { path: ':id/edit', component: LibraryBookFormPageComponent },
+            ],
+          },
+          {
+            path: 'fretboard-drills',
+            children: [
+              { path: '', component: LibraryFretboardDrillsPageComponent },
+              { path: 'new', component: LibraryFretboardDrillFormPageComponent },
+              { path: ':id/edit', component: LibraryFretboardDrillFormPageComponent },
             ],
           },
         ],

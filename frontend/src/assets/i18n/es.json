@@ -20,6 +20,7 @@
     "chords": "Acordes",
     "strumming_patterns": "Rasgueos",
     "chord_progressions": "Progresiones",
+    "fretboard_drills": "Ejercicios de mástil",
     "books": "Libros",
     "tips": "Consejos",
     "settings": "Ajustes",
@@ -744,6 +745,39 @@
       },
       "drag_hint": "Arrastra un acorde para añadirlo a la progresión",
       "progression_label": "Progresión"
+    },
+    "fretboard_drill": {
+      "title": "Ejercicios de mástil",
+      "new": "Nuevo ejercicio de mástil",
+      "empty": "No hay ejercicios de mástil. Crea el primero.",
+      "search_placeholder": "Buscar por nombre...",
+      "load_error": "Error al cargar los ejercicios de mástil",
+      "save_error": "Error al guardar el ejercicio de mástil",
+      "delete_error": "Error al eliminar el ejercicio de mástil",
+      "delete_confirm": "¿Eliminar el ejercicio «{{name}}»?",
+      "deleted": "Ejercicio eliminado",
+      "delete_affected": "Este ejercicio era referenciado por {{count}} ejercicio(s). Sus payloads ya no apuntan a un drill válido.",
+      "fret_range": "Trastes {{from}}–{{to}}",
+      "strings": "cuerdas",
+      "notes": "notas",
+      "timer_free": "Libre",
+      "field": {
+        "name": "Nombre",
+        "fret_from": "Traste inicial",
+        "fret_to": "Traste final",
+        "strings": "Cuerdas",
+        "allowed_notes": "Notas permitidas",
+        "natural_only": "Solo naturales",
+        "all_notes": "Todas las notas",
+        "note_count": "Número de notas",
+        "infinite": "Infinito",
+        "timer_mode": "Modo temporizador",
+        "countdown_seconds": "Segundos",
+        "metronome_bpm": "BPM",
+        "answer_mode": "Presentación de respuestas",
+        "choice_count": "Número de opciones",
+        "on_wrong_answer": "En respuesta incorrecta"
+      }
     }
   },
   "attachment": {
