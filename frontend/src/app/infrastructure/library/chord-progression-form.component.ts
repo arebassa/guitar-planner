@@ -65,8 +65,7 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
       .chord-chip-handle {
         display: flex;
         align-items: center;
-        gap: 5px;
-        padding: 5px 6px 5px 10px;
+        padding: 5px 6px 5px 12px;
         font-size: 13px;
         font-weight: 600;
         color: var(--primary-color);
@@ -134,6 +133,7 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         background: color-mix(in srgb, var(--primary-color) 4%, transparent);
       }
       .chord-drag-item {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -153,6 +153,35 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
       .chord-drag-item:hover {
         border-color: var(--primary-color);
         background: color-mix(in srgb, var(--primary-color) 6%, var(--surface-hover));
+      }
+      .chord-card-delete {
+        position: absolute;
+        top: -7px;
+        right: -7px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: none;
+        background: var(--surface-card);
+        color: var(--text-color-secondary);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        opacity: 0;
+        transition:
+          opacity 0.15s,
+          color 0.15s,
+          background 0.15s;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+      }
+      .chord-drag-item:hover .chord-card-delete {
+        opacity: 1;
+      }
+      .chord-card-delete:hover {
+        color: #ef4444;
+        background: color-mix(in srgb, #ef4444 15%, var(--surface-card));
       }
       .chord-card-name {
         font-size: 12px;
@@ -242,7 +271,6 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
             @for (chord of paletteChords; track chord.id) {
               <div cdkDrag [cdkDragData]="chord" class="chord-chip">
                 <span cdkDragHandle class="chord-chip-handle">
-                  <i class="pi pi-arrows-alt" style="font-size:10px"></i>
                   {{ chord.name }}
                 </span>
                 <button
@@ -274,6 +302,14 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
           >
             @for (ref of orderedChords; track $index) {
               <div cdkDrag class="chord-drag-item">
+                <button
+                  type="button"
+                  class="chord-card-delete"
+                  (click)="removeFromProgression($index)"
+                  [attr.aria-label]="'action.remove' | translate"
+                >
+                  <i class="pi pi-times" style="font-size:8px"></i>
+                </button>
                 <app-chord-fingering-picker
                   style="width: 60px"
                   [chordId]="ref.chordId"
@@ -391,6 +427,12 @@ export class ChordProgressionFormComponent implements OnInit {
         ...this.orderedChords.slice(event.currentIndex),
       ]
     }
+    this.ctrl('chords').setValue([...this.orderedChords])
+    this.touched.emit()
+  }
+
+  removeFromProgression(index: number): void {
+    this.orderedChords = this.orderedChords.filter((_, i) => i !== index)
     this.ctrl('chords').setValue([...this.orderedChords])
     this.touched.emit()
   }
