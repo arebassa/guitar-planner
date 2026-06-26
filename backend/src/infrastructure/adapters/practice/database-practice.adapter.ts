@@ -5,6 +5,7 @@ import type {
   ExerciseForScoring,
   ExerciseHistory,
   CreatePracticeData,
+  UpdateScheduleData,
 } from '../../../domain/ports/practice.repository.js'
 import type {
   Practice,
@@ -183,6 +184,55 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     return rows.map((row) => ({ ...this.toEntity(row), isOutdated: row.createdAt < cutoff }))
   }
 
+  async findByDate(date: Date): Promise<PracticeWithMeta[]> {
+    const cutoff = new Date(Date.now() - OUTDATED_DAYS * 86_400_000)
+    const start = new Date(date)
+    start.setHours(0, 0, 0, 0)
+    const end = new Date(date)
+    end.setHours(23, 59, 59, 999)
+    const rows = await this.prisma.practice.findMany({
+      where: {
+        state: { in: ['pending', 'in_progress', 'paused', 'completed', 'partially_completed'] },
+        scheduledDate: { gte: start, lte: end },
+      },
+      include: practiceInclude,
+      orderBy: { createdAt: 'asc' },
+    })
+    return rows.map((row) => ({ ...this.toEntity(row), isOutdated: row.createdAt < cutoff }))
+  }
+
+  async findUnscheduled(): Promise<PracticeWithMeta[]> {
+    const cutoff = new Date(Date.now() - OUTDATED_DAYS * 86_400_000)
+    const rows = await this.prisma.practice.findMany({
+      where: {
+        state: { in: ['pending', 'in_progress', 'paused'] },
+        scheduledDate: null,
+      },
+      include: practiceInclude,
+      orderBy: { createdAt: 'desc' },
+    })
+    return rows.map((row) => ({ ...this.toEntity(row), isOutdated: row.createdAt < cutoff }))
+  }
+
+  async updateSchedule(id: string, data: UpdateScheduleData): Promise<Practice> {
+    const row = await this.prisma.practice.update({
+      where: { id },
+      data: { scheduledDate: data.scheduledDate, label: data.label },
+      include: practiceInclude,
+    })
+    return this.toEntity(row)
+  }
+
+  async getDistinctLabels(): Promise<string[]> {
+    const rows = await this.prisma.practice.findMany({
+      where: { label: { not: null } },
+      select: { label: true },
+      distinct: ['label'],
+      orderBy: { label: 'asc' },
+    })
+    return rows.map((r) => r.label as string)
+  }
+
   async findById(id: string): Promise<Practice | null> {
     const row = await this.prisma.practice.findUnique({
       where: { id },
@@ -228,6 +278,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     overallRating: number | null
     notes: string | null
     regeneratedFromId: string | null
+    scheduledDate: Date | null
+    label: string | null
     startedAt: Date | null
     completedAt: Date | null
     createdAt: Date
@@ -273,6 +325,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       overallRating: row.overallRating,
       notes: row.notes,
       regeneratedFromId: row.regeneratedFromId,
+      scheduledDate: row.scheduledDate,
+      label: row.label,
       startedAt: row.startedAt,
       completedAt: row.completedAt,
       createdAt: row.createdAt,

@@ -52,6 +52,8 @@ export interface Practice {
   readonly notes: string | null
   readonly plannedExercises: PlannedExercise[]
   readonly regeneratedFromId: string | null
+  readonly scheduledDate: Date | null
+  readonly label: string | null
   readonly startedAt: Date | null
   readonly completedAt: Date | null
   readonly createdAt: Date

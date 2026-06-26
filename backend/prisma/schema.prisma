@@ -165,6 +165,8 @@ model Practice {
   regenerations        Practice[]        @relation("PracticeRegeneration")
   plannedExercises     PlannedExercise[]
   timeEvents           PracticeTimeEvent[]
+  scheduledDate        DateTime?         @db.Date
+  label                String?
   startedAt            DateTime?
   completedAt          DateTime?
   createdAt            DateTime          @default(now())

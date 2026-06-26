@@ -50,6 +50,8 @@ export interface Practice {
   notes: string | null
   plannedExercises: PlannedExercise[]
   regeneratedFromId: string | null
+  scheduledDate: string | null
+  label: string | null
   startedAt: string | null
   completedAt: string | null
   isOutdated?: boolean

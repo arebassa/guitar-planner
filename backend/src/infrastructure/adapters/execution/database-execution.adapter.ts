@@ -185,6 +185,8 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
     overallRating: number | null
     notes: string | null
     regeneratedFromId: string | null
+    scheduledDate: Date | null
+    label: string | null
     startedAt: Date | null
     completedAt: Date | null
     createdAt: Date
@@ -230,6 +232,8 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       overallRating: row.overallRating,
       notes: row.notes,
       regeneratedFromId: row.regeneratedFromId,
+      scheduledDate: row.scheduledDate,
+      label: row.label,
       startedAt: row.startedAt,
       completedAt: row.completedAt,
       createdAt: row.createdAt,

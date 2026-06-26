@@ -1,8 +1,10 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
-import { Router } from '@angular/router'
+import { Router, RouterLink } from '@angular/router'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
+import { Tag } from 'primeng/tag'
 import { DashboardService } from '../../application/dashboard.service'
+import { PracticeService } from '../../application/practice.service'
 import { WeeklyGoalComponent } from './weekly-goal.component'
 import { ActivePracticeComponent } from './active-practice.component'
 import type { DashboardData } from '../../domain/dashboard'
@@ -11,7 +13,7 @@ import type { Practice } from '../../domain/practice'
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [TranslatePipe, Button, WeeklyGoalComponent, ActivePracticeComponent],
+  imports: [TranslatePipe, RouterLink, Button, Tag, WeeklyGoalComponent, ActivePracticeComponent],
   styles: [
     `
       .dashboard-sections {
@@ -55,6 +57,31 @@ import type { Practice } from '../../domain/practice'
         line-height: 1.6;
         color: var(--text);
       }
+      .scheduled-card {
+        background: var(--surface-card);
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius);
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 8px;
+      }
+      .scheduled-card__body {
+        flex: 1;
+      }
+      .scheduled-card__label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-color-secondary);
+        margin-bottom: 2px;
+      }
+      .scheduled-card__meta {
+        font-size: 13px;
+        color: var(--text-color-secondary);
+      }
       .pending-badge {
         display: inline-flex;
         align-items: center;
@@ -88,6 +115,32 @@ import type { Practice } from '../../domain/practice'
                 [practice]="data()!.activePractice!"
                 (resume)="onResume($event)"
               />
+            </div>
+          }
+
+          @if (todayPractices().length > 0) {
+            <div>
+              <p class="section-label">{{ 'session.today' | translate }}</p>
+              @for (p of todayPractices(); track p.id) {
+                <div class="scheduled-card">
+                  <div class="scheduled-card__body">
+                    @if (p.label) {
+                      <div class="scheduled-card__label">{{ p.label }}</div>
+                    }
+                    <div class="scheduled-card__meta">
+                      {{ p.totalDurationMinutes }} {{ 'practice.minutes' | translate }} —
+                      {{ p.plannedExercises.length }} {{ 'practice.exercises' | translate }}
+                    </div>
+                  </div>
+                  <p-button
+                    [label]="'practice.start' | translate"
+                    icon="pi pi-play"
+                    size="small"
+                    [disabled]="!!data()!.activePractice"
+                    (onClick)="onStart(p)"
+                  />
+                </div>
+              }
             </div>
           }
 
@@ -130,14 +183,23 @@ import type { Practice } from '../../domain/practice'
 })
 export class DashboardComponent implements OnInit {
   private readonly svc = inject(DashboardService)
+  private readonly practiceSvc = inject(PracticeService)
   protected readonly router = inject(Router)
 
   protected readonly data = signal<DashboardData | null>(null)
+  protected readonly todayPractices = signal<Practice[]>([])
   protected readonly loading = signal(true)
 
   async ngOnInit(): Promise<void> {
     try {
-      this.data.set(await this.svc.get())
+      const today = new Date().toISOString().split('T')[0]
+      const [dashboardData, scheduled] = await Promise.all([
+        this.svc.get(),
+        this.practiceSvc.getByDate(today),
+      ])
+      this.data.set(dashboardData)
+      const activeId = dashboardData.activePractice?.id
+      this.todayPractices.set(scheduled.filter((p) => p.state === 'pending' && p.id !== activeId))
     } finally {
       this.loading.set(false)
     }
@@ -145,5 +207,10 @@ export class DashboardComponent implements OnInit {
 
   onResume(practice: Practice): void {
     void this.router.navigate(['/practices', practice.id, 'execute'])
+  }
+
+  async onStart(practice: Practice): Promise<void> {
+    const started = await this.practiceSvc.start(practice.id)
+    void this.router.navigate(['/practices', started.id, 'execute'])
   }
 }

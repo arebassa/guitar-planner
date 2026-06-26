@@ -79,4 +79,20 @@ export class PracticeService {
   endRest(id: string, skipped = false): Promise<void> {
     return firstValueFrom(this.http.post<void>(`/practices/${id}/rest/end?skipped=${skipped}`, {}))
   }
+
+  getByDate(date: string): Promise<Practice[]> {
+    return firstValueFrom(this.http.get<Practice[]>(`/practices?date=${date}`))
+  }
+
+  getUnscheduled(): Promise<Practice[]> {
+    return firstValueFrom(this.http.get<Practice[]>('/practices?scheduledDate=none'))
+  }
+
+  getLabels(): Promise<string[]> {
+    return firstValueFrom(this.http.get<string[]>('/practices/labels'))
+  }
+
+  schedule(id: string, scheduledDate: string | null, label: string | null): Promise<Practice> {
+    return firstValueFrom(this.http.patch<Practice>(`/practices/${id}`, { scheduledDate, label }))
+  }
 }

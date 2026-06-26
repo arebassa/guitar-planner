@@ -48,6 +48,8 @@ const basePractice: Practice = {
   notes: null,
   plannedExercises: [],
   regeneratedFromId: null,
+  scheduledDate: null,
+  label: null,
   startedAt: null,
   completedAt: null,
   createdAt: new Date(),
@@ -86,9 +88,13 @@ function makePracticeRepo(overrides: Partial<PracticeRepository> = {}): Practice
     getRecentlyPracticedIds: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue(basePractice),
     findPending: vi.fn().mockResolvedValue([]),
+    findByDate: vi.fn().mockResolvedValue([]),
+    findUnscheduled: vi.fn().mockResolvedValue([]),
     findById: vi.fn().mockResolvedValue(basePractice),
     findHistory: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 }),
     discard: vi.fn().mockResolvedValue(undefined),
+    updateSchedule: vi.fn().mockResolvedValue(basePractice),
+    getDistinctLabels: vi.fn().mockResolvedValue([]),
     ...overrides,
   }
 }

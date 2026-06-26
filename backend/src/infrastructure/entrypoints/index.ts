@@ -47,6 +47,10 @@ import { RecordExecution } from '../../application/usecases/RecordExecution.js'
 import { SkipExercise } from '../../application/usecases/SkipExercise.js'
 import { CompletePractice } from '../../application/usecases/CompletePractice.js'
 import { EndRest } from '../../application/usecases/EndRest.js'
+import { UpdatePracticeSchedule } from '../../application/usecases/UpdatePracticeSchedule.js'
+import { GetPracticesByDate } from '../../application/usecases/GetPracticesByDate.js'
+import { GetUnscheduledPractices } from '../../application/usecases/GetUnscheduledPractices.js'
+import { GetPracticeLabels } from '../../application/usecases/GetPracticeLabels.js'
 import { CreateTip } from '../../application/usecases/CreateTip.js'
 import { UpdateTip } from '../../application/usecases/UpdateTip.js'
 import { DeleteTip } from '../../application/usecases/DeleteTip.js'
@@ -199,6 +203,9 @@ registerTipRoutes(app, {
 registerPracticeRoutes(app, {
   generate: generatePractice,
   getPending: new GetPractices(practiceRepo),
+  getPracticesByDate: new GetPracticesByDate(practiceRepo),
+  getUnscheduled: new GetUnscheduledPractices(practiceRepo),
+  getLabels: new GetPracticeLabels(practiceRepo),
   getHistory: new GetPracticeHistory(practiceRepo),
   getById: new GetPracticeById(practiceRepo),
   discard: new DiscardPractice(practiceRepo),
@@ -210,6 +217,7 @@ registerPracticeRoutes(app, {
   skip: new SkipExercise(executionRepo),
   complete: new CompletePractice(executionRepo),
   endRest: new EndRest(executionRepo),
+  updateSchedule: new UpdatePracticeSchedule(practiceRepo),
 })
 
 registerAttachmentRoutes(app, {

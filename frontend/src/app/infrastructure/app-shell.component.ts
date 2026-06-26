@@ -110,8 +110,9 @@ export class AppShellComponent implements OnInit, OnDestroy {
       },
       {
         label: i('nav.plan'),
-        styleClass: sc(this.groupActive('/templates', '/categories')),
+        styleClass: sc(this.groupActive('/templates', '/categories', '/calendar')),
         items: [
+          { label: i('nav.calendar'), routerLink: '/calendar' },
           { label: i('nav.templates'), routerLink: '/templates' },
           { label: i('nav.categories'), routerLink: '/categories' },
         ],

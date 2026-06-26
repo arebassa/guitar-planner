@@ -24,7 +24,8 @@
     "settings": "Ajustes",
     "appearance": "Apariencia",
     "practices": "Prácticas",
-    "history": "Historial"
+    "history": "Historial",
+    "calendar": "Calendario"
   },
   "catalog": {
     "repertoire_status": {
@@ -730,6 +731,32 @@
       "capture_hint": "Presiona una tecla...",
       "change": "Cambiar",
       "saved": "Ajustes guardados"
+    }
+  },
+  "session": {
+    "title": "Sesión de hoy",
+    "today": "Programado para hoy",
+    "empty": "No hay prácticas programadas para hoy.",
+    "go_to_calendar": "Ir al calendario"
+  },
+  "calendar": {
+    "tab": {
+      "calendar": "Calendario",
+      "unscheduled": "Sin fecha"
+    },
+    "prev_month": "Mes anterior",
+    "next_month": "Mes siguiente",
+    "schedule": "Programar",
+    "schedule_error": "No se pudo programar la práctica.",
+    "unscheduled": {
+      "empty": "No hay prácticas sin fecha."
+    },
+    "schedule_dialog": {
+      "title": "Programar práctica",
+      "date": "Fecha",
+      "label": "Franja (opcional)",
+      "label_placeholder": "Ej. Mañana, Tarde...",
+      "save": "Programar"
     }
   }
 }

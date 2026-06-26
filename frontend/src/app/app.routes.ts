@@ -10,6 +10,7 @@ import { ExerciseEditPageComponent } from './infrastructure/exercises/exercise-e
 import { ExercisePrintComponent } from './infrastructure/exercises/exercise-print.component'
 import { TemplatesPageComponent } from './infrastructure/templates/templates-page.component'
 import { PracticeStackComponent } from './infrastructure/practices/practice-stack.component'
+import { CalendarPageComponent } from './infrastructure/practices/calendar-page.component'
 import { PracticeHistoryComponent } from './infrastructure/practices/practice-history.component'
 import { PracticeExecutionPageComponent } from './infrastructure/practices/practice-execution-page.component'
 import { TipsPageComponent } from './infrastructure/tips/tips-page.component'
@@ -40,6 +41,7 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: DashboardComponent },
       { path: 'practices', component: PracticeStackComponent },
+      { path: 'calendar', component: CalendarPageComponent },
       {
         path: 'exercises',
         children: [

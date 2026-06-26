@@ -54,6 +54,11 @@ export interface CreatePracticeData {
   plannedExercises: CreatePlannedExerciseData[]
 }
 
+export interface UpdateScheduleData {
+  scheduledDate: Date | null
+  label: string | null
+}
+
 export interface PracticeRepository {
   getCategoryDescendantIds(rootId: string): Promise<string[]>
   findEligibleExercises(categoryIds: string[]): Promise<ExerciseForScoring[]>
@@ -61,7 +66,11 @@ export interface PracticeRepository {
   getRecentlyPracticedIds(count: number): Promise<string[]>
   create(data: CreatePracticeData): Promise<Practice>
   findPending(): Promise<PracticeWithMeta[]>
+  findByDate(date: Date): Promise<PracticeWithMeta[]>
+  findUnscheduled(): Promise<PracticeWithMeta[]>
   findById(id: string): Promise<Practice | null>
   findHistory(page: number, pageSize: number): Promise<PaginatedResult<PracticeWithDurations>>
   discard(id: string): Promise<void>
+  updateSchedule(id: string, data: UpdateScheduleData): Promise<Practice>
+  getDistinctLabels(): Promise<string[]>
 }
