@@ -35,6 +35,8 @@ export interface PlannedExercise {
   snapshotVariationName: string | null
   snapshotVariationBpm: number | null
   snapshotVariationDifficulty: number | null
+  snapshotExerciseType: string | null
+  snapshotPayload: Record<string, unknown> | null
   execution: Execution | null
   createdAt: string
   updatedAt: string

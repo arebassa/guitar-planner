@@ -59,6 +59,8 @@ const basePractice: Practice = {
 const eligibleExercise: ExerciseForScoring = {
   id: 'ex-1',
   name: 'Escala mayor',
+  type: 'free',
+  payload: { version: 1 },
   difficulty: 3,
   bpm: null,
   manualPriority: null,

@@ -274,7 +274,27 @@
       "on_wrong_answer": "Al fallar",
       "wrong_auto_advance": "Avance automático",
       "wrong_manual_advance": "Avance manual",
-      "wrong_block": "Bloquear hasta acertar"
+      "wrong_block": "Bloquear hasta acertar",
+      "execution": {
+        "title": "¿Qué nota es?",
+        "correct": "Correcto",
+        "wrong": "Incorrecto",
+        "next": "Siguiente",
+        "finish": "Terminar",
+        "correct_count": "Correctas",
+        "wrong_count": "Errores",
+        "streak": "Racha",
+        "longest_streak": "Racha máx.",
+        "results_title": "Resultados",
+        "accuracy": "Precisión",
+        "back_to_practice": "Volver a la práctica",
+        "criteria_met": "Criterio cumplido",
+        "criteria_not_met": "Criterio no cumplido",
+        "criteria_confirm": "¿Has alcanzado el objetivo?",
+        "yes": "Sí",
+        "no": "No",
+        "countdown_expired": "¡Tiempo!"
+      }
     },
     "chord_progression": {
       "section_definition": "Definición de la progresión",
