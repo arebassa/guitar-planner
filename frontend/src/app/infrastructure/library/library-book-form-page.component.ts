@@ -7,14 +7,27 @@ import { Toast } from 'primeng/toast'
 import { InputText } from 'primeng/inputtext'
 import { Textarea } from 'primeng/textarea'
 import { InputNumber } from 'primeng/inputnumber'
+import { TreeSelect } from 'primeng/treeselect'
 import { MessageService } from 'primeng/api'
+import type { TreeNode } from 'primeng/api'
 import { BookService } from '../../application/book.service'
+import { CategoryService } from '../../application/category.service'
+import { toTreeNodes, findNodesByIds } from '../exercises/forms/exercise-form-base.utils'
 import type { Book } from '../../domain/book'
 
 @Component({
   selector: 'app-library-book-form-page',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, Button, Toast, InputText, Textarea, InputNumber],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    Button,
+    Toast,
+    InputText,
+    Textarea,
+    InputNumber,
+    TreeSelect,
+  ],
   providers: [MessageService],
   styles: [
     `
@@ -222,6 +235,21 @@ import type { Book } from '../../domain/book'
         ></textarea>
       </div>
 
+      <!-- Categories -->
+      <div class="field">
+        <label for="book-categories">{{ 'library.book.field.categories' | translate }}</label>
+        <p-treeselect
+          inputId="book-categories"
+          [(ngModel)]="selectedCategoryNodes"
+          [options]="categoryTreeNodes()"
+          selectionMode="checkbox"
+          [placeholder]="'library.book.field.categories_placeholder' | translate"
+          display="chip"
+          appendTo="body"
+          style="width: 100%"
+        />
+      </div>
+
       <!-- Cover -->
       @if (isEdit()) {
         <div class="field cover-section">
@@ -251,6 +279,7 @@ import type { Book } from '../../domain/book'
 })
 export class LibraryBookFormPageComponent implements OnInit {
   private readonly bookService = inject(BookService)
+  private readonly categoryService = inject(CategoryService)
   private readonly router = inject(Router)
   private readonly route = inject(ActivatedRoute)
   private readonly messageService = inject(MessageService)
@@ -260,6 +289,7 @@ export class LibraryBookFormPageComponent implements OnInit {
   readonly saving = signal(false)
   readonly titleError = signal(false)
   readonly coverUrl = signal<string | null>(null)
+  readonly categoryTreeNodes = signal<TreeNode[]>([])
 
   private bookId: string | null = null
 
@@ -271,8 +301,16 @@ export class LibraryBookFormPageComponent implements OnInit {
   isbn = ''
   url = ''
   notes = ''
+  selectedCategoryNodes: TreeNode[] = []
 
   async ngOnInit(): Promise<void> {
+    try {
+      const cats = await this.categoryService.getAll()
+      this.categoryTreeNodes.set(toTreeNodes(cats))
+    } catch {
+      // non-fatal
+    }
+
     const id = this.route.snapshot.paramMap.get('id')
     if (id) {
       this.isEdit.set(true)
@@ -301,6 +339,7 @@ export class LibraryBookFormPageComponent implements OnInit {
     }
     this.titleError.set(false)
     this.saving.set(true)
+    const categoryIds = this.selectedCategoryNodes.map((n) => n['key'] as string).filter(Boolean)
     try {
       if (this.isEdit() && this.bookId) {
         await this.bookService.update(this.bookId, {
@@ -312,6 +351,7 @@ export class LibraryBookFormPageComponent implements OnInit {
           isbn: this.isbn.trim() || null,
           url: this.url.trim() || null,
           notes: this.notes.trim() || null,
+          categoryIds,
         })
         void this.router.navigate(['/library/books', this.bookId])
       } else {
@@ -324,6 +364,7 @@ export class LibraryBookFormPageComponent implements OnInit {
           isbn: this.isbn.trim() || null,
           url: this.url.trim() || null,
           notes: this.notes.trim() || null,
+          categoryIds,
         })
         void this.router.navigate(['/library/books', created.id])
       }
@@ -364,5 +405,6 @@ export class LibraryBookFormPageComponent implements OnInit {
     this.url = book.url ?? ''
     this.notes = book.notes ?? ''
     this.coverUrl.set(book.coverUrl)
+    this.selectedCategoryNodes = findNodesByIds(this.categoryTreeNodes(), new Set(book.categoryIds))
   }
 }

@@ -651,7 +651,13 @@
         "notes": "Notas",
         "notes_placeholder": "Notas sobre el libro...",
         "cover": "Portada",
-        "cover_upload": "Subir portada"
+        "cover_upload": "Subir portada",
+        "categories": "Categorías",
+        "categories_placeholder": "Seleccionar categorías"
+      },
+      "filter": {
+        "categories": "Categorías",
+        "clear": "Limpiar filtros"
       }
     },
     "chord_progression": {

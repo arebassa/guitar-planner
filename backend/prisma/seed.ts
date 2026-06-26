@@ -712,6 +712,57 @@ async function main() {
     },
   })
   console.log('✓ 1 practice template')
+
+  // 6. Books
+  const bookDefs = [
+    {
+      title: 'Guitarra Clásica: Técnica y Repertorio',
+      author: 'Abel Carlevaro',
+      publisher: 'Barry Editorial',
+      year: 1974,
+      notes:
+        'Serie de cuadernos de técnica guitarrística. Fundamental para la técnica de mano derecha.',
+    },
+    {
+      title: 'The Guitar Handbook',
+      author: 'Ralph Denyer',
+      publisher: 'Pan Books',
+      year: 1992,
+      isbn: '978-0-330-32750-8',
+      notes: 'Referencia completa: técnica, teoría, lectura y mantenimiento del instrumento.',
+    },
+    {
+      title: 'Pumping Nylon',
+      author: 'Scott Tennant',
+      publisher: 'Alfred Publishing',
+      year: 1995,
+      isbn: '978-0-88284-721-9',
+      notes:
+        'Ejercicios progresivos de técnica clásica. Muy recomendado para escalas, arpegios y ligados.',
+    },
+    {
+      title: 'Chord Chemistry',
+      author: 'Ted Greene',
+      publisher: 'Alfred Publishing',
+      year: 1971,
+      notes:
+        'Enciclopedia de voicings y acordes para guitarra. Referencia avanzada de armonía aplicada.',
+    },
+    {
+      title: 'Guitar Aerobics',
+      author: 'Troy Nelson',
+      publisher: 'Hal Leonard',
+      year: 2007,
+      isbn: '978-1-4234-1171-8',
+      notes: 'Un ejercicio diario para cada día del año. Cubre técnicas de múltiples estilos.',
+    },
+  ]
+
+  for (const book of bookDefs) {
+    await prisma.book.create({ data: book })
+  }
+  console.log(`✓ ${bookDefs.length} books`)
+
   await seedFingerings()
 }
 
