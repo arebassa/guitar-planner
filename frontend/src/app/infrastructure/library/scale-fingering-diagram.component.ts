@@ -110,7 +110,7 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
                 [attr.fill]="'var(--primary-color, #22d3ee)'"
               />
             } @else {
-              <circle r="{{ DOT_R }}" fill="var(--text-color, #e2e8f0)" />
+              <circle [attr.r]="DOT_R" fill="var(--text-color, #e2e8f0)" />
             }
             @if (dotLabel(pos); as lbl) {
               <text
