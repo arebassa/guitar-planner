@@ -1,9 +1,10 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
+import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core'
 import { ReactiveFormsModule, type FormGroup } from '@angular/forms'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { AutoComplete } from 'primeng/autocomplete'
+import { signal } from '@angular/core'
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
@@ -41,14 +42,6 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         color: var(--text-color-secondary);
       }
       /* ── Palette (drag source) ── */
-      .chord-palette-label {
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--primary-color);
-        margin-top: 8px;
-      }
       .chord-palette {
         display: flex;
         flex-direction: row;
@@ -58,34 +51,51 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         background: color-mix(in srgb, var(--primary-color) 5%, var(--surface-card));
         border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
         border-radius: 6px;
-        min-height: 42px;
-        transition:
-          border-color 0.15s,
-          background 0.15s;
+        min-height: 44px;
       }
-      .chord-pill {
+      /* Each chip: drag handle on the left label + × button on the right */
+      .chord-chip {
         display: flex;
-        align-items: center;
-        gap: 5px;
-        padding: 5px 12px;
+        align-items: stretch;
         background: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card));
         border: 1px solid var(--primary-color);
         border-radius: 20px;
+        overflow: hidden;
+      }
+      .chord-chip-handle {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 6px 5px 10px;
         font-size: 13px;
         font-weight: 600;
         color: var(--primary-color);
         cursor: grab;
         user-select: none;
+      }
+      .chord-chip-handle:active {
+        cursor: grabbing;
+      }
+      .chord-chip-remove {
+        width: 26px;
+        border: none;
+        border-left: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
+        background: transparent;
+        color: var(--primary-color);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        opacity: 0.65;
         transition:
           background 0.15s,
-          box-shadow 0.15s;
+          opacity 0.15s;
+        flex-shrink: 0;
       }
-      .chord-pill:hover {
-        background: color-mix(in srgb, var(--primary-color) 20%, var(--surface-card));
-        box-shadow: 0 0 0 1px var(--primary-color);
-      }
-      .chord-pill:active {
-        cursor: grabbing;
+      .chord-chip-remove:hover {
+        opacity: 1;
+        background: color-mix(in srgb, var(--primary-color) 20%, transparent);
       }
       .chord-pill-preview {
         padding: 5px 12px;
@@ -98,13 +108,21 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
       }
       /* ── Progression grid (drag target + reorder) ── */
+      .progression-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-color-secondary);
+        margin-top: 4px;
+      }
       .chord-drag-list {
         display: flex;
         flex-direction: row;
         flex-wrap: wrap;
         gap: 8px;
         padding: 8px;
-        border: 1px dashed transparent;
+        border: 1px dashed var(--surface-border);
         border-radius: 6px;
         min-height: 60px;
         transition:
@@ -194,46 +212,57 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         <label for="field-progression-chords">{{
           'library.chord_progression.field.chords' | translate
         }}</label>
+
+        <!-- Single-mode search: clears after each selection -->
         <p-autocomplete
           id="field-progression-chords"
           [suggestions]="chordSearchResults()"
           field="name"
-          [multiple]="true"
-          [(ngModel)]="autocompleteSelection"
+          [multiple]="false"
+          [(ngModel)]="searchQuery"
           (completeMethod)="searchChords($event)"
           (onSelect)="onChordSelected($event)"
-          (onUnselect)="onChordRemoved($event)"
           [placeholder]="'library.chord_progression.field.chords_placeholder' | translate"
+          styleClass="w-full"
         >
-          <ng-template #selecteditem let-chord>{{ chord.name }}</ng-template>
           <ng-template #item let-chord>{{ chord.name }}</ng-template>
         </p-autocomplete>
 
-        @if (paletteChords().length > 0) {
-          <p class="chord-palette-label">
-            <i class="pi pi-arrow-down" style="font-size:10px"></i>
-            {{ 'library.chord_progression.drag_hint' | translate }}
-          </p>
-          <!-- Palette: draggable chord pills, connected to progression grid -->
+        @if (paletteChords.length > 0) {
+          <!-- Palette: CDK-draggable chips, each with a × removal button -->
           <div
             #paletteList="cdkDropList"
             cdkDropList
             cdkDropListSortingDisabled
             [cdkDropListConnectedTo]="[progressionList]"
-            [cdkDropListData]="autocompleteSelection"
+            [cdkDropListData]="paletteChords"
             [cdkDropListEnterPredicate]="rejectAll"
             class="chord-palette"
           >
-            @for (chord of autocompleteSelection; track chord.id) {
-              <div cdkDrag [cdkDragData]="chord" class="chord-pill">
-                <i class="pi pi-arrows-alt" style="font-size:10px; opacity:0.7"></i>
-                {{ chord.name }}
+            @for (chord of paletteChords; track chord.id) {
+              <div cdkDrag [cdkDragData]="chord" class="chord-chip">
+                <span cdkDragHandle class="chord-chip-handle">
+                  <i class="pi pi-arrows-alt" style="font-size:10px"></i>
+                  {{ chord.name }}
+                </span>
+                <button
+                  type="button"
+                  class="chord-chip-remove"
+                  (click)="removeChord(chord)"
+                  [attr.aria-label]="'action.remove' | translate"
+                >
+                  <i class="pi pi-times" style="font-size:9px"></i>
+                </button>
                 <ng-template cdkDragPreview>
                   <div class="chord-pill-preview">{{ chord.name }}</div>
                 </ng-template>
               </div>
             }
           </div>
+
+          <p class="progression-label">
+            {{ 'library.chord_progression.progression_label' | translate }}
+          </p>
 
           <!-- Progression grid: accepts drops from palette + reorderable -->
           <div
@@ -279,29 +308,29 @@ export class ChordProgressionFormComponent implements OnInit {
   private readonly chordService = inject(ChordService)
 
   readonly chordSearchResults = signal<Chord[]>([])
-  /** Unique chords in the palette (no fingerings — those live in orderedChords). */
-  readonly paletteChords = signal<ChordRef[]>([])
   private readonly chordNameCache = new Map<string, string>()
 
-  autocompleteSelection: Chord[] = []
+  /** Unique Chord objects in the palette — used to render draggable chips. */
+  paletteChords: Chord[] = []
   /** The progression sequence — may contain repeated chords. */
   orderedChords: ChordRef[] = []
+  /** Bound to the single-mode autocomplete; cleared after each selection. */
+  searchQuery: Chord | null = null
 
   ngOnInit(): void {
     const existing = this.ctrl('chords').value
     if (existing.length > 0) {
       this.orderedChords = [...existing]
-      // Build unique palette from the progression
-      const seen = new Set<string>()
-      const palette = existing.filter((ref) => {
-        if (seen.has(ref.chordId)) return false
-        seen.add(ref.chordId)
-        return true
-      })
-      this.paletteChords.set(palette)
       this.chordService.search('').then((chords) => {
         for (const c of chords) this.chordNameCache.set(c.id, c.name)
-        this.autocompleteSelection = palette
+        // Build unique palette from the progression
+        const seen = new Set<string>()
+        this.paletteChords = existing
+          .filter((ref) => {
+            if (seen.has(ref.chordId)) return false
+            seen.add(ref.chordId)
+            return true
+          })
           .map((ref) => chords.find((c) => c.id === ref.chordId))
           .filter((c): c is Chord => c !== undefined)
       })
@@ -323,21 +352,28 @@ export class ChordProgressionFormComponent implements OnInit {
 
   onChordSelected(event: { value: Chord }): void {
     const chord = event.value
+    // Ignore if already in palette
+    if (this.paletteChords.find((c) => c.id === chord.id)) {
+      setTimeout(() => {
+        this.searchQuery = null
+      }, 0)
+      return
+    }
     this.chordNameCache.set(chord.id, chord.name)
+    this.paletteChords = [...this.paletteChords, chord]
     const ref: ChordRef = { chordId: chord.id, fingeringId: null }
-    // Add to palette (unique)
-    this.paletteChords.update((list) => [...list, ref])
-    // Auto-add one instance to the progression
     this.orderedChords = [...this.orderedChords, ref]
     this.ctrl('chords').setValue([...this.orderedChords])
     this.touched.emit()
+    // Clear the search input after selection
+    setTimeout(() => {
+      this.searchQuery = null
+    }, 0)
   }
 
-  onChordRemoved(event: { value: Chord }): void {
-    // Remove from palette
-    this.paletteChords.update((list) => list.filter((r) => r.chordId !== event.value.id))
-    // Remove ALL instances from progression
-    this.orderedChords = this.orderedChords.filter((r) => r.chordId !== event.value.id)
+  removeChord(chord: Chord): void {
+    this.paletteChords = this.paletteChords.filter((c) => c.id !== chord.id)
+    this.orderedChords = this.orderedChords.filter((r) => r.chordId !== chord.id)
     this.ctrl('chords').setValue([...this.orderedChords])
     this.touched.emit()
   }
