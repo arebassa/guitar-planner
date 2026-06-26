@@ -199,6 +199,8 @@ model PlannedExercise {
   snapshotVariationName       String?
   snapshotVariationBpm        Int?
   snapshotVariationDifficulty Int?
+  snapshotExerciseType        String?  // ExerciseType at generation time
+  snapshotPayload             Json?    @db.JsonB // payload snapshot for execution (ADR-0033)
 
   execution Execution?
 

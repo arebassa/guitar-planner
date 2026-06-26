@@ -70,6 +70,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     return rows.map((ex) => ({
       id: ex.id,
       name: ex.name,
+      type: ex.type,
+      payload: (ex.payload as Record<string, unknown>) ?? {},
       difficulty: ex.difficulty,
       bpm: ex.bpm,
       manualPriority: ex.manualPriority,
@@ -168,6 +170,11 @@ export class DatabasePracticeAdapter implements PracticeRepository {
             snapshotVariationName: pe.snapshotVariationName,
             snapshotVariationBpm: pe.snapshotVariationBpm,
             snapshotVariationDifficulty: pe.snapshotVariationDifficulty,
+            snapshotExerciseType: pe.snapshotExerciseType ?? null,
+            snapshotPayload:
+              pe.snapshotPayload != null
+                ? (pe.snapshotPayload as unknown as Prisma.InputJsonValue)
+                : Prisma.DbNull,
           })),
         },
       },
@@ -303,6 +310,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       snapshotVariationName: string | null
       snapshotVariationBpm: number | null
       snapshotVariationDifficulty: number | null
+      snapshotExerciseType: string | null
+      snapshotPayload: unknown
       execution: {
         id: string
         plannedExerciseId: string
@@ -352,6 +361,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           snapshotVariationName: pe.snapshotVariationName,
           snapshotVariationBpm: pe.snapshotVariationBpm,
           snapshotVariationDifficulty: pe.snapshotVariationDifficulty,
+          snapshotExerciseType: pe.snapshotExerciseType ?? null,
+          snapshotPayload: (pe.snapshotPayload as Record<string, unknown> | null) ?? null,
           execution: pe.execution
             ? ({
                 id: pe.execution.id,

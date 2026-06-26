@@ -9,6 +9,8 @@ import type { SuccessCriterion } from '../model/success-criterion.js'
 export interface ExerciseForScoring {
   readonly id: string
   readonly name: string
+  readonly type: string
+  readonly payload: Record<string, unknown>
   readonly difficulty: number
   readonly bpm: number | null
   readonly manualPriority: string | null
@@ -47,6 +49,8 @@ export interface CreatePlannedExerciseData {
   snapshotVariationDifficulty: number | null
   snapshotPhysicalIntensity?: number
   snapshotIsWarmup?: boolean
+  snapshotExerciseType?: string
+  snapshotPayload?: Record<string, unknown>
 }
 
 export interface CreatePracticeData {

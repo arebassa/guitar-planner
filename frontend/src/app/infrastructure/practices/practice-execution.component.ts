@@ -19,6 +19,7 @@ import { CriterionFreeComponent } from '../shared/criterion-free.component'
 import { CriterionBpmTargetComponent } from '../shared/criterion-bpm-target.component'
 import { CriterionCounterComponent } from '../shared/criterion-counter.component'
 import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.component'
+import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-execution.component'
 
 @Component({
   selector: 'app-practice-execution',
@@ -31,6 +32,7 @@ import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.c
     CriterionBpmTargetComponent,
     CriterionCounterComponent,
     CriterionConsecutiveComponent,
+    FretboardNotesExecutionComponent,
   ],
   styles: [
     `
@@ -81,94 +83,110 @@ import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.c
           <button (click)="skipRest()">{{ 'execution.skip_rest' | translate }}</button>
         </div>
       } @else if (currentExercise()) {
-        <div class="exercise-card">
-          <h3>{{ currentExercise()!.snapshotExerciseName }}</h3>
-          @if (currentExercise()!.snapshotVariationName) {
-            <p class="variation">{{ currentExercise()!.snapshotVariationName }}</p>
-          }
-          <p>
-            {{ 'execution.difficulty' | translate }}: {{ currentExercise()!.snapshotDifficulty }}/5
-            @if (currentExercise()!.snapshotBpm) {
-              — {{ currentExercise()!.snapshotBpm }} BPM
+        <!-- Fretboard notes type: interactive execution component -->
+        @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
+          <div class="exercise-card">
+            <h3>{{ currentExercise()!.snapshotExerciseName }}</h3>
+            <app-fretboard-notes-execution
+              [payload]="currentExercise()!.snapshotPayload!"
+              [successCriteria]="currentExercise()!.snapshotSuccessCriteria"
+              (completed)="onFretboardCompleted($event)"
+            />
+          </div>
+        } @else {
+          <div class="exercise-card">
+            <h3>{{ currentExercise()!.snapshotExerciseName }}</h3>
+            @if (currentExercise()!.snapshotVariationName) {
+              <p class="variation">{{ currentExercise()!.snapshotVariationName }}</p>
             }
-            — {{ currentExercise()!.plannedDurationMinutes }} {{ 'execution.min' | translate }}
-          </p>
-
-          @if (currentExercise()!.snapshotSuccessCriteria) {
-            <div class="criterion-section">
-              <h3 class="criterion-title">{{ 'execution.criterion.title' | translate }}</h3>
-
-              @switch (currentExercise()!.snapshotSuccessCriteria!.type) {
-                @case ('free') {
-                  <app-criterion-free
-                    [criterion]="currentExercise()!.snapshotSuccessCriteria!"
-                    (criteriaMetChange)="criteriaMet.set($event)"
-                  />
-                }
-                @case ('bpm_target') {
-                  <app-criterion-bpm-target
-                    [criterion]="currentExercise()!.snapshotSuccessCriteria!"
-                    [actualBpm]="actualBpm"
-                  />
-                }
-                @case ('repetitions') {
-                  <app-criterion-counter
-                    [criterion]="currentExercise()!.snapshotSuccessCriteria!"
-                    [keybindings]="keybindings()"
-                    (reachedChange)="onCounterReached($event)"
-                  />
-                }
-                @case ('consecutive_repetitions') {
-                  <app-criterion-consecutive
-                    [criterion]="currentExercise()!.snapshotSuccessCriteria!"
-                    [keybindings]="keybindings()"
-                    (reachedChange)="onCounterReached($event)"
-                  />
-                }
+            <p>
+              {{ 'execution.difficulty' | translate }}:
+              {{ currentExercise()!.snapshotDifficulty }}/5
+              @if (currentExercise()!.snapshotBpm) {
+                — {{ currentExercise()!.snapshotBpm }} BPM
               }
-            </div>
-          }
+              — {{ currentExercise()!.plannedDurationMinutes }} {{ 'execution.min' | translate }}
+            </p>
 
-          <div class="execution-form">
-            <label>
-              {{ 'execution.rating' | translate }} *
-              <div class="star-row">
-                @for (star of [1, 2, 3, 4, 5]; track star) {
-                  <button [class.selected]="rating() >= star" (click)="rating.set(star)">★</button>
+            @if (currentExercise()!.snapshotSuccessCriteria) {
+              <div class="criterion-section">
+                <h3 class="criterion-title">{{ 'execution.criterion.title' | translate }}</h3>
+
+                @switch (currentExercise()!.snapshotSuccessCriteria!.type) {
+                  @case ('free') {
+                    <app-criterion-free
+                      [criterion]="currentExercise()!.snapshotSuccessCriteria!"
+                      (criteriaMetChange)="criteriaMet.set($event)"
+                    />
+                  }
+                  @case ('bpm_target') {
+                    <app-criterion-bpm-target
+                      [criterion]="currentExercise()!.snapshotSuccessCriteria!"
+                      [actualBpm]="actualBpm"
+                    />
+                  }
+                  @case ('repetitions') {
+                    <app-criterion-counter
+                      [criterion]="currentExercise()!.snapshotSuccessCriteria!"
+                      [keybindings]="keybindings()"
+                      (reachedChange)="onCounterReached($event)"
+                    />
+                  }
+                  @case ('consecutive_repetitions') {
+                    <app-criterion-consecutive
+                      [criterion]="currentExercise()!.snapshotSuccessCriteria!"
+                      [keybindings]="keybindings()"
+                      (reachedChange)="onCounterReached($event)"
+                    />
+                  }
                 }
               </div>
-            </label>
-
-            @if (currentExercise()!.snapshotBpm || currentExercise()!.snapshotVariationBpm) {
-              <label>
-                {{ 'execution.actual_bpm' | translate }}
-                <p-inputnumber
-                  [(ngModel)]="actualBpm"
-                  name="actualBpm"
-                  [showButtons]="true"
-                  buttonLayout="horizontal"
-                  [step]="5"
-                  [min]="20"
-                  [max]="400"
-                  incrementButtonIcon="pi pi-plus"
-                  decrementButtonIcon="pi pi-minus"
-                />
-              </label>
             }
 
-            <label>
-              {{ 'execution.notes' | translate }}
-              <input type="text" [(ngModel)]="execNotes" />
-            </label>
-          </div>
+            <div class="execution-form">
+              <label>
+                {{ 'execution.rating' | translate }} *
+                <div class="star-row">
+                  @for (star of [1, 2, 3, 4, 5]; track star) {
+                    <button [class.selected]="rating() >= star" (click)="rating.set(star)">
+                      ★
+                    </button>
+                  }
+                </div>
+              </label>
 
-          <div class="action-buttons">
-            <button [disabled]="rating() === 0" (click)="executeExercise()">
-              {{ 'execution.execute' | translate }}
-            </button>
-            <button (click)="skipExercise()">{{ 'execution.skip' | translate }}</button>
+              @if (currentExercise()!.snapshotBpm || currentExercise()!.snapshotVariationBpm) {
+                <label>
+                  {{ 'execution.actual_bpm' | translate }}
+                  <p-inputnumber
+                    [(ngModel)]="actualBpm"
+                    name="actualBpm"
+                    [showButtons]="true"
+                    buttonLayout="horizontal"
+                    [step]="5"
+                    [min]="20"
+                    [max]="400"
+                    incrementButtonIcon="pi pi-plus"
+                    decrementButtonIcon="pi pi-minus"
+                  />
+                </label>
+              }
+
+              <label>
+                {{ 'execution.notes' | translate }}
+                <input type="text" [(ngModel)]="execNotes" />
+              </label>
+            </div>
+
+            <div class="action-buttons">
+              <button [disabled]="rating() === 0" (click)="executeExercise()">
+                {{ 'execution.execute' | translate }}
+              </button>
+              <button (click)="skipExercise()">{{ 'execution.skip' | translate }}</button>
+            </div>
           </div>
-        </div>
+        }
+        <!-- end @else fretboard_notes -->
       } @else {
         <div class="all-done">
           <p>{{ 'execution.all_done' | translate }}</p>
@@ -251,6 +269,20 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
 
   onCounterReached(reached: boolean): void {
     this.counterReached.set(reached)
+  }
+
+  async onFretboardCompleted(criteriaMet: boolean | null): Promise<void> {
+    const pe = this.currentExercise()
+    if (!pe) return
+    const updated = await this.svc.execute(this.practice().id, pe.id, {
+      rating: 3,
+      actualBpm: null,
+      criteriaMet,
+      notes: null,
+    })
+    this.practice.set(updated)
+    this.resetForm()
+    this.checkAndStartRest()
   }
 
   async pause(): Promise<void> {

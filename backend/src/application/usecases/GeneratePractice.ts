@@ -108,6 +108,8 @@ export class GeneratePractice {
             snapshotVariationDifficulty: ex.acceptedVariation?.difficulty ?? null,
             snapshotPhysicalIntensity: ex.physicalIntensity,
             snapshotIsWarmup: ex.isWarmup,
+            snapshotExerciseType: ex.type,
+            snapshotPayload: ex.payload,
           })
         }
       }
