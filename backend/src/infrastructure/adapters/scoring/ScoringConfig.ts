@@ -17,6 +17,8 @@ export interface ScoringConfig {
   varietyGateFactor: number
   varietyGateRecentCount: number
   targetDifficulty: number
+  maxPhysicalLoad: number
+  physicalLoadPenaltyFactor: number
 }
 
 export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
@@ -36,4 +38,6 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
   varietyGateFactor: 0.1,
   varietyGateRecentCount: 3,
   targetDifficulty: 3,
+  maxPhysicalLoad: 20,
+  physicalLoadPenaltyFactor: 0.2,
 }

@@ -234,6 +234,30 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
                     <p-toggleswitch id="field-favorite" [formControl]="ctrl('favorite')" />
                   </div>
 
+                  <div class="field">
+                    <label for="field-warmup">{{ 'exercise.field.is_warmup' | translate }}</label>
+                    <p-toggleswitch id="field-warmup" [formControl]="ctrl('isWarmup')" />
+                  </div>
+
+                  <div class="field">
+                    <label for="field-intensity">{{
+                      'exercise.field.physical_intensity' | translate
+                    }}</label>
+                    <p-inputnumber
+                      id="field-intensity"
+                      [formControl]="ctrl('physicalIntensity')"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      [step]="1"
+                      [min]="0"
+                      [max]="5"
+                      [suffix]="' / 5'"
+                    />
+                    <span style="font-size: var(--text-xs); color: var(--text-color-secondary)">
+                      {{ physicalIntensityLabel() }}
+                    </span>
+                  </div>
+
                   <p-floatlabel>
                     <p-datepicker
                       id="field-temporary-block"
@@ -284,6 +308,7 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
   @ViewChild('bookRefsPanel') private readonly bookRefsPanel?: ExerciseBooksSectionComponent
 
   private readonly categoryService = inject(CategoryService)
+  private readonly t = inject(TranslateService)
   private readonly _exerciseToFill = signal<Exercise | null>(null)
   readonly categoryTreeNodes = signal<TreeNode[]>([])
 
@@ -327,6 +352,12 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
     return this.form.get(name) as FormControl
   }
 
+  physicalIntensityLabel(): string {
+    const val = (this.ctrl('physicalIntensity')?.value as number) ?? 3
+    const key = `exercise.physical_intensity.${val}`
+    return this.t.instant(key)
+  }
+
   getStagedFiles(): File[] {
     return this.attachmentPanel?.getStagedFiles() ?? []
   }
@@ -351,5 +382,7 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
     this.ctrl('temporaryBlockUntil').setValue(
       ex.temporaryBlockUntil ? new Date(ex.temporaryBlockUntil) : null,
     )
+    this.ctrl('physicalIntensity').setValue(ex.physicalIntensity ?? 3)
+    this.ctrl('isWarmup').setValue(ex.isWarmup ?? false)
   }
 }

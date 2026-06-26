@@ -16,6 +16,9 @@ export interface CandidateExercise {
   readonly practiceCount: number
   readonly hasUnmetCriteria: boolean
   readonly isRecentlyPracticed: boolean
+  readonly physicalIntensity: number
+  readonly isWarmup: boolean
+  readonly accumulatedLoad: number
 }
 
 export interface ScoredCandidate {

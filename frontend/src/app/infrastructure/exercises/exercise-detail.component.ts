@@ -148,6 +148,23 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
         <span class="prop-value">{{ exercise.difficulty }}/5</span>
       </div>
 
+      <div class="prop-row">
+        <span class="prop-label">{{ 'exercise.field.physical_intensity' | translate }}</span>
+        <span class="prop-value">
+          {{ exercise.physicalIntensity }}/5 —
+          {{ 'exercise.physical_intensity.' + exercise.physicalIntensity | translate }}
+        </span>
+      </div>
+
+      @if (exercise.isWarmup) {
+        <div class="prop-row">
+          <span class="prop-label">{{ 'exercise.field.is_warmup' | translate }}</span>
+          <span class="prop-value" style="color: var(--primary-color); font-weight: 600;">
+            {{ 'exercise.warmup_badge' | translate }}
+          </span>
+        </div>
+      }
+
       @if (exercise.bpm) {
         <div class="prop-row">
           <span class="prop-label">{{ 'exercise.bpm' | translate }}</span>

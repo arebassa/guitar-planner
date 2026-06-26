@@ -18,6 +18,8 @@ export interface CreateExerciseData {
   bpmProgressionStep?: number | null
   favorite?: boolean
   temporaryBlockUntil?: Date | null
+  physicalIntensity?: number
+  isWarmup?: boolean
   type?: string
   payload?: Record<string, unknown>
   url?: string | null
@@ -45,6 +47,8 @@ export interface UpdateExerciseData {
   bpmProgressionStep?: number | null
   favorite?: boolean
   temporaryBlockUntil?: Date | null
+  physicalIntensity?: number
+  isWarmup?: boolean
   payload?: Record<string, unknown>
   url?: string | null
   categoryIds?: string[]

@@ -283,6 +283,34 @@ import type { CategoryTreeNode } from '../../domain/category'
           }
         </div>
 
+        <div class="filter-section">
+          <span class="filter-section-title">{{ 'exercise.filter.intensity' | translate }}</span>
+          @for (v of intensityValues; track v) {
+            <label class="filter-check-row" [for]="'int-' + v">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="selectedIntensities().has(v)"
+                (ngModelChange)="onIntensityToggle(v)"
+                [inputId]="'int-' + v"
+              />
+              <span class="difficulty-label">{{
+                'exercise.physical_intensity.' + v | translate
+              }}</span>
+            </label>
+          }
+        </div>
+
+        <div class="filter-divider"></div>
+
+        <label class="filter-check-row" for="toggle-warmup">
+          <p-toggleswitch
+            [ngModel]="showWarmupOnly()"
+            (ngModelChange)="showWarmupOnly.set($event)"
+            inputId="toggle-warmup"
+          />
+          <span>{{ 'exercise.filter.warmup_only' | translate }}</span>
+        </label>
+
         <div class="filter-divider"></div>
 
         <label class="filter-check-row" for="toggle-archived">
@@ -377,12 +405,15 @@ export class ExercisesPageComponent implements OnInit {
   readonly selectedPriorities = signal<Set<ManualPriority | null>>(new Set())
   readonly showArchived = signal(false)
   readonly showFavorites = signal(false)
+  readonly showWarmupOnly = signal(false)
+  readonly selectedIntensities = signal<Set<number>>(new Set())
   readonly searchQuery = signal('')
   readonly selectedExercise = signal<Exercise | null>(null)
 
   showTypeDialog = false
 
   readonly difficultyValues = [1, 2, 3, 4, 5]
+  readonly intensityValues = [0, 1, 2, 3, 4, 5]
 
   readonly exerciseTypes = [
     { value: 'free', labelKey: 'exercise.type_free' },
@@ -421,16 +452,20 @@ export class ExercisesPageComponent implements OnInit {
     const diffs = this.selectedDifficulties()
     const types = this.selectedTypes()
     const pris = this.selectedPriorities()
+    const intensities = this.selectedIntensities()
     const archived = this.showArchived()
     const favs = this.showFavorites()
+    const warmupOnly = this.showWarmupOnly()
 
     return this.allExercises().filter((ex) => {
       if (!archived && ex.archived) return false
       if (favs && !ex.favorite) return false
+      if (warmupOnly && !ex.isWarmup) return false
       if (catIds.size > 0 && !ex.categories.some((c) => catIds.has(c.id))) return false
       if (diffs.size > 0 && !diffs.has(ex.difficulty)) return false
       if (types.size > 0 && !types.has(ex.type)) return false
       if (pris.size > 0 && !pris.has(ex.manualPriority ?? null)) return false
+      if (intensities.size > 0 && !intensities.has(ex.physicalIntensity)) return false
       if (q && !ex.name.toLowerCase().includes(q)) return false
       return true
     })
@@ -442,8 +477,10 @@ export class ExercisesPageComponent implements OnInit {
       this.selectedDifficulties().size > 0 ||
       this.selectedTypes().size > 0 ||
       this.selectedPriorities().size > 0 ||
+      this.selectedIntensities().size > 0 ||
       this.showArchived() ||
-      this.showFavorites(),
+      this.showFavorites() ||
+      this.showWarmupOnly(),
   )
 
   async ngOnInit(): Promise<void> {
@@ -513,9 +550,21 @@ export class ExercisesPageComponent implements OnInit {
     this.selectedDifficulties.set(new Set())
     this.selectedTypes.set(new Set())
     this.selectedPriorities.set(new Set())
+    this.selectedIntensities.set(new Set())
     this.showArchived.set(false)
     this.showFavorites.set(false)
+    this.showWarmupOnly.set(false)
     this.searchQuery.set('')
+  }
+
+  onIntensityToggle(v: number): void {
+    const next = new Set(this.selectedIntensities())
+    if (next.has(v)) {
+      next.delete(v)
+    } else {
+      next.add(v)
+    }
+    this.selectedIntensities.set(next)
   }
 
   private async load(): Promise<void> {

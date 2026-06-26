@@ -40,7 +40,14 @@ export class WeightedScoringAdapter implements ExerciseScoringPort {
     const priorityMultiplier = c.manualPriorityMultipliers[priorityKey]
     const varietyMultiplier = candidate.isRecentlyPracticed ? c.varietyGateFactor : 1
 
-    const score = rawScore * priorityMultiplier * varietyMultiplier
+    // Apply penalty when adding this exercise would exceed the session physical load budget.
+    // Zero-intensity exercises (ear training, theory) are excluded from the budget entirely.
+    const wouldExceedBudget =
+      candidate.physicalIntensity > 0 &&
+      candidate.accumulatedLoad + candidate.physicalIntensity > c.maxPhysicalLoad
+    const loadMultiplier = wouldExceedBudget ? c.physicalLoadPenaltyFactor : 1
+
+    const score = rawScore * priorityMultiplier * varietyMultiplier * loadMultiplier
 
     return {
       candidate,

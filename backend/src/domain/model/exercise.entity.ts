@@ -20,6 +20,8 @@ export interface Exercise {
   readonly favorite: boolean
   readonly archived: boolean
   readonly temporaryBlockUntil: Date | null
+  readonly physicalIntensity: number
+  readonly isWarmup: boolean
   readonly type: ExerciseType
   readonly payload: Record<string, unknown>
   readonly url: string | null

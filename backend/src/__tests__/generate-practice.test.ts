@@ -65,6 +65,8 @@ const eligibleExercise: ExerciseForScoring = {
   temporaryBlockUntil: null,
   acceptedVariation: null,
   successCriteria: null,
+  physicalIntensity: 3,
+  isWarmup: false,
 }
 
 function makeTemplateRepo(overrides: Partial<TemplateRepository> = {}): TemplateRepository {

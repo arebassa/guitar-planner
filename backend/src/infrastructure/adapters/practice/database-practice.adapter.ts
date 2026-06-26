@@ -74,6 +74,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       bpm: ex.bpm,
       manualPriority: ex.manualPriority,
       temporaryBlockUntil: ex.temporaryBlockUntil,
+      physicalIntensity: ex.physicalIntensity,
+      isWarmup: ex.isWarmup,
       acceptedVariation: ex.variations[0] ?? null,
       successCriteria:
         (ex.successCriteria as

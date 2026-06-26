@@ -27,6 +27,8 @@ export interface Exercise {
   favorite: boolean
   archived: boolean
   temporaryBlockUntil: string | null
+  physicalIntensity: number
+  isWarmup: boolean
   type: string
   payload: Record<string, unknown>
   url: string | null

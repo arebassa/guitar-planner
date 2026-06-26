@@ -93,7 +93,9 @@
       "categories": "Categorías",
       "difficulty": "Dificultad",
       "type": "Tipo",
-      "priority": "Prioridad"
+      "priority": "Prioridad",
+      "intensity": "Intensidad física",
+      "warmup_only": "Solo calentamiento"
     },
     "new": "Nuevo ejercicio",
     "edit": "Editar ejercicio",
@@ -108,6 +110,15 @@
     "empty": "No hay ejercicios. Crea el primero.",
     "show_archived": "Mostrar archivados",
     "only_favorites": "Solo favoritos",
+    "warmup_badge": "🔥 Calentamiento",
+    "physical_intensity": {
+      "0": "Sin carga",
+      "1": "Muy ligera",
+      "2": "Ligera",
+      "3": "Moderada",
+      "4": "Intensa",
+      "5": "Máxima"
+    },
     "name": "Nombre",
     "description": "Descripción",
     "difficulty": "Dificultad",
@@ -198,7 +209,9 @@
       "temporary_block_until": "Bloqueado hasta",
       "favorite": "Favorito",
       "favorite_on": "Favorito",
-      "favorite_off": "Favorito"
+      "favorite_off": "Favorito",
+      "physical_intensity": "Intensidad física",
+      "is_warmup": "Calentamiento"
     },
     "priority": {
       "low": "Baja",

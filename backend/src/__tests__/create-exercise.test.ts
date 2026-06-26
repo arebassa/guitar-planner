@@ -30,6 +30,8 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
           favorite: data.favorite ?? false,
           archived: false,
           temporaryBlockUntil: data.temporaryBlockUntil ?? null,
+          physicalIntensity: data.physicalIntensity ?? 3,
+          isWarmup: data.isWarmup ?? false,
           type: data.type ?? 'free',
           payload: data.payload ?? {},
           url: data.url ?? null,
