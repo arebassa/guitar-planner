@@ -1,17 +1,11 @@
 import { Injectable, inject } from '@angular/core'
 import { HttpClient } from '@angular/common/http'
 import { firstValueFrom } from 'rxjs'
-import type {
-  Scale,
-  ScaleFingering,
-  ChromaticRoot,
-  ScaleType,
-  ScalePosition,
-} from '../domain/scale'
+import type { Scale, ScaleFingering, ChromaticRoot, ScalePosition } from '../domain/scale'
 
 export interface CreateScaleInput {
   root: ChromaticRoot
-  scaleType: ScaleType
+  scaleTypeId: string
 }
 
 export interface CreateScaleFingeringInput {
@@ -31,11 +25,11 @@ export class ScaleService {
   private readonly http = inject(HttpClient)
   private readonly base = '/library/scales'
 
-  async getAll(params?: { q?: string; root?: string[]; scaleType?: string[] }): Promise<Scale[]> {
+  async getAll(params?: { q?: string; root?: string[]; scaleTypeId?: string[] }): Promise<Scale[]> {
     const p: Record<string, string | string[]> = {}
     if (params?.q) p['q'] = params.q
     if (params?.root?.length) p['root'] = params.root
-    if (params?.scaleType?.length) p['scaleType'] = params.scaleType
+    if (params?.scaleTypeId?.length) p['scaleTypeId'] = params.scaleTypeId
     return firstValueFrom(this.http.get<Scale[]>(this.base, { params: p }))
   }
 

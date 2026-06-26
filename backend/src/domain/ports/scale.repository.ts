@@ -1,19 +1,13 @@
-import type {
-  Scale,
-  ScaleFingering,
-  ChromaticRoot,
-  ScaleType,
-  ScalePosition,
-} from '../model/scale.entity.js'
+import type { Scale, ScaleFingering, ChromaticRoot, ScalePosition } from '../model/scale.entity.js'
 
 export interface CreateScaleData {
   root: ChromaticRoot
-  scaleType: ScaleType
+  scaleTypeId: string
 }
 
 export interface UpdateScaleData {
   root?: ChromaticRoot
-  scaleType?: ScaleType
+  scaleTypeId?: string
 }
 
 export interface CreateScaleFingeringData {
@@ -35,7 +29,7 @@ export interface UpdateScaleFingeringData {
 export interface ScaleFilterParams {
   q?: string
   root?: string[]
-  scaleType?: string[]
+  scaleTypeId?: string[]
 }
 
 export interface ScaleRepository {

@@ -3,8 +3,7 @@ import { RouterModule } from '@angular/router'
 import { TranslatePipe } from '@ngx-translate/core'
 import { ScaleService } from '../../application/scale.service'
 import { ScaleFingeringDiagramComponent } from '../library/scale-fingering-diagram.component'
-import type { Scale } from '../../domain/scale'
-import { SCALE_TYPE_LABELS, type ScaleType, type ScaleDirection } from '../../domain/scale'
+import type { Scale, ScaleDirection } from '../../domain/scale'
 
 @Component({
   selector: 'app-scales-screen-renderer',

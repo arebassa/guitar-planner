@@ -326,13 +326,25 @@ model ChordProgression {
   updatedAt DateTime @updatedAt
 }
 
+model ScaleType {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  intervals Json     @db.JsonB // array of semitones 0–11, always includes 0, sorted ascending
+  scales    Scale[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model Scale {
-  id         String           @id @default(uuid())
-  root       String           // ChromaticRoot: C | C# | D | D# | E | F | F# | G | G# | A | A# | B
-  scaleType  String           // ScaleType: major | minor_natural | minor_harmonic | minor_melodic | pentatonic_major | pentatonic_minor | blues | dorian | phrygian | lydian | mixolydian | locrian | chromatic | whole_tone
-  fingerings ScaleFingering[]
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
+  id          String           @id @default(uuid())
+  root        String           // ChromaticRoot: C | C# | D | D# | E | F | F# | G | G# | A | A# | B
+  scaleTypeId String
+  scaleType   ScaleType        @relation(fields: [scaleTypeId], references: [id])
+  fingerings  ScaleFingering[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([root, scaleTypeId])
 }
 
 model ScaleFingering {

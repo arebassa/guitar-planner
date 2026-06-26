@@ -705,10 +705,47 @@ async function seedStrummingPatterns(): Promise<void> {
   console.log(`✓ ${total} strumming patterns total`)
 }
 
+// ─── ScaleTypes ────────────────────────────────────────────────────────────────
+
+const scaleTypeDefs = [
+  { name: 'Mayor', intervals: [0, 2, 4, 5, 7, 9, 11] },
+  { name: 'Menor natural', intervals: [0, 2, 3, 5, 7, 8, 10] },
+  { name: 'Menor armónica', intervals: [0, 2, 3, 5, 7, 8, 11] },
+  { name: 'Menor melódica', intervals: [0, 2, 3, 5, 7, 9, 11] },
+  { name: 'Pentatónica mayor', intervals: [0, 2, 4, 7, 9] },
+  { name: 'Pentatónica menor', intervals: [0, 3, 5, 7, 10] },
+  { name: 'Blues', intervals: [0, 3, 5, 6, 7, 10] },
+  { name: 'Dórico', intervals: [0, 2, 3, 5, 7, 9, 10] },
+  { name: 'Frigio', intervals: [0, 1, 3, 5, 7, 8, 10] },
+  { name: 'Frigia española', intervals: [0, 1, 4, 5, 7, 8, 10] },
+  { name: 'Lidio', intervals: [0, 2, 4, 6, 7, 9, 11] },
+  { name: 'Mixolidio', intervals: [0, 2, 4, 5, 7, 9, 10] },
+  { name: 'Locrio', intervals: [0, 1, 3, 5, 6, 8, 10] },
+  { name: 'Cromática', intervals: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+  { name: 'Tonos enteros', intervals: [0, 2, 4, 6, 8, 10] },
+  { name: 'Árabe', intervals: [0, 1, 4, 5, 7, 8, 11] },
+  { name: 'Menor húngara', intervals: [0, 2, 3, 6, 7, 8, 11] },
+]
+
+async function seedScaleTypes(): Promise<void> {
+  const existing = await prisma.scaleType.count()
+  if (existing > 0) {
+    console.log('✓ ScaleTypes already seeded — skipping')
+    return
+  }
+  for (const def of scaleTypeDefs) {
+    await prisma.scaleType.create({ data: { name: def.name, intervals: def.intervals } })
+  }
+  console.log(`✓ ${scaleTypeDefs.length} scale types`)
+}
+
 async function main() {
   // 1. Catalog values (always idempotent)
   await prisma.catalogValue.createMany({ data: catalogValues, skipDuplicates: true })
   console.log(`✓ ${catalogValues.length} catalog values`)
+
+  // ScaleTypes (always idempotent — has own guard)
+  await seedScaleTypes()
 
   // Ensure seed chords exist; update root/quality from the current chord name (handles renames)
   for (const chord of chordDefs) {

@@ -1,7 +1,7 @@
 import { Component, Input, OnChanges } from '@angular/core'
 import { CommonModule } from '@angular/common'
-import type { ScaleFingering, ScalePosition, ScaleDisplayMode } from '../../domain/scale'
-import { CHROMATIC_ROOTS, type ChromaticRoot, type ScaleType } from '../../domain/scale'
+import type { ScaleFingering, ScalePosition, ScaleDisplayMode, ScaleType } from '../../domain/scale'
+import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
 
 // Standard EADGBE tuning: string index 0 = string 6 (low E), index 5 = string 1 (high e)
 // String 1 (high e) = E4, String 2 = B3, String 3 = G3, String 4 = D3, String 5 = A2, String 6 = E2
@@ -134,7 +134,7 @@ export class ScaleFingeringDiagramComponent implements OnChanges {
   @Input({ required: true }) fingering!: ScaleFingering
   @Input() displayMode: ScaleDisplayMode = 'empty'
   @Input() root: ChromaticRoot = 'C'
-  @Input() scaleType: ScaleType = 'major'
+  @Input() scaleType: ScaleType | null = null
   @Input() size: 'sm' | 'md' | 'lg' = 'md'
 
   readonly PAD_LEFT = 24

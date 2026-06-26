@@ -6,8 +6,8 @@ import { InputText } from 'primeng/inputtext'
 import { InputNumber } from 'primeng/inputnumber'
 import { Select } from 'primeng/select'
 import { ScaleFingeringDiagramComponent } from './scale-fingering-diagram.component'
-import type { ScaleFingering, ScalePosition, ScaleDisplayMode } from '../../domain/scale'
-import { type ChromaticRoot, type ScaleType } from '../../domain/scale'
+import type { ScaleFingering, ScalePosition, ScaleDisplayMode, ScaleType } from '../../domain/scale'
+import { type ChromaticRoot } from '../../domain/scale'
 
 interface CellKey {
   string: number
@@ -309,7 +309,7 @@ function cellKey(s: number, f: number): string {
 export class ScaleFingeringEditorComponent implements OnChanges {
   @Input() fingeringToEdit: ScaleFingering | null = null
   @Input() root: ChromaticRoot = 'C'
-  @Input() scaleType: ScaleType = 'major'
+  @Input() scaleType: ScaleType | null = null
   @Input() nextOrder = 1
   @Output() saved = new EventEmitter<{
     label: string

@@ -11,14 +11,9 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { ScaleService } from '../../application/scale.service'
-import type { Scale } from '../../domain/scale'
-import {
-  CHROMATIC_ROOTS,
-  SCALE_TYPE_LABELS,
-  SCALE_TYPE_FAMILIES,
-  type ChromaticRoot,
-  type ScaleType,
-} from '../../domain/scale'
+import { ScaleTypeService } from '../../application/scale-type.service'
+import type { Scale, ScaleTypeWithCount } from '../../domain/scale'
+import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
 
 @Component({
   selector: 'app-library-scales-page',
@@ -62,14 +57,6 @@ import {
         letter-spacing: 0.08em;
         color: var(--text-color-secondary);
         margin-bottom: 8px;
-      }
-      .filter-group-label {
-        display: block;
-        font-size: var(--text-xs);
-        color: var(--text-color-secondary);
-        font-style: italic;
-        margin-bottom: 4px;
-        margin-top: 8px;
       }
       .clear-btn {
         display: block;
@@ -243,17 +230,18 @@ import {
 
         <div class="filter-section">
           <span class="filter-section-title">{{ 'library.scale.filter_type' | translate }}</span>
-          @for (family of families; track family.label) {
-            <span class="filter-group-label">{{ family.label }}</span>
-            <div class="chip-group" style="margin-bottom: 4px">
-              @for (t of family.types; track t) {
+          @if (typesLoading()) {
+            <p-skeleton height="80px" styleClass="w-full" />
+          } @else {
+            <div class="chip-group">
+              @for (st of scaleTypes(); track st.id) {
                 <button
                   type="button"
                   class="chip"
-                  [class.chip--active]="selectedTypes().has(t)"
-                  (click)="toggleType(t)"
+                  [class.chip--active]="selectedTypeIds().has(st.id)"
+                  (click)="toggleType(st.id)"
                 >
-                  {{ typeLabel(t) }}
+                  {{ st.name }}
                 </button>
               }
             </div>
@@ -300,7 +288,7 @@ import {
                 <span class="scale-row__name">{{ scale.name }}</span>
                 <div class="scale-row__meta">
                   <p-tag [value]="scale.root" severity="secondary" />
-                  <p-tag [value]="typeLabel(scale.scaleType)" severity="secondary" />
+                  <p-tag [value]="scale.scaleType.name" severity="secondary" />
                   <span
                     >{{ scale.fingerings.length }}
                     {{ 'library.scale.fingerings_count' | translate }}</span
@@ -340,30 +328,30 @@ import {
 export class LibraryScalesPageComponent implements OnInit {
   readonly router = inject(Router)
   private readonly service = inject(ScaleService)
+  private readonly scaleTypeService = inject(ScaleTypeService)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
   readonly scales = signal<Scale[]>([])
+  readonly scaleTypes = signal<ScaleTypeWithCount[]>([])
   readonly loading = signal(false)
+  readonly typesLoading = signal(false)
   readonly selectedRoots = signal<Set<ChromaticRoot>>(new Set())
-  readonly selectedTypes = signal<Set<ScaleType>>(new Set())
+  readonly selectedTypeIds = signal<Set<string>>(new Set())
   searchQuery = ''
 
   readonly allRoots = CHROMATIC_ROOTS
-  readonly families = SCALE_TYPE_FAMILIES
 
   readonly hasFilters = computed(
     () =>
-      this.selectedRoots().size > 0 || this.selectedTypes().size > 0 || this.searchQuery.length > 0,
+      this.selectedRoots().size > 0 ||
+      this.selectedTypeIds().size > 0 ||
+      this.searchQuery.length > 0,
   )
 
-  typeLabel(t: ScaleType): string {
-    return SCALE_TYPE_LABELS[t]
-  }
-
   async ngOnInit(): Promise<void> {
-    await this.load()
+    await Promise.all([this.loadTypes(), this.load()])
   }
 
   toggleRoot(root: ChromaticRoot): void {
@@ -375,10 +363,10 @@ export class LibraryScalesPageComponent implements OnInit {
     void this.load()
   }
 
-  toggleType(type: ScaleType): void {
-    this.selectedTypes.update((s) => {
+  toggleType(id: string): void {
+    this.selectedTypeIds.update((s) => {
       const next = new Set(s)
-      next.has(type) ? next.delete(type) : next.add(type)
+      next.has(id) ? next.delete(id) : next.add(id)
       return next
     })
     void this.load()
@@ -386,7 +374,7 @@ export class LibraryScalesPageComponent implements OnInit {
 
   clearFilters(): void {
     this.selectedRoots.set(new Set())
-    this.selectedTypes.set(new Set())
+    this.selectedTypeIds.set(new Set())
     this.searchQuery = ''
     void this.load()
   }
@@ -426,7 +414,7 @@ export class LibraryScalesPageComponent implements OnInit {
         await this.service.getAll({
           q: this.searchQuery || undefined,
           root: this.selectedRoots().size ? [...this.selectedRoots()] : undefined,
-          scaleType: this.selectedTypes().size ? [...this.selectedTypes()] : undefined,
+          scaleTypeId: this.selectedTypeIds().size ? [...this.selectedTypeIds()] : undefined,
         }),
       )
     } catch {
@@ -437,6 +425,17 @@ export class LibraryScalesPageComponent implements OnInit {
       })
     } finally {
       this.loading.set(false)
+    }
+  }
+
+  private async loadTypes(): Promise<void> {
+    this.typesLoading.set(true)
+    try {
+      this.scaleTypes.set(await this.scaleTypeService.getAll())
+    } catch {
+      // silently ignore — filter chips just won't appear
+    } finally {
+      this.typesLoading.set(false)
     }
   }
 }

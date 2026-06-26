@@ -8,16 +8,22 @@ import type {
   ScaleFilterParams,
 } from '../../../domain/ports/scale.repository.js'
 import type { Scale, ScaleFingering, ScalePosition } from '../../../domain/model/scale.entity.js'
-import {
-  deriveScaleName,
-  type ChromaticRoot,
-  type ScaleType,
-} from '../../../domain/model/scale.entity.js'
+import { deriveScaleName, type ChromaticRoot } from '../../../domain/model/scale.entity.js'
+import type { ScaleType } from '../../../domain/model/scale-type.entity.js'
+
+type ScaleTypeRow = {
+  id: string
+  name: string
+  intervals: unknown
+  createdAt: Date
+  updatedAt: Date
+}
 
 type ScaleRow = {
   id: string
   root: string
-  scaleType: string
+  scaleTypeId: string
+  scaleType: ScaleTypeRow
   createdAt: Date
   updatedAt: Date
   fingerings: ScaleFingeringRow[]
@@ -40,35 +46,44 @@ export class DatabaseScaleAdapter implements ScaleRepository {
 
   async create(data: CreateScaleData): Promise<Scale> {
     const row = await this.prisma.scale.create({
-      data: { root: data.root, scaleType: data.scaleType },
-      include: { fingerings: { orderBy: { order: 'asc' } } },
+      data: { root: data.root, scaleTypeId: data.scaleTypeId },
+      include: {
+        scaleType: true,
+        fingerings: { orderBy: { order: 'asc' } },
+      },
     })
-    return this.toEntity(row)
+    return this.toEntity(row as ScaleRow)
   }
 
   async findAll(params?: ScaleFilterParams): Promise<Scale[]> {
     const where: Prisma.ScaleWhereInput = {}
     if (params?.root?.length) where.root = { in: params.root }
-    if (params?.scaleType?.length) where.scaleType = { in: params.scaleType }
-    // Text search: match root or scaleType label — filter in-memory after fetch if q provided
+    if (params?.scaleTypeId?.length) where.scaleTypeId = { in: params.scaleTypeId }
     const rows = await this.prisma.scale.findMany({
       where,
-      include: { fingerings: { orderBy: { order: 'asc' } } },
-      orderBy: [{ root: 'asc' }, { scaleType: 'asc' }],
+      include: {
+        scaleType: true,
+        fingerings: { orderBy: { order: 'asc' } },
+      },
+      orderBy: [{ root: 'asc' }, { scaleType: { name: 'asc' } }],
     })
+    const entities = rows.map((r) => this.toEntity(r as ScaleRow))
     if (params?.q) {
       const q = params.q.toLowerCase()
-      return rows.map((r) => this.toEntity(r)).filter((s) => s.name.toLowerCase().includes(q))
+      return entities.filter((s) => s.name.toLowerCase().includes(q))
     }
-    return rows.map((r) => this.toEntity(r))
+    return entities
   }
 
   async findById(id: string): Promise<Scale | null> {
     const row = await this.prisma.scale.findUnique({
       where: { id },
-      include: { fingerings: { orderBy: { order: 'asc' } } },
+      include: {
+        scaleType: true,
+        fingerings: { orderBy: { order: 'asc' } },
+      },
     })
-    return row ? this.toEntity(row) : null
+    return row ? this.toEntity(row as ScaleRow) : null
   }
 
   async update(id: string, data: UpdateScaleData): Promise<Scale> {
@@ -76,11 +91,14 @@ export class DatabaseScaleAdapter implements ScaleRepository {
       where: { id },
       data: {
         ...(data.root !== undefined && { root: data.root }),
-        ...(data.scaleType !== undefined && { scaleType: data.scaleType }),
+        ...(data.scaleTypeId !== undefined && { scaleTypeId: data.scaleTypeId }),
       },
-      include: { fingerings: { orderBy: { order: 'asc' } } },
+      include: {
+        scaleType: true,
+        fingerings: { orderBy: { order: 'asc' } },
+      },
     })
-    return this.toEntity(row)
+    return this.toEntity(row as ScaleRow)
   }
 
   async delete(id: string): Promise<void> {
@@ -143,11 +161,19 @@ export class DatabaseScaleAdapter implements ScaleRepository {
   }
 
   private toEntity(row: ScaleRow): Scale {
+    const scaleType: ScaleType = {
+      id: row.scaleType.id,
+      name: row.scaleType.name,
+      intervals: row.scaleType.intervals as number[],
+      createdAt: row.scaleType.createdAt,
+      updatedAt: row.scaleType.updatedAt,
+    }
     return {
       id: row.id,
       root: row.root as ChromaticRoot,
-      scaleType: row.scaleType as ScaleType,
-      name: deriveScaleName(row.root as ChromaticRoot, row.scaleType as ScaleType),
+      scaleTypeId: row.scaleTypeId,
+      scaleType,
+      name: deriveScaleName(row.root as ChromaticRoot, row.scaleType.name),
       fingerings: row.fingerings.map((f) => this.toFingeringEntity(f)),
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

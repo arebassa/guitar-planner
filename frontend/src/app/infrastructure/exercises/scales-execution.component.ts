@@ -3,7 +3,6 @@ import { TranslatePipe } from '@ngx-translate/core'
 import { ScaleService } from '../../application/scale.service'
 import { ScaleFingeringDiagramComponent } from '../library/scale-fingering-diagram.component'
 import type { Scale, ScaleFingering, ScaleDisplayMode, ScaleDirection } from '../../domain/scale'
-import { SCALE_TYPE_LABELS } from '../../domain/scale'
 
 @Component({
   selector: 'app-scales-execution',
@@ -166,8 +165,7 @@ export class ScalesExecutionComponent implements OnInit {
   })
 
   get scaleTypeLabel(): string {
-    const t = this.scale()?.scaleType
-    return t ? (SCALE_TYPE_LABELS[t] ?? t) : ''
+    return this.scale()?.scaleType.name ?? ''
   }
 
   get directionLabel(): string {

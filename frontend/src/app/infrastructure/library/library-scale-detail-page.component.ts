@@ -140,7 +140,7 @@ import { ScaleFingeringEditorComponent } from './scale-fingering-editor.componen
       } @else if (scale()) {
         <div class="meta-tags">
           <span class="meta-tag">{{ scale()!.root }}</span>
-          <span class="meta-tag">{{ scale()!.scaleType }}</span>
+          <span class="meta-tag">{{ scale()!.scaleType.name }}</span>
         </div>
 
         <!-- Fingering editor (inline) -->
