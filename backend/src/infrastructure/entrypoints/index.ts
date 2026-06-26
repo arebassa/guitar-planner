@@ -73,6 +73,7 @@ import { ChordChangesExerciseTypePlugin } from '../adapters/exercise-type/chord-
 import { StrummingExerciseTypePlugin } from '../adapters/exercise-type/strumming-exercise-type.plugin.js'
 import { ChordProgressionExerciseTypePlugin } from '../adapters/exercise-type/chord-progression-exercise-type.plugin.js'
 import { FretboardNotesExerciseTypePlugin } from '../adapters/exercise-type/fretboard-notes-exercise-type.plugin.js'
+import { ScalesExerciseTypePlugin } from '../adapters/exercise-type/scales-exercise-type.plugin.js'
 import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
 import { FreeCriterionPlugin } from '../adapters/success-criterion/free-criterion.plugin.js'
 import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
@@ -138,6 +139,19 @@ import { GetBookReferences } from '../../application/usecases/GetBookReferences.
 import { GetBookExercises } from '../../application/usecases/GetBookExercises.js'
 import { UpdateBookReference } from '../../application/usecases/UpdateBookReference.js'
 import { DeleteBookReference } from '../../application/usecases/DeleteBookReference.js'
+import { registerScaleRoutes } from './routes/scale.routes.js'
+import { DatabaseScaleAdapter } from '../adapters/scale/database-scale.adapter.js'
+import { CreateScale } from '../../application/usecases/CreateScale.js'
+import { UpdateScale } from '../../application/usecases/UpdateScale.js'
+import { DeleteScale } from '../../application/usecases/DeleteScale.js'
+import { GetScales } from '../../application/usecases/GetScales.js'
+import { GetScale } from '../../application/usecases/GetScale.js'
+import {
+  AddScaleFingering,
+  UpdateScaleFingering,
+  DeleteScaleFingering,
+  ReorderScaleFingerings,
+} from '../../application/usecases/ManageScaleFingering.js'
 
 const prisma = new PrismaClient()
 
@@ -148,6 +162,7 @@ const chordFingeringRepo = new DatabaseChordFingeringAdapter(prisma)
 const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
+const scaleRepo = new DatabaseScaleAdapter(prisma)
 
 const fileStorage = new DiskFileStorageAdapter(UPLOADS_ROOT)
 const attachmentRepo = new DatabaseAttachmentAdapter(prisma)
@@ -159,6 +174,7 @@ exerciseTypeRegistry.register(new ChordChangesExerciseTypePlugin())
 exerciseTypeRegistry.register(new StrummingExerciseTypePlugin())
 exerciseTypeRegistry.register(new ChordProgressionExerciseTypePlugin())
 exerciseTypeRegistry.register(new FretboardNotesExerciseTypePlugin())
+exerciseTypeRegistry.register(new ScalesExerciseTypePlugin())
 
 const criterionRegistry = new SuccessCriterionRegistryAdapter()
 criterionRegistry.register(new FreeCriterionPlugin())
@@ -307,6 +323,18 @@ registerFretboardDrillRoutes(app, {
   delete: new DeleteFretboardDrill(fretboardDrillRepo),
   getAll: new GetFretboardDrills(fretboardDrillRepo),
   getOne: new GetFretboardDrill(fretboardDrillRepo),
+})
+
+registerScaleRoutes(app, {
+  create: new CreateScale(scaleRepo),
+  update: new UpdateScale(scaleRepo),
+  delete: new DeleteScale(scaleRepo),
+  getAll: new GetScales(scaleRepo),
+  getOne: new GetScale(scaleRepo),
+  addFingering: new AddScaleFingering(scaleRepo),
+  updateFingering: new UpdateScaleFingering(scaleRepo),
+  deleteFingering: new DeleteScaleFingering(scaleRepo),
+  reorderFingerings: new ReorderScaleFingerings(scaleRepo),
 })
 
 const bookReferenceRepo = new DatabaseBookReferenceAdapter(prisma)
