@@ -16,6 +16,18 @@ export class ChordChangesExerciseTypePlugin implements ExerciseTypePlugin {
     if (!Array.isArray(p['chords']) || (p['chords'] as unknown[]).length < 2) {
       throw Object.assign(new Error('chord_changes requires at least 2 chords'), { status: 422 })
     }
+    for (const item of p['chords'] as unknown[]) {
+      if (
+        typeof item !== 'object' ||
+        item === null ||
+        typeof (item as Record<string, unknown>)['chordId'] !== 'string'
+      ) {
+        throw Object.assign(
+          new Error('chord_changes chords must be objects with chordId and optional fingeringId'),
+          { status: 422 },
+        )
+      }
+    }
 
     if (!VALID_SEQUENCE_TYPES.has(p['sequenceType'] as string)) {
       throw Object.assign(new Error('sequenceType must be "sequential" or "random"'), {

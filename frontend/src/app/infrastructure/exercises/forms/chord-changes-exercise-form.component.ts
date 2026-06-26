@@ -29,6 +29,7 @@ import {
 } from '../../shared/validation-summary.component'
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { ChordProgressionFormComponent } from '../../library/chord-progression-form.component'
+import { ChordFingeringPickerComponent } from '../../library/chord-fingering-picker.component'
 import { AttachmentService } from '../../../application/attachment.service'
 import { ExerciseService } from '../../../application/exercise.service'
 import { VariationService } from '../../../application/variation.service'
@@ -76,6 +77,7 @@ interface ChordRef {
     ValidationSummaryComponent,
     ExerciseFormBaseFieldsComponent,
     ChordProgressionFormComponent,
+    ChordFingeringPickerComponent,
   ],
   styles: [
     `
@@ -167,6 +169,21 @@ interface ChordRef {
         display: flex;
         gap: 8px;
         justify-content: flex-end;
+      }
+      .chord-pool-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px 0;
+      }
+      .chord-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .chord-row span {
+        flex: 1;
+        font-size: 14px;
       }
       @media (max-width: 767px) {
         .page-content {
@@ -292,6 +309,21 @@ interface ChordRef {
                   />
                 }
               </div>
+
+              @if (selectedChords().length > 0) {
+                <div class="chord-pool-list">
+                  @for (ref of selectedChords(); track ref.chordId) {
+                    <div class="chord-row">
+                      <span>{{ chordNameById(ref.chordId) }}</span>
+                      <app-chord-fingering-picker
+                        [chordId]="ref.chordId"
+                        [value]="ref.fingeringId"
+                        (valueChange)="onFingeringChange(ref.chordId, $event)"
+                      />
+                    </div>
+                  }
+                </div>
+              }
 
               @if (loadingFromProgression()) {
                 <p-autoComplete
@@ -551,6 +583,7 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   readonly progressionSearchResults = signal<ChordProgression[]>([])
 
   chordAutocompleteModel: Chord[] = []
+  private readonly chordNameCache = new Map<string, string>()
   newProgressionForm = new FormGroup({ ...createChordProgressionFormControls() })
 
   readonly sequenceTypeOptions = [
@@ -623,14 +656,13 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     if (this.form.invalid || !this.isTouched()) return
 
     const fc = this.form.controls
-    const chordIds = this.selectedChords().map((ref) => ref.chordId)
 
     const payload = {
       ...extractBaseExercisePayload(this.form),
       type: 'chord_changes' as const,
       payload: {
         version: 1,
-        chords: chordIds,
+        chords: this.selectedChords(),
         sequenceType: fc.sequenceType.value,
         generationMode: fc.generationMode.value,
         sequence:
@@ -665,12 +697,25 @@ export class ChordChangesExerciseFormComponent implements OnInit {
 
   searchChords(event: { query: string }): void {
     this.chordService.search(event.query).then((results) => {
+      for (const c of results) this.chordNameCache.set(c.id, c.name)
       this.chordSearchResults.set(results)
     })
   }
 
+  chordNameById(id: string): string {
+    return this.chordNameCache.get(id) ?? id
+  }
+
+  onFingeringChange(chordId: string, fingeringId: string | null): void {
+    this.selectedChords.update((list) =>
+      list.map((ref) => (ref.chordId === chordId ? { ...ref, fingeringId } : ref)),
+    )
+    this.isTouched.set(true)
+  }
+
   onChordSelected(event: { value: Chord }): void {
     const chord = event.value
+    this.chordNameCache.set(chord.id, chord.name)
     if (!this.selectedChords().find((ref) => ref.chordId === chord.id)) {
       this.selectedChords.update((list) => [...list, { chordId: chord.id, fingeringId: null }])
       if (this.form.controls.generationMode.value === 'fixed') {
@@ -835,12 +880,27 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     )
     const rc = p['randomConstraints'] as Record<string, number> | null
     if (rc) this.form.controls.randomSequenceLength.setValue(rc['sequenceLength'] ?? null)
-    const chordIds = (p['chords'] as string[]) ?? []
-    this.selectedChords.set(chordIds.map((id) => ({ chordId: id, fingeringId: null })))
-    this.form.controls.chordCount.setValue(chordIds.length)
-    const resolvedChords = chordIds.map((id) => ({ id, name: id }) as Chord)
-    this.fixedSequence.set(resolvedChords)
-    this.chordAutocompleteModel = resolvedChords
+    const rawChords = (p['chords'] as unknown[]) ?? []
+    const chords: ChordRef[] = rawChords.map((item) => {
+      if (typeof item === 'string') return { chordId: item, fingeringId: null }
+      const obj = item as Record<string, unknown>
+      return {
+        chordId: obj['chordId'] as string,
+        fingeringId: (obj['fingeringId'] as string | null) ?? null,
+      }
+    })
+    this.selectedChords.set(chords)
+    this.form.controls.chordCount.setValue(chords.length)
+    void this.chordService.search('').then((allChords) => {
+      for (const c of allChords) this.chordNameCache.set(c.id, c.name)
+      const resolved = chords.map(
+        (ref) =>
+          allChords.find((c) => c.id === ref.chordId) ??
+          ({ id: ref.chordId, name: ref.chordId } as Chord),
+      )
+      this.fixedSequence.set(resolved)
+      this.chordAutocompleteModel = resolved
+    })
     if (typeof p['chordProgressionId'] === 'string') {
       this.sourceProgressionId.set(p['chordProgressionId'])
     }

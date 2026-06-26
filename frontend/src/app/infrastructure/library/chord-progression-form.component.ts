@@ -9,11 +9,20 @@ import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
 import type { ChordRef } from '../../domain/chord-progression'
 import { createChordProgressionFormControls } from './chord-progression-form.utils'
+import { ChordFingeringPickerComponent } from './chord-fingering-picker.component'
 
 @Component({
   selector: 'app-chord-progression-form',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, TranslatePipe, InputText, AutoComplete, OrderList],
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    TranslatePipe,
+    InputText,
+    AutoComplete,
+    OrderList,
+    ChordFingeringPickerComponent,
+  ],
   styles: [
     `
       .chord-progression-form {
@@ -30,6 +39,16 @@ import { createChordProgressionFormControls } from './chord-progression-form.uti
         font-size: 0.875rem;
         font-weight: 500;
         color: var(--text-color-secondary);
+      }
+      .chord-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+      }
+      .chord-row span {
+        flex: 1;
+        font-size: 14px;
       }
     `,
   ],
@@ -70,7 +89,14 @@ import { createChordProgressionFormControls } from './chord-progression-form.uti
         @if (selectedChords().length > 0) {
           <p-orderlist [value]="orderedChords" [dragdrop]="true" (onReorder)="onReorder()">
             <ng-template #item let-ref>
-              <span>{{ chordNameById(ref.chordId) }}</span>
+              <div class="chord-row">
+                <span>{{ chordNameById(ref.chordId) }}</span>
+                <app-chord-fingering-picker
+                  [chordId]="ref.chordId"
+                  [value]="ref.fingeringId"
+                  (valueChange)="onFingeringChange(ref.chordId, $event)"
+                />
+              </div>
             </ng-template>
           </p-orderlist>
         }
@@ -152,6 +178,16 @@ export class ChordProgressionFormComponent implements OnInit {
   onReorder(): void {
     const updated = [...this.orderedChords]
     this.selectedChords.set(updated)
+    this.ctrl('chords').setValue(updated)
+    this.touched.emit()
+  }
+
+  onFingeringChange(chordId: string, fingeringId: string | null): void {
+    const updated = this.selectedChords().map((r) =>
+      r.chordId === chordId ? { ...r, fingeringId } : r,
+    )
+    this.selectedChords.set(updated)
+    this.orderedChords = updated
     this.ctrl('chords').setValue(updated)
     this.touched.emit()
   }
