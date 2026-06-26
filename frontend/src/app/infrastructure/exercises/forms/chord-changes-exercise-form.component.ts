@@ -21,7 +21,7 @@ import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Toast } from 'primeng/toast'
 import { Skeleton } from 'primeng/skeleton'
 import { AutoComplete } from 'primeng/autocomplete'
-import { OrderList } from 'primeng/orderlist'
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import {
   ValidationSummaryComponent,
@@ -73,7 +73,7 @@ interface ChordRef {
     Toast,
     Skeleton,
     AutoComplete,
-    OrderList,
+    DragDropModule,
     ValidationSummaryComponent,
     ExerciseFormBaseFieldsComponent,
     ChordProgressionFormComponent,
@@ -173,21 +173,77 @@ interface ChordRef {
       .chord-pool-list {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        padding: 8px 0;
+        gap: 4px;
       }
       .chord-row {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 6px 8px;
+        padding: 4px 8px;
         background: var(--surface-hover);
-        border-radius: var(--radius-sm, 4px);
+        border-radius: 4px;
       }
       .chord-row span {
         flex: 1;
         font-size: 14px;
         color: var(--text-color);
+      }
+      .chord-drag-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .chord-drag-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px;
+        background: var(--surface-hover);
+        border: 1px solid transparent;
+        border-radius: 4px;
+        transition: border-color 0.15s;
+      }
+      .chord-drag-item:hover {
+        border-color: var(--surface-border);
+      }
+      .chord-drag-handle {
+        cursor: grab;
+        color: var(--text-color-secondary);
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .chord-drag-handle:active {
+        cursor: grabbing;
+      }
+      .chord-drag-name {
+        flex: 1;
+        font-size: 14px;
+        color: var(--text-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cdk-drag-preview {
+        background: var(--surface-card);
+        border: 1px solid var(--primary-color);
+        border-radius: 4px;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      }
+      .cdk-drag-placeholder {
+        background: var(--surface-border);
+        border-radius: 4px;
+        opacity: 0.4;
+      }
+      .cdk-drag-animating {
+        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+      }
+      .chord-drag-list.cdk-drop-list-dragging .chord-drag-item:not(.cdk-drag-placeholder) {
+        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
       }
       @media (max-width: 767px) {
         .page-content {
@@ -399,14 +455,20 @@ interface ChordRef {
                 <label for="field-sequence">{{
                   'exercise.chord_changes.sequence' | translate
                 }}</label>
-                <p-orderlist
-                  id="field-sequence"
-                  [value]="fixedSequence()"
-                  [dragdrop]="true"
-                  (onReorder)="onSequenceReorder($event)"
+                <div
+                  cdkDropList
+                  (cdkDropListDropped)="onSequenceDrop($event)"
+                  class="chord-drag-list"
                 >
-                  <ng-template #item let-item>{{ item.name }}</ng-template>
-                </p-orderlist>
+                  @for (chord of fixedSequence(); track chord.id) {
+                    <div cdkDrag class="chord-drag-item">
+                      <span class="chord-drag-handle" cdkDragHandle>
+                        <i class="pi pi-bars"></i>
+                      </span>
+                      <span class="chord-drag-name">{{ chord.name }}</span>
+                    </div>
+                  }
+                </div>
               </div>
             }
 
@@ -737,8 +799,10 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     this.form.controls.chordCount.setValue(this.selectedChords().length)
   }
 
-  onSequenceReorder(event: { value: Chord[] }): void {
-    this.fixedSequence.set(event.value)
+  onSequenceDrop(event: CdkDragDrop<Chord[]>): void {
+    const seq = [...this.fixedSequence()]
+    moveItemInArray(seq, event.previousIndex, event.currentIndex)
+    this.fixedSequence.set(seq)
   }
 
   openProgressionPicker(): void {

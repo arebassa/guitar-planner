@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { AutoComplete } from 'primeng/autocomplete'
-import { OrderList } from 'primeng/orderlist'
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
 import type { ChordRef } from '../../domain/chord-progression'
@@ -20,7 +20,7 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
     TranslatePipe,
     InputText,
     AutoComplete,
-    OrderList,
+    DragDropModule,
     ChordFingeringPickerComponent,
   ],
   styles: [
@@ -40,19 +40,65 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         font-weight: 500;
         color: var(--text-color-secondary);
       }
-      .chord-row {
+      .chord-drag-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .chord-drag-item {
         display: flex;
         align-items: center;
         gap: 8px;
-        width: 100%;
-        padding: 6px 8px;
+        padding: 4px 8px;
         background: var(--surface-hover);
-        border-radius: var(--radius-sm, 4px);
+        border: 1px solid transparent;
+        border-radius: 4px;
+        transition: border-color 0.15s;
+        box-sizing: border-box;
       }
-      .chord-row span {
+      .chord-drag-item:hover {
+        border-color: var(--surface-border);
+      }
+      .chord-drag-handle {
+        cursor: grab;
+        color: var(--text-color-secondary);
+        display: flex;
+        align-items: center;
+        padding: 2px 2px;
+        flex-shrink: 0;
+      }
+      .chord-drag-handle:active {
+        cursor: grabbing;
+      }
+      .chord-drag-name {
         flex: 1;
         font-size: 14px;
         color: var(--text-color);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cdk-drag-preview {
+        background: var(--surface-card);
+        border: 1px solid var(--primary-color);
+        border-radius: 4px;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      }
+      .cdk-drag-placeholder {
+        background: var(--surface-border);
+        border-radius: 4px;
+        opacity: 0.4;
+      }
+      .cdk-drag-animating {
+        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+      }
+      .chord-drag-list.cdk-drop-list-dragging .chord-drag-item:not(.cdk-drag-placeholder) {
+        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
       }
     `,
   ],
@@ -91,18 +137,21 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         </p-autocomplete>
 
         @if (selectedChords().length > 0) {
-          <p-orderlist [value]="orderedChords" [dragdrop]="true" (onReorder)="onReorder()">
-            <ng-template #item let-ref>
-              <div class="chord-row">
-                <span>{{ chordNameById(ref.chordId) }}</span>
+          <div cdkDropList (cdkDropListDropped)="onDrop($event)" class="chord-drag-list">
+            @for (ref of orderedChords; track ref.chordId) {
+              <div cdkDrag class="chord-drag-item">
+                <span class="chord-drag-handle" cdkDragHandle>
+                  <i class="pi pi-bars"></i>
+                </span>
+                <span class="chord-drag-name">{{ chordNameById(ref.chordId) }}</span>
                 <app-chord-fingering-picker
                   [chordId]="ref.chordId"
                   [value]="ref.fingeringId"
                   (valueChange)="onFingeringChange(ref.chordId, $event)"
                 />
               </div>
-            </ng-template>
-          </p-orderlist>
+            }
+          </div>
         }
       </div>
 
@@ -179,7 +228,8 @@ export class ChordProgressionFormComponent implements OnInit {
     this.touched.emit()
   }
 
-  onReorder(): void {
+  onDrop(event: CdkDragDrop<ChordRef[]>): void {
+    moveItemInArray(this.orderedChords, event.previousIndex, event.currentIndex)
     const updated = [...this.orderedChords]
     this.selectedChords.set(updated)
     this.ctrl('chords').setValue(updated)
