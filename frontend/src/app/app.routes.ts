@@ -23,6 +23,9 @@ import { LibraryStrummingPatternsPageComponent } from './infrastructure/library/
 import { LibraryStrummingPatternFormPageComponent } from './infrastructure/library/library-strumming-pattern-form-page.component'
 import { LibraryChordProgressionsPageComponent } from './infrastructure/library/library-chord-progressions-page.component'
 import { LibraryChordProgressionFormPageComponent } from './infrastructure/library/library-chord-progression-form-page.component'
+import { LibraryBooksPageComponent } from './infrastructure/library/library-books-page.component'
+import { LibraryBookFormPageComponent } from './infrastructure/library/library-book-form-page.component'
+import { LibraryBookDetailPageComponent } from './infrastructure/library/library-book-detail-page.component'
 import { SettingsPageComponent } from './infrastructure/settings/settings-page.component'
 
 export const routes: Routes = [
@@ -100,6 +103,15 @@ export const routes: Routes = [
               { path: '', component: LibraryChordProgressionsPageComponent },
               { path: 'new', component: LibraryChordProgressionFormPageComponent },
               { path: ':id/edit', component: LibraryChordProgressionFormPageComponent },
+            ],
+          },
+          {
+            path: 'books',
+            children: [
+              { path: '', component: LibraryBooksPageComponent },
+              { path: 'new', component: LibraryBookFormPageComponent },
+              { path: ':id', component: LibraryBookDetailPageComponent },
+              { path: ':id/edit', component: LibraryBookFormPageComponent },
             ],
           },
         ],

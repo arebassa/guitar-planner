@@ -115,6 +115,14 @@ import { UpdateChordProgression } from '../../application/usecases/UpdateChordPr
 import { DeleteChordProgression } from '../../application/usecases/DeleteChordProgression.js'
 import { GetChordProgressions } from '../../application/usecases/GetChordProgressions.js'
 import { GetChordProgression } from '../../application/usecases/GetChordProgression.js'
+import { registerBookRoutes } from './routes/book.routes.js'
+import { DatabaseBookAdapter } from '../adapters/book/database-book.adapter.js'
+import { CreateBook } from '../../application/usecases/CreateBook.js'
+import { GetBooks } from '../../application/usecases/GetBooks.js'
+import { GetBook } from '../../application/usecases/GetBook.js'
+import { UpdateBook } from '../../application/usecases/UpdateBook.js'
+import { DeleteBook } from '../../application/usecases/DeleteBook.js'
+import { UploadBookCover } from '../../application/usecases/UploadBookCover.js'
 
 const prisma = new PrismaClient()
 
@@ -263,6 +271,17 @@ registerChordProgressionRoutes(app, {
   delete: new DeleteChordProgression(chordProgressionRepo),
   getAll: new GetChordProgressions(chordProgressionRepo),
   getOne: new GetChordProgression(chordProgressionRepo),
+})
+
+const bookRepo = new DatabaseBookAdapter(prisma)
+registerBookRoutes(app, {
+  create: new CreateBook(bookRepo),
+  getAll: new GetBooks(bookRepo),
+  getOne: new GetBook(bookRepo),
+  update: new UpdateBook(bookRepo),
+  delete: new DeleteBook(bookRepo),
+  uploadCover: new UploadBookCover(bookRepo, fileStorage),
+  storage: fileStorage,
 })
 
 await app.listen({ port: 3000, host: '0.0.0.0' })
