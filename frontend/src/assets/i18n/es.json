@@ -568,7 +568,9 @@
         "toggle_barre": "Activar/desactivar cejilla en este traste",
         "hint": "Clic en cuerda: nota · Clic en número: cejilla · Clic en cabecera: abierta/silenciada",
         "view": "Ver digitaciones"
-      }
+      },
+      "no_fingerings": "Sin digitaciones disponibles",
+      "no_position": "Sin posición"
     },
     "strumming_pattern": {
       "title": "Patrones de rasgueo",
