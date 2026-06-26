@@ -378,7 +378,7 @@ export class ChordProgressionFormComponent implements OnInit {
     this.touched.emit()
   }
 
-  onDrop(event: CdkDragDrop<unknown>): void {
+  onDrop(event: CdkDragDrop<ChordRef[]>): void {
     if (event.previousContainer === event.container) {
       // Reorder within progression
       moveItemInArray(this.orderedChords, event.previousIndex, event.currentIndex)
