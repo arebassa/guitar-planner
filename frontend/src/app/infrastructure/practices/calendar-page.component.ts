@@ -368,6 +368,14 @@ interface BulkSlot {
         gap: 6px;
       }
 
+      .panel-btn-row {
+        display: flex;
+      }
+
+      .panel-btn-row p-button {
+        flex: 1;
+      }
+
       @media (max-width: 767px) {
         .tab-content {
           padding: 16px;
@@ -736,14 +744,15 @@ interface BulkSlot {
         </div>
       }
 
-      <p-button
-        [text]="true"
-        icon="pi pi-plus"
-        [label]="'calendar.bulk_generate.add_slot' | translate"
-        size="small"
-        (onClick)="addSlot()"
-        style="margin-top: 4px"
-      />
+      <div style="margin-top: 4px">
+        <p-button
+          [text]="true"
+          icon="pi pi-plus"
+          [label]="'calendar.bulk_generate.add_slot' | translate"
+          size="small"
+          (onClick)="addSlot()"
+        />
+      </div>
 
       <ng-template #footer>
         <p-button
@@ -788,46 +797,54 @@ interface BulkSlot {
               selectedPractice()!.state === 'in_progress' ||
               selectedPractice()!.state === 'paused'
             ) {
-              <p-button
-                [label]="
-                  selectedPractice()!.state === 'pending'
-                    ? ('practice.start' | translate)
-                    : ('practice.resume' | translate)
-                "
-                icon="pi pi-play"
-                style="width: 100%"
-                (onClick)="panelStartAndClose()"
-              />
+              <div class="panel-btn-row">
+                <p-button
+                  [label]="
+                    selectedPractice()!.state === 'pending'
+                      ? ('practice.start' | translate)
+                      : ('practice.resume' | translate)
+                  "
+                  icon="pi pi-play"
+                  styleClass="w-full"
+                  (onClick)="panelStartAndClose()"
+                />
+              </div>
             }
             @if (
               selectedPractice()!.state !== 'completed' &&
               selectedPractice()!.state !== 'partially_completed'
             ) {
-              <p-button
-                [label]="'calendar.panel.reschedule' | translate"
-                icon="pi pi-calendar"
-                severity="secondary"
-                [outlined]="true"
-                style="width: 100%"
-                (onClick)="panelReschedule()"
-              />
-              <p-button
-                [label]="'calendar.panel.regenerate' | translate"
-                icon="pi pi-refresh"
-                severity="secondary"
-                [outlined]="true"
-                style="width: 100%"
-                (onClick)="panelRegenerate()"
-              />
+              <div class="panel-btn-row">
+                <p-button
+                  [label]="'calendar.panel.reschedule' | translate"
+                  icon="pi pi-calendar"
+                  severity="secondary"
+                  [outlined]="true"
+                  styleClass="w-full"
+                  (onClick)="panelReschedule()"
+                />
+              </div>
+              <div class="panel-btn-row">
+                <p-button
+                  [label]="'calendar.panel.regenerate' | translate"
+                  icon="pi pi-refresh"
+                  severity="secondary"
+                  [outlined]="true"
+                  styleClass="w-full"
+                  (onClick)="panelRegenerate()"
+                />
+              </div>
             }
-            <p-button
-              [label]="'practice.discard' | translate"
-              icon="pi pi-trash"
-              severity="danger"
-              [outlined]="true"
-              style="width: 100%"
-              (onClick)="panelDelete()"
-            />
+            <div class="panel-btn-row">
+              <p-button
+                [label]="'practice.discard' | translate"
+                icon="pi pi-trash"
+                severity="danger"
+                [outlined]="true"
+                styleClass="w-full"
+                (onClick)="panelDelete()"
+              />
+            </div>
           </div>
         </div>
       }
