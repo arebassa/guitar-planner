@@ -8,6 +8,7 @@ import { ChordChangesExerciseFormComponent } from './forms/chord-changes-exercis
 import { ChordProgressionExerciseFormComponent } from './forms/chord-progression-exercise-form.component'
 import { ScalesExerciseFormComponent } from './forms/scales-exercise-form.component'
 import { RepertoireExerciseFormComponent } from './forms/repertoire-exercise-form.component'
+import { FretboardNotesExerciseFormComponent } from './forms/fretboard-notes-exercise-form.component'
 
 @Component({
   selector: 'app-exercise-new-page',
@@ -21,6 +22,7 @@ import { RepertoireExerciseFormComponent } from './forms/repertoire-exercise-for
     ChordProgressionExerciseFormComponent,
     ScalesExerciseFormComponent,
     RepertoireExerciseFormComponent,
+    FretboardNotesExerciseFormComponent,
   ],
   template: `
     @switch (exerciseType()) {
@@ -41,6 +43,9 @@ import { RepertoireExerciseFormComponent } from './forms/repertoire-exercise-for
       }
       @case ('repertoire') {
         <app-repertoire-exercise-form />
+      }
+      @case ('fretboard_notes') {
+        <app-fretboard-notes-exercise-form />
       }
       @default {
         <div class="page-content">

@@ -47,6 +47,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_repertoire',
     descKey: 'exercise.type_desc_repertoire',
   },
+  {
+    type: 'fretboard_notes',
+    icon: 'pi pi-map',
+    labelKey: 'exercise.type_fretboard_notes',
+    descKey: 'exercise.type_desc_fretboard_notes',
+  },
 ]
 
 @Component({
