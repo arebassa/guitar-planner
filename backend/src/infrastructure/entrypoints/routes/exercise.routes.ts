@@ -36,6 +36,8 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         temporaryBlockUntil: body['temporaryBlockUntil']
           ? new Date(body['temporaryBlockUntil'] as string)
           : undefined,
+        physicalIntensity: body['physicalIntensity'] as number | undefined,
+        isWarmup: body['isWarmup'] as boolean | undefined,
         categoryIds: body['categoryIds'] as string[],
         type: body['type'] as never,
         payload: body['payload'] as Record<string, unknown> | undefined,
@@ -97,6 +99,8 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
           : body['temporaryBlockUntil'] === null
             ? null
             : undefined,
+        physicalIntensity: body['physicalIntensity'] as number | undefined,
+        isWarmup: body['isWarmup'] as boolean | undefined,
         payload: body['payload'] as Record<string, unknown> | undefined,
         url: body['url'] as string | undefined,
         categoryIds: body['categoryIds'] as string[] | undefined,

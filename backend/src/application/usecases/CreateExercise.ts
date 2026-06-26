@@ -25,6 +25,8 @@ export interface CreateExerciseInput {
   bpmProgressionStep?: number | null
   favorite?: boolean
   temporaryBlockUntil?: Date | null
+  physicalIntensity?: number
+  isWarmup?: boolean
   type?: ExerciseType
   payload?: Record<string, unknown>
   url?: string | null
@@ -90,6 +92,8 @@ export class CreateExercise {
       bpmProgressionStep: input.bpmProgressionStep,
       favorite: input.favorite,
       temporaryBlockUntil: input.temporaryBlockUntil,
+      physicalIntensity: input.physicalIntensity,
+      isWarmup: input.isWarmup,
       type,
       payload: input.payload ?? plugin.defaultPayload(),
       url: input.url,

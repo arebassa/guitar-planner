@@ -17,6 +17,9 @@ const base: CandidateExercise = {
   practiceCount: 2,
   hasUnmetCriteria: false,
   isRecentlyPracticed: false,
+  physicalIntensity: 3,
+  isWarmup: false,
+  accumulatedLoad: 0,
 }
 
 describe('WeightedScoringAdapter', () => {

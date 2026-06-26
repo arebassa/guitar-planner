@@ -15,6 +15,8 @@ export interface BaseFormControls {
   manualPriority: FormControl<string | null>
   favorite: FormControl<boolean>
   temporaryBlockUntil: FormControl<Date | null>
+  physicalIntensity: FormControl<number>
+  isWarmup: FormControl<boolean>
 }
 
 export function atLeastOneValidator() {
@@ -42,6 +44,8 @@ export function createBaseExerciseFormControls(): BaseFormControls {
     manualPriority: new FormControl<string | null>(null),
     favorite: new FormControl(false, { nonNullable: true }),
     temporaryBlockUntil: new FormControl<Date | null>(null),
+    physicalIntensity: new FormControl(3, { nonNullable: true }),
+    isWarmup: new FormControl(false, { nonNullable: true }),
   }
 }
 
@@ -59,6 +63,8 @@ export function extractBaseExercisePayload(form: FormGroup) {
     manualPriority: ((form.get('manualPriority')?.value as string | null) ?? null) as never,
     favorite: (form.get('favorite')?.value as boolean) ?? false,
     temporaryBlockUntil: tempBlock ? tempBlock.toISOString() : null,
+    physicalIntensity: (form.get('physicalIntensity')?.value as number) ?? 3,
+    isWarmup: (form.get('isWarmup')?.value as boolean) ?? false,
     url: (form.get('url')?.value as string | null) ?? null,
     categoryIds,
   }

@@ -47,6 +47,8 @@ const baseExercise: Exercise = {
   favorite: false,
   archived: false,
   temporaryBlockUntil: null,
+  physicalIntensity: 3,
+  isWarmup: false,
   type: 'free',
   payload: { version: 1 },
   url: null,

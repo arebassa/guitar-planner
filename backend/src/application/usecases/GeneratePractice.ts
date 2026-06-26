@@ -35,7 +35,7 @@ export class GeneratePractice {
       )
 
       const plannedExercises: CreatePlannedExerciseData[] = []
-      let order = 1
+      let accumulatedLoad = 0
 
       for (const block of template.blocks) {
         const categoryIds = block.inheritSubcategories
@@ -72,6 +72,9 @@ export class GeneratePractice {
             practiceCount: history.practiceCount,
             hasUnmetCriteria: history.hasUnmetCriteria,
             isRecentlyPracticed: recentIds.has(ex.id),
+            physicalIntensity: ex.physicalIntensity,
+            isWarmup: ex.isWarmup,
+            accumulatedLoad,
           }
           return { result: this.scoring.score(candidate), ex }
         })
@@ -79,6 +82,11 @@ export class GeneratePractice {
         const selected = scored
           .sort((a, b) => b.result.score - a.result.score)
           .slice(0, Math.min(block.maxExercises, scored.length))
+
+        // Update accumulated load for subsequent blocks
+        for (const { ex } of selected) {
+          if (ex.physicalIntensity > 0) accumulatedLoad += ex.physicalIntensity
+        }
 
         const blockDuration = template.totalDurationMinutes * (block.durationPercent / 100)
         const exerciseDuration = Math.max(1, Math.round(blockDuration / selected.length))
@@ -88,7 +96,7 @@ export class GeneratePractice {
             exerciseId: ex.id,
             variationId: ex.acceptedVariation?.id ?? null,
             inclusionReasonKey: result.inclusionReasonKey,
-            order: order++,
+            order: 0, // resolved after full-session sort below
             plannedDurationMinutes: exerciseDuration,
             snapshotExerciseName: ex.name,
             snapshotDifficulty: ex.acceptedVariation?.difficulty ?? ex.difficulty,
@@ -98,9 +106,28 @@ export class GeneratePractice {
             snapshotVariationName: ex.acceptedVariation?.name ?? null,
             snapshotVariationBpm: ex.acceptedVariation?.bpm ?? null,
             snapshotVariationDifficulty: ex.acceptedVariation?.difficulty ?? null,
+            snapshotPhysicalIntensity: ex.physicalIntensity,
+            snapshotIsWarmup: ex.isWarmup,
           })
         }
       }
+
+      // Post-selection ordering (ADR-0030, ADR-0031):
+      // 1. Warmup group (isWarmup=true) sorted by descending physicalIntensity
+      // 2. Main group (isWarmup=false) sorted by descending physicalIntensity
+      // 3. Zero-intensity exercises last within each group
+      const sortGroup = (a: CreatePlannedExerciseData, b: CreatePlannedExerciseData) => {
+        const aZero = (a.snapshotPhysicalIntensity ?? 0) === 0
+        const bZero = (b.snapshotPhysicalIntensity ?? 0) === 0
+        if (aZero !== bZero) return aZero ? 1 : -1
+        return (b.snapshotPhysicalIntensity ?? 0) - (a.snapshotPhysicalIntensity ?? 0)
+      }
+      const warmupGroup = plannedExercises.filter((e) => e.snapshotIsWarmup).sort(sortGroup)
+      const mainGroup = plannedExercises.filter((e) => !e.snapshotIsWarmup).sort(sortGroup)
+      const sorted = [...warmupGroup, ...mainGroup]
+      sorted.forEach((e, idx) => {
+        e.order = idx + 1
+      })
 
       const practice = await this.practiceRepo.create({
         id: randomUUID(),
@@ -108,7 +135,7 @@ export class GeneratePractice {
         type: 'normal',
         totalDurationMinutes: template.totalDurationMinutes,
         regeneratedFromId: regeneratedFromId ?? null,
-        plannedExercises,
+        plannedExercises: sorted,
       })
       practices.push(practice)
     }

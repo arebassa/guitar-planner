@@ -13,6 +13,8 @@ export interface ExerciseForScoring {
   readonly bpm: number | null
   readonly manualPriority: string | null
   readonly temporaryBlockUntil: Date | null
+  readonly physicalIntensity: number
+  readonly isWarmup: boolean
   readonly acceptedVariation: {
     readonly id: string
     readonly name: string
@@ -43,6 +45,8 @@ export interface CreatePlannedExerciseData {
   snapshotVariationName: string | null
   snapshotVariationBpm: number | null
   snapshotVariationDifficulty: number | null
+  snapshotPhysicalIntensity?: number
+  snapshotIsWarmup?: boolean
 }
 
 export interface CreatePracticeData {

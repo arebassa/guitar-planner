@@ -27,6 +27,8 @@ type PrismaExercise = {
   favorite: boolean
   archived: boolean
   temporaryBlockUntil: Date | null
+  physicalIntensity: number
+  isWarmup: boolean
   type: string
   payload: unknown
   url: string | null
@@ -93,6 +95,8 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         bpmProgressionStep: data.bpmProgressionStep,
         favorite: data.favorite ?? false,
         temporaryBlockUntil: data.temporaryBlockUntil,
+        physicalIntensity: data.physicalIntensity ?? 3,
+        isWarmup: data.isWarmup ?? false,
         type: data.type ?? 'free',
         payload: (data.payload ?? {}) as Prisma.InputJsonValue,
         url: data.url,
@@ -137,6 +141,9 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     if (data.favorite !== undefined) updateData['favorite'] = data.favorite
     if (data.temporaryBlockUntil !== undefined)
       updateData['temporaryBlockUntil'] = data.temporaryBlockUntil
+    if (data.physicalIntensity !== undefined)
+      updateData['physicalIntensity'] = data.physicalIntensity
+    if (data.isWarmup !== undefined) updateData['isWarmup'] = data.isWarmup
     if (data.payload !== undefined) updateData['payload'] = data.payload as Prisma.InputJsonValue
     if (data.url !== undefined) updateData['url'] = data.url
     if (data.title !== undefined) updateData['title'] = data.title
@@ -192,6 +199,8 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         targetDurationMinutes: original.targetDurationMinutes,
         bpmProgressionStep: original.bpmProgressionStep,
         favorite: false,
+        physicalIntensity: original.physicalIntensity,
+        isWarmup: original.isWarmup,
         type: original.type,
         payload: original.payload as Prisma.InputJsonValue,
         url: original.url,
@@ -253,6 +262,8 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       favorite: row.favorite,
       archived: row.archived,
       temporaryBlockUntil: row.temporaryBlockUntil,
+      physicalIntensity: row.physicalIntensity,
+      isWarmup: row.isWarmup,
       type: row.type as Exercise['type'],
       payload: (row.payload as Record<string, unknown>) ?? {},
       url: row.url,
