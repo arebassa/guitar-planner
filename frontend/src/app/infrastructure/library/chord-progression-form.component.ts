@@ -45,10 +45,14 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         align-items: center;
         gap: 8px;
         width: 100%;
+        padding: 6px 8px;
+        background: var(--surface-hover);
+        border-radius: var(--radius-sm, 4px);
       }
       .chord-row span {
         flex: 1;
         font-size: 14px;
+        color: var(--text-color);
       }
     `,
   ],
