@@ -1,5 +1,7 @@
-import { Component, Input } from '@angular/core'
+import { Component, Input, OnInit, inject, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { FretboardDrillService } from '../../application/fretboard-drill.service'
+import type { FretboardDrill } from '../../domain/fretboard-drill'
 
 const ENHARMONIC: Record<string, string> = {
   'C#': 'C# / Db',
@@ -57,105 +59,105 @@ const ENHARMONIC: Record<string, string> = {
     `,
   ],
   template: `
-    <div class="renderer-grid">
-      <div class="renderer-row">
-        <span class="renderer-label">{{ 'exercise.fretboard_notes.fret_window' | translate }}</span>
-        <span class="renderer-value">{{ payload['fretFrom'] }}–{{ payload['fretTo'] }}</span>
-      </div>
-      <div class="renderer-row">
-        <span class="renderer-label">{{ 'exercise.fretboard_notes.strings' | translate }}</span>
-        <span class="renderer-value">{{ stringsLabel }}</span>
-      </div>
-      <div class="renderer-row">
-        <span class="renderer-label">{{
-          'exercise.fretboard_notes.allowed_notes' | translate
-        }}</span>
-        <span class="renderer-value">
+    @if (drill()) {
+      <div class="renderer-grid">
+        <div class="renderer-row">
+          <span class="renderer-label">{{ 'library.fretboard_drill.name' | translate }}</span>
+          <span class="renderer-value">{{ drill()!.name }}</span>
+        </div>
+        <div class="renderer-row">
+          <span class="renderer-label">{{
+            'exercise.fretboard_notes.fret_window' | translate
+          }}</span>
+          <span class="renderer-value">{{ drill()!.fretFrom }}–{{ drill()!.fretTo }}</span>
+        </div>
+        <div class="renderer-row">
+          <span class="renderer-label">{{ 'exercise.fretboard_notes.strings' | translate }}</span>
+          <span class="renderer-value">{{ drill()!.strings.join(' · ') }}</span>
+        </div>
+        <div class="renderer-row">
+          <span class="renderer-label">{{
+            'exercise.fretboard_notes.allowed_notes' | translate
+          }}</span>
           <span class="note-chips">
-            @for (note of allowedNotes; track note) {
+            @for (note of drill()!.allowedNotes; track note) {
               <span class="note-chip">{{ enharmonicLabel(note) }}</span>
             }
           </span>
-        </span>
+        </div>
+        <div class="renderer-row">
+          <span class="renderer-label">{{
+            'exercise.fretboard_notes.timer_mode' | translate
+          }}</span>
+          <span class="renderer-value">{{ timerLabel }}</span>
+        </div>
       </div>
-      <div class="renderer-row">
-        <span class="renderer-label">{{ 'exercise.fretboard_notes.note_count' | translate }}</span>
-        <span class="renderer-value">
-          @if (payload['noteCount'] === null || payload['noteCount'] === undefined) {
-            {{ 'exercise.fretboard_notes.infinite' | translate }}
-          } @else {
-            {{ payload['noteCount'] }}
-          }
-        </span>
+    } @else if (legacyMode()) {
+      <div class="renderer-grid">
+        <div class="renderer-row">
+          <span class="renderer-label">{{
+            'exercise.fretboard_notes.fret_window' | translate
+          }}</span>
+          <span class="renderer-value">{{ payload['fretFrom'] }}–{{ payload['fretTo'] }}</span>
+        </div>
+        <div class="renderer-row">
+          <span class="renderer-label">{{ 'exercise.fretboard_notes.strings' | translate }}</span>
+          <span class="renderer-value">{{ legacyStrings }}</span>
+        </div>
+        <div class="renderer-row">
+          <span class="renderer-label">{{
+            'exercise.fretboard_notes.allowed_notes' | translate
+          }}</span>
+          <span class="note-chips">
+            @for (note of legacyNotes; track note) {
+              <span class="note-chip">{{ enharmonicLabel(note) }}</span>
+            }
+          </span>
+        </div>
       </div>
-      <div class="renderer-row">
-        <span class="renderer-label">{{ 'exercise.fretboard_notes.timer_mode' | translate }}</span>
-        <span class="renderer-value">{{ timerLabel }}</span>
-      </div>
-      <div class="renderer-row">
-        <span class="renderer-label">{{ 'exercise.fretboard_notes.answer_mode' | translate }}</span>
-        <span class="renderer-value">{{ answerModeLabel }}</span>
-      </div>
-      <div class="renderer-row">
-        <span class="renderer-label">{{
-          'exercise.fretboard_notes.on_wrong_answer' | translate
-        }}</span>
-        <span class="renderer-value">{{ wrongAnswerLabel }}</span>
-      </div>
-    </div>
+    }
   `,
 })
-export class FretboardNotesScreenRendererComponent {
+export class FretboardNotesScreenRendererComponent implements OnInit {
   @Input({ required: true }) payload!: Record<string, unknown>
 
-  get allowedNotes(): string[] {
-    return Array.isArray(this.payload['allowedNotes'])
-      ? (this.payload['allowedNotes'] as string[])
-      : []
-  }
+  private readonly drillService = inject(FretboardDrillService)
 
-  get stringsLabel(): string {
-    const strings = Array.isArray(this.payload['strings'])
-      ? (this.payload['strings'] as number[])
-      : []
-    return strings.join(' · ')
+  readonly drill = signal<FretboardDrill | null>(null)
+  readonly legacyMode = signal(false)
+
+  async ngOnInit(): Promise<void> {
+    const drillId = this.payload['fretboardDrillId']
+    if (typeof drillId === 'string' && drillId) {
+      try {
+        this.drill.set(await this.drillService.getOne(drillId))
+      } catch {
+        // drill not found — show nothing
+      }
+    } else if (this.payload['fretFrom'] !== undefined) {
+      this.legacyMode.set(true)
+    }
   }
 
   get timerLabel(): string {
-    const timer = this.payload['timer'] as Record<string, unknown> | undefined
-    if (!timer) return '—'
-    switch (timer['mode']) {
-      case 'countdown':
-        return `Cuenta atrás: ${timer['seconds']} s`
-      case 'metronome':
-        return `Metrónomo: ${timer['bpm']} bpm`
-      default:
-        return 'Libre'
-    }
+    const d = this.drill()
+    if (!d) return '—'
+    const t = d.timer as { mode: string; seconds?: number; bpm?: number }
+    if (t.mode === 'countdown') return `Cuenta atrás — ${t.seconds} s`
+    if (t.mode === 'metronome') return `Metrónomo — ${t.bpm} bpm`
+    return 'Libre'
   }
 
-  get answerModeLabel(): string {
-    const am = this.payload['answerMode'] as Record<string, unknown> | undefined
-    if (!am) return '—'
-    switch (am['mode']) {
-      case 'all_chromatic':
-        return 'Las 12 notas'
-      case 'multiple_choice':
-        return `${am['choiceCount']} opciones`
-      default:
-        return 'Solo las del ejercicio'
-    }
+  get legacyStrings(): string {
+    return Array.isArray(this.payload['strings'])
+      ? (this.payload['strings'] as number[]).join(' · ')
+      : ''
   }
 
-  get wrongAnswerLabel(): string {
-    switch (this.payload['onWrongAnswer']) {
-      case 'manual_advance':
-        return 'Avance manual'
-      case 'block_until_correct':
-        return 'Bloquear hasta acertar'
-      default:
-        return 'Avance automático'
-    }
+  get legacyNotes(): string[] {
+    return Array.isArray(this.payload['allowedNotes'])
+      ? (this.payload['allowedNotes'] as string[])
+      : []
   }
 
   enharmonicLabel(note: string): string {

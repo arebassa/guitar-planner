@@ -179,6 +179,7 @@ const generatePractice = new GeneratePractice(
   practiceRepo,
   scoring,
   DEFAULT_SCORING_CONFIG.varietyGateRecentCount,
+  fretboardDrillRepo,
 )
 
 const app = await createApp()

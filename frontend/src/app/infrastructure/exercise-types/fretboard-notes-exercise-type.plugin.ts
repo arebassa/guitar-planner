@@ -10,16 +10,6 @@ export class FretboardNotesExerciseTypePlugin implements ExerciseTypePlugin {
   readonly pdfComponent = FretboardNotesPdfRendererComponent
 
   defaultPayload(): Record<string, unknown> {
-    return {
-      version: 1,
-      fretFrom: 0,
-      fretTo: 12,
-      strings: [1, 2, 3, 4, 5, 6],
-      allowedNotes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
-      noteCount: 20,
-      timer: { mode: 'free' },
-      answerMode: { mode: 'pool_only' },
-      onWrongAnswer: 'auto_advance',
-    }
+    return { version: 1, fretboardDrillId: '' }
   }
 }

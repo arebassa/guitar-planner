@@ -40,6 +40,10 @@ export class FretboardDrillService {
     return firstValueFrom(this.http.get<FretboardDrill>(`${this.base}/${id}`))
   }
 
+  async getOne(id: string): Promise<FretboardDrill> {
+    return this.getById(id)
+  }
+
   async create(data: CreateFretboardDrillInput): Promise<FretboardDrill> {
     return firstValueFrom(this.http.post<FretboardDrill>(this.base, data))
   }
