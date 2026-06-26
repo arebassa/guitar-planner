@@ -10,6 +10,7 @@ import { Tag } from 'primeng/tag'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
+import { Tooltip } from 'primeng/tooltip'
 import { ScaleTypeService } from '../../application/scale-type.service'
 import type { ScaleTypeWithCount } from '../../domain/scale'
 import { INTERVAL_LABELS } from '../../domain/scale'
@@ -27,6 +28,7 @@ import { INTERVAL_LABELS } from '../../domain/scale'
     Tag,
     Toast,
     ConfirmDialog,
+    Tooltip,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
