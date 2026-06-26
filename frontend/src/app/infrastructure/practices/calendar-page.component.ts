@@ -13,6 +13,7 @@ import { InputText } from 'primeng/inputtext'
 import { DatePicker } from 'primeng/datepicker'
 import { Toast } from 'primeng/toast'
 import { Popover } from 'primeng/popover'
+import { Tooltip } from 'primeng/tooltip'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { PracticeService } from '../../application/practice.service'
 import { TemplateService } from '../../application/template.service'
@@ -48,6 +49,7 @@ interface BulkSlot {
     DatePicker,
     Toast,
     Popover,
+    Tooltip,
     SlicePipe,
   ],
   providers: [MessageService, ConfirmationService],
@@ -333,47 +335,47 @@ interface BulkSlot {
 
       /* Side panel */
       .side-panel {
-        min-width: 280px;
-        max-width: 340px;
+        min-width: 180px;
+        max-width: 220px;
       }
 
       .panel-label {
-        font-size: 11px;
+        display: inline-block;
+        font-size: 10px;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: var(--text-color-secondary);
-        margin-bottom: 4px;
+        letter-spacing: 0.6px;
+        color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+        border-radius: 3px;
+        padding: 1px 6px;
+        margin-bottom: 6px;
       }
 
       .panel-title {
-        font-size: 16px;
+        font-size: 13px;
         font-weight: 700;
         color: var(--text-color);
-        margin-bottom: 12px;
+        margin-bottom: 4px;
+        line-height: 1.3;
       }
 
       .panel-meta {
-        font-size: 13px;
+        font-size: 11px;
         color: var(--text-color-secondary);
-        margin-bottom: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
+        margin-bottom: 10px;
+      }
+
+      .panel-divider {
+        border: none;
+        border-top: 1px solid var(--surface-border);
+        margin: 8px 0 4px;
       }
 
       .panel-actions {
         display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .panel-btn-row {
-        display: flex;
-      }
-
-      .panel-btn-row p-button {
-        flex: 1;
+        align-items: center;
+        gap: 2px;
       }
 
       @media (max-width: 767px) {
@@ -779,20 +781,18 @@ interface BulkSlot {
           @if (selectedPractice()!.label) {
             <div class="panel-label">{{ selectedPractice()!.label }}</div>
           }
-          <div class="panel-title">
-            {{ templateNameById(selectedPractice()!.templateId) }}
-          </div>
+          <div class="panel-title">{{ templateNameById(selectedPractice()!.templateId) }}</div>
           <div class="panel-meta">
-            <span>
-              {{ selectedPractice()!.plannedExercises.length }}
-              {{ 'practice.exercises' | translate }} —
-              {{ selectedPractice()!.totalDurationMinutes }}
-              {{ 'practice.minutes' | translate }}
-            </span>
+            {{ selectedPractice()!.plannedExercises.length }}
+            {{ 'practice.exercises' | translate }} ·
+            {{ selectedPractice()!.totalDurationMinutes }}
+            {{ 'practice.minutes' | translate }}
             @if (selectedPractice()!.scheduledDate) {
-              <span>📅 {{ selectedPractice()!.scheduledDate | slice: 0 : 10 }}</span>
+              · {{ selectedPractice()!.scheduledDate | slice: 0 : 10 }}
             }
           </div>
+
+          <hr class="panel-divider" />
 
           <div class="panel-actions">
             @if (
@@ -800,54 +800,47 @@ interface BulkSlot {
               selectedPractice()!.state === 'in_progress' ||
               selectedPractice()!.state === 'paused'
             ) {
-              <div class="panel-btn-row">
-                <p-button
-                  [label]="
-                    selectedPractice()!.state === 'pending'
-                      ? ('practice.start' | translate)
-                      : ('practice.resume' | translate)
-                  "
-                  icon="pi pi-play"
-                  styleClass="w-full"
-                  (onClick)="panelStartAndClose()"
-                />
-              </div>
+              <p-button
+                [text]="true"
+                icon="pi pi-play"
+                [pTooltip]="
+                  selectedPractice()!.state === 'pending'
+                    ? ('practice.start' | translate)
+                    : ('practice.resume' | translate)
+                "
+                tooltipPosition="bottom"
+                (onClick)="panelStartAndClose()"
+              />
             }
             @if (
               selectedPractice()!.state !== 'completed' &&
               selectedPractice()!.state !== 'partially_completed'
             ) {
-              <div class="panel-btn-row">
-                <p-button
-                  [label]="'calendar.panel.reschedule' | translate"
-                  icon="pi pi-calendar"
-                  severity="secondary"
-                  [outlined]="true"
-                  styleClass="w-full"
-                  (onClick)="panelReschedule()"
-                />
-              </div>
-              <div class="panel-btn-row">
-                <p-button
-                  [label]="'calendar.panel.regenerate' | translate"
-                  icon="pi pi-refresh"
-                  severity="secondary"
-                  [outlined]="true"
-                  styleClass="w-full"
-                  (onClick)="panelRegenerate()"
-                />
-              </div>
-            }
-            <div class="panel-btn-row">
               <p-button
-                [label]="'practice.discard' | translate"
-                icon="pi pi-trash"
-                severity="danger"
-                [outlined]="true"
-                styleClass="w-full"
-                (onClick)="panelDelete()"
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-calendar"
+                [pTooltip]="'calendar.panel.reschedule' | translate"
+                tooltipPosition="bottom"
+                (onClick)="panelReschedule()"
               />
-            </div>
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-refresh"
+                [pTooltip]="'calendar.panel.regenerate' | translate"
+                tooltipPosition="bottom"
+                (onClick)="panelRegenerate()"
+              />
+            }
+            <p-button
+              [text]="true"
+              severity="danger"
+              icon="pi pi-trash"
+              [pTooltip]="'practice.discard' | translate"
+              tooltipPosition="bottom"
+              (onClick)="panelDelete()"
+            />
           </div>
         </div>
       }
