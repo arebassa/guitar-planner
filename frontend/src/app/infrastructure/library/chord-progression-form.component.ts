@@ -41,53 +41,61 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         color: var(--text-color-secondary);
       }
       /* ── Palette (drag source) ── */
+      .chord-palette-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--primary-color);
+        margin-top: 8px;
+      }
       .chord-palette {
         display: flex;
         flex-direction: row;
         flex-wrap: wrap;
         gap: 6px;
-        padding: 8px;
-        background: var(--surface-ground);
-        border: 1px dashed var(--surface-border);
+        padding: 10px 12px;
+        background: color-mix(in srgb, var(--primary-color) 5%, var(--surface-card));
+        border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
         border-radius: 6px;
-        min-height: 38px;
+        min-height: 42px;
         transition:
           border-color 0.15s,
           background 0.15s;
-      }
-      .chord-palette.cdk-drop-list-receiving {
-        border-color: var(--primary-color);
-        background: color-mix(in srgb, var(--primary-color) 5%, var(--surface-ground));
       }
       .chord-pill {
         display: flex;
         align-items: center;
-        padding: 4px 10px;
-        background: var(--surface-hover);
-        border: 1px solid var(--surface-border);
-        border-radius: 12px;
+        gap: 5px;
+        padding: 5px 12px;
+        background: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card));
+        border: 1px solid var(--primary-color);
+        border-radius: 20px;
         font-size: 13px;
-        font-weight: 500;
-        color: var(--text-color);
+        font-weight: 600;
+        color: var(--primary-color);
         cursor: grab;
         user-select: none;
         transition:
-          border-color 0.15s,
-          background 0.15s;
+          background 0.15s,
+          box-shadow 0.15s;
       }
       .chord-pill:hover {
-        border-color: var(--primary-color);
-        background: color-mix(in srgb, var(--primary-color) 8%, var(--surface-hover));
+        background: color-mix(in srgb, var(--primary-color) 20%, var(--surface-card));
+        box-shadow: 0 0 0 1px var(--primary-color);
+      }
+      .chord-pill:active {
+        cursor: grabbing;
       }
       .chord-pill-preview {
-        padding: 4px 10px;
+        padding: 5px 12px;
         background: var(--surface-card);
         border: 1px solid var(--primary-color);
-        border-radius: 12px;
+        border-radius: 20px;
         font-size: 13px;
         font-weight: 600;
-        color: var(--text-color);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        color: var(--primary-color);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
       }
       /* ── Progression grid (drag target + reorder) ── */
       .chord-drag-list {
@@ -165,11 +173,6 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
       .chord-drag-list.cdk-drop-list-dragging .chord-drag-item:not(.cdk-drag-placeholder) {
         transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
       }
-      .palette-hint {
-        font-size: 11px;
-        color: var(--text-color-secondary);
-        align-self: center;
-      }
     `,
   ],
   template: `
@@ -207,6 +210,10 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         </p-autocomplete>
 
         @if (paletteChords().length > 0) {
+          <p class="chord-palette-label">
+            <i class="pi pi-arrow-down" style="font-size:10px"></i>
+            {{ 'library.chord_progression.drag_hint' | translate }}
+          </p>
           <!-- Palette: draggable chord pills, connected to progression grid -->
           <div
             #paletteList="cdkDropList"
@@ -219,15 +226,13 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
           >
             @for (chord of autocompleteSelection; track chord.id) {
               <div cdkDrag [cdkDragData]="chord" class="chord-pill">
+                <i class="pi pi-arrows-alt" style="font-size:10px; opacity:0.7"></i>
                 {{ chord.name }}
                 <ng-template cdkDragPreview>
                   <div class="chord-pill-preview">{{ chord.name }}</div>
                 </ng-template>
               </div>
             }
-            <span class="palette-hint">{{
-              'library.chord_progression.drag_hint' | translate
-            }}</span>
           </div>
 
           <!-- Progression grid: accepts drops from palette + reorderable -->
