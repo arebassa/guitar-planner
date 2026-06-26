@@ -326,6 +326,28 @@ model ChordProgression {
   updatedAt DateTime @updatedAt
 }
 
+model Scale {
+  id         String           @id @default(uuid())
+  root       String           // ChromaticRoot: C | C# | D | D# | E | F | F# | G | G# | A | A# | B
+  scaleType  String           // ScaleType: major | minor_natural | minor_harmonic | minor_melodic | pentatonic_major | pentatonic_minor | blues | dorian | phrygian | lydian | mixolydian | locrian | chromatic | whole_tone
+  fingerings ScaleFingering[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+}
+
+model ScaleFingering {
+  id        String   @id @default(uuid())
+  scaleId   String
+  scale     Scale    @relation(fields: [scaleId], references: [id], onDelete: Cascade)
+  label     String
+  order     Int
+  startFret Int
+  fretSpan  Int      @default(5)
+  positions Json     @db.JsonB // Array<{ string: 1-6, fret: number, isRoot: boolean, finger?: 1|2|3|4 }>
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model FretboardDrill {
   id            String   @id @default(uuid())
   name          String

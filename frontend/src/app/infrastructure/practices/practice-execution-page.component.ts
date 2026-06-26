@@ -22,6 +22,7 @@ import { Editor } from 'primeng/editor'
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
+import { ScalesExecutionComponent } from '../exercises/scales-execution.component'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise, SuccessCriterionPayload } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
@@ -50,6 +51,7 @@ function formatTime(s: number): string {
     Textarea,
     Checkbox,
     Editor,
+    ScalesExecutionComponent,
   ],
   styles: [
     `
@@ -884,6 +886,20 @@ function formatTime(s: number): string {
                   >
                 </div>
               </div>
+
+              @if (
+                currentExercise()!.snapshotExerciseType === 'scales' &&
+                currentExercise()!.snapshotPayload
+              ) {
+                <div class="exercise-card__type-content">
+                  <app-scales-execution
+                    [payload]="currentExercise()!.snapshotPayload!"
+                    [bpm]="
+                      currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
+                    "
+                  />
+                </div>
+              }
 
               @if (currentExercise()!.snapshotSuccessCriteria) {
                 <div class="exercise-card__criterion">
