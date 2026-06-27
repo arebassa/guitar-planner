@@ -157,12 +157,17 @@
         "free": "Criterio libre",
         "bpm_target": "BPM objetivo",
         "repetitions": "Repeticiones con éxito",
-        "consecutive_repetitions": "Series sin fallos"
+        "consecutive_repetitions": "Series sin fallos",
+        "checklist": "Lista de criterios"
       },
       "hint": {
         "bpm_target": "Llega a {{bpm}} BPM en el metrónomo antes de dar el ejercicio por superado.",
         "repetitions": "Acumula {{count}} repeticiones con éxito. Puedes fallar entre medias.",
         "consecutive_repetitions": "Haz {{count}} repeticiones seguidas sin error. Si fallas, el contador vuelve a 0."
+      },
+      "checklist": {
+        "item_label": "Criterio {{ n }}",
+        "add_item": "+ Añadir criterio"
       }
     },
     "section": {
@@ -454,6 +459,11 @@
         "increment": "Incrementar",
         "reset": "Reiniciar",
         "fail": "Fallo"
+      },
+      "checklist": {
+        "met": "Lo conseguí",
+        "not_met": "No lo conseguí",
+        "change": "Cambiar valoración"
       }
     },
     "form": {

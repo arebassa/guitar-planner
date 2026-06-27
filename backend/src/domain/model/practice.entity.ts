@@ -6,6 +6,7 @@ export interface Execution {
   readonly criteriaMet: boolean | null
   readonly notes: string | null
   readonly durationSeconds: number | null
+  readonly checklistResults: { text: string; met: boolean }[] | null
   readonly createdAt: Date
   readonly updatedAt: Date
 }

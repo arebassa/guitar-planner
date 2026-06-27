@@ -9,6 +9,7 @@ export interface ExecutePayload {
   criteriaMet?: boolean | null
   notes?: string | null
   durationSeconds?: number | null
+  checklistResults?: { text: string; met: boolean }[] | null
 }
 
 @Injectable({ providedIn: 'root' })

@@ -63,10 +63,11 @@ type ExecutionPhase = 'answering' | 'feedback' | 'results'
 type AnswerFeedback = 'correct' | 'wrong' | null
 
 interface SuccessCriteriaPayload {
-  type: 'free' | 'bpm_target' | 'repetitions' | 'consecutive_repetitions'
+  type: 'free' | 'bpm_target' | 'repetitions' | 'consecutive_repetitions' | 'checklist'
   count?: number
   bpm?: number
   content?: string | null
+  items?: string[]
 }
 
 @Component({

@@ -95,6 +95,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
           criteriaMet: data.criteriaMet ?? null,
           notes: data.notes ?? null,
           durationSeconds: data.durationSeconds ?? null,
+          checklistResults: data.checklistResults ?? undefined,
         },
       }),
       ...(practice?.template?.restBetweenExercises && remainingPending > 0
@@ -218,6 +219,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
         criteriaMet: boolean | null
         notes: string | null
         durationSeconds: number | null
+        checklistResults: unknown
         createdAt: Date
         updatedAt: Date
       } | null
@@ -270,6 +272,9 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
                 criteriaMet: pe.execution.criteriaMet,
                 notes: pe.execution.notes,
                 durationSeconds: pe.execution.durationSeconds,
+                checklistResults:
+                  (pe.execution.checklistResults as { text: string; met: boolean }[] | null) ??
+                  null,
                 createdAt: pe.execution.createdAt,
                 updatedAt: pe.execution.updatedAt,
               } satisfies Execution)

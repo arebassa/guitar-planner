@@ -217,6 +217,7 @@ model Execution {
   criteriaMet       Boolean?
   notes             String?
   durationSeconds   Int?
+  checklistResults  Json?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 }
