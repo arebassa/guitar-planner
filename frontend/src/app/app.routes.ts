@@ -33,6 +33,8 @@ import { LibraryScaleFormPageComponent } from './infrastructure/library/library-
 import { LibraryScaleDetailPageComponent } from './infrastructure/library/library-scale-detail-page.component'
 import { LibraryScaleTypesPageComponent } from './infrastructure/library/library-scale-types-page.component'
 import { LibraryScaleTypeFormPageComponent } from './infrastructure/library/library-scale-type-form-page.component'
+import { LibraryChecklistTemplatesPageComponent } from './infrastructure/library/library-checklist-templates-page.component'
+import { ChecklistTemplateFormPageComponent } from './infrastructure/library/checklist-template-form-page.component'
 import { SettingsPageComponent } from './infrastructure/settings/settings-page.component'
 
 export const routes: Routes = [
@@ -144,6 +146,14 @@ export const routes: Routes = [
               { path: 'new', component: LibraryScaleFormPageComponent },
               { path: ':id', component: LibraryScaleDetailPageComponent },
               { path: ':id/edit', component: LibraryScaleFormPageComponent },
+            ],
+          },
+          {
+            path: 'checklist-templates',
+            children: [
+              { path: '', component: LibraryChecklistTemplatesPageComponent },
+              { path: 'new', component: ChecklistTemplateFormPageComponent },
+              { path: ':id/edit', component: ChecklistTemplateFormPageComponent },
             ],
           },
         ],
