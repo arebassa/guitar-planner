@@ -168,7 +168,8 @@
       "checklist": {
         "item_label": "Criterio {{ n }}",
         "add_item": "+ Añadir criterio",
-        "add_placeholder": "Añadir criterio..."
+        "add_placeholder": "Añadir criterio...",
+        "import_template": "Importar plantilla"
       }
     },
     "section": {
@@ -901,6 +902,26 @@
         "countdown": "Cuenta atrás",
         "metronome": "Metrónomo"
       }
+    },
+    "checklist_template": {
+      "title": "Plantillas de criterios",
+      "subtitle": "Gestiona tus plantillas de criterios de éxito",
+      "new": "Nueva plantilla",
+      "empty": "No hay plantillas. Crea la primera.",
+      "empty_filtered": "No hay plantillas que coincidan con los filtros.",
+      "search_placeholder": "Buscar plantilla...",
+      "load_error": "Error al cargar las plantillas",
+      "save_error": "Error al guardar la plantilla",
+      "delete_error": "Error al eliminar la plantilla",
+      "delete_confirm": "¿Eliminar la plantilla «{{name}}»?",
+      "picker": {
+        "title": "Importar plantilla de criterios",
+        "search_placeholder": "Buscar plantilla...",
+        "import": "Importar",
+        "load_error": "Error al cargar las plantillas",
+        "empty": "No hay plantillas disponibles todavía.",
+        "empty_filtered": "No hay plantillas que coincidan con la búsqueda."
+      }
     }
   },
   "attachment": {
@@ -951,6 +972,7 @@
     "archive": "Archivar",
     "change": "Cambiar",
     "delete": "Eliminar",
+    "remove": "Eliminar",
     "add": "Añadir",
     "duplicate": "Duplicar",
     "view": "Ver"
