@@ -45,6 +45,8 @@ form = new FormGroup({
 | `manualPriority`      | `FormControl<string\|null>`     | —                       | In Opciones avanzadas                           |
 | `favorite`            | `FormControl<boolean>`          | —                       | In Opciones avanzadas                           |
 | `temporaryBlockUntil` | `FormControl<Date\|null>`       | —                       | In Opciones avanzadas                           |
+| `physicalIntensity`   | `FormControl<number>`           | —                       | 0–5, default 3                                  |
+| `isWarmup`            | `FormControl<boolean>`          | —                       | default false                                   |
 
 `extractBaseExercisePayload(form)` maps these controls to the REST payload shape. Maps `successCriteria` to the `successCriteria` field (not `description`).
 
@@ -117,7 +119,21 @@ div.base-fields
         [placeholder]: 'exercise.field.categories_placeholder' | translate
         styleClass: "w-full"
 
-  // Row 3: Criterio de éxito
+  // Row 3: Intensidad física + Calentamiento
+  div.fields-compact-row
+    div.field
+      label for="field-physical-intensity": i18n: 'exercise.field.physical_intensity'
+      p-selectbutton id="field-physical-intensity"
+        [options]: [0,1,2,3,4,5]
+        [formControl]: ctrl('physicalIntensity')
+        // sin optionLabel — muestra el número directamente
+
+    div.field
+      label for="field-is-warmup": i18n: 'exercise.field.is_warmup'
+      p-toggleswitch id="field-is-warmup"
+        [formControl]: ctrl('isWarmup')
+
+  // Row 4: Criterio de éxito
   app-success-criterion-field
     [formControl]: ctrl('successCriteria')
 
@@ -202,6 +218,8 @@ When `exerciseToFill` is set (edit mode), `doFill()` populates:
 | `manualPriority`      | `ex.manualPriority`                                              |
 | `favorite`            | `ex.favorite`                                                    |
 | `temporaryBlockUntil` | `new Date(ex.temporaryBlockUntil)` or null                       |
+| `physicalIntensity`   | `ex.physicalIntensity ?? 3`                                      |
+| `isWarmup`            | `ex.isWarmup ?? false`                                           |
 
 ## Layout
 
@@ -294,21 +312,23 @@ async onSave(): Promise<void> {
 
 ## i18n keys
 
-| Key                                     | Spanish                   |
-| --------------------------------------- | ------------------------- |
-| `exercise.field.name`                   | Nombre                    |
-| `exercise.field.name_placeholder`       | Nuevo ejercicio           |
-| `exercise.field.difficulty`             | Dificultad                |
-| `exercise.field.bpm`                    | BPM                       |
-| `exercise.field.categories`             | Categorías                |
-| `exercise.field.categories_placeholder` | Seleccionar categorías... |
-| `exercise.field.manual_priority`        | Prioridad                 |
-| `exercise.field.favorite`               | Favorito                  |
-| `exercise.field.temporary_block_until`  | Bloqueado hasta           |
-| `exercise.field.url`                    | URL de referencia         |
-| `exercise.field.notes`                  | Notas                     |
-| `exercise.section.advanced`             | Opciones avanzadas        |
-| `exercise.section.attachments`          | Archivos adjuntos         |
-| `exercise.priority.low`                 | Baja                      |
-| `exercise.priority.normal`              | Normal                    |
-| `exercise.priority.high`                | Alta                      |
+| Key                                     | Spanish                    |
+| --------------------------------------- | -------------------------- |
+| `exercise.field.name`                   | Nombre                     |
+| `exercise.field.name_placeholder`       | Nuevo ejercicio            |
+| `exercise.field.difficulty`             | Dificultad                 |
+| `exercise.field.bpm`                    | BPM                        |
+| `exercise.field.categories`             | Categorías                 |
+| `exercise.field.categories_placeholder` | Seleccionar categorías...  |
+| `exercise.field.manual_priority`        | Prioridad                  |
+| `exercise.field.favorite`               | Favorito                   |
+| `exercise.field.temporary_block_until`  | Bloqueado hasta            |
+| `exercise.field.url`                    | URL de referencia          |
+| `exercise.field.notes`                  | Notas                      |
+| `exercise.section.advanced`             | Opciones avanzadas         |
+| `exercise.section.attachments`          | Archivos adjuntos          |
+| `exercise.priority.low`                 | Baja                       |
+| `exercise.priority.normal`              | Normal                     |
+| `exercise.priority.high`                | Alta                       |
+| `exercise.field.physical_intensity`     | Intensidad física (0–5)    |
+| `exercise.field.is_warmup`              | Ejercicio de calentamiento |
