@@ -97,19 +97,19 @@ hasActiveFilters = computed(
 
 ```typescript
 readonly exerciseTypes = [
-  { value: 'free',               labelKey: 'exercise.type_free' },
-  { value: 'strumming',          labelKey: 'exercise.type_strumming' },
-  { value: 'scales',             labelKey: 'exercise.type_scales' },
-  { value: 'chord_progression',  labelKey: 'exercise.type_chord_progression' },
-  { value: 'chord_changes',      labelKey: 'exercise.type_chord_changes' },
-  { value: 'repertoire',         labelKey: 'exercise.type_repertoire' },
+  { value: 'free',              labelKey: 'exercise.type_free',              icon: 'pi-pencil' },
+  { value: 'strumming',         labelKey: 'exercise.type_strumming',         icon: 'pi-wave-pulse' },
+  { value: 'chord_changes',     labelKey: 'exercise.type_chord_changes',     icon: 'pi-arrows-h' },
+  { value: 'chord_progression', labelKey: 'exercise.type_chord_progression', icon: 'pi-list' },
+  { value: 'scales',            labelKey: 'exercise.type_scales',            icon: 'pi-sort-alt' },
+  { value: 'repertoire',        labelKey: 'exercise.type_repertoire',        icon: 'pi-book' },
 ]
 
-readonly priorityOptions: { value: string | null; labelKey: string }[] = [
-  { value: null,     labelKey: 'exercise.priority_none' },
-  { value: 'low',    labelKey: 'exercise.priority_low' },
-  { value: 'normal', labelKey: 'exercise.priority_normal' },
-  { value: 'high',   labelKey: 'exercise.priority_high' },
+readonly priorityOptions: { value: string | null; labelKey: string; chipLabel: string }[] = [
+  { value: null,     labelKey: 'exercise.priority_none',   chipLabel: '—' },
+  { value: 'low',    labelKey: 'exercise.priority_low',    chipLabel: 'Baja' },
+  { value: 'normal', labelKey: 'exercise.priority_normal', chipLabel: 'Normal' },
+  { value: 'high',   labelKey: 'exercise.priority_high',   chipLabel: 'Alta' },
 ]
 
 readonly difficultyValues = [1, 2, 3, 4, 5]
@@ -158,32 +158,34 @@ div.exercises-layout
 
     div.filter-section
       span.filter-section-title: {{ 'exercise.filter.difficulty' | translate }}
-      @for d of difficultyValues; track d
-        label.filter-check-row
-          p-checkbox [binary]="true"
-            [ngModel]: selectedDifficulties().has(d)
-            (onChange): onDifficultyToggle(d)
-          span.difficulty-label
-            @for i of difficultyValues; track i
-              span [class.star-on]: i <= d [class.star-off]: i > d ★
+      div.filter-chips
+        @for d of difficultyValues; track d
+          button.filter-chip type="button"
+            [class.filter-chip--active]: selectedDifficulties().has(d)
+            (click): onDifficultyToggle(d)
+            // Label: d estrellas llenas. Ejemplo d=3 → "★★★"
+            {{ '★'.repeat(d) }}
 
     div.filter-section
       span.filter-section-title: {{ 'exercise.filter.type' | translate }}
-      @for t of exerciseTypes; track t.value
-        label.filter-check-row
-          p-checkbox [binary]="true"
-            [ngModel]: selectedTypes().has(t.value)
-            (onChange): onTypeToggle(t.value)
-          span {{ t.labelKey | translate }}
+      div.filter-chips
+        @for t of exerciseTypes; track t.value
+          button.filter-chip.filter-chip--icon type="button"
+            [class.filter-chip--active]: selectedTypes().has(t.value)
+            (click): onTypeToggle(t.value)
+            [pTooltip]: t.labelKey | translate
+            tooltipPosition="right"
+            [attr.aria-label]: t.labelKey | translate
+            i [class]="'pi ' + t.icon"
 
     div.filter-section
       span.filter-section-title: {{ 'exercise.filter.priority' | translate }}
-      @for p of priorityOptions; track p.labelKey
-        label.filter-check-row
-          p-checkbox [binary]="true"
-            [ngModel]: selectedPriorities().has(p.value)
-            (onChange): onPriorityToggle(p.value)
-          span {{ p.labelKey | translate }}
+      div.filter-chips
+        @for p of priorityOptions; track p.labelKey
+          button.filter-chip type="button"
+            [class.filter-chip--active]: selectedPriorities().has(p.value)
+            (click): onPriorityToggle(p.value)
+            {{ p.chipLabel }}
 
     div.filter-divider
 
@@ -322,9 +324,9 @@ div.card-list
 - **onArchive(id)**: `await exerciseService.archive(id)` → `allExercises.set(await exerciseService.getAll({}))`
 - **onDuplicate(id)**: `await exerciseService.duplicate(id)` → `allExercises.set(await exerciseService.getAll({}))`
 - **onCategoryToggleExpand(id)**: crea `new Set(categoryExpanded())`; si contiene id lo elimina, si no lo añade; `categoryExpanded.set(newSet)`
-- **onDifficultyToggle(d)**: crea `new Set(selectedDifficulties())`; si contiene d lo elimina, si no lo añade; `selectedDifficulties.set(newSet)`
-- **onTypeToggle(t)**: mismo patrón con `selectedTypes`
-- **onPriorityToggle(p)**: mismo patrón con `selectedPriorities`
+- **onDifficultyToggle(d)**: crea `new Set(selectedDifficulties())`; si contiene d lo elimina, si no lo añade; `selectedDifficulties.set(newSet)`. Vinculado al `(click)` del chip de dificultad.
+- **onTypeToggle(t)**: mismo patrón con `selectedTypes`. Vinculado al `(click)` del chip de tipo.
+- **onPriorityToggle(p)**: mismo patrón con `selectedPriorities`. Vinculado al `(click)` del chip de prioridad.
 - **clearFilters()**: `selectedCategoryId.set(null)`, `selectedDifficulties.set(new Set())`, `selectedTypes.set(new Set())`, `selectedPriorities.set(new Set())`, `showArchived.set(false)`, `showFavorites.set(false)`, `searchQuery.set('')`
 
 ## Interactions — CategoryFilterNodeComponent
@@ -411,15 +413,50 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
   margin-bottom: 8px;
 }
 
-.filter-check-row {
+.filter-chips {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.filter-chip {
+  height: 28px;
+  padding: 0 8px;
+  min-width: 32px;
+  border: 1px solid var(--surface-border);
+  border-radius: 4px;
+  background: var(--surface-ground);
+  color: var(--text-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
-  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+
+.filter-chip:hover:not(.filter-chip--active) {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.filter-chip--active {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+  color: var(--primary-color);
+}
+
+.filter-chip--icon {
+  padding: 0 6px;
+}
+
+.filter-chip--icon i {
+  font-size: 0.85rem;
 }
 
 .filter-divider {
@@ -448,18 +485,6 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.difficulty-label {
-  font-size: 13px;
-}
-
-.star-on {
-  color: var(--warning-color);
-}
-
-.star-off {
-  color: var(--surface-border);
 }
 
 .main-area {
