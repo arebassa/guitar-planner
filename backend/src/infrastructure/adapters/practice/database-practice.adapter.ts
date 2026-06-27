@@ -320,6 +320,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
         criteriaMet: boolean | null
         notes: string | null
         durationSeconds: number | null
+        checklistResults: unknown
         createdAt: Date
         updatedAt: Date
       } | null
@@ -372,6 +373,9 @@ export class DatabasePracticeAdapter implements PracticeRepository {
                 criteriaMet: pe.execution.criteriaMet,
                 notes: pe.execution.notes,
                 durationSeconds: pe.execution.durationSeconds,
+                checklistResults:
+                  (pe.execution.checklistResults as { text: string; met: boolean }[] | null) ??
+                  null,
                 createdAt: pe.execution.createdAt,
                 updatedAt: pe.execution.updatedAt,
               } satisfies Execution)

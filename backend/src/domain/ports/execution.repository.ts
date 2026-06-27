@@ -6,6 +6,7 @@ export interface ExecuteData {
   criteriaMet?: boolean | null
   notes?: string | null
   durationSeconds?: number | null
+  checklistResults?: { text: string; met: boolean }[] | null
 }
 
 export interface CompleteData {

@@ -59,6 +59,7 @@ Before implementing, apply these model changes:
 - `execNotes = signal<string | null>(null)`
 - `repCount = signal(0)` — ephemeral counter for `repetitions` and `consecutive_repetitions` criterion types
 - `criterionReached = computed<boolean>` — true when `repCount()` >= criterion target
+- `checklistResults = signal<{ text: string; met: boolean }[] | null>(null)` — persisted per-item results for `checklist` type; reset to null on each new exercise
 - `exerciseElapsedSeconds = signal(0)` — counts up from 0 while the current exercise is active (resets to 0 on each new exercise)
 - `exerciseCountdownSeconds = computed<number>(() => Math.max(0, (currentExercise()?.plannedDurationMinutes ?? 0) * 60 - exerciseElapsedSeconds()))` — seconds remaining for current exercise
 - `exerciseCountdownFormatted = computed<string>` — `MM:SS` from `exerciseCountdownSeconds()`
@@ -271,6 +272,11 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
                         aria-label: keybindingLabel('reset')
                         (onClick): resetRep()
 
+                @case 'checklist'
+                  app-criteria-list-execution
+                    [items]: currentExercise()!.snapshotSuccessCriteria!.items
+                    (result): onChecklistResult($event)
+
           ── Section 4: Execution form ─────────────────────────
           div.exercise-card__form
 
@@ -410,12 +416,15 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 
 - **failRep()**: only for `consecutive_repetitions`. `repCount.set(0)`.
 
-- **registerExecution()**: guard: `if (rating() === 0) return`. Call `practiceService.execute(practice()!.id, currentExercise()!.id, { rating: rating(), actualBpm: actualBpm(), criteriaMet: resolveCriteriaMet(), notes: execNotes() })`. On success: `practice.set(result)`. Reset form signals to initial values. Reset `exerciseElapsedSeconds` to 0. Start rest if more exercises remain (`currentExercise() !== null` after update) using rest duration from `practice().template` (fallback: 30 seconds).
+- **registerExecution()**: guard: `if (rating() === 0) return`. Call `practiceService.execute(practice()!.id, currentExercise()!.id, { rating: rating(), actualBpm: actualBpm(), criteriaMet: resolveCriteriaMet(), notes: execNotes(), checklistResults: checklistResults() })`. On success: `practice.set(result)`. Reset form signals to initial values including `checklistResults.set(null)`. Reset `exerciseElapsedSeconds` to 0. Start rest if more exercises remain (`currentExercise() !== null` after update) using rest duration from `practice().template` (fallback: 30 seconds).
+
+- **onChecklistResult(event)**: `criteriaMet.set(event.criteriaMet)`. `checklistResults.set(event.checklistResults)`.
 
 - **resolveCriteriaMet()**: returns `boolean | null` based on criterion type:
   - `free` → value of `criteriaMet()` checkbox
   - `bpm_target` → `actualBpm() !== null ? actualBpm()! >= criterion.bpm! : null`
   - `repetitions` / `consecutive_repetitions` → `criterionReached()`
+  - `checklist` → `criteriaMet()` (set by `onChecklistResult`)
 
 - **skipExercise()**: `practiceService.skip(practice()!.id, currentExercise()!.id)` → `practice.set(result)`. Reset form. No rest period after skip.
 
@@ -1124,6 +1133,8 @@ While `loading()` is true: show `div.execution-skeleton` with skeleton shapes mi
 | `execution.list.state.not_performed`      | No realizado                                                                                    |
 | `execution.loading.error`                 | No se pudo cargar la práctica                                                                   |
 | `execution.loading.error_action`          | Volver                                                                                          |
+
+> Las claves `execution.criterion.checklist.*` las gestiona `app-criteria-list-execution` — ver `specs/ui/criteria-list-execution.spec.md`.
 
 ## Validation
 

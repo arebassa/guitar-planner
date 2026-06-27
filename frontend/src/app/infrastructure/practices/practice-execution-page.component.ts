@@ -27,6 +27,7 @@ import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/use
 import type { Practice, PlannedExercise, SuccessCriterionPayload } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
 import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-execution.component'
+import { CriteriaListExecutionComponent } from '../shared/criteria-list-execution.component'
 
 const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 const CIRCUMFERENCE = 2 * Math.PI * 54
@@ -54,6 +55,7 @@ function formatTime(s: number): string {
     Editor,
     ScalesExecutionComponent,
     FretboardNotesExecutionComponent,
+    CriteriaListExecutionComponent,
   ],
   styles: [
     `
@@ -1155,6 +1157,12 @@ function formatTime(s: number): string {
                           </div>
                         </div>
                       }
+                      @case ('checklist') {
+                        <app-criteria-list-execution
+                          [items]="currentExercise()!.snapshotSuccessCriteria!.items!"
+                          (result)="onChecklistResult($event)"
+                        />
+                      }
                     }
                   </div>
                 }
@@ -1437,6 +1445,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly rating = signal(0)
   readonly actualBpm = signal<number | null>(null)
   readonly criteriaMet = signal<boolean | null>(null)
+  private readonly checklistResults = signal<{ text: string; met: boolean }[] | null>(null)
   readonly execNotes = signal<string | null>(null)
 
   readonly repCount = signal(0)
@@ -1620,6 +1629,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       actualBpm: this.actualBpm(),
       criteriaMet: this.resolveCriteriaMet(pe),
       notes: this.execNotes(),
+      checklistResults:
+        pe.snapshotSuccessCriteria?.type === 'checklist' ? this.checklistResults() : null,
     })
     this.practice.set(updated)
     this.resetForm()
@@ -1665,6 +1676,14 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     return false
   }
 
+  onChecklistResult(event: {
+    checklistResults: { text: string; met: boolean }[]
+    criteriaMet: boolean
+  }): void {
+    this.criteriaMet.set(event.criteriaMet)
+    this.checklistResults.set(event.checklistResults)
+  }
+
   private resolveCriteriaMet(pe: PlannedExercise): boolean | null {
     if (pe.snapshotExerciseType === 'fretboard_notes') {
       return this.criteriaMet()
@@ -1679,6 +1698,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       case 'repetitions':
       case 'consecutive_repetitions':
         return this.criterionReached()
+      case 'checklist':
+        return this.criteriaMet()
     }
   }
 
@@ -1709,6 +1730,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.rating.set(0)
     this.actualBpm.set(null)
     this.criteriaMet.set(null)
+    this.checklistResults.set(null)
     this.execNotes.set(null)
     this.repCount.set(0)
     this.showRatingRequired.set(false)

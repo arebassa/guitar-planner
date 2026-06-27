@@ -363,6 +363,8 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
       case 'repetitions':
       case 'consecutive_repetitions':
         return this.counterReached()
+      case 'checklist':
+        return this.criteriaMet()
     }
   }
 

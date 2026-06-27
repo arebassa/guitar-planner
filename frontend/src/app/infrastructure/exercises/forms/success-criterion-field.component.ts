@@ -11,6 +11,7 @@ import { Editor } from 'primeng/editor'
 import { InputNumber } from 'primeng/inputnumber'
 import { Select } from 'primeng/select'
 import { BpmInputComponent } from '../../shared/bpm-input.component'
+import { CriteriaListFieldComponent } from '../../shared/criteria-list-field.component'
 import type { CriterionType, SuccessCriterion } from '../../../domain/success-criterion'
 
 function editorValue(html: string | null): string | null {
@@ -36,6 +37,7 @@ function editorValue(html: string | null): string | null {
     InputNumber,
     BpmInputComponent,
     Editor,
+    CriteriaListFieldComponent,
   ],
   styles: [
     `
@@ -91,7 +93,7 @@ function editorValue(html: string | null): string | null {
         </p-select>
       </div>
 
-      @if (selectedType() !== 'free') {
+      @if (selectedType() !== 'free' && selectedType() !== 'checklist') {
         <div class="criterion-value">
           @if (selectedType() === 'bpm_target') {
             <app-bpm-input
@@ -182,6 +184,12 @@ function editorValue(html: string | null): string | null {
           }}
         </p>
       }
+      @case ('checklist') {
+        <app-criteria-list-field
+          [ngModel]="checklistItems()"
+          (ngModelChange)="onChecklistChange($event)"
+        />
+      }
     }
   `,
 })
@@ -191,6 +199,7 @@ export class SuccessCriterionFieldComponent implements ControlValueAccessor {
   readonly selectedType = signal<CriterionType>('free')
   readonly numericValue = signal<number>(1)
   readonly editorControl = new FormControl<string | null>(null)
+  readonly checklistItems = signal<string[]>([''])
 
   private _onChange: (v: SuccessCriterion) => void = () => {}
   private _onTouched: () => void = () => {}
@@ -203,6 +212,7 @@ export class SuccessCriterionFieldComponent implements ControlValueAccessor {
       value: 'consecutive_repetitions',
       label: 'exercise.criterion.type.consecutive_repetitions',
     },
+    { value: 'checklist', label: 'exercise.criterion.type.checklist' },
   ]
 
   constructor() {
@@ -222,6 +232,9 @@ export class SuccessCriterionFieldComponent implements ControlValueAccessor {
     } else if (criterion.type === 'repetitions' || criterion.type === 'consecutive_repetitions') {
       this.selectedType.set(criterion.type)
       this.numericValue.set(criterion.count)
+    } else if (criterion.type === 'checklist') {
+      this.selectedType.set('checklist')
+      this.checklistItems.set([...criterion.items])
     }
   }
 
@@ -253,6 +266,12 @@ export class SuccessCriterionFieldComponent implements ControlValueAccessor {
     this.touched.emit()
   }
 
+  onChecklistChange(items: string[]): void {
+    this.checklistItems.set(items)
+    this._onChange(this.buildValue())
+    this.touched.emit()
+  }
+
   private buildValue(): SuccessCriterion {
     const type = this.selectedType()
     if (type === 'free') {
@@ -263,6 +282,9 @@ export class SuccessCriterionFieldComponent implements ControlValueAccessor {
     }
     if (type === 'repetitions') {
       return { version: 1, type: 'repetitions', count: this.numericValue() }
+    }
+    if (type === 'checklist') {
+      return { version: 1, type: 'checklist', items: this.checklistItems() }
     }
     return { version: 1, type: 'consecutive_repetitions', count: this.numericValue() }
   }

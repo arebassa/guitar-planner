@@ -22,10 +22,17 @@ export interface ConsecutiveRepetitionsCriterion {
   count: number
 }
 
+export interface ChecklistCriterion {
+  version: 1
+  type: 'checklist'
+  items: string[]
+}
+
 export type SuccessCriterion =
   | FreeCriterion
   | BpmTargetCriterion
   | RepetitionsCriterion
   | ConsecutiveRepetitionsCriterion
+  | ChecklistCriterion
 
 export type CriterionType = SuccessCriterion['type']

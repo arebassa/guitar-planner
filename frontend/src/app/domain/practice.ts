@@ -1,9 +1,10 @@
 export interface SuccessCriterionPayload {
   version: 1
-  type: 'free' | 'bpm_target' | 'repetitions' | 'consecutive_repetitions'
+  type: 'free' | 'bpm_target' | 'repetitions' | 'consecutive_repetitions' | 'checklist'
   content?: string
   bpm?: number
   count?: number
+  items?: string[]
 }
 
 export interface Execution {
@@ -14,6 +15,7 @@ export interface Execution {
   criteriaMet: boolean | null
   notes: string | null
   durationSeconds: number | null
+  checklistResults: { text: string; met: boolean }[] | null
   createdAt: string
   updatedAt: string
 }

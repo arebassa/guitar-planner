@@ -3,6 +3,7 @@ export const SUCCESS_CRITERION_TYPE = {
   BPM_TARGET: 'bpm_target',
   REPETITIONS: 'repetitions',
   CONSECUTIVE_REPETITIONS: 'consecutive_repetitions',
+  CHECKLIST: 'checklist',
 } as const
 
 export type SuccessCriterionType =
@@ -32,8 +33,15 @@ export interface ConsecutiveRepetitionsCriterion {
   readonly count: number
 }
 
+export interface ChecklistCriterion {
+  readonly version: 1
+  readonly type: 'checklist'
+  readonly items: string[]
+}
+
 export type SuccessCriterion =
   | FreeCriterion
   | BpmTargetCriterion
   | RepetitionsCriterion
   | ConsecutiveRepetitionsCriterion
+  | ChecklistCriterion
