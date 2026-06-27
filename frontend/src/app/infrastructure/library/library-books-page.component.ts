@@ -40,13 +40,12 @@ import type { CategoryTreeNode } from '../../domain/category'
       .filter-panel {
         width: 240px;
         flex-shrink: 0;
-        padding: 20px;
+        padding: 24px 20px;
         position: sticky;
         top: var(--topnav-height, 56px);
         align-self: flex-start;
-        max-height: calc(100vh - var(--topnav-height, 56px));
+        height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
-        border-right: 1px solid var(--surface-border);
       }
 
       .filter-section {
@@ -93,27 +92,38 @@ import type { CategoryTreeNode } from '../../domain/category'
         min-width: 0;
         display: flex;
         flex-direction: column;
+        gap: 20px;
+        padding: 24px;
       }
 
       .page-header {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
-        padding: 20px 24px 0;
         gap: 16px;
       }
 
-      .page-header h1 {
-        margin: 0;
-        font-size: 1.2rem;
+      .header-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .page-title {
+        font-size: var(--text-xl);
         font-weight: 700;
+        color: var(--text-color);
+      }
+
+      .page-subtitle {
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
       }
 
       .page-content {
         display: flex;
         flex-direction: column;
         gap: 16px;
-        padding: 16px 24px 24px;
       }
 
       .search-input {
@@ -221,17 +231,12 @@ import type { CategoryTreeNode } from '../../domain/category'
         .filter-panel {
           width: 100%;
           position: static;
-          border-right: none;
           border-bottom: 1px solid var(--surface-border);
-          max-height: none;
+          height: auto;
         }
 
-        .page-content {
+        .main-area {
           padding: 16px;
-        }
-
-        .page-header {
-          padding: 16px 16px 0;
         }
 
         .book-meta {
@@ -273,7 +278,10 @@ import type { CategoryTreeNode } from '../../domain/category'
 
       <div class="main-area">
         <div class="page-header">
-          <h1>{{ 'library.book.title' | translate }}</h1>
+          <div class="header-text">
+            <h1 class="page-title">{{ 'library.book.title' | translate }}</h1>
+            <p class="page-subtitle">{{ 'library.book.subtitle' | translate }}</p>
+          </div>
           <p-button
             icon="pi pi-plus"
             [label]="'library.book.new' | translate"

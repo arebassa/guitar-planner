@@ -59,7 +59,9 @@ div.books-layout
   div.main-area
 
     div.page-header
-      h1 → 'library.book.title' | translate
+      div.header-text
+        h1.page-title → 'library.book.title' | translate
+        p.page-subtitle → 'library.book.subtitle' | translate
       p-button icon="pi pi-plus"
         [label]: 'library.book.new' | translate
         (onClick): router.navigate(['/library/books/new'])
@@ -127,20 +129,20 @@ div.books-layout
 ## Layout
 
 - `.books-layout`: `display: flex; min-height: calc(100vh - var(--topnav-height, 56px));`
-- `aside.filter-panel`: `width: 240px; flex-shrink: 0; padding: 20px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; max-height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto; border-right: 1px solid var(--surface-border);`
-- `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column;`
-- `.page-header`: `display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 0; gap: 16px;`
-- `.page-content`: `display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 24px;`
+- `aside.filter-panel`: `width: 240px; flex-shrink: 0; padding: 24px 20px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
+- `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: 24px;`
+- `.page-header`: `display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;`
+- `.header-text`: `display: flex; flex-direction: column; gap: 4px;`
+- `.page-content`: `display: flex; flex-direction: column; gap: 16px;`
 
 ## Responsive
 
-| Elemento        | Móvil (< 768px)                                                                                                       | Escritorio (≥ 768px)      |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `.books-layout` | `flex-direction: column`                                                                                              | `flex-direction: row`     |
-| `.filter-panel` | `width: 100%; position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--surface-border)` | `width: 240px; sticky`    |
-| `.book-meta`    | `display: none`                                                                                                       | visible                   |
-| `.page-content` | `padding: 16px`                                                                                                       | `padding: 16px 24px 24px` |
-| `.page-header`  | `padding: 16px 16px 0`                                                                                                | `padding: 20px 24px 0`    |
+| Elemento        | Móvil (< 768px)                                                                               | Escritorio (≥ 768px)   |
+| --------------- | --------------------------------------------------------------------------------------------- | ---------------------- |
+| `.books-layout` | `flex-direction: column`                                                                      | `flex-direction: row`  |
+| `.filter-panel` | `width: 100%; position: static; height: auto; border-bottom: 1px solid var(--surface-border)` | `width: 240px; sticky` |
+| `.main-area`    | `padding: 16px`                                                                               | `padding: 24px`        |
+| `.book-meta`    | `display: none`                                                                               | visible                |
 
 ## Loading state
 
@@ -161,13 +163,12 @@ div.books-layout
 .filter-panel {
   width: 240px;
   flex-shrink: 0;
-  padding: 20px;
+  padding: 24px 20px;
   position: sticky;
   top: var(--topnav-height, 56px);
   align-self: flex-start;
-  max-height: calc(100vh - var(--topnav-height, 56px));
+  height: calc(100vh - var(--topnav-height, 56px));
   overflow-y: auto;
-  border-right: 1px solid var(--surface-border);
 }
 .filter-section {
   margin-bottom: 20px;
@@ -208,24 +209,33 @@ div.books-layout
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 20px;
+  padding: 24px;
 }
 .page-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 20px 24px 0;
   gap: 16px;
 }
-.page-header h1 {
-  margin: 0;
+.header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.page-title {
   font-size: var(--text-xl);
   font-weight: 700;
+  color: var(--text-color);
+}
+.page-subtitle {
+  font-size: var(--text-sm);
+  color: var(--text-color-secondary);
 }
 .page-content {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 16px 24px 24px;
 }
 .search-input {
   width: 100%;
@@ -319,15 +329,11 @@ div.books-layout
   .filter-panel {
     width: 100%;
     position: static;
-    max-height: none;
-    border-right: none;
+    height: auto;
     border-bottom: 1px solid var(--surface-border);
   }
-  .page-content {
+  .main-area {
     padding: 16px;
-  }
-  .page-header {
-    padding: 16px 16px 0;
   }
   .book-meta {
     display: none;
@@ -337,19 +343,20 @@ div.books-layout
 
 ## i18n keys
 
-| Key                               | Spanish                         |
-| --------------------------------- | ------------------------------- |
-| `library.book.title`              | Libros                          |
-| `library.book.new`                | Nuevo libro                     |
-| `library.book.search_placeholder` | Buscar libro...                 |
-| `library.book.empty`              | No hay libros en la biblioteca. |
-| `library.book.load_error`         | Error al cargar los libros      |
-| `library.book.delete_confirm`     | ¿Eliminar el libro «{{title}}»? |
-| `library.book.delete_error`       | Error al eliminar el libro      |
-| `library.book.filter.clear`       | Limpiar filtros                 |
-| `library.book.filter.categories`  | Categorías                      |
-| `action.edit`                     | Editar                          |
-| `action.delete`                   | Eliminar                        |
+| Key                               | Spanish                                    |
+| --------------------------------- | ------------------------------------------ |
+| `library.book.title`              | Libros                                     |
+| `library.book.subtitle`           | Gestiona tu biblioteca de libros y métodos |
+| `library.book.new`                | Nuevo libro                                |
+| `library.book.search_placeholder` | Buscar libro...                            |
+| `library.book.empty`              | No hay libros en la biblioteca.            |
+| `library.book.load_error`         | Error al cargar los libros                 |
+| `library.book.delete_confirm`     | ¿Eliminar el libro «{{title}}»?            |
+| `library.book.delete_error`       | Error al eliminar el libro                 |
+| `library.book.filter.clear`       | Limpiar filtros                            |
+| `library.book.filter.categories`  | Categorías                                 |
+| `action.edit`                     | Editar                                     |
+| `action.delete`                   | Eliminar                                   |
 
 ## Validation
 

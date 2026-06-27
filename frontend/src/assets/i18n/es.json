@@ -715,6 +715,7 @@
     },
     "book": {
       "title": "Libros",
+      "subtitle": "Gestiona tu biblioteca de libros y métodos",
       "new": "Nuevo libro",
       "new_title": "Nuevo libro",
       "edit_title": "Editar libro",
