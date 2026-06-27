@@ -123,6 +123,54 @@ import { INTERVAL_LABELS } from '../../domain/scale'
         gap: 2px;
         flex-shrink: 0;
       }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .type-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+      }
+      .type-grid-card {
+        display: flex;
+        flex-direction: column;
+        padding: 16px 16px 8px;
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius, 6px);
+        background: var(--surface-card);
+        transition: border-color 0.15s;
+        min-height: 100px;
+      }
+      .type-grid-card:hover {
+        border-color: var(--primary-color);
+      }
+      .type-grid-card__name {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .type-grid-card__meta {
+        font-size: var(--text-xs);
+        color: var(--text-color-secondary);
+        margin-top: 4px;
+      }
+      .type-grid-card__actions {
+        display: flex;
+        gap: 2px;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--surface-border);
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .type-grid-card:hover .type-grid-card__actions {
+        opacity: 1;
+      }
       @media (max-width: 767px) {
         .type-row__intervals {
           display: none;
@@ -148,7 +196,24 @@ import { INTERVAL_LABELS } from '../../domain/scale'
             <h1 class="page-title">{{ 'library.scale_type.title' | translate }}</h1>
             <p class="page-subtitle">{{ 'library.scale_type.subtitle' | translate }}</p>
           </div>
-          <div>
+          <div class="header-actions">
+            @if (viewMode() === 'list') {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-th-large"
+                [ariaLabel]="'library.view_grid' | translate"
+                (onClick)="viewMode.set('grid')"
+              />
+            } @else {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-list"
+                [ariaLabel]="'library.view_list' | translate"
+                (onClick)="viewMode.set('list')"
+              />
+            }
             <p-button
               icon="pi pi-plus"
               [label]="'library.scale_type.new' | translate"
@@ -180,7 +245,7 @@ import { INTERVAL_LABELS } from '../../domain/scale'
                 : ('library.scale_type.empty' | translate)
             "
           />
-        } @else {
+        } @else if (viewMode() === 'list') {
           <div class="type-list">
             @for (st of scaleTypes(); track st.id) {
               <div class="type-row">
@@ -221,6 +286,41 @@ import { INTERVAL_LABELS } from '../../domain/scale'
               </div>
             }
           </div>
+        } @else {
+          <div class="type-grid">
+            @for (st of scaleTypes(); track st.id) {
+              <div class="type-grid-card">
+                <span class="type-grid-card__name">{{ st.name }}</span>
+                <span class="type-grid-card__meta">
+                  {{ st.intervals.length }}
+                  {{ 'library.scale_type.notes_label' | translate }}
+                </span>
+                <div class="type-grid-card__actions" (click)="$event.stopPropagation()">
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'action.edit' | translate"
+                    (onClick)="router.navigate(['/library/scale-types', st.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="danger"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'action.delete' | translate"
+                    [disabled]="st.scaleCount > 0"
+                    [pTooltip]="
+                      st.scaleCount > 0
+                        ? ('library.scale_type.delete_blocked'
+                          | translate: { count: st.scaleCount })
+                        : null
+                    "
+                    (onClick)="confirmDelete(st)"
+                  />
+                </div>
+              </div>
+            }
+          </div>
         }
       </div>
     </div>
@@ -233,6 +333,7 @@ export class LibraryScaleTypesPageComponent implements OnInit {
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
+  readonly viewMode = signal<'list' | 'grid'>('list')
   readonly scaleTypes = signal<ScaleTypeWithCount[]>([])
   readonly loading = signal(false)
   searchQuery = ''

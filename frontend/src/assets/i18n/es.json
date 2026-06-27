@@ -597,6 +597,8 @@
     "active_label": "Activo"
   },
   "library": {
+    "view_grid": "Ver en cuadrícula",
+    "view_list": "Ver en lista",
     "chord": {
       "title": "Acordes",
       "subtitle": "Gestiona tu biblioteca de acordes",
@@ -768,8 +770,15 @@
     },
     "chord_progression": {
       "title": "Progresiones de acordes",
+      "subtitle": "Gestiona tu biblioteca de progresiones de acordes",
       "new": "Nueva progresión",
+      "search_placeholder": "Buscar progresión...",
       "empty": "No hay progresiones. Crea la primera.",
+      "empty_filtered": "No hay progresiones que coincidan con los filtros.",
+      "filter": {
+        "clear": "Limpiar filtros",
+        "length": "Número de acordes"
+      },
       "load_from": "Cargar desde progresión",
       "save_as": "Guardar como progresión",
       "save_and_continue": "Guardar y continuar",
@@ -806,7 +815,8 @@
       "name_required": "El nombre es obligatorio",
       "intervals_min": "Se necesitan al menos 2 intervalos",
       "filter_type": "Tipo de escala",
-      "empty_filtered": "No hay tipos de escala que coincidan con los filtros."
+      "empty_filtered": "No hay tipos de escala que coincidan con los filtros.",
+      "notes_label": "notas"
     },
     "scale": {
       "title": "Escalas",
@@ -879,7 +889,18 @@
         "on_wrong_answer": "En respuesta incorrecta"
       },
       "subtitle": "Configuraciones para identificación de notas en el mástil",
-      "empty_filtered": "No hay ejercicios que coincidan con los filtros."
+      "empty_filtered": "No hay ejercicios que coincidan con los filtros.",
+      "strings_label": "cuerdas",
+      "notes_count_label": "notas",
+      "filter": {
+        "clear": "Limpiar filtros",
+        "timer_mode": "Temporizador"
+      },
+      "timer": {
+        "free": "Libre",
+        "countdown": "Cuenta atrás",
+        "metronome": "Metrónomo"
+      }
     }
   },
   "attachment": {

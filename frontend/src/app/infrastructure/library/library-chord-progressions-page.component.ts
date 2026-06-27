@@ -1,7 +1,9 @@
-import { Component, OnInit, inject, signal } from '@angular/core'
+import { Component, OnInit, computed, inject, signal } from '@angular/core'
+import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
+import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Tag } from 'primeng/tag'
@@ -12,38 +14,144 @@ import { ChordProgressionService } from '../../application/chord-progression.ser
 import { ChordService } from '../../application/chord.service'
 import type { ChordProgression } from '../../domain/chord-progression'
 
+const LENGTH_OPTIONS = ['2', '3', '4', '5+'] as const
+type LengthFilter = (typeof LENGTH_OPTIONS)[number]
+
+function lengthCategory(prog: ChordProgression): LengthFilter {
+  const n = prog.chords.length
+  if (n >= 5) return '5+'
+  return String(n) as LengthFilter
+}
+
 @Component({
   selector: 'app-library-chord-progressions-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Message, Skeleton, Tag, Toast, ConfirmDialog],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    Button,
+    InputText,
+    Message,
+    Skeleton,
+    Tag,
+    Toast,
+    ConfirmDialog,
+  ],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
-      .sticky-header {
+      .page-layout {
+        display: flex;
+        min-height: calc(100vh - var(--topnav-height, 56px));
+      }
+      .filter-panel {
+        width: 240px;
+        flex-shrink: 0;
+        padding: 24px 16px;
         position: sticky;
         top: var(--topnav-height, 56px);
-        z-index: 99;
-        background: var(--surface-card);
-        border-bottom: 1px solid var(--surface-border);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        align-self: flex-start;
+        height: calc(100vh - var(--topnav-height, 56px));
+        overflow-y: auto;
+        border-right: 1px solid var(--surface-border);
       }
-      .sticky-header__bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 24px;
-        gap: 16px;
+      .filter-section {
+        margin-bottom: 20px;
       }
-      .sticky-header__bar h1 {
-        margin: 0;
-        font-size: 1.2rem;
+      .filter-section-title {
+        display: block;
+        font-size: var(--text-xs);
         font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-color-secondary);
+        margin-bottom: 8px;
       }
-      .page-content {
+      .clear-btn {
+        display: block;
+        width: 100%;
+        text-align: left;
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+        cursor: pointer;
+        margin-bottom: 16px;
+        background: none;
+        border: none;
+        padding: 0;
+        font-family: inherit;
+      }
+      .clear-btn.active {
+        color: var(--primary-color);
+        font-weight: 600;
+      }
+      .length-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .quality-chip {
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--surface-border);
+        border-radius: 4px;
+        background: var(--surface-ground);
+        color: var(--text-color);
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          color 0.15s;
+      }
+      .quality-chip:hover:not(.quality-chip--active) {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+      .quality-chip--active {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+        color: var(--primary-color);
+      }
+      .main-area {
+        flex: 1;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         gap: 16px;
         padding: 24px;
+      }
+      .page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .header-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .page-title {
+        font-size: var(--text-xl);
+        font-weight: 700;
+        color: var(--text-color);
+      }
+      .page-subtitle {
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+      }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .search-bar {
+        width: 100%;
+      }
+      .search-input {
+        width: 100%;
       }
       .progression-list {
         display: flex;
@@ -81,9 +189,70 @@ import type { ChordProgression } from '../../domain/chord-progression'
         gap: 4px;
         flex-shrink: 0;
       }
+      .progression-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+      }
+      .progression-grid-card {
+        display: flex;
+        flex-direction: column;
+        padding: 16px 16px 8px;
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius, 6px);
+        background: var(--surface-card);
+        transition: border-color 0.15s;
+        min-height: 100px;
+      }
+      .progression-grid-card:hover {
+        border-color: var(--primary-color);
+      }
+      .progression-grid-card__name {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .progression-grid-card__meta {
+        font-size: var(--text-xs);
+        color: var(--text-color-secondary);
+        margin-top: 4px;
+      }
+      .progression-grid-card__actions {
+        display: flex;
+        gap: 2px;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--surface-border);
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .progression-grid-card:hover .progression-grid-card__actions {
+        opacity: 1;
+      }
       @media (max-width: 767px) {
-        .page-content {
+        .page-layout {
+          flex-direction: column;
+        }
+        .filter-panel {
+          width: 100%;
+          position: static;
+          height: auto;
+          border-right: none;
+          border-bottom: 1px solid var(--surface-border);
           padding: 16px;
+        }
+        .main-area {
+          padding: 16px;
+        }
+        .page-header {
+          flex-direction: column;
+          gap: 12px;
+        }
+        .progression-chords {
+          display: none;
         }
       }
     `,
@@ -92,58 +261,151 @@ import type { ChordProgression } from '../../domain/chord-progression'
     <p-toast />
     <p-confirmdialog />
 
-    <div class="sticky-header">
-      <div class="sticky-header__bar">
-        <h1>{{ 'library.chord_progression.title' | translate }}</h1>
-        <p-button
-          icon="pi pi-plus"
-          [label]="'library.chord_progression.new' | translate"
-          (onClick)="router.navigate(['/library/chord-progressions/new'])"
-        />
-      </div>
-    </div>
+    <div class="page-layout">
+      <aside class="filter-panel">
+        <div class="filter-section">
+          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
+            {{ 'library.chord_progression.filter.clear' | translate }}
+          </button>
+        </div>
 
-    <div class="page-content">
-      @if (loading()) {
-        @for (_ of [1, 2, 3]; track $index) {
-          <p-skeleton height="60px" styleClass="w-full" />
-        }
-      } @else if (progressions().length === 0) {
-        <p-message severity="info" [text]="'library.chord_progression.empty' | translate" />
-      } @else {
-        <div class="progression-list">
-          @for (prog of progressions(); track prog.id) {
-            <div class="progression-card">
-              <div class="progression-card__info">
-                <span class="progression-name">{{ prog.name }}</span>
-                <div class="progression-chords">
-                  @for (ref of prog.chords; track ref.chordId) {
-                    <p-tag [value]="chordNameById(ref.chordId)" severity="secondary" />
+        <div class="filter-section">
+          <span class="filter-section-title">
+            {{ 'library.chord_progression.filter.length' | translate }}
+          </span>
+          <div class="length-chips">
+            @for (opt of lengthOptions; track opt) {
+              <button
+                type="button"
+                class="quality-chip"
+                [class.quality-chip--active]="selectedLengths().has(opt)"
+                (click)="toggleLength(opt)"
+              >
+                {{ opt }}
+              </button>
+            }
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-area">
+        <div class="page-header">
+          <div class="header-text">
+            <h1 class="page-title">{{ 'library.chord_progression.title' | translate }}</h1>
+            <p class="page-subtitle">{{ 'library.chord_progression.subtitle' | translate }}</p>
+          </div>
+          <div class="header-actions">
+            @if (viewMode() === 'list') {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-th-large"
+                [ariaLabel]="'library.view_grid' | translate"
+                (onClick)="viewMode.set('grid')"
+              />
+            } @else {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-list"
+                [ariaLabel]="'library.view_list' | translate"
+                (onClick)="viewMode.set('list')"
+              />
+            }
+            <p-button
+              icon="pi pi-plus"
+              [label]="'library.chord_progression.new' | translate"
+              (onClick)="router.navigate(['/library/chord-progressions/new'])"
+            />
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <input
+            pInputText
+            class="search-input"
+            [placeholder]="'library.chord_progression.search_placeholder' | translate"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+        </div>
+
+        @if (loading()) {
+          @for (_ of [1, 2, 3]; track $index) {
+            <p-skeleton height="60px" styleClass="w-full" />
+          }
+        } @else if (filteredProgressions().length === 0) {
+          <p-message
+            severity="info"
+            [text]="
+              allProgressions().length === 0
+                ? ('library.chord_progression.empty' | translate)
+                : ('library.chord_progression.empty_filtered' | translate)
+            "
+          />
+        } @else if (viewMode() === 'list') {
+          <div class="progression-list">
+            @for (prog of filteredProgressions(); track prog.id) {
+              <div class="progression-card">
+                <div class="progression-card__info">
+                  <span class="progression-name">{{ prog.name }}</span>
+                  <div class="progression-chords">
+                    @for (ref of prog.chords; track ref.chordId) {
+                      <p-tag [value]="chordNameById(ref.chordId)" severity="secondary" />
+                    }
+                  </div>
+                  @if (prog.key) {
+                    <span class="progression-key">{{ prog.key }}</span>
                   }
                 </div>
+                <div class="progression-card__actions">
+                  <p-button
+                    [text]="true"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'action.edit' | translate"
+                    (onClick)="router.navigate(['/library/chord-progressions', prog.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="danger"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'action.delete' | translate"
+                    (onClick)="confirmDelete(prog)"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="progression-grid">
+            @for (prog of filteredProgressions(); track prog.id) {
+              <div class="progression-grid-card">
+                <span class="progression-grid-card__name">{{ prog.name }}</span>
                 @if (prog.key) {
-                  <span class="progression-key">{{ prog.key }}</span>
+                  <span class="progression-grid-card__meta">{{ prog.key }}</span>
                 }
+                <span class="progression-grid-card__meta"> {{ prog.chords.length }} acordes </span>
+                <div class="progression-grid-card__actions" (click)="$event.stopPropagation()">
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'action.edit' | translate"
+                    (onClick)="router.navigate(['/library/chord-progressions', prog.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="danger"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'action.delete' | translate"
+                    (onClick)="confirmDelete(prog)"
+                  />
+                </div>
               </div>
-              <div class="progression-card__actions">
-                <p-button
-                  [text]="true"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="router.navigate(['/library/chord-progressions', prog.id, 'edit'])"
-                />
-                <p-button
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(prog)"
-                />
-              </div>
-            </div>
-          }
-        </div>
-      }
+            }
+          </div>
+        }
+      </div>
     </div>
   `,
 })
@@ -155,12 +417,43 @@ export class LibraryChordProgressionsPageComponent implements OnInit {
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
-  readonly progressions = signal<ChordProgression[]>([])
+  readonly viewMode = signal<'list' | 'grid'>('list')
+  readonly allProgressions = signal<ChordProgression[]>([])
   readonly loading = signal(false)
+  readonly searchQuery = signal('')
+  readonly selectedLengths = signal<Set<LengthFilter>>(new Set())
   private readonly chordNameCache = new Map<string, string>()
+
+  readonly lengthOptions = LENGTH_OPTIONS
+
+  readonly filteredProgressions = computed<ChordProgression[]>(() => {
+    const q = this.searchQuery().trim().toLowerCase()
+    const lens = this.selectedLengths()
+    return this.allProgressions().filter((p) => {
+      if (q && !p.name.toLowerCase().includes(q)) return false
+      if (lens.size > 0 && !lens.has(lengthCategory(p))) return false
+      return true
+    })
+  })
+
+  readonly hasActiveFilters = computed(
+    () => this.searchQuery().trim().length > 0 || this.selectedLengths().size > 0,
+  )
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.loadProgressions(), this.loadChordCache()])
+  }
+
+  toggleLength(opt: LengthFilter): void {
+    const next = new Set(this.selectedLengths())
+    if (next.has(opt)) next.delete(opt)
+    else next.add(opt)
+    this.selectedLengths.set(next)
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('')
+    this.selectedLengths.set(new Set())
   }
 
   chordNameById(id: string): string {
@@ -188,7 +481,7 @@ export class LibraryChordProgressionsPageComponent implements OnInit {
   private async loadProgressions(): Promise<void> {
     this.loading.set(true)
     try {
-      this.progressions.set(await this.chordProgressionService.getAll())
+      this.allProgressions.set(await this.chordProgressionService.getAll())
     } catch {
       this.messageService.add({
         severity: 'error',

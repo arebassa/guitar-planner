@@ -176,6 +176,54 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
         gap: 2px;
         flex-shrink: 0;
       }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .scale-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+      }
+      .scale-grid-card {
+        display: flex;
+        flex-direction: column;
+        padding: 16px 16px 8px;
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius, 6px);
+        background: var(--surface-card);
+        transition: border-color 0.15s;
+        min-height: 100px;
+      }
+      .scale-grid-card:hover {
+        border-color: var(--primary-color);
+      }
+      .scale-grid-card__name {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .scale-grid-card__meta {
+        font-size: var(--text-xs);
+        color: var(--text-color-secondary);
+        margin-top: 4px;
+      }
+      .scale-grid-card__actions {
+        display: flex;
+        gap: 2px;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--surface-border);
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .scale-grid-card:hover .scale-grid-card__actions {
+        opacity: 1;
+      }
       @media (max-width: 767px) {
         .page-layout {
           flex-direction: column;
@@ -256,7 +304,24 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
             <h1 class="page-title">{{ 'library.scale.title' | translate }}</h1>
             <p class="page-subtitle">{{ 'library.scale.subtitle' | translate }}</p>
           </div>
-          <div>
+          <div class="header-actions">
+            @if (viewMode() === 'list') {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-th-large"
+                [ariaLabel]="'library.view_grid' | translate"
+                (onClick)="viewMode.set('grid')"
+              />
+            } @else {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-list"
+                [ariaLabel]="'library.view_list' | translate"
+                (onClick)="viewMode.set('list')"
+              />
+            }
             <p-button
               icon="pi pi-plus"
               [label]="'library.scale.new' | translate"
@@ -288,7 +353,7 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
                 : ('library.scale.empty' | translate)
             "
           />
-        } @else {
+        } @else if (viewMode() === 'list') {
           <div class="scale-list">
             @for (scale of scales(); track scale.id) {
               <div class="scale-row">
@@ -327,6 +392,42 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
               </div>
             }
           </div>
+        } @else {
+          <div class="scale-grid">
+            @for (scale of scales(); track scale.id) {
+              <div class="scale-grid-card">
+                <span class="scale-grid-card__name">{{ scale.name }}</span>
+                <span class="scale-grid-card__meta">{{ scale.scaleType.name }}</span>
+                <span class="scale-grid-card__meta">
+                  {{ scale.fingerings.length }}
+                  {{ 'library.scale.fingerings_count' | translate }}
+                </span>
+                <div class="scale-grid-card__actions" (click)="$event.stopPropagation()">
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="router.navigate(['/library/scales', scale.id])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'action.edit' | translate"
+                    (onClick)="router.navigate(['/library/scales', scale.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="danger"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'action.delete' | translate"
+                    (onClick)="confirmDelete(scale)"
+                  />
+                </div>
+              </div>
+            }
+          </div>
         }
       </div>
     </div>
@@ -340,6 +441,7 @@ export class LibraryScalesPageComponent implements OnInit {
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
+  readonly viewMode = signal<'list' | 'grid'>('list')
   readonly scales = signal<Scale[]>([])
   readonly scaleTypes = signal<ScaleTypeWithCount[]>([])
   readonly loading = signal(false)

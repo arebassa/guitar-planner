@@ -62,7 +62,7 @@ describe('LibraryChordProgressionsPageComponent', () => {
       await comp.ngOnInit()
       expect(mockProgressionSvc.getAll).toHaveBeenCalled()
       expect(mockChordSvc.search).toHaveBeenCalledWith('')
-      expect(comp.progressions().length).toBe(1)
+      expect(comp.allProgressions().length).toBe(1)
     })
 
     it('sets loading to false after load', async () => {
