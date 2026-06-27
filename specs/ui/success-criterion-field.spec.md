@@ -148,7 +148,28 @@ private buildValue(): SuccessCriterion {
 │ Haz 5 repeticiones seguidas sin error. Si fallas, el    │
 │ contador vuelve a 0.                                     │
 └─────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────┐
+│ Criterio de éxito                                        │
+│ [Lista de criterios          ▼]                          │
+│  Criterio 1 _________________________ [✕]               │
+│  Criterio 2 _________________________ [✕]               │
+│  + Añadir criterio                                       │
+└─────────────────────────────────────────────────────────┘
 ```
+
+`div.criterion-row`: fila con `display: flex; align-items: flex-end; gap: 12px`. El `p-select` del tipo ocupa `flex: 1`. El `p-inputnumber` del valor (solo para `bpm_target`, `repetitions`, `consecutive_repetitions`) tiene ancho fijo. Para `checklist`, no hay `p-inputnumber` — el selector ocupa el ancho completo de la fila.
+
+El área de contenido (editor, hint, o `app-criteria-list-field`) aparece debajo de la fila, en `flex-direction: column`.
+
+## Responsive
+
+| Elemento                  | Móvil (< 768px)          | Escritorio (≥ 768px)    |
+| ------------------------- | ------------------------ | ----------------------- |
+| `.criterion-row`          | `flex-direction: column` | `flex-direction: row`   |
+| `p-inputnumber` valor     | `width: 100%`            | Ancho fijo (automático) |
+| `p-editor` (free)         | `height: 100px`          | `height: 100px`         |
+| `app-criteria-list-field` | columna completa         | columna completa        |
 
 ## CSS classes (component-scoped)
 
