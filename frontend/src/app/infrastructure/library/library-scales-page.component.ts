@@ -280,7 +280,14 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
             <p-skeleton height="44px" styleClass="w-full" />
           }
         } @else if (scales().length === 0) {
-          <p-message severity="info" [text]="'library.scale.empty' | translate" />
+          <p-message
+            severity="info"
+            [text]="
+              hasFilters()
+                ? ('library.scale.empty_filtered' | translate)
+                : ('library.scale.empty' | translate)
+            "
+          />
         } @else {
           <div class="scale-list">
             @for (scale of scales(); track scale.id) {

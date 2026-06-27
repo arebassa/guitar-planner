@@ -37,36 +37,56 @@ Los campos del patrón (nombre, compás, subdivisión, barras, grid de golpes) l
 ## Template — Lista (`/library/strumming-patterns`)
 
 ```
-div.sticky-header
-  div.sticky-header__bar
-    h1.page-title: i18n: 'library.strumming_pattern.title'
-    p-button [primary] icon="pi pi-plus"
-      label: i18n: 'library.strumming_pattern.new'
-      (onClick): router.navigate(['/library/strumming-patterns/new'])
+p-toast
+p-confirmdialog
 
-div.page-content
-  @if loading()
-    p-skeleton height="60px" styleClass="w-full" // × 3
+div.page-layout
+  aside.filter-panel
+    // ... secciones de filtro (compás, etc.)
 
-  @else if patterns().length === 0
-    p-message severity="info"
-      [text]: 'library.strumming_pattern.empty' | translate
+  div.main-area
+    div.page-header
+      div.header-text
+        h1.page-title: 'library.strumming_pattern.title' | translate
+        p.page-subtitle: 'library.strumming_pattern.subtitle' | translate
+      p-button icon="pi pi-plus"
+        [label]: 'library.strumming_pattern.new' | translate
+        (onClick): router.navigate(['/library/strumming-patterns/new'])
 
-  @else
-    div.pattern-list
-      @for pattern of patterns(); track pattern.id
-        div.pattern-card
-          div.pattern-card__info
-            span.pattern-name {{ pattern.name }}
-            span.pattern-meta
-              {{ pattern.timeSignature }} · {{ pattern.bars }} {{ 'exercise.strumming.bars' | translate }}
-          div.pattern-card__actions
-            p-button [text] icon="pi pi-pencil"
-              aria-label: 'action.edit' | translate
-              (onClick): router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])
-            p-button [text] [severity]: "danger" icon="pi pi-trash"
-              aria-label: 'action.delete' | translate
-              (onClick): confirmDelete(pattern)
+    div.search-bar
+      input pInputText class="search-input"
+        [placeholder]: 'library.strumming_pattern.search_placeholder' | translate
+        [value]: searchQuery()
+        (input): searchQuery.set($any($event.target).value)
+
+    @if loading()
+      div.skeleton-list
+        p-skeleton height="48px" styleClass="w-full"  // × 3
+
+    @else if filteredPatterns().length === 0
+      @if hasActiveFilters() || searchQuery()
+        p-message severity="info"
+          [text]: 'library.strumming_pattern.empty_filtered' | translate
+      @else
+        p-message severity="info"
+          [text]: 'library.strumming_pattern.empty' | translate
+
+    @else
+      div.card-list
+        @for pattern of filteredPatterns(); track pattern.id
+          div.pattern-card
+            div.pattern-card__row
+              div.pattern-card__name
+                span.pattern-name {{ pattern.name }}
+                span.pattern-meta
+                  {{ pattern.timeSignature }} · {{ pattern.bars }} {{ 'exercise.strumming.bars' | translate }}
+              div.pattern-card__actions
+                p-button [text] icon="pi pi-pencil"
+                  [ariaLabel]: 'action.edit' | translate
+                  (onClick): router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])
+                p-button [text] severity="danger" icon="pi pi-trash"
+                  [ariaLabel]: 'action.delete' | translate
+                  (onClick): confirmDelete(pattern)
 ```
 
 ## Template — Formulario (`/library/strumming-patterns/new` y `/:id/edit`)

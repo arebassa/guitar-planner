@@ -50,6 +50,12 @@ import type { FretboardDrill } from '../../domain/fretboard-drill'
         font-size: 1.2rem;
         font-weight: 700;
       }
+      .sticky-header__subtitle {
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+        margin: 0;
+        flex: 1;
+      }
       .search-bar {
         padding: 8px 24px;
       }
@@ -106,7 +112,12 @@ import type { FretboardDrill } from '../../domain/fretboard-drill'
 
     <div class="sticky-header">
       <div class="sticky-header__bar">
-        <h1>{{ 'library.fretboard_drill.title' | translate }}</h1>
+        <div>
+          <h1>{{ 'library.fretboard_drill.title' | translate }}</h1>
+          <p class="sticky-header__subtitle">
+            {{ 'library.fretboard_drill.subtitle' | translate }}
+          </p>
+        </div>
         <p-button
           icon="pi pi-plus"
           [label]="'library.fretboard_drill.new' | translate"
@@ -130,7 +141,14 @@ import type { FretboardDrill } from '../../domain/fretboard-drill'
           <p-skeleton height="60px" styleClass="w-full" />
         }
       } @else if (drills().length === 0) {
-        <p-message severity="info" [text]="'library.fretboard_drill.empty' | translate" />
+        <p-message
+          severity="info"
+          [text]="
+            searchQuery
+              ? ('library.fretboard_drill.empty_filtered' | translate)
+              : ('library.fretboard_drill.empty' | translate)
+          "
+        />
       } @else {
         <div class="drill-list">
           @for (drill of drills(); track drill.id) {

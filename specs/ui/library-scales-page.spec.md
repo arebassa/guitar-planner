@@ -97,16 +97,8 @@ div.page-layout
         p-skeleton height="52px" styleClass="w-full mb-2"
 
     @else if filteredScales().length === 0
-      div.empty-state
-        i.pi.pi-music.empty-state__icon
-        p.empty-state__title
-          → allScales().length === 0
-            ? ('library.scale.empty' | translate)
-            : ('library.scale.empty_filtered' | translate)
-        @if allScales().length === 0
-          p-button icon="pi pi-plus"
-            [label]: 'library.scale.new' | translate
-            (onClick): router.navigate(['/library/scales/new'])
+      p-message severity="info"
+        [text]: hasFilters() ? ('library.scale.empty_filtered' | translate) : ('library.scale.empty' | translate)
 
     @else
       div.scale-list
@@ -173,8 +165,8 @@ div.page-layout
 
 ## Empty states
 
-- **Sin escalas en la API**: icono `pi-music` (48px, secondary) + texto `'library.scale.empty'` + botón CTA.
-- **Sin resultados tras filtrar**: icono `pi-music` + texto `'library.scale.empty_filtered'` (sin CTA).
+- **Sin escalas (sin filtros activos)**: `p-message severity="info"` con `'library.scale.empty'`.
+- **Sin resultados con filtros activos**: `p-message severity="info"` con `'library.scale.empty_filtered'`.
 
 ## CSS classes
 
@@ -372,23 +364,6 @@ div.page-layout
   gap: 2px;
   flex-shrink: 0;
 }
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 48px 24px;
-  text-align: center;
-}
-.empty-state__icon {
-  font-size: 48px;
-  color: var(--text-color-secondary);
-}
-.empty-state__title {
-  font-size: var(--text-base);
-  color: var(--text-color-secondary);
-}
-
 @media (max-width: 767px) {
   .page-layout {
     flex-direction: column;
