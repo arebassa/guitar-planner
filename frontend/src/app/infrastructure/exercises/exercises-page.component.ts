@@ -202,13 +202,6 @@ import type { CategoryTreeNode } from '../../domain/category'
         gap: 8px;
       }
 
-      .empty-cta {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        align-items: flex-start;
-      }
-
       @media (max-width: 767px) {
         .exercises-layout {
           flex-direction: column;
@@ -391,14 +384,14 @@ import type { CategoryTreeNode } from '../../domain/category'
             <p-skeleton height="56px" styleClass="w-full" />
           </div>
         } @else if (filteredExercises().length === 0) {
-          @if (hasActiveFilters() || searchQuery()) {
-            <p-message severity="info" [text]="'exercise.empty_filtered' | translate" />
-          } @else {
-            <div class="empty-cta">
-              <p-message severity="info" [text]="'exercise.empty' | translate" />
-              <p-button [label]="'exercise.add' | translate" (onClick)="showTypeDialog = true" />
-            </div>
-          }
+          <p-message
+            severity="info"
+            [text]="
+              hasActiveFilters() || searchQuery()
+                ? ('exercise.empty_filtered' | translate)
+                : ('exercise.empty' | translate)
+            "
+          />
         } @else {
           <app-exercise-list
             [exercises]="filteredExercises()"
