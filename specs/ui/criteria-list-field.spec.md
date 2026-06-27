@@ -10,7 +10,7 @@
 
 ## Purpose
 
-Campo reutilizable para definir la lista de ítems de un criterio de éxito de tipo `checklist`. Permite añadir y eliminar ítems de texto de forma dinámica (mín. 1, máx. 10).
+Campo reutilizable para definir la lista de ítems de un criterio de éxito de tipo `checklist`. Permite añadir y eliminar ítems de texto de forma dinámica (mín. 1, sin límite superior).
 
 ## Inputs / Outputs
 
@@ -27,8 +27,8 @@ No tiene `@Input()` ni `@Output()` propios más allá del CVA.
 ## State (interno)
 
 - `items = signal<string[]>([''])` — lista de textos; inicializado con un ítem vacío
-- `canAdd = computed(() => items().length < 10)` — controla si el botón "+ Añadir" está activo
 - `canRemove = computed(() => items().length > 1)` — controla visibilidad del botón eliminar
+- `showPicker = signal(false)` — controla visibilidad del dialog `app-checklist-template-picker`
 - `onChange: (value: string[]) => void` — callback CVA
 - `onTouched: () => void` — callback CVA
 
@@ -55,8 +55,15 @@ div.criteria-list-field
 
   p-button [text] icon="pi pi-plus"
     [label]: 'exercise.criterion.checklist.add_item' | translate
-    [disabled]: !canAdd()
     (onClick): addItem()
+
+  p-button [text] severity="secondary" icon="pi pi-download"
+    [label]: 'exercise.criterion.checklist.import_template' | translate
+    (onClick): showPicker.set(true)
+
+  app-checklist-template-picker
+    [(visible)]: showPicker
+    (imported): onTemplateImported($event)
 ```
 
 ## ControlValueAccessor
@@ -80,8 +87,9 @@ Cada vez que cambia `items` (vía `updateItem`, `addItem`, `removeItem`), el com
 ## Interactions
 
 - **updateItem(i, value)**: `this.items.update(list => list.map((v, idx) => idx === i ? value : v))`. Llama `onChange`.
-- **addItem()**: guard: `if (!canAdd()) return`. `this.items.update(list => [...list, ''])`. Llama `onChange`. Hace focus en el nuevo input: `setTimeout(() => document.getElementById('field-criterion-' + (items().length - 1))?.focus(), 0)`.
+- **addItem()**: `this.items.update(list => [...list, ''])`. Llama `onChange`. Hace focus en el nuevo input: `setTimeout(() => document.getElementById('field-criterion-' + (items().length - 1))?.focus(), 0)`.
 - **removeItem(i)**: guard: `if (!canRemove()) return`. `this.items.update(list => list.filter((_, idx) => idx !== i))`. Llama `onChange`.
+- **onTemplateImported(items: string[])**: `this.items.set([...items])`. Llama `onChange(this.items())`.
 
 ## Layout
 
@@ -142,7 +150,6 @@ El botón "+ Añadir criterio" aparece debajo de la lista, alineado a la izquier
 - Cada `input` tiene `id` único (`field-criterion-0`, `field-criterion-1`…) enlazado con su `<label>`.
 - El botón eliminar tiene `[attr.aria-label]="'action.remove' | translate"`.
 - El botón "+ Añadir criterio" tiene label visible — no necesita `aria-label` adicional.
-- Cuando está deshabilitado (`[disabled]="!canAdd()"`), el botón añadir no recibe foco.
 
 ## Usage example
 
@@ -166,8 +173,9 @@ El padre (`success-criterion-field`) es responsable de:
 
 ## i18n keys
 
-| Key                                       | Spanish           |
-| ----------------------------------------- | ----------------- |
-| `exercise.criterion.checklist.item_label` | Criterio {{ n }}  |
-| `exercise.criterion.checklist.add_item`   | + Añadir criterio |
-| `action.remove`                           | Eliminar          |
+| Key                                            | Spanish            |
+| ---------------------------------------------- | ------------------ |
+| `exercise.criterion.checklist.item_label`      | Criterio {{ n }}   |
+| `exercise.criterion.checklist.add_item`        | + Añadir criterio  |
+| `exercise.criterion.checklist.import_template` | Importar plantilla |
+| `action.remove`                                | Eliminar           |
