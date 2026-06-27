@@ -1134,6 +1134,8 @@ While `loading()` is true: show `div.execution-skeleton` with skeleton shapes mi
 | `execution.loading.error`                 | No se pudo cargar la práctica                                                                   |
 | `execution.loading.error_action`          | Volver                                                                                          |
 
+> Las claves `execution.criterion.checklist.*` las gestiona `app-criteria-list-execution` — ver `specs/ui/criteria-list-execution.spec.md`.
+
 ## Validation
 
 A single guard — no validation summary component. The "Registrar" button is disabled when `rating() === 0`. No other field is mandatory.
