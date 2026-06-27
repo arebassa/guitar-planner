@@ -907,13 +907,25 @@
       "title": "Plantillas de criterios",
       "subtitle": "Gestiona tus plantillas de criterios de éxito",
       "new": "Nueva plantilla",
+      "new_title": "Nueva plantilla de criterios",
+      "edit_title": "Editar plantilla de criterios",
       "empty": "No hay plantillas. Crea la primera.",
       "empty_filtered": "No hay plantillas que coincidan con los filtros.",
       "search_placeholder": "Buscar plantilla...",
-      "load_error": "Error al cargar las plantillas",
+      "load_error": "Error al cargar la plantilla",
       "save_error": "Error al guardar la plantilla",
       "delete_error": "Error al eliminar la plantilla",
       "delete_confirm": "¿Eliminar la plantilla «{{name}}»?",
+      "section": {
+        "info": "Información",
+        "items": "Criterios"
+      },
+      "field": {
+        "name": "Nombre",
+        "description": "Descripción",
+        "tags": "Tags",
+        "tags_placeholder": "Añadir tag..."
+      },
       "picker": {
         "title": "Importar plantilla de criterios",
         "search_placeholder": "Buscar plantilla...",
@@ -1015,7 +1027,14 @@
       "select_required": "Selecciona una progresión de acordes",
       "degrees_required": "Añade al menos un grado a la progresión",
       "pattern_required": "Selecciona un patrón de rasgueo"
+    },
+    "checklist_template": {
+      "name_required": "El nombre es obligatorio",
+      "items_required": "La plantilla debe tener al menos un criterio"
     }
+  },
+  "form": {
+    "optional": "opcional"
   },
   "settings": {
     "title": "Ajustes",
