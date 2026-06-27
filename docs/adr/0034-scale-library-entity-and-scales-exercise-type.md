@@ -14,11 +14,15 @@ Three design decisions required trade-offs.
 
 ## Decisions
 
-### 1. Scale as library entity (following ADR-0023)
+### 1. Scale and ScaleType as library entities (following ADR-0023)
 
-`Scale` (root + scaleType) lives at `/library/scales` and is referenced from the `scales` ExerciseType payload as `{ version: 1, scaleId: string, scaleFingerId: string | null, displayMode, direction }`. The same Scale can be referenced by multiple Exercises.
+`ScaleType` is a first-class library entity at `/library/scale-types` storing a `name` and an `intervals` array (semitone offsets 0–11, always including 0 for the root). `Scale` references a `ScaleType` via `scaleTypeId` and adds a `root`. Both are referenced from the `scales` ExerciseType payload as `{ version: 1, scaleId: string, scaleFingerId: string | null, displayMode, direction }`.
 
-Scale types are a **fixed enum** (`major`, `minor_natural`, `minor_harmonic`, `minor_melodic`, `pentatonic_major`, `pentatonic_minor`, `blues`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `locrian`, `chromatic`, `whole_tone`). Musical scale types are a stable theoretical set — a CatalogPort would add complexity without practical benefit.
+**ScaleType is user-manageable** — any type (including pre-seeded ones) can be edited. A ScaleType cannot be deleted if referenced by one or more Scales. This replaces the earlier decision to use a fixed enum: the enum was insufficient for scales outside the Western diatonic tradition (e.g. Frigia española, Árabe, Menor húngara) and forced code changes to add new types.
+
+The `intervals` field enables the `displayMode: 'interval'` rendering to compute degree labels (1, b2, 3…) for any type without hardcoded formulas.
+
+**Pre-seeded ScaleTypes:** Mayor, Menor natural, Menor armónica, Menor melódica, Pentatónica mayor, Pentatónica menor, Blues, Dórico, Frigio, Frigia española, Lidio, Mixolidio, Locrio, Cromática, Tonos enteros, Árabe, Menor húngara.
 
 **No inline creation** from the Exercise form. Unlike `FretboardDrill` (quick to configure), a Scale with useful fingerings requires drawing one or more fretboard diagrams — a deliberate act better done in the library. The Exercise form shows a picker with a link to `/library/scales`.
 
@@ -56,7 +60,7 @@ The user can switch display mode during execution without persisting the change.
 
 ## Consequences
 
-- New `Scale` and `ScaleFingering` tables in the database.
+- New `ScaleType`, `Scale`, and `ScaleFingering` tables in the database. `ScaleType` is seeded with 17 common types.
 - `Scale` CRUD at `/library/scales`; `ScaleFingering` managed inline within the Scale detail/edit page.
 - New fretboard diagram editor for `ScaleFingering` (distinct from the `ChordFingering` editor — supports multiple notes per string).
 - SVG renderer for `ScaleFingering` diagrams; note/interval labels computed from tuning + scale formula.

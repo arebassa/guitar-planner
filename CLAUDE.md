@@ -106,6 +106,25 @@ Before writing any Angular component, template, or style:
 
 Specs live in `specs/ui/`. The template is `specs/ui/_template-page-form.spec.md`.
 
+## Closing rule after every /grill-with-docs session
+
+At the end of every `/grill-with-docs` session, **before the session closes**, enumerate every new page, form, list, dialog, execution component, and editor that was designed and show the user which ones still lack a `specs/ui/` file. Use this exact format:
+
+```
+## Specs pendientes
+
+Las siguientes páginas se diseñaron en esta sesión pero no tienen spec de UI todavía:
+- [ ] library-fretboard-drills-page
+- [ ] fretboard-notes-exercise-form
+- [ ] fretboard-notes-execution
+...
+
+Ejecuta `/spec-ui <nombre>` por cada una antes de empezar la implementación.
+Sin spec, el agente de implementación inventará detalles de UI que contradirán las decisiones tomadas aquí.
+```
+
+Do not skip this step. A session that ends without this checklist is incomplete.
+
 ## Handoffs and retrospectives
 
 - Handoffs are saved in `handoffs/` — read the latest one at the start of each session.
