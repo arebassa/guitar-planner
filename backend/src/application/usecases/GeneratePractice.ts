@@ -9,6 +9,7 @@ import type {
   ExerciseScoringPort,
   CandidateExercise,
 } from '../../domain/ports/exercise-scoring.port.js'
+import type { FretboardDrillRepository } from '../../domain/ports/fretboard-drill.repository.js'
 
 export class GeneratePractice {
   constructor(
@@ -16,6 +17,7 @@ export class GeneratePractice {
     private readonly practiceRepo: PracticeRepository,
     private readonly scoring: ExerciseScoringPort,
     private readonly varietyGateRecentCount = 3,
+    private readonly fretboardDrillRepo?: FretboardDrillRepository,
   ) {}
 
   async execute(templateId: string, count = 1, regeneratedFromId?: string): Promise<Practice[]> {
@@ -92,6 +94,32 @@ export class GeneratePractice {
         const exerciseDuration = Math.max(1, Math.round(blockDuration / selected.length))
 
         for (const { result, ex } of selected) {
+          let snapshotPayload = (ex.payload as Record<string, unknown> | undefined) ?? undefined
+
+          if (
+            ex.type === 'fretboard_notes' &&
+            ex.payload &&
+            typeof (ex.payload as Record<string, unknown>).fretboardDrillId === 'string' &&
+            this.fretboardDrillRepo
+          ) {
+            const drill = await this.fretboardDrillRepo.findById(
+              (ex.payload as Record<string, unknown>).fretboardDrillId as string,
+            )
+            if (drill) {
+              snapshotPayload = {
+                version: 1,
+                fretFrom: drill.fretFrom,
+                fretTo: drill.fretTo,
+                strings: drill.strings,
+                allowedNotes: drill.allowedNotes,
+                noteCount: drill.noteCount ?? null,
+                timer: drill.timer as Record<string, unknown>,
+                answerMode: drill.answerMode as Record<string, unknown>,
+                onWrongAnswer: drill.onWrongAnswer,
+              }
+            }
+          }
+
           plannedExercises.push({
             exerciseId: ex.id,
             variationId: ex.acceptedVariation?.id ?? null,
@@ -109,7 +137,7 @@ export class GeneratePractice {
             snapshotPhysicalIntensity: ex.physicalIntensity,
             snapshotIsWarmup: ex.isWarmup,
             snapshotExerciseType: ex.type,
-            snapshotPayload: ex.payload,
+            snapshotPayload,
           })
         }
       }

@@ -252,7 +252,12 @@
     "type_desc_fretboard_notes": "Identificación de notas en el mástil",
     "fretboard_notes": {
       "new_title": "Nuevo ejercicio — Notas en el mástil",
-      "section_config": "Configuración del ejercicio",
+      "section_config": "Ejercicio de mástil",
+      "drill_label": "Ejercicio de mástil",
+      "drill_placeholder": "Selecciona un ejercicio de mástil…",
+      "drill_required": "Selecciona un ejercicio de mástil de la biblioteca",
+      "new_drill": "Nuevo ejercicio de mástil",
+      "edit_drill": "Editar",
       "fret_window": "Ventana de trastes",
       "fret_from": "Traste inicial",
       "fret_to": "Traste final",

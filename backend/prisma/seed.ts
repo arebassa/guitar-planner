@@ -140,8 +140,9 @@ type StrummingPayloadV1 = {
   randomConstraints: null
 }
 
-type FretboardNotesPayloadV1 = {
-  version: 1
+type FretboardDrillDef = {
+  key: string
+  name: string
   fretFrom: number
   fretTo: number
   strings: number[]
@@ -158,6 +159,69 @@ type FretboardNotesPayloadV1 = {
   onWrongAnswer: 'auto_advance' | 'manual_advance' | 'block_until_correct'
 }
 
+const fretboardDrillDefs: FretboardDrillDef[] = [
+  {
+    key: 'agudas_5_trastes',
+    name: 'Cuerdas agudas — primeros 5 trastes',
+    fretFrom: 0,
+    fretTo: 5,
+    strings: [1, 2, 3],
+    allowedNotes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+    noteCount: 20,
+    timer: { mode: 'free' },
+    answerMode: { mode: 'pool_only' },
+    onWrongAnswer: 'auto_advance',
+  },
+  {
+    key: 'naturales_mastil_completo',
+    name: 'Notas naturales — mástil completo (0–12)',
+    fretFrom: 0,
+    fretTo: 12,
+    strings: [1, 2, 3, 4, 5, 6],
+    allowedNotes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+    noteCount: 30,
+    timer: { mode: 'countdown', seconds: 90 },
+    answerMode: { mode: 'pool_only' },
+    onWrongAnswer: 'auto_advance',
+  },
+  {
+    key: 'multiple_choice_12_notas',
+    name: 'Opciones múltiples — 12 notas cromáticas',
+    fretFrom: 0,
+    fretTo: 12,
+    strings: [1, 2, 3, 4, 5, 6],
+    allowedNotes: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
+    noteCount: 20,
+    timer: { mode: 'metronome', bpm: 60 },
+    answerMode: { mode: 'multiple_choice', choiceCount: 4 },
+    onWrongAnswer: 'auto_advance',
+  },
+  {
+    key: 'graves_5_a_12',
+    name: 'Cuerdas graves — trastes 5 a 12',
+    fretFrom: 5,
+    fretTo: 12,
+    strings: [4, 5, 6],
+    allowedNotes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+    noteCount: 20,
+    timer: { mode: 'free' },
+    answerMode: { mode: 'pool_only' },
+    onWrongAnswer: 'manual_advance',
+  },
+  {
+    key: 'cromatico_sin_pistas',
+    name: 'Reto cromático — sin pistas',
+    fretFrom: 0,
+    fretTo: 12,
+    strings: [1, 2, 3, 4, 5, 6],
+    allowedNotes: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
+    noteCount: null,
+    timer: { mode: 'countdown', seconds: 60 },
+    answerMode: { mode: 'all_chromatic' },
+    onWrongAnswer: 'block_until_correct',
+  },
+]
+
 type ExDef = {
   name: string
   difficulty: number
@@ -168,7 +232,7 @@ type ExDef = {
   categoryKeys: string[]
   type?: 'free' | 'strumming' | 'fretboard_notes'
   strummingPayload?: StrummingPayloadV1
-  fretboardPayload?: FretboardNotesPayloadV1
+  fretboardDrillKey?: string
   physicalIntensity?: number
   isWarmup?: boolean
 }
@@ -378,24 +442,14 @@ const exerciseDefs: ExDef[] = [
       randomConstraints: null,
     },
   },
-  // Notas en el mástil — fretboard_notes type
+  // Notas en el mástil — fretboard_notes type (reference FretboardDrill by key)
   {
     name: 'Notas en cuerdas agudas — primeros 5 trastes',
     difficulty: 1,
     categoryKeys: ['teoria'],
     type: 'fretboard_notes' as const,
     physicalIntensity: 0,
-    fretboardPayload: {
-      version: 1 as const,
-      fretFrom: 0,
-      fretTo: 5,
-      strings: [1, 2, 3],
-      allowedNotes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
-      noteCount: 20,
-      timer: { mode: 'free' as const },
-      answerMode: { mode: 'pool_only' as const },
-      onWrongAnswer: 'auto_advance' as const,
-    },
+    fretboardDrillKey: 'agudas_5_trastes',
   },
   {
     name: 'Notas naturales en todo el mástil (0–12)',
@@ -405,17 +459,7 @@ const exerciseDefs: ExDef[] = [
     physicalIntensity: 0,
     successCriterionType: 'repetitions' as const,
     successCriterionCount: 30,
-    fretboardPayload: {
-      version: 1 as const,
-      fretFrom: 0,
-      fretTo: 12,
-      strings: [1, 2, 3, 4, 5, 6],
-      allowedNotes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
-      noteCount: 30,
-      timer: { mode: 'countdown' as const, seconds: 90 },
-      answerMode: { mode: 'pool_only' as const },
-      onWrongAnswer: 'auto_advance' as const,
-    },
+    fretboardDrillKey: 'naturales_mastil_completo',
   },
   {
     name: 'Identificación con opciones múltiples — 12 notas',
@@ -423,17 +467,7 @@ const exerciseDefs: ExDef[] = [
     categoryKeys: ['teoria'],
     type: 'fretboard_notes' as const,
     physicalIntensity: 0,
-    fretboardPayload: {
-      version: 1 as const,
-      fretFrom: 0,
-      fretTo: 12,
-      strings: [1, 2, 3, 4, 5, 6],
-      allowedNotes: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
-      noteCount: 20,
-      timer: { mode: 'metronome' as const, bpm: 60 },
-      answerMode: { mode: 'multiple_choice' as const, choiceCount: 4 },
-      onWrongAnswer: 'auto_advance' as const,
-    },
+    fretboardDrillKey: 'multiple_choice_12_notas',
   },
   {
     name: 'Notas en cuerdas graves — trastes 5 a 12',
@@ -441,17 +475,7 @@ const exerciseDefs: ExDef[] = [
     categoryKeys: ['teoria'],
     type: 'fretboard_notes' as const,
     physicalIntensity: 0,
-    fretboardPayload: {
-      version: 1 as const,
-      fretFrom: 5,
-      fretTo: 12,
-      strings: [4, 5, 6],
-      allowedNotes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
-      noteCount: 20,
-      timer: { mode: 'free' as const },
-      answerMode: { mode: 'pool_only' as const },
-      onWrongAnswer: 'manual_advance' as const,
-    },
+    fretboardDrillKey: 'graves_5_a_12',
   },
   {
     name: 'Reto cromático — sin pistas',
@@ -461,17 +485,7 @@ const exerciseDefs: ExDef[] = [
     physicalIntensity: 0,
     successCriterionType: 'consecutive_repetitions' as const,
     successCriterionCount: 10,
-    fretboardPayload: {
-      version: 1 as const,
-      fretFrom: 0,
-      fretTo: 12,
-      strings: [1, 2, 3, 4, 5, 6],
-      allowedNotes: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
-      noteCount: null,
-      timer: { mode: 'countdown' as const, seconds: 60 },
-      answerMode: { mode: 'all_chromatic' as const },
-      onWrongAnswer: 'block_until_correct' as const,
-    },
+    fretboardDrillKey: 'cromatico_sin_pistas',
   },
   // Fingerstyle
   {
@@ -795,13 +809,35 @@ async function main() {
   }
   console.log(`✓ ${categoryDefs.length} categories`)
 
-  // 3. Exercises
+  // 3. FretboardDrill library entities
+  const drillIdByKey: Record<string, string> = {}
+  for (const drill of fretboardDrillDefs) {
+    const created = await prisma.fretboardDrill.create({
+      data: {
+        name: drill.name,
+        fretFrom: drill.fretFrom,
+        fretTo: drill.fretTo,
+        strings: drill.strings,
+        allowedNotes: drill.allowedNotes,
+        noteCount: drill.noteCount,
+        timer: drill.timer,
+        answerMode: drill.answerMode,
+        onWrongAnswer: drill.onWrongAnswer,
+      },
+    })
+    drillIdByKey[drill.key] = created.id
+  }
+  console.log(`✓ ${fretboardDrillDefs.length} fretboard drills`)
+
+  // 4. Exercises
   for (const ex of exerciseDefs) {
     const categoryIds = ex.categoryKeys.map((k) => idByKey[k]).filter(Boolean)
     const exType = ex.type ?? 'free'
     let payload: object = { version: 1 }
     if (exType === 'strumming' && ex.strummingPayload) payload = ex.strummingPayload
-    else if (exType === 'fretboard_notes' && ex.fretboardPayload) payload = ex.fretboardPayload
+    else if (exType === 'fretboard_notes' && ex.fretboardDrillKey) {
+      payload = { version: 1, fretboardDrillId: drillIdByKey[ex.fretboardDrillKey] }
+    }
     const successCriteria =
       (ex.successCriterionType === 'repetitions' ||
         ex.successCriterionType === 'consecutive_repetitions') &&
@@ -824,7 +860,7 @@ async function main() {
   }
   console.log(`✓ ${exerciseDefs.length} exercises`)
 
-  // 4. Tips
+  // 5. Tips
   for (const tip of tipDefs) {
     await prisma.tip.create({
       data: { content: tip.content, categoryId: idByKey[tip.categoryKey] },
