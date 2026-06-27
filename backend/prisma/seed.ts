@@ -140,6 +140,24 @@ type StrummingPayloadV1 = {
   randomConstraints: null
 }
 
+type ChordChangesPayloadV1 = {
+  version: 1
+  chords: { chordId: string; fingeringId: string | null }[]
+  sequenceType: 'sequential' | 'random'
+  generationMode: 'fixed' | 'random'
+  sequence: number[] | null
+  randomConstraints: null
+}
+
+type ChordProgressionPayloadV1 = {
+  version: 1
+  mode: 'major' | 'minor'
+  degrees: { degree: number; quality: string }[]
+  strummingPatternRef: string | null
+  generationMode: 'fixed' | 'random'
+  randomConstraints: null
+}
+
 type FretboardDrillDef = {
   key: string
   name: string
@@ -230,9 +248,11 @@ type ExDef = {
   successCriterionType?: 'free' | 'repetitions' | 'consecutive_repetitions'
   successCriterionCount?: number
   categoryKeys: string[]
-  type?: 'free' | 'strumming' | 'fretboard_notes'
+  type?: 'free' | 'strumming' | 'fretboard_notes' | 'chord_changes' | 'chord_progression'
   strummingPayload?: StrummingPayloadV1
   fretboardDrillKey?: string
+  chordChangesPayload?: ChordChangesPayloadV1
+  chordProgressionPayload?: ChordProgressionPayloadV1
   physicalIntensity?: number
   isWarmup?: boolean
 }
@@ -487,6 +507,91 @@ const exerciseDefs: ExDef[] = [
     successCriterionCount: 10,
     fretboardDrillKey: 'cromatico_sin_pistas',
   },
+  // Chord changes (type: chord_changes)
+  {
+    name: 'Cambios G-C-D-Em (pop en Sol)',
+    difficulty: 2,
+    bpm: 80,
+    successCriterionText: '4 cambios por compás sin pausas a 100 bpm',
+    categoryKeys: ['acordes_abiertos'],
+    type: 'chord_changes' as const,
+    physicalIntensity: 2,
+    chordChangesPayload: {
+      version: 1 as const,
+      chords: [
+        { chordId: 'g', fingeringId: null },
+        { chordId: 'c', fingeringId: null },
+        { chordId: 'd', fingeringId: null },
+        { chordId: 'em', fingeringId: null },
+      ],
+      sequenceType: 'sequential' as const,
+      generationMode: 'random' as const,
+      sequence: null,
+      randomConstraints: null,
+    },
+  },
+  {
+    name: 'Cambios Am-F-C-G (pop en La menor)',
+    difficulty: 2,
+    bpm: 70,
+    categoryKeys: ['acordes_abiertos'],
+    type: 'chord_changes' as const,
+    physicalIntensity: 2,
+    chordChangesPayload: {
+      version: 1 as const,
+      chords: [
+        { chordId: 'am', fingeringId: null },
+        { chordId: 'f', fingeringId: null },
+        { chordId: 'c', fingeringId: null },
+        { chordId: 'g', fingeringId: null },
+      ],
+      sequenceType: 'sequential' as const,
+      generationMode: 'random' as const,
+      sequence: null,
+      randomConstraints: null,
+    },
+  },
+  // Chord progressions (type: chord_progression — degree-based)
+  {
+    name: 'Progresión I-IV-V-I en mayor',
+    difficulty: 2,
+    categoryKeys: ['acordes'],
+    type: 'chord_progression' as const,
+    physicalIntensity: 2,
+    chordProgressionPayload: {
+      version: 1 as const,
+      mode: 'major' as const,
+      degrees: [
+        { degree: 1, quality: 'major' },
+        { degree: 4, quality: 'major' },
+        { degree: 5, quality: 'dominant7' },
+        { degree: 1, quality: 'major' },
+      ],
+      strummingPatternRef: null,
+      generationMode: 'fixed' as const,
+      randomConstraints: null,
+    },
+  },
+  {
+    name: 'Progresión i-iv-V-i en menor',
+    difficulty: 2,
+    categoryKeys: ['acordes'],
+    type: 'chord_progression' as const,
+    physicalIntensity: 2,
+    chordProgressionPayload: {
+      version: 1 as const,
+      mode: 'minor' as const,
+      degrees: [
+        { degree: 1, quality: 'minor' },
+        { degree: 4, quality: 'minor' },
+        { degree: 5, quality: 'dominant7' },
+        { degree: 1, quality: 'minor' },
+      ],
+      strummingPatternRef: null,
+      generationMode: 'fixed' as const,
+      randomConstraints: null,
+    },
+  },
   // Fingerstyle
   {
     name: 'Patrón fingerstyle p-i-m-a básico',
@@ -719,6 +824,119 @@ async function seedStrummingPatterns(): Promise<void> {
   console.log(`✓ ${total} strumming patterns total`)
 }
 
+// ─── Scales library (Scale + ScaleFingering) ──────────────────────────────────
+
+type ScaleLibraryIds = {
+  cMajorId: string | null
+  aPentatonicaId: string | null
+  cMajorFingering1Id: string | null
+  aPentatonicaFingering1Id: string | null
+}
+
+async function seedScalesLibrary(): Promise<ScaleLibraryIds> {
+  const existing = await prisma.scale.count()
+  if (existing > 0) {
+    console.log('✓ Scales library already seeded — skipping')
+    const cMajor = await prisma.scale.findFirst({
+      where: { root: 'C', scaleType: { name: 'Mayor' } },
+      include: { fingerings: { take: 1, orderBy: { order: 'asc' } } },
+    })
+    const aPenta = await prisma.scale.findFirst({
+      where: { root: 'A', scaleType: { name: 'Pentatónica menor' } },
+      include: { fingerings: { take: 1, orderBy: { order: 'asc' } } },
+    })
+    return {
+      cMajorId: cMajor?.id ?? null,
+      aPentatonicaId: aPenta?.id ?? null,
+      cMajorFingering1Id: cMajor?.fingerings[0]?.id ?? null,
+      aPentatonicaFingering1Id: aPenta?.fingerings[0]?.id ?? null,
+    }
+  }
+
+  const mayorType = await prisma.scaleType.findFirst({ where: { name: 'Mayor' } })
+  const pentatonicaMenorType = await prisma.scaleType.findFirst({
+    where: { name: 'Pentatónica menor' },
+  })
+  if (!mayorType || !pentatonicaMenorType) {
+    console.log('⚠ ScaleTypes not found — skipping scales library seed')
+    return {
+      cMajorId: null,
+      aPentatonicaId: null,
+      cMajorFingering1Id: null,
+      aPentatonicaFingering1Id: null,
+    }
+  }
+
+  // C Mayor — posición 1 (posición abierta, trastes 0–3)
+  // Notes: C D E F G A B  |  intervals [0,2,4,5,7,9,11]
+  // EADGBE tuning: string1=high e, string6=low E
+  const cMajor = await prisma.scale.create({ data: { root: 'C', scaleTypeId: mayorType.id } })
+  const cMajorFingering = await prisma.scaleFingering.create({
+    data: {
+      scaleId: cMajor.id,
+      label: 'Posición 1 (pos. abierta)',
+      order: 1,
+      startFret: 0,
+      fretSpan: 4,
+      positions: [
+        { string: 6, fret: 1, isRoot: false }, // F
+        { string: 6, fret: 3, isRoot: false }, // G
+        { string: 5, fret: 0, isRoot: false }, // A
+        { string: 5, fret: 2, isRoot: false }, // B
+        { string: 5, fret: 3, isRoot: true }, //  C ←root
+        { string: 4, fret: 0, isRoot: false }, // D
+        { string: 4, fret: 2, isRoot: false }, // E
+        { string: 4, fret: 3, isRoot: false }, // F
+        { string: 3, fret: 0, isRoot: false }, // G
+        { string: 3, fret: 2, isRoot: false }, // A
+        { string: 2, fret: 0, isRoot: false }, // B
+        { string: 2, fret: 1, isRoot: true }, //  C ←root
+        { string: 2, fret: 3, isRoot: false }, // D
+        { string: 1, fret: 0, isRoot: false }, // E
+        { string: 1, fret: 1, isRoot: false }, // F
+        { string: 1, fret: 3, isRoot: false }, // G
+      ],
+    },
+  })
+
+  // La Pentatónica menor — posición 1 (trastes 5–8)
+  // Notes: A C D E G  |  intervals [0,3,5,7,10]
+  const aPenta = await prisma.scale.create({
+    data: { root: 'A', scaleTypeId: pentatonicaMenorType.id },
+  })
+  const aPentaFingering = await prisma.scaleFingering.create({
+    data: {
+      scaleId: aPenta.id,
+      label: 'Posición 1 (trastes 5-8)',
+      order: 1,
+      startFret: 5,
+      fretSpan: 4,
+      positions: [
+        { string: 6, fret: 5, isRoot: true }, //  A ←root
+        { string: 6, fret: 8, isRoot: false }, // C
+        { string: 5, fret: 5, isRoot: false }, // D
+        { string: 5, fret: 7, isRoot: false }, // E
+        { string: 4, fret: 5, isRoot: false }, // G
+        { string: 4, fret: 7, isRoot: true }, //  A ←root
+        { string: 3, fret: 5, isRoot: false }, // C
+        { string: 3, fret: 7, isRoot: false }, // D
+        { string: 2, fret: 5, isRoot: false }, // E
+        { string: 2, fret: 8, isRoot: false }, // G
+        { string: 1, fret: 5, isRoot: true }, //  A ←root
+        { string: 1, fret: 8, isRoot: false }, // C
+      ],
+    },
+  })
+
+  console.log('✓ 2 scales + 2 scale fingerings')
+  return {
+    cMajorId: cMajor.id,
+    aPentatonicaId: aPenta.id,
+    cMajorFingering1Id: cMajorFingering.id,
+    aPentatonicaFingering1Id: aPentaFingering.id,
+  }
+}
+
 // ─── ScaleTypes ────────────────────────────────────────────────────────────────
 
 const scaleTypeDefs = [
@@ -760,6 +978,9 @@ async function main() {
 
   // ScaleTypes (always idempotent — has own guard)
   await seedScaleTypes()
+
+  // Scales library (always idempotent — has own guard; must run after ScaleTypes)
+  const scaleIds = await seedScalesLibrary()
 
   // Ensure seed chords exist; update root/quality from the current chord name (handles renames)
   for (const chord of chordDefs) {
@@ -837,6 +1058,10 @@ async function main() {
     if (exType === 'strumming' && ex.strummingPayload) payload = ex.strummingPayload
     else if (exType === 'fretboard_notes' && ex.fretboardDrillKey) {
       payload = { version: 1, fretboardDrillId: drillIdByKey[ex.fretboardDrillKey] }
+    } else if (exType === 'chord_changes' && ex.chordChangesPayload) {
+      payload = ex.chordChangesPayload
+    } else if (exType === 'chord_progression' && ex.chordProgressionPayload) {
+      payload = ex.chordProgressionPayload
     }
     const successCriteria =
       (ex.successCriterionType === 'repetitions' ||
@@ -859,6 +1084,87 @@ async function main() {
     })
   }
   console.log(`✓ ${exerciseDefs.length} exercises`)
+
+  // 4b. Scales exercises (need dynamic scale IDs from seedScalesLibrary)
+  const scaleCategoryId = idByKey['escala_mayor']
+  const pentatonicaCategoryId = idByKey['pentatonica']
+  if (scaleIds.cMajorId && scaleCategoryId) {
+    await prisma.exercise.create({
+      data: {
+        name: 'Escala Do Mayor — posición 1',
+        difficulty: 2,
+        bpm: 80,
+        physicalIntensity: 2,
+        isWarmup: false,
+        successCriteria: {
+          version: 1,
+          type: 'free',
+          content: 'Limpia a 120 bpm con metrónomo, ascendente y descendente',
+        },
+        type: 'scales',
+        payload: {
+          version: 1,
+          scaleId: scaleIds.cMajorId,
+          scaleFingerId: scaleIds.cMajorFingering1Id,
+          displayMode: 'note',
+          direction: 'ascending',
+        },
+        categories: { create: [{ categoryId: scaleCategoryId }] },
+      },
+    })
+  }
+  if (scaleIds.aPentatonicaId && pentatonicaCategoryId) {
+    await prisma.exercise.create({
+      data: {
+        name: 'Pentatónica La menor — posición 1',
+        difficulty: 2,
+        bpm: 90,
+        physicalIntensity: 2,
+        isWarmup: false,
+        successCriteria: { version: 1, type: 'free', content: null },
+        type: 'scales',
+        payload: {
+          version: 1,
+          scaleId: scaleIds.aPentatonicaId,
+          scaleFingerId: null,
+          displayMode: 'note',
+          direction: 'both',
+        },
+        categories: { create: [{ categoryId: pentatonicaCategoryId }] },
+      },
+    })
+  }
+  console.log('✓ 2 scales exercises')
+
+  // 4c. ChordProgression library (examples for the library)
+  const chordProgressionLibDefs = [
+    {
+      name: 'I-IV-V-I en Sol mayor',
+      key: 'G',
+      chords: [
+        { chordId: 'g', fingeringId: null },
+        { chordId: 'c', fingeringId: null },
+        { chordId: 'd', fingeringId: null },
+        { chordId: 'g', fingeringId: null },
+      ],
+    },
+    {
+      name: 'La-Fa-Do-Sol (pop en La menor)',
+      key: 'Am',
+      chords: [
+        { chordId: 'am', fingeringId: null },
+        { chordId: 'f', fingeringId: null },
+        { chordId: 'c', fingeringId: null },
+        { chordId: 'g', fingeringId: null },
+      ],
+    },
+  ]
+  for (const cp of chordProgressionLibDefs) {
+    await prisma.chordProgression.create({
+      data: { name: cp.name, key: cp.key, chords: cp.chords },
+    })
+  }
+  console.log(`✓ ${chordProgressionLibDefs.length} chord progression library entries`)
 
   // 5. Tips
   for (const tip of tipDefs) {
