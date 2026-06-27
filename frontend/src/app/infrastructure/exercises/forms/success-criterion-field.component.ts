@@ -185,10 +185,12 @@ function editorValue(html: string | null): string | null {
         </p>
       }
       @case ('checklist') {
-        <app-criteria-list-field
-          [ngModel]="checklistItems()"
-          (ngModelChange)="onChecklistChange($event)"
-        />
+        <div style="margin-top: 12px">
+          <app-criteria-list-field
+            [ngModel]="checklistItems()"
+            (ngModelChange)="onChecklistChange($event)"
+          />
+        </div>
       }
     }
   `,
