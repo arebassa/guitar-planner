@@ -2,7 +2,6 @@ import { Component, computed, forwardRef, signal } from '@angular/core'
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { FloatLabel } from 'primeng/floatlabel'
 import { InputText } from 'primeng/inputtext'
 
 @Component({
@@ -15,7 +14,7 @@ import { InputText } from 'primeng/inputtext'
       multi: true,
     },
   ],
-  imports: [FormsModule, TranslatePipe, Button, FloatLabel, InputText],
+  imports: [FormsModule, TranslatePipe, Button, InputText],
   styles: [
     `
       .criteria-list-field {
@@ -46,19 +45,14 @@ import { InputText } from 'primeng/inputtext'
     <div class="criteria-list-field">
       @for (item of items(); track i; let i = $index) {
         <div class="criteria-item-row">
-          <p-floatlabel style="flex: 1">
-            <input
-              pInputText
-              [id]="'field-criterion-' + i"
-              style="width: 100%"
-              [value]="item"
-              (input)="updateItem(i, $any($event.target).value)"
-              (blur)="onTouched()"
-            />
-            <label [for]="'field-criterion-' + i">
-              {{ 'exercise.criterion.checklist.item_label' | translate: { n: i + 1 } }}
-            </label>
-          </p-floatlabel>
+          <input
+            pInputText
+            [id]="'field-criterion-' + i"
+            style="flex: 1; width: 100%"
+            [value]="item"
+            (input)="updateItem(i, $any($event.target).value)"
+            (blur)="onTouched()"
+          />
           <p-button
             [text]="true"
             severity="danger"
@@ -72,7 +66,7 @@ import { InputText } from 'primeng/inputtext'
       <p-button
         [text]="true"
         icon="pi pi-plus"
-        [label]="'exercise.criterion.checklist.add_item' | translate"
+        [attr.aria-label]="'exercise.criterion.checklist.add_item' | translate"
         [disabled]="!canAdd()"
         (onClick)="addItem()"
       />
