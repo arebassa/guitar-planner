@@ -79,6 +79,7 @@ import { FreeCriterionPlugin } from '../adapters/success-criterion/free-criterio
 import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
 import { RepetitionsCriterionPlugin } from '../adapters/success-criterion/repetitions-criterion.plugin.js'
 import { ConsecutiveRepetitionsCriterionPlugin } from '../adapters/success-criterion/consecutive-repetitions-criterion.plugin.js'
+import { ChecklistCriterionPlugin } from '../adapters/success-criterion/checklist-criterion.plugin.js'
 import { DatabaseAttachmentAdapter } from '../adapters/attachment/database-attachment.adapter.js'
 import { DiskFileStorageAdapter } from '../adapters/attachment/disk-file-storage.adapter.js'
 import { UploadAttachment } from '../../application/usecases/UploadAttachment.js'
@@ -189,6 +190,7 @@ criterionRegistry.register(new FreeCriterionPlugin())
 criterionRegistry.register(new BpmTargetCriterionPlugin())
 criterionRegistry.register(new RepetitionsCriterionPlugin())
 criterionRegistry.register(new ConsecutiveRepetitionsCriterionPlugin())
+criterionRegistry.register(new ChecklistCriterionPlugin())
 
 const catalog = new DatabaseCatalogAdapter(prisma)
 const categoryRepo = new DatabaseCategoryAdapter(prisma)
