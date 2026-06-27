@@ -7,13 +7,15 @@ import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
+import { Tooltip } from 'primeng/tooltip'
+import { ToggleSwitch } from 'primeng/toggleswitch'
 import { MessageService } from 'primeng/api'
 import { ExerciseService } from '../../application/exercise.service'
 import { CategoryService } from '../../application/category.service'
 import { ExerciseListComponent } from './exercise-list.component'
 import { ExerciseDetailComponent } from './exercise-detail.component'
 import { ExerciseTypeSelectDialogComponent } from './exercise-type-select-dialog.component'
-import { ExerciseFilterPanelComponent } from './exercise-filter-panel.component'
+import { CategoryFilterNodeComponent } from './category-filter-node.component'
 import type { Exercise, ManualPriority } from '../../domain/exercise'
 import type { CategoryTreeNode } from '../../domain/category'
 
@@ -28,10 +30,12 @@ import type { CategoryTreeNode } from '../../domain/category'
     Message,
     Skeleton,
     Toast,
+    Tooltip,
+    ToggleSwitch,
     ExerciseListComponent,
     ExerciseDetailComponent,
     ExerciseTypeSelectDialogComponent,
-    ExerciseFilterPanelComponent,
+    CategoryFilterNodeComponent,
   ],
   providers: [MessageService],
   styles: [
@@ -48,7 +52,7 @@ import type { CategoryTreeNode } from '../../domain/category'
         position: sticky;
         top: var(--topnav-height, 56px);
         align-self: flex-start;
-        max-height: calc(100vh - var(--topnav-height, 56px));
+        height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
       }
 
@@ -66,6 +70,57 @@ import type { CategoryTreeNode } from '../../domain/category'
         margin-bottom: 8px;
       }
 
+      .filter-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .filter-chip {
+        height: 28px;
+        padding: 0 8px;
+        min-width: 32px;
+        border: 1px solid var(--surface-border);
+        border-radius: 4px;
+        background: var(--surface-ground);
+        color: var(--text-color);
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          color 0.15s;
+      }
+
+      .filter-chip:hover:not(.filter-chip--active) {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+
+      .filter-chip--active {
+        border-color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+        color: var(--primary-color);
+      }
+
+      .filter-chip--icon {
+        padding: 0 6px;
+      }
+
+      .filter-chip--icon i {
+        font-size: 0.85rem;
+      }
+
+      .filter-divider {
+        border-top: 1px solid var(--surface-border);
+        margin: 16px 0;
+      }
+
       .filter-check-row {
         display: flex;
         align-items: center;
@@ -77,15 +132,8 @@ import type { CategoryTreeNode } from '../../domain/category'
         user-select: none;
       }
 
-      .filter-divider {
-        border-top: 1px solid var(--surface-border);
-        margin: 16px 0;
-      }
-
-      .clear-btn {
+      .clear-link {
         display: block;
-        width: 100%;
-        text-align: left;
         font-size: var(--text-sm);
         color: var(--text-color-secondary);
         cursor: pointer;
@@ -96,7 +144,7 @@ import type { CategoryTreeNode } from '../../domain/category'
         font-family: inherit;
       }
 
-      .clear-btn.active {
+      .clear-link.active {
         color: var(--primary-color);
         font-weight: 600;
       }
@@ -105,19 +153,6 @@ import type { CategoryTreeNode } from '../../domain/category'
         display: flex;
         flex-direction: column;
         gap: 2px;
-      }
-
-      .difficulty-label {
-        font-size: 13px;
-        color: var(--text-color-secondary);
-      }
-
-      .star-on {
-        color: var(--text-color-secondary);
-      }
-
-      .star-off {
-        color: var(--surface-border);
       }
 
       .main-area {
@@ -182,9 +217,8 @@ import type { CategoryTreeNode } from '../../domain/category'
         .filter-panel {
           width: 100%;
           position: static;
-          border-right: none;
           border-bottom: 1px solid var(--surface-border);
-          max-height: none;
+          height: auto;
         }
 
         .main-area {
@@ -199,38 +233,127 @@ import type { CategoryTreeNode } from '../../domain/category'
     `,
   ],
   template: `
-    <p-toast />
-
     <app-exercise-type-select-dialog
       [(visible)]="showTypeDialog"
       (typeSelected)="onTypeSelected($event)"
     />
 
+    <p-toast />
+
     <div class="exercises-layout">
       <aside class="filter-panel">
-        <app-exercise-filter-panel
-          [categoryTree]="categoryTree()"
-          [selectedCategoryId]="selectedCategoryId()"
-          [categoryExpanded]="categoryExpanded()"
-          [selectedDifficulties]="selectedDifficulties()"
-          [selectedTypes]="selectedTypes()"
-          [selectedPriorities]="selectedPriorities()"
-          [selectedIntensities]="selectedIntensities()"
-          [showArchived]="showArchived()"
-          [showFavorites]="showFavorites()"
-          [showWarmupOnly]="showWarmupOnly()"
-          [hasActiveFilters]="hasActiveFilters()"
-          (clearFilters)="clearFilters()"
-          (categoryToggleExpand)="onCategoryToggleExpand($event)"
-          (selectCategory)="selectedCategoryId.set($event)"
-          (difficultyToggle)="onDifficultyToggle($event)"
-          (typeToggle)="onTypeToggle($event)"
-          (priorityToggle)="onPriorityToggle($event)"
-          (intensityToggle)="onIntensityToggle($event)"
-          (showArchivedChange)="showArchived.set($event)"
-          (showFavoritesChange)="showFavorites.set($event)"
-          (showWarmupOnlyChange)="showWarmupOnly.set($event)"
-        />
+        <div class="filter-section">
+          <button class="clear-link" [class.active]="hasActiveFilters()" (click)="clearFilters()">
+            {{ 'exercise.filter.clear' | translate }}
+          </button>
+        </div>
+
+        <div class="filter-section">
+          <span class="filter-section-title">{{ 'exercise.filter.categories' | translate }}</span>
+          <div class="category-filter-tree">
+            @for (node of categoryTree(); track node.id) {
+              <app-category-filter-node
+                [node]="node"
+                [expanded]="categoryExpanded()"
+                [selectedId]="selectedCategoryId()"
+                [depth]="0"
+                (toggleExpand)="onCategoryToggleExpand($event)"
+                (selectCategory)="selectedCategoryId.set($event)"
+              />
+            }
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <span class="filter-section-title">{{ 'exercise.filter.difficulty' | translate }}</span>
+          <div class="filter-chips">
+            @for (d of difficultyValues; track d) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.filter-chip--active]="selectedDifficulties().has(d)"
+                (click)="onDifficultyToggle(d)"
+              >
+                {{ '★'.repeat(d) }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <span class="filter-section-title">{{ 'exercise.filter.type' | translate }}</span>
+          <div class="filter-chips">
+            @for (t of exerciseTypes; track t.value) {
+              <button
+                type="button"
+                class="filter-chip filter-chip--icon"
+                [class.filter-chip--active]="selectedTypes().has(t.value)"
+                (click)="onTypeToggle(t.value)"
+                [pTooltip]="t.labelKey | translate"
+                tooltipPosition="right"
+                [attr.aria-label]="t.labelKey | translate"
+              >
+                <i [class]="'pi ' + t.icon"></i>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <span class="filter-section-title">{{ 'exercise.filter.priority' | translate }}</span>
+          <div class="filter-chips">
+            @for (p of priorityOptions; track p.labelKey) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.filter-chip--active]="selectedPriorities().has(p.value)"
+                (click)="onPriorityToggle(p.value)"
+              >
+                {{ p.chipLabel }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <span class="filter-section-title">{{ 'exercise.filter.intensity' | translate }}</span>
+          <div class="filter-chips">
+            @for (v of intensityValues; track v) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.filter-chip--active]="selectedIntensities().has(v)"
+                (click)="onIntensityToggle(v)"
+                [pTooltip]="'exercise.physical_intensity.' + v | translate"
+                tooltipPosition="right"
+              >
+                {{ v }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="filter-divider"></div>
+
+        <label class="filter-check-row">
+          <p-toggleswitch
+            [ngModel]="showWarmupOnly()"
+            (ngModelChange)="showWarmupOnly.set($event)"
+          />
+          <span>{{ 'exercise.filter.warmup_only' | translate }}</span>
+        </label>
+
+        <div class="filter-divider"></div>
+
+        <label class="filter-check-row">
+          <p-toggleswitch [ngModel]="showArchived()" (ngModelChange)="showArchived.set($event)" />
+          <span>{{ 'exercise.show_archived' | translate }}</span>
+        </label>
+
+        <label class="filter-check-row">
+          <p-toggleswitch [ngModel]="showFavorites()" (ngModelChange)="showFavorites.set($event)" />
+          <span>{{ 'exercise.only_favorites' | translate }}</span>
+        </label>
       </aside>
 
       <div class="main-area">
@@ -271,7 +394,10 @@ import type { CategoryTreeNode } from '../../domain/category'
           @if (hasActiveFilters() || searchQuery()) {
             <p-message severity="info" [text]="'exercise.empty_filtered' | translate" />
           } @else {
-            <p-message severity="info" [text]="'exercise.empty' | translate" />
+            <div class="empty-cta">
+              <p-message severity="info" [text]="'exercise.empty' | translate" />
+              <p-button [label]="'exercise.add' | translate" (onClick)="showTypeDialog = true" />
+            </div>
           }
         } @else {
           <app-exercise-list
@@ -301,14 +427,38 @@ export class ExercisesPageComponent implements OnInit {
   readonly selectedDifficulties = signal<Set<number>>(new Set())
   readonly selectedTypes = signal<Set<string>>(new Set())
   readonly selectedPriorities = signal<Set<ManualPriority | null>>(new Set())
+  readonly selectedIntensities = signal<Set<number>>(new Set())
+  readonly showWarmupOnly = signal(false)
   readonly showArchived = signal(false)
   readonly showFavorites = signal(false)
-  readonly showWarmupOnly = signal(false)
-  readonly selectedIntensities = signal<Set<number>>(new Set())
   readonly searchQuery = signal('')
   readonly selectedExercise = signal<Exercise | null>(null)
 
   showTypeDialog = false
+
+  readonly exerciseTypes = [
+    { value: 'free', labelKey: 'exercise.type_free', icon: 'pi-pencil' },
+    { value: 'strumming', labelKey: 'exercise.type_strumming', icon: 'pi-wave-pulse' },
+    { value: 'chord_changes', labelKey: 'exercise.type_chord_changes', icon: 'pi-arrows-h' },
+    { value: 'chord_progression', labelKey: 'exercise.type_chord_progression', icon: 'pi-list' },
+    { value: 'scales', labelKey: 'exercise.type_scales', icon: 'pi-sort-alt' },
+    { value: 'repertoire', labelKey: 'exercise.type_repertoire', icon: 'pi-book' },
+  ]
+
+  readonly priorityOptions: {
+    value: ManualPriority | null
+    labelKey: string
+    chipLabel: string
+  }[] = [
+    { value: null, labelKey: 'exercise.priority_none', chipLabel: '—' },
+    { value: 'low', labelKey: 'exercise.priority_low', chipLabel: 'Baja' },
+    { value: 'normal', labelKey: 'exercise.priority_normal', chipLabel: 'Normal' },
+    { value: 'high', labelKey: 'exercise.priority_high', chipLabel: 'Alta' },
+  ]
+
+  readonly difficultyValues = [1, 2, 3, 4, 5]
+
+  readonly intensityValues = [0, 1, 2, 3, 4, 5]
 
   readonly selectedCategoryIds = computed<Set<string>>(() => {
     const id = this.selectedCategoryId()
@@ -331,20 +481,20 @@ export class ExercisesPageComponent implements OnInit {
     const diffs = this.selectedDifficulties()
     const types = this.selectedTypes()
     const pris = this.selectedPriorities()
-    const intensities = this.selectedIntensities()
+    const ints = this.selectedIntensities()
+    const warmup = this.showWarmupOnly()
     const archived = this.showArchived()
     const favs = this.showFavorites()
-    const warmupOnly = this.showWarmupOnly()
 
     return this.allExercises().filter((ex) => {
       if (!archived && ex.archived) return false
       if (favs && !ex.favorite) return false
-      if (warmupOnly && !ex.isWarmup) return false
+      if (warmup && !ex.isWarmup) return false
       if (catIds.size > 0 && !ex.categories.some((c) => catIds.has(c.id))) return false
       if (diffs.size > 0 && !diffs.has(ex.difficulty)) return false
       if (types.size > 0 && !types.has(ex.type)) return false
       if (pris.size > 0 && !pris.has(ex.manualPriority ?? null)) return false
-      if (intensities.size > 0 && !intensities.has(ex.physicalIntensity)) return false
+      if (ints.size > 0 && !ints.has(ex.physicalIntensity)) return false
       if (q && !ex.name.toLowerCase().includes(q)) return false
       return true
     })
@@ -357,9 +507,9 @@ export class ExercisesPageComponent implements OnInit {
       this.selectedTypes().size > 0 ||
       this.selectedPriorities().size > 0 ||
       this.selectedIntensities().size > 0 ||
+      this.showWarmupOnly() ||
       this.showArchived() ||
-      this.showFavorites() ||
-      this.showWarmupOnly(),
+      this.showFavorites(),
   )
 
   async ngOnInit(): Promise<void> {
@@ -386,42 +536,32 @@ export class ExercisesPageComponent implements OnInit {
 
   onCategoryToggleExpand(id: string): void {
     const next = new Set(this.categoryExpanded())
-    if (next.has(id)) {
-      next.delete(id)
-    } else {
-      next.add(id)
-    }
+    next.has(id) ? next.delete(id) : next.add(id)
     this.categoryExpanded.set(next)
   }
 
   onDifficultyToggle(d: number): void {
     const next = new Set(this.selectedDifficulties())
-    if (next.has(d)) {
-      next.delete(d)
-    } else {
-      next.add(d)
-    }
+    next.has(d) ? next.delete(d) : next.add(d)
     this.selectedDifficulties.set(next)
   }
 
   onTypeToggle(t: string): void {
     const next = new Set(this.selectedTypes())
-    if (next.has(t)) {
-      next.delete(t)
-    } else {
-      next.add(t)
-    }
+    next.has(t) ? next.delete(t) : next.add(t)
     this.selectedTypes.set(next)
   }
 
   onPriorityToggle(p: ManualPriority | null): void {
     const next = new Set(this.selectedPriorities())
-    if (next.has(p)) {
-      next.delete(p)
-    } else {
-      next.add(p)
-    }
+    next.has(p) ? next.delete(p) : next.add(p)
     this.selectedPriorities.set(next)
+  }
+
+  onIntensityToggle(v: number): void {
+    const next = new Set(this.selectedIntensities())
+    next.has(v) ? next.delete(v) : next.add(v)
+    this.selectedIntensities.set(next)
   }
 
   clearFilters(): void {
@@ -430,20 +570,10 @@ export class ExercisesPageComponent implements OnInit {
     this.selectedTypes.set(new Set())
     this.selectedPriorities.set(new Set())
     this.selectedIntensities.set(new Set())
+    this.showWarmupOnly.set(false)
     this.showArchived.set(false)
     this.showFavorites.set(false)
-    this.showWarmupOnly.set(false)
     this.searchQuery.set('')
-  }
-
-  onIntensityToggle(v: number): void {
-    const next = new Set(this.selectedIntensities())
-    if (next.has(v)) {
-      next.delete(v)
-    } else {
-      next.add(v)
-    }
-    this.selectedIntensities.set(next)
   }
 
   private async load(): Promise<void> {
