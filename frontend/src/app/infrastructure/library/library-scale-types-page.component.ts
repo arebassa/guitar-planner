@@ -6,7 +6,7 @@ import { Button } from 'primeng/button'
 import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
-import { Tag } from 'primeng/tag'
+
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
@@ -25,7 +25,6 @@ import { INTERVAL_LABELS } from '../../domain/scale'
     InputText,
     Message,
     Skeleton,
-    Tag,
     Toast,
     ConfirmDialog,
     Tooltip,

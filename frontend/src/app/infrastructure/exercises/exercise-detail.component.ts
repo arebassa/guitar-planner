@@ -250,7 +250,7 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
           <legend>{{ 'exercise.type_' + exercise.type | translate }}</legend>
           <ng-container
             [ngComponentOutlet]="screenComponent()!"
-            [ngComponentOutletInputs]="{ payload: exercise.payload ?? {} }"
+            [ngComponentOutletInputs]="{ payload: exercise.payload }"
           />
         </fieldset>
       }

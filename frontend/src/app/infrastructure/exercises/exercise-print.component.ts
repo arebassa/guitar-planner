@@ -36,7 +36,7 @@ import type { Type } from '@angular/core'
         @if (pdfComponent()) {
           <ng-container
             [ngComponentOutlet]="pdfComponent()!"
-            [ngComponentOutletInputs]="{ payload: exercise()!.payload ?? {} }"
+            [ngComponentOutletInputs]="{ payload: exercise()!.payload }"
           />
         }
       </div>

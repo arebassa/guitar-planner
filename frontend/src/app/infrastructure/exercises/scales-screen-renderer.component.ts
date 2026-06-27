@@ -2,13 +2,13 @@ import { Component, Input, OnInit, inject, signal } from '@angular/core'
 import { RouterModule } from '@angular/router'
 import { TranslatePipe } from '@ngx-translate/core'
 import { ScaleService } from '../../application/scale.service'
-import { ScaleFingeringDiagramComponent } from '../library/scale-fingering-diagram.component'
+
 import type { Scale, ScaleDirection } from '../../domain/scale'
 
 @Component({
   selector: 'app-scales-screen-renderer',
   standalone: true,
-  imports: [TranslatePipe, RouterModule, ScaleFingeringDiagramComponent],
+  imports: [TranslatePipe, RouterModule],
   styles: [
     `
       :host {

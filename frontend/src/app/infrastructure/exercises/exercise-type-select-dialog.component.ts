@@ -1,7 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Dialog } from 'primeng/dialog'
-import { Button } from 'primeng/button'
 
 interface ExerciseTypeOption {
   type: string
@@ -58,7 +57,7 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
 @Component({
   selector: 'app-exercise-type-select-dialog',
   standalone: true,
-  imports: [TranslatePipe, Dialog, Button],
+  imports: [TranslatePipe, Dialog],
   styles: [
     `
       .type-grid {

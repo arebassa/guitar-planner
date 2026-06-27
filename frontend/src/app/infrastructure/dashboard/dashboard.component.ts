@@ -1,8 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
-import { Router, RouterLink } from '@angular/router'
+import { Router } from '@angular/router'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Tag } from 'primeng/tag'
 import { DashboardService } from '../../application/dashboard.service'
 import { PracticeService } from '../../application/practice.service'
 import { WeeklyGoalComponent } from './weekly-goal.component'
@@ -13,7 +12,7 @@ import type { Practice } from '../../domain/practice'
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [TranslatePipe, RouterLink, Button, Tag, WeeklyGoalComponent, ActivePracticeComponent],
+  imports: [TranslatePipe, Button, WeeklyGoalComponent, ActivePracticeComponent],
   styles: [
     `
       .dashboard-sections {

@@ -322,7 +322,7 @@ import {
                   </ng-template>
                   <div style="display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem;">
                     <span>BPM: {{ variation.bpm ?? ('variation.inherited' | translate) }}</span>
-                    @if (variation.payload?.['repetitions']) {
+                    @if (variation.payload['repetitions']) {
                       <span
                         >{{ 'exercise.strumming.repetitions' | translate }}:
                         {{ variation.payload!['repetitions'] }}</span

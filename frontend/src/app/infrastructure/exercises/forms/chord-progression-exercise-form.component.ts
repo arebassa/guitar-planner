@@ -18,7 +18,7 @@ import { SelectButton } from 'primeng/selectbutton'
 import { Select } from 'primeng/select'
 import { InputNumber } from 'primeng/inputnumber'
 import { FloatLabel } from 'primeng/floatlabel'
-import { OrderList } from 'primeng/orderlist'
+
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Toast } from 'primeng/toast'
 import { Skeleton } from 'primeng/skeleton'
@@ -72,7 +72,7 @@ import {
     Select,
     InputNumber,
     FloatLabel,
-    OrderList,
+
     ConfirmDialog,
     Toast,
     Skeleton,
@@ -460,7 +460,7 @@ import {
                   </div>
                 </ng-template>
                 <div>
-                  @if (v.payload?.['key']) {
+                  @if (v.payload['key']) {
                     <div style="font-weight:500">
                       {{ v.payload['key'] }}
                       {{ form.controls.mode.value === 'major' ? '(mayor)' : '(menor)' }}

@@ -514,11 +514,11 @@ interface ChordRef {
                     <span>BPM: {{ variation.bpm ?? ('variation.inherited' | translate) }}</span>
                     <span
                       >{{ 'exercise.chord_changes.beats_per_chord' | translate }}:
-                      {{ variation.payload?.['beatsPerChord'] ?? '—' }}</span
+                      {{ variation.payload['beatsPerChord'] ?? '—' }}</span
                     >
                     <span
                       >{{ 'exercise.chord_changes.sequence_length' | translate }}:
-                      {{ variation.payload?.['sequenceLength'] ?? '—' }}</span
+                      {{ variation.payload['sequenceLength'] ?? '—' }}</span
                     >
                   </div>
                   <ng-template #footer>

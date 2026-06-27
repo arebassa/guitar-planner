@@ -6,7 +6,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Card } from 'primeng/card'
 import { FloatLabel } from 'primeng/floatlabel'
-import { InputNumber } from 'primeng/inputnumber'
+
 import { BpmInputComponent } from '../../shared/bpm-input.component'
 import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
@@ -42,7 +42,7 @@ import {
     Card,
     FloatLabel,
     InputText,
-    InputNumber,
+
     BpmInputComponent,
     Message,
     Tag,

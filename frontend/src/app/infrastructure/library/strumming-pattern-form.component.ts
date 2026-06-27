@@ -200,7 +200,7 @@ import type { PatternCell } from '../../domain/strumming-pattern'
         </p-selectbutton>
       </div>
 
-      @if (formValue()?.generationMode === 'fixed') {
+      @if (formValue().generationMode === 'fixed') {
         <div class="pattern-grid-wrap">
           <div
             class="pattern-grid"

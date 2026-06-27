@@ -2,8 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router, RouterLink } from '@angular/router'
 import { TranslatePipe } from '@ngx-translate/core'
-import { Select } from 'primeng/select'
-import { InputNumber } from 'primeng/inputnumber'
+
 import { Button } from 'primeng/button'
 import { Tag } from 'primeng/tag'
 import { PracticeService } from '../../application/practice.service'
@@ -15,16 +14,7 @@ import type { PracticeTemplate } from '../../domain/template'
 @Component({
   selector: 'app-practice-stack',
   standalone: true,
-  imports: [
-    FormsModule,
-    TranslatePipe,
-    RouterLink,
-    Select,
-    InputNumber,
-    Button,
-    Tag,
-    ActivePracticeComponent,
-  ],
+  imports: [FormsModule, TranslatePipe, RouterLink, Button, Tag, ActivePracticeComponent],
   styles: [
     `
       .session-section {

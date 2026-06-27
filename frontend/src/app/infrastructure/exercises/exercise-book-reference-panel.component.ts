@@ -4,7 +4,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { AutoComplete, AutoCompleteSelectEvent } from 'primeng/autocomplete'
 import { Button } from 'primeng/button'
 import { InputText } from 'primeng/inputtext'
-import { Textarea } from 'primeng/textarea'
+
 import { MessageService } from 'primeng/api'
 import { BookService } from '../../application/book.service'
 import { BookReferenceService } from '../../application/book-reference.service'
@@ -27,7 +27,7 @@ interface LiveRef extends BookReference {
 @Component({
   selector: 'app-exercise-book-reference-panel',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, AutoComplete, Button, InputText, Textarea],
+  imports: [FormsModule, TranslatePipe, AutoComplete, Button, InputText],
   providers: [MessageService],
   styles: [
     `

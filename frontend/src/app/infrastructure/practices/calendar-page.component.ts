@@ -1,6 +1,6 @@
 import { Component, OnInit, ViewChild, inject, signal, computed } from '@angular/core'
 import { FormsModule } from '@angular/forms'
-import { SlicePipe } from '@angular/common'
+
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
@@ -50,7 +50,6 @@ interface BulkSlot {
     Toast,
     Popover,
     Tooltip,
-    SlicePipe,
   ],
   providers: [MessageService, ConfirmationService],
   styles: [
