@@ -4,6 +4,8 @@ import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { InputText } from 'primeng/inputtext'
 
+const MAX_ITEMS = 10
+
 @Component({
   selector: 'app-criteria-list-field',
   standalone: true,
@@ -20,7 +22,7 @@ import { InputText } from 'primeng/inputtext'
       .criteria-list-field {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
       }
 
       .criteria-item-row {
@@ -29,60 +31,65 @@ import { InputText } from 'primeng/inputtext'
         gap: 8px;
       }
 
-      .criteria-item-row p-floatlabel {
+      .criteria-item-row input {
         flex: 1;
+        width: 100%;
       }
 
-      @media (max-width: 767px) {
-        .criteria-item-row :deep(.p-button.add-btn) {
-          width: 100%;
-          justify-content: center;
-        }
+      .criteria-item-row--ghost input {
+        border-style: dashed;
+        opacity: 0.5;
+        transition: opacity 0.15s;
+      }
+
+      .criteria-item-row--ghost input:focus {
+        border-style: solid;
+        opacity: 1;
       }
     `,
   ],
   template: `
     <div class="criteria-list-field">
       @for (item of items(); track i; let i = $index) {
-        <div class="criteria-item-row">
+        <div class="criteria-item-row" [class.criteria-item-row--ghost]="isGhost(i)">
           <input
             pInputText
             [id]="'field-criterion-' + i"
-            style="flex: 1; width: 100%"
             [value]="item"
+            [placeholder]="
+              isGhost(i) ? ('exercise.criterion.checklist.add_placeholder' | translate) : ''
+            "
             (input)="updateItem(i, $any($event.target).value)"
             (blur)="onTouched()"
           />
-          <p-button
-            [text]="true"
-            severity="danger"
-            icon="pi pi-times"
-            [attr.aria-label]="'action.remove' | translate"
-            [style.visibility]="canRemove() ? 'visible' : 'hidden'"
-            (onClick)="removeItem(i)"
-          />
+          @if (!isGhost(i)) {
+            <p-button
+              [text]="true"
+              severity="danger"
+              icon="pi pi-times"
+              [attr.aria-label]="'action.remove' | translate"
+              (onClick)="removeItem(i)"
+            />
+          }
         </div>
       }
-      <p-button
-        [text]="true"
-        icon="pi pi-plus"
-        [attr.aria-label]="'exercise.criterion.checklist.add_item' | translate"
-        [disabled]="!canAdd()"
-        (onClick)="addItem()"
-      />
     </div>
   `,
 })
 export class CriteriaListFieldComponent implements ControlValueAccessor {
   readonly items = signal<string[]>([''])
-  readonly canAdd = computed(() => this.items().length < 10)
-  readonly canRemove = computed(() => this.items().length > 1)
+
+  readonly confirmedCount = computed(() => this.items().length - 1)
 
   onChange: (value: string[]) => void = () => {}
   onTouched: () => void = () => {}
 
+  isGhost(i: number): boolean {
+    return i === this.items().length - 1
+  }
+
   writeValue(items: string[] | null): void {
-    this.items.set(items?.length ? [...items] : [''])
+    this.items.set([...(items?.length ? items : []), ''])
   }
 
   registerOnChange(fn: (value: string[]) => void): void {
@@ -95,21 +102,20 @@ export class CriteriaListFieldComponent implements ControlValueAccessor {
 
   updateItem(i: number, value: string): void {
     this.items.update((list) => list.map((v, idx) => (idx === i ? value : v)))
-    this.onChange(this.items())
-  }
 
-  addItem(): void {
-    if (!this.canAdd()) return
-    this.items.update((list) => [...list, ''])
-    this.onChange(this.items())
-    setTimeout(() => {
-      document.getElementById('field-criterion-' + (this.items().length - 1))?.focus()
-    }, 0)
+    if (this.isGhost(i) && value.length > 0 && this.confirmedCount() < MAX_ITEMS) {
+      this.items.update((list) => [...list, ''])
+    }
+
+    this.onChange(this.outputValue())
   }
 
   removeItem(i: number): void {
-    if (!this.canRemove()) return
     this.items.update((list) => list.filter((_, idx) => idx !== i))
-    this.onChange(this.items())
+    this.onChange(this.outputValue())
+  }
+
+  private outputValue(): string[] {
+    return this.items().slice(0, -1)
   }
 }

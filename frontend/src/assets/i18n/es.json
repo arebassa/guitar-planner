@@ -167,7 +167,8 @@
       },
       "checklist": {
         "item_label": "Criterio {{ n }}",
-        "add_item": "+ Añadir criterio"
+        "add_item": "+ Añadir criterio",
+        "add_placeholder": "Añadir criterio..."
       }
     },
     "section": {
