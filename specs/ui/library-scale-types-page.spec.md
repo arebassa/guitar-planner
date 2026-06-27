@@ -78,12 +78,10 @@ div.page-layout
 
     // Barra de búsqueda
     div.search-bar
-      span.p-input-icon-left
-        i.pi.pi-search
-        input pInputText class="search-input"
-          [placeholder]="'library.scale_type.search_placeholder' | translate"
-          [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
+      input pInputText class="search-input"
+        [placeholder]="'library.scale_type.search_placeholder' | translate"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
 
     // Lista
     @if loading()
@@ -92,16 +90,8 @@ div.page-layout
         p-skeleton height="58px" styleClass="w-full mb-2"
 
     @else if filteredScaleTypes().length === 0
-      div.empty-state
-        i.pi.pi-list-check.empty-state__icon
-        p.empty-state__title
-          → allScaleTypes().length === 0
-            ? ('library.scale_type.empty' | translate)
-            : ('library.scale_type.empty_filtered' | translate)
-        @if allScaleTypes().length === 0
-          p-button icon="pi pi-plus"
-            [label]: 'library.scale_type.new' | translate
-            (onClick): router.navigate(['/library/scale-types/new'])
+      p-message severity="info"
+        [text]: searchQuery ? ('library.scale_type.empty_filtered' | translate) : ('library.scale_type.empty' | translate)
 
     @else
       div.scale-type-list
@@ -167,8 +157,8 @@ div.page-layout
 
 ## Empty states
 
-- **Sin tipos en la API**: icono `pi-list-check` (64px, `--text-color-secondary`) + texto `'library.scale_type.empty'` + botón primary `'library.scale_type.new'`.
-- **Sin resultados tras filtrar**: icono `pi-list-check` + texto `'library.scale_type.empty_filtered'` (sin botón CTA).
+- **Sin tipos (sin filtros activos)**: `p-message severity="info"` con `'library.scale_type.empty'`.
+- **Sin resultados con filtros activos**: `p-message severity="info"` con `'library.scale_type.empty_filtered'`.
 
 ## CSS classes
 
@@ -362,24 +352,6 @@ div.page-layout
   gap: 2px;
   flex-shrink: 0;
 }
-/* Empty state */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 48px 24px;
-  text-align: center;
-}
-.empty-state__icon {
-  font-size: 48px;
-  color: var(--text-color-secondary);
-}
-.empty-state__title {
-  font-size: var(--text-base);
-  color: var(--text-color-secondary);
-}
-
 @media (max-width: 767px) {
   .page-layout {
     flex-direction: column;

@@ -794,7 +794,8 @@
       "preview_label": "Notas (tónica C)",
       "name_required": "El nombre es obligatorio",
       "intervals_min": "Se necesitan al menos 2 intervalos",
-      "filter_type": "Tipo de escala"
+      "filter_type": "Tipo de escala",
+      "empty_filtered": "No hay tipos de escala que coincidan con los filtros."
     },
     "scale": {
       "title": "Escalas",
@@ -831,7 +832,8 @@
       "right_click_hint": "Clic derecho: marcar/desmarcar como tónica",
       "right_click_root": "Clic derecho para marcar/desmarcar como tónica",
       "preview": "Vista previa",
-      "delete_fingering_confirm": "¿Eliminar la posición «{{label}}»?"
+      "delete_fingering_confirm": "¿Eliminar la posición «{{label}}»?",
+      "empty_filtered": "No hay escalas que coincidan con los filtros."
     },
     "fretboard_drill": {
       "title": "Ejercicios de mástil",
@@ -864,7 +866,9 @@
         "answer_mode": "Presentación de respuestas",
         "choice_count": "Número de opciones",
         "on_wrong_answer": "En respuesta incorrecta"
-      }
+      },
+      "subtitle": "Configuraciones para identificación de notas en el mástil",
+      "empty_filtered": "No hay ejercicios que coincidan con los filtros."
     }
   },
   "attachment": {

@@ -172,7 +172,14 @@ import { INTERVAL_LABELS } from '../../domain/scale'
             <p-skeleton height="52px" styleClass="w-full" />
           }
         } @else if (scaleTypes().length === 0) {
-          <p-message severity="info" [text]="'library.scale_type.empty' | translate" />
+          <p-message
+            severity="info"
+            [text]="
+              searchQuery
+                ? ('library.scale_type.empty_filtered' | translate)
+                : ('library.scale_type.empty' | translate)
+            "
+          />
         } @else {
           <div class="type-list">
             @for (st of scaleTypes(); track st.id) {

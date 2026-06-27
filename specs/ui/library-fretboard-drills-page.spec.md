@@ -79,16 +79,8 @@ div.page-layout
         p-skeleton height="68px" styleClass="w-full mb-2"
 
     @else if filteredDrills().length === 0
-      div.empty-state
-        i.pi.pi-desktop.empty-state__icon
-        p.empty-state__title
-          → allDrills().length === 0
-            ? ('library.fretboard_drill.empty' | translate)
-            : ('library.fretboard_drill.empty_filtered' | translate)
-        @if allDrills().length === 0
-          p-button icon="pi pi-plus"
-            [label]: 'library.fretboard_drill.new' | translate
-            (onClick): router.navigate(['/library/fretboard-drills/new'])
+      p-message severity="info"
+        [text]: searchQuery ? ('library.fretboard_drill.empty_filtered' | translate) : ('library.fretboard_drill.empty' | translate)
 
     @else
       div.drill-list
@@ -146,8 +138,8 @@ div.page-layout
 
 ## Empty states
 
-- **Sin drills**: icono `pi-desktop` (48px, secondary) + texto `'library.fretboard_drill.empty'` + botón CTA.
-- **Sin resultados**: icono `pi-desktop` + texto `'library.fretboard_drill.empty_filtered'`.
+- **Sin drills (sin filtros activos)**: `p-message severity="info"` con `'library.fretboard_drill.empty'`.
+- **Sin resultados con filtros activos**: `p-message severity="info"` con `'library.fretboard_drill.empty_filtered'`.
 
 ## CSS classes
 
@@ -306,23 +298,6 @@ div.page-layout
   gap: 2px;
   flex-shrink: 0;
 }
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 48px 24px;
-  text-align: center;
-}
-.empty-state__icon {
-  font-size: 48px;
-  color: var(--text-color-secondary);
-}
-.empty-state__title {
-  font-size: var(--text-base);
-  color: var(--text-color-secondary);
-}
-
 @media (max-width: 767px) {
   .page-layout {
     flex-direction: column;
