@@ -26,6 +26,7 @@ import { ScalesExecutionComponent } from '../exercises/scales-execution.componen
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise, SuccessCriterionPayload } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
+import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-execution.component'
 
 const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 const CIRCUMFERENCE = 2 * Math.PI * 54
@@ -52,6 +53,7 @@ function formatTime(s: number): string {
     Checkbox,
     Editor,
     ScalesExecutionComponent,
+    FretboardNotesExecutionComponent,
   ],
   styles: [
     `
@@ -887,315 +889,397 @@ function formatTime(s: number): string {
                 </div>
               </div>
 
-              @if (
-                currentExercise()!.snapshotExerciseType === 'scales' &&
-                currentExercise()!.snapshotPayload
-              ) {
-                <div class="exercise-card__type-content">
-                  <app-scales-execution
-                    [payload]="currentExercise()!.snapshotPayload!"
-                    [bpm]="
-                      currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
-                    "
+              @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
+                @if (!fretboardCompleted()) {
+                  <app-fretboard-notes-execution
+                    [payload]="$any(currentExercise()!.snapshotPayload)"
+                    [successCriteria]="currentExercise()!.snapshotSuccessCriteria"
+                    (completed)="onFretboardCompleted($event)"
                   />
-                </div>
-              }
-
-              @if (currentExercise()!.snapshotSuccessCriteria) {
-                <div class="exercise-card__criterion">
-                  <h3 class="criterion-title">{{ 'execution.criterion.title' | translate }}</h3>
-
-                  @switch (currentExercise()!.snapshotSuccessCriteria!.type) {
-                    @case ('free') {
-                      <div class="criterion-free">
-                        @if (currentExercise()!.snapshotSuccessCriteria!.content) {
-                          <div
-                            class="criterion-free__content"
-                            [innerHTML]="currentExercise()!.snapshotSuccessCriteria!.content"
-                          ></div>
-                        }
-                        <label class="criterion-free__check">
-                          <p-checkbox
-                            [(ngModel)]="criteriaMetBool"
-                            [binary]="true"
-                            inputId="criterion-free-check"
-                          />
-                          <span>{{ 'execution.criterion.free.met' | translate }}</span>
-                        </label>
-                      </div>
-                    }
-                    @case ('bpm_target') {
-                      <div class="criterion-bpm">
-                        <p class="criterion-bpm__label">
-                          {{
-                            'execution.criterion.bpm_target.label'
-                              | translate: { bpm: currentExercise()!.snapshotSuccessCriteria!.bpm }
-                          }}
-                        </p>
-                        @if (actualBpm() !== null) {
-                          <p
-                            class="criterion-bpm__result"
-                            [class.criterion-bpm__result--met]="
-                              actualBpm()! >= currentExercise()!.snapshotSuccessCriteria!.bpm!
-                            "
-                            [class.criterion-bpm__result--not-met]="
-                              actualBpm()! < currentExercise()!.snapshotSuccessCriteria!.bpm!
-                            "
-                          >
-                            @if (actualBpm()! >= currentExercise()!.snapshotSuccessCriteria!.bpm!) {
-                              {{ 'execution.criterion.bpm_target.met' | translate }}
-                            } @else {
-                              {{ 'execution.criterion.bpm_target.not_met' | translate }}
-                            }
-                          </p>
-                        }
-                      </div>
-                    }
-                    @case ('repetitions') {
-                      <div
-                        class="criterion-counter"
-                        [class.criterion-counter--reached]="criterionReached()"
-                      >
-                        <p class="criterion-counter__target">
-                          {{
-                            'execution.criterion.repetitions.target'
-                              | translate
-                                : { count: currentExercise()!.snapshotSuccessCriteria!.count }
-                          }}
-                        </p>
-                        <div
-                          class="criterion-ring"
-                          [class.criterion-ring--reached]="criterionReached()"
-                        >
-                          <svg class="criterion-ring__svg" viewBox="0 0 120 120">
-                            <circle class="criterion-ring__track" cx="60" cy="60" r="54" />
-                            <circle
-                              class="criterion-ring__fill"
-                              cx="60"
-                              cy="60"
-                              r="54"
-                              [style.stroke-dashoffset]="criterionRingOffset()"
-                              [class.criterion-ring__fill--reached]="criterionReached()"
-                            />
-                          </svg>
-                          <div class="criterion-ring__content">
-                            <span class="criterion-ring__fraction"
-                              >{{ repCount() }}/{{
-                                currentExercise()!.snapshotSuccessCriteria!.count
-                              }}</span
+                  <div style="text-align: center">
+                    <p-button
+                      [text]="true"
+                      severity="secondary"
+                      [label]="'execution.action.skip' | translate"
+                      (onClick)="skipExercise()"
+                    />
+                  </div>
+                } @else {
+                  <div class="exercise-card__form">
+                    <div class="form-rating-row">
+                      <div class="form-rating">
+                        <label class="form-label">{{ 'execution.form.rating' | translate }}</label>
+                        <div class="star-row">
+                          @for (star of [1, 2, 3, 4, 5]; track star) {
+                            <button
+                              class="star-btn"
+                              [class.star-btn--active]="rating() >= star"
+                              [attr.aria-label]="star.toString()"
+                              (click)="rating.set(star); showRatingRequired.set(false)"
                             >
-                          </div>
+                              ★
+                            </button>
+                          }
                         </div>
-                        @if (criterionReached()) {
-                          <p class="criterion-counter__reached-msg">
-                            {{ 'execution.criterion.repetitions.reached' | translate }}
-                          </p>
+                        @if (rating() > 0) {
+                          <span class="rating-label">
+                            {{ 'execution.form.rating_labels.' + rating() | translate }}
+                          </span>
                         }
-                        <div class="criterion-counter__buttons">
-                          <p-button
-                            icon="pi pi-refresh"
-                            [rounded]="true"
-                            severity="secondary"
-                            [ariaLabel]="keybindingLabel('reset')"
-                            (onClick)="resetRep()"
-                          />
-                          <p-button
-                            icon="pi pi-plus"
-                            [rounded]="true"
-                            severity="primary"
-                            [ariaLabel]="keybindingLabel('increment')"
-                            (onClick)="incrementRep()"
-                          />
-                        </div>
-                      </div>
-                    }
-                    @case ('consecutive_repetitions') {
-                      <div
-                        class="criterion-counter criterion-counter--consecutive"
-                        [class.criterion-counter--reached]="criterionReached()"
-                      >
-                        <p class="criterion-counter__target">
-                          {{
-                            'execution.criterion.consecutive.target'
-                              | translate
-                                : { count: currentExercise()!.snapshotSuccessCriteria!.count }
-                          }}
-                        </p>
-                        <div
-                          class="criterion-ring"
-                          [class.criterion-ring--reached]="criterionReached()"
-                        >
-                          <svg class="criterion-ring__svg" viewBox="0 0 120 120">
-                            <circle class="criterion-ring__track" cx="60" cy="60" r="54" />
-                            <circle
-                              class="criterion-ring__fill"
-                              cx="60"
-                              cy="60"
-                              r="54"
-                              [style.stroke-dashoffset]="criterionRingOffset()"
-                              [class.criterion-ring__fill--reached]="criterionReached()"
-                            />
-                          </svg>
-                          <div class="criterion-ring__content">
-                            <span class="criterion-ring__fraction"
-                              >{{ repCount() }}/{{
-                                currentExercise()!.snapshotSuccessCriteria!.count
-                              }}</span
-                            >
-                          </div>
-                        </div>
-                        @if (criterionReached()) {
-                          <p class="criterion-counter__reached-msg">
-                            {{ 'execution.criterion.consecutive.reached' | translate }}
-                          </p>
+                        @if (showRatingRequired()) {
+                          <span class="rating-required">{{
+                            'execution.form.rating_required' | translate
+                          }}</span>
                         }
-                        <div class="criterion-counter__buttons">
-                          <p-button
-                            [label]="'execution.criterion.consecutive.fail' | translate"
-                            [rounded]="true"
-                            severity="danger"
-                            [ariaLabel]="keybindingLabel('fail')"
-                            (onClick)="failRep()"
-                          />
-                          <p-button
-                            icon="pi pi-refresh"
-                            [rounded]="true"
-                            severity="secondary"
-                            [ariaLabel]="keybindingLabel('reset')"
-                            (onClick)="resetRep()"
-                          />
-                          <p-button
-                            icon="pi pi-plus"
-                            [rounded]="true"
-                            severity="primary"
-                            [ariaLabel]="keybindingLabel('increment')"
-                            (onClick)="incrementRep()"
-                          />
-                        </div>
                       </div>
-                    }
-                  }
-                </div>
-              }
-
-              @if (currentBookRefs().length > 0) {
-                <div class="exercise-card__books">
-                  @for (ref of currentBookRefs(); track ref.id) {
-                    <div class="book-ref-row">
-                      <span class="book-ref-icon">📖</span>
-                      <span class="book-ref-text">
-                        {{ ref.bookTitle }}{{ ref.pages ? ' — p. ' + ref.pages : '' }}
-                      </span>
                     </div>
-                  }
-                </div>
-              }
+                    <div class="form-field">
+                      <label class="form-label">{{ 'execution.form.notes' | translate }}</label>
+                      <p-editor [(ngModel)]="execNotesValue" [style]="{ height: '120px' }">
+                        <ng-template #header>
+                          <span class="ql-formats">
+                            <button type="button" class="ql-bold"></button>
+                            <button type="button" class="ql-italic"></button>
+                          </span>
+                          <span class="ql-formats">
+                            <button type="button" class="ql-list" value="bullet"></button>
+                          </span>
+                          <span class="ql-formats">
+                            <button type="button" class="ql-clean"></button>
+                          </span>
+                        </ng-template>
+                      </p-editor>
+                    </div>
+                  </div>
+                  <div class="exercise-card__actions">
+                    <p-button
+                      [label]="'execution.action.register' | translate"
+                      (onClick)="registerExecution()"
+                    />
+                    <p-button
+                      [text]="true"
+                      severity="secondary"
+                      [label]="'execution.action.skip' | translate"
+                      (onClick)="skipExercise()"
+                    />
+                  </div>
+                }
+              } @else {
+                @if (
+                  currentExercise()!.snapshotExerciseType === 'scales' &&
+                  currentExercise()!.snapshotPayload
+                ) {
+                  <div class="exercise-card__type-content">
+                    <app-scales-execution
+                      [payload]="currentExercise()!.snapshotPayload!"
+                      [bpm]="
+                        currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
+                      "
+                    />
+                  </div>
+                }
 
-              <div class="exercise-card__form">
-                <div class="form-rating-row">
-                  <div class="form-rating">
-                    <label class="form-label">{{ 'execution.form.rating' | translate }}</label>
-                    <div class="star-row">
-                      @for (star of [1, 2, 3, 4, 5]; track star) {
-                        <button
-                          class="star-btn"
-                          [class.star-btn--active]="rating() >= star"
-                          [attr.aria-label]="star.toString()"
-                          (click)="rating.set(star); showRatingRequired.set(false)"
+                @if (currentExercise()!.snapshotSuccessCriteria) {
+                  <div class="exercise-card__criterion">
+                    <h3 class="criterion-title">{{ 'execution.criterion.title' | translate }}</h3>
+
+                    @switch (currentExercise()!.snapshotSuccessCriteria!.type) {
+                      @case ('free') {
+                        <div class="criterion-free">
+                          @if (currentExercise()!.snapshotSuccessCriteria!.content) {
+                            <div
+                              class="criterion-free__content"
+                              [innerHTML]="currentExercise()!.snapshotSuccessCriteria!.content"
+                            ></div>
+                          }
+                          <label class="criterion-free__check">
+                            <p-checkbox
+                              [(ngModel)]="criteriaMetBool"
+                              [binary]="true"
+                              inputId="criterion-free-check"
+                            />
+                            <span>{{ 'execution.criterion.free.met' | translate }}</span>
+                          </label>
+                        </div>
+                      }
+                      @case ('bpm_target') {
+                        <div class="criterion-bpm">
+                          <p class="criterion-bpm__label">
+                            {{
+                              'execution.criterion.bpm_target.label'
+                                | translate
+                                  : { bpm: currentExercise()!.snapshotSuccessCriteria!.bpm }
+                            }}
+                          </p>
+                          @if (actualBpm() !== null) {
+                            <p
+                              class="criterion-bpm__result"
+                              [class.criterion-bpm__result--met]="
+                                actualBpm()! >= currentExercise()!.snapshotSuccessCriteria!.bpm!
+                              "
+                              [class.criterion-bpm__result--not-met]="
+                                actualBpm()! < currentExercise()!.snapshotSuccessCriteria!.bpm!
+                              "
+                            >
+                              @if (
+                                actualBpm()! >= currentExercise()!.snapshotSuccessCriteria!.bpm!
+                              ) {
+                                {{ 'execution.criterion.bpm_target.met' | translate }}
+                              } @else {
+                                {{ 'execution.criterion.bpm_target.not_met' | translate }}
+                              }
+                            </p>
+                          }
+                        </div>
+                      }
+                      @case ('repetitions') {
+                        <div
+                          class="criterion-counter"
+                          [class.criterion-counter--reached]="criterionReached()"
                         >
-                          ★
-                        </button>
+                          <p class="criterion-counter__target">
+                            {{
+                              'execution.criterion.repetitions.target'
+                                | translate
+                                  : { count: currentExercise()!.snapshotSuccessCriteria!.count }
+                            }}
+                          </p>
+                          <div
+                            class="criterion-ring"
+                            [class.criterion-ring--reached]="criterionReached()"
+                          >
+                            <svg class="criterion-ring__svg" viewBox="0 0 120 120">
+                              <circle class="criterion-ring__track" cx="60" cy="60" r="54" />
+                              <circle
+                                class="criterion-ring__fill"
+                                cx="60"
+                                cy="60"
+                                r="54"
+                                [style.stroke-dashoffset]="criterionRingOffset()"
+                                [class.criterion-ring__fill--reached]="criterionReached()"
+                              />
+                            </svg>
+                            <div class="criterion-ring__content">
+                              <span class="criterion-ring__fraction"
+                                >{{ repCount() }}/{{
+                                  currentExercise()!.snapshotSuccessCriteria!.count
+                                }}</span
+                              >
+                            </div>
+                          </div>
+                          @if (criterionReached()) {
+                            <p class="criterion-counter__reached-msg">
+                              {{ 'execution.criterion.repetitions.reached' | translate }}
+                            </p>
+                          }
+                          <div class="criterion-counter__buttons">
+                            <p-button
+                              icon="pi pi-refresh"
+                              [rounded]="true"
+                              severity="secondary"
+                              [ariaLabel]="keybindingLabel('reset')"
+                              (onClick)="resetRep()"
+                            />
+                            <p-button
+                              icon="pi pi-plus"
+                              [rounded]="true"
+                              severity="primary"
+                              [ariaLabel]="keybindingLabel('increment')"
+                              (onClick)="incrementRep()"
+                            />
+                          </div>
+                        </div>
+                      }
+                      @case ('consecutive_repetitions') {
+                        <div
+                          class="criterion-counter criterion-counter--consecutive"
+                          [class.criterion-counter--reached]="criterionReached()"
+                        >
+                          <p class="criterion-counter__target">
+                            {{
+                              'execution.criterion.consecutive.target'
+                                | translate
+                                  : { count: currentExercise()!.snapshotSuccessCriteria!.count }
+                            }}
+                          </p>
+                          <div
+                            class="criterion-ring"
+                            [class.criterion-ring--reached]="criterionReached()"
+                          >
+                            <svg class="criterion-ring__svg" viewBox="0 0 120 120">
+                              <circle class="criterion-ring__track" cx="60" cy="60" r="54" />
+                              <circle
+                                class="criterion-ring__fill"
+                                cx="60"
+                                cy="60"
+                                r="54"
+                                [style.stroke-dashoffset]="criterionRingOffset()"
+                                [class.criterion-ring__fill--reached]="criterionReached()"
+                              />
+                            </svg>
+                            <div class="criterion-ring__content">
+                              <span class="criterion-ring__fraction"
+                                >{{ repCount() }}/{{
+                                  currentExercise()!.snapshotSuccessCriteria!.count
+                                }}</span
+                              >
+                            </div>
+                          </div>
+                          @if (criterionReached()) {
+                            <p class="criterion-counter__reached-msg">
+                              {{ 'execution.criterion.consecutive.reached' | translate }}
+                            </p>
+                          }
+                          <div class="criterion-counter__buttons">
+                            <p-button
+                              [label]="'execution.criterion.consecutive.fail' | translate"
+                              [rounded]="true"
+                              severity="danger"
+                              [ariaLabel]="keybindingLabel('fail')"
+                              (onClick)="failRep()"
+                            />
+                            <p-button
+                              icon="pi pi-refresh"
+                              [rounded]="true"
+                              severity="secondary"
+                              [ariaLabel]="keybindingLabel('reset')"
+                              (onClick)="resetRep()"
+                            />
+                            <p-button
+                              icon="pi pi-plus"
+                              [rounded]="true"
+                              severity="primary"
+                              [ariaLabel]="keybindingLabel('increment')"
+                              (onClick)="incrementRep()"
+                            />
+                          </div>
+                        </div>
+                      }
+                    }
+                  </div>
+                }
+
+                @if (currentBookRefs().length > 0) {
+                  <div class="exercise-card__books">
+                    @for (ref of currentBookRefs(); track ref.id) {
+                      <div class="book-ref-row">
+                        <span class="book-ref-icon">📖</span>
+                        <span class="book-ref-text">
+                          {{ ref.bookTitle }}{{ ref.pages ? ' — p. ' + ref.pages : '' }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+                }
+
+                <div class="exercise-card__form">
+                  <div class="form-rating-row">
+                    <div class="form-rating">
+                      <label class="form-label">{{ 'execution.form.rating' | translate }}</label>
+                      <div class="star-row">
+                        @for (star of [1, 2, 3, 4, 5]; track star) {
+                          <button
+                            class="star-btn"
+                            [class.star-btn--active]="rating() >= star"
+                            [attr.aria-label]="star.toString()"
+                            (click)="rating.set(star); showRatingRequired.set(false)"
+                          >
+                            ★
+                          </button>
+                        }
+                      </div>
+                      @if (rating() > 0) {
+                        <span class="rating-label">
+                          {{ 'execution.form.rating_labels.' + rating() | translate }}
+                        </span>
+                      }
+                      @if (showRatingRequired()) {
+                        <span class="rating-required">{{
+                          'execution.form.rating_required' | translate
+                        }}</span>
                       }
                     </div>
-                    @if (rating() > 0) {
-                      <span class="rating-label">
-                        {{ 'execution.form.rating_labels.' + rating() | translate }}
-                      </span>
-                    }
-                    @if (showRatingRequired()) {
-                      <span class="rating-required">{{
-                        'execution.form.rating_required' | translate
-                      }}</span>
+
+                    @if (
+                      currentExercise()!.snapshotBpm || currentExercise()!.snapshotVariationBpm
+                    ) {
+                      <div class="form-bpm">
+                        <label class="form-label">{{
+                          'execution.form.actual_bpm' | translate
+                        }}</label>
+                        <p-inputnumber
+                          [(ngModel)]="actualBpmValue"
+                          [showButtons]="true"
+                          buttonLayout="stacked"
+                          [step]="5"
+                          [min]="20"
+                          [max]="400"
+                          suffix=" bpm"
+                        />
+                      </div>
                     }
                   </div>
 
-                  @if (currentExercise()!.snapshotBpm || currentExercise()!.snapshotVariationBpm) {
-                    <div class="form-bpm">
-                      <label class="form-label">{{
-                        'execution.form.actual_bpm' | translate
-                      }}</label>
-                      <p-inputnumber
-                        [(ngModel)]="actualBpmValue"
-                        [showButtons]="true"
-                        buttonLayout="stacked"
-                        [step]="5"
-                        [min]="20"
-                        [max]="400"
-                        suffix=" bpm"
-                      />
-                    </div>
-                  }
+                  <div class="form-field">
+                    <label class="form-label">{{ 'execution.form.notes' | translate }}</label>
+                    <p-editor [(ngModel)]="execNotesValue" [style]="{ height: '200px' }">
+                      <ng-template #header>
+                        <span class="ql-formats">
+                          <select class="ql-header">
+                            <option value="1"></option>
+                            <option value="2"></option>
+                            <option value="3"></option>
+                            <option selected></option>
+                          </select>
+                        </span>
+                        <span class="ql-formats">
+                          <button type="button" class="ql-bold"></button>
+                          <button type="button" class="ql-italic"></button>
+                          <button type="button" class="ql-underline"></button>
+                          <button type="button" class="ql-strike"></button>
+                        </span>
+                        <span class="ql-formats">
+                          <button type="button" class="ql-list" value="ordered"></button>
+                          <button type="button" class="ql-list" value="bullet"></button>
+                          <button type="button" class="ql-indent" value="-1"></button>
+                          <button type="button" class="ql-indent" value="+1"></button>
+                        </span>
+                        <span class="ql-formats">
+                          <button type="button" class="ql-blockquote"></button>
+                          <button type="button" class="ql-code-block"></button>
+                        </span>
+                        <span class="ql-formats">
+                          <select class="ql-align"></select>
+                        </span>
+                        <span class="ql-formats">
+                          <select class="ql-color"></select>
+                          <select class="ql-background"></select>
+                        </span>
+                        <span class="ql-formats">
+                          <button type="button" class="ql-link"></button>
+                          <button type="button" class="ql-image"></button>
+                        </span>
+                        <span class="ql-formats">
+                          <button type="button" class="ql-clean"></button>
+                        </span>
+                      </ng-template>
+                    </p-editor>
+                  </div>
                 </div>
 
-                <div class="form-field">
-                  <label class="form-label">{{ 'execution.form.notes' | translate }}</label>
-                  <p-editor [(ngModel)]="execNotesValue" [style]="{ height: '200px' }">
-                    <ng-template #header>
-                      <span class="ql-formats">
-                        <select class="ql-header">
-                          <option value="1"></option>
-                          <option value="2"></option>
-                          <option value="3"></option>
-                          <option selected></option>
-                        </select>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-bold"></button>
-                        <button type="button" class="ql-italic"></button>
-                        <button type="button" class="ql-underline"></button>
-                        <button type="button" class="ql-strike"></button>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-list" value="ordered"></button>
-                        <button type="button" class="ql-list" value="bullet"></button>
-                        <button type="button" class="ql-indent" value="-1"></button>
-                        <button type="button" class="ql-indent" value="+1"></button>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-blockquote"></button>
-                        <button type="button" class="ql-code-block"></button>
-                      </span>
-                      <span class="ql-formats">
-                        <select class="ql-align"></select>
-                      </span>
-                      <span class="ql-formats">
-                        <select class="ql-color"></select>
-                        <select class="ql-background"></select>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-link"></button>
-                        <button type="button" class="ql-image"></button>
-                      </span>
-                      <span class="ql-formats">
-                        <button type="button" class="ql-clean"></button>
-                      </span>
-                    </ng-template>
-                  </p-editor>
+                <div class="exercise-card__actions">
+                  <p-button
+                    [label]="'execution.action.register' | translate"
+                    (onClick)="registerExecution()"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    [label]="'execution.action.skip' | translate"
+                    (onClick)="skipExercise()"
+                  />
                 </div>
-              </div>
-
-              <div class="exercise-card__actions">
-                <p-button
-                  [label]="'execution.action.register' | translate"
-                  (onClick)="registerExecution()"
-                />
-                <p-button
-                  [text]="true"
-                  severity="secondary"
-                  [label]="'execution.action.skip' | translate"
-                  (onClick)="skipExercise()"
-                />
-              </div>
+              }
             </div>
           } @else {
             <div class="all-done">
@@ -1385,6 +1469,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly overallNotes = signal<string | null>(null)
   readonly keybindings = signal<ExecutionKeybindings>(DEFAULT_KEYBINDINGS)
   readonly showRatingRequired = signal(false)
+  readonly fretboardCompleted = signal(false)
 
   readonly nextExercise = computed<PlannedExercise | null>(() => {
     const p = this.practice()
@@ -1571,11 +1656,19 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     return `[${this.keybindings()[action]}]`
   }
 
+  onFretboardCompleted(met: boolean | null): void {
+    this.criteriaMet.set(met)
+    this.fretboardCompleted.set(true)
+  }
+
   hasTypeContent(_pe: PlannedExercise): boolean {
     return false
   }
 
   private resolveCriteriaMet(pe: PlannedExercise): boolean | null {
+    if (pe.snapshotExerciseType === 'fretboard_notes') {
+      return this.criteriaMet()
+    }
     const c = pe.snapshotSuccessCriteria
     if (!c) return null
     switch (c.type) {
@@ -1619,6 +1712,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.execNotes.set(null)
     this.repCount.set(0)
     this.showRatingRequired.set(false)
+    this.fretboardCompleted.set(false)
   }
 
   private onKeydown(e: KeyboardEvent): void {
