@@ -52,8 +52,12 @@ _Avoid_: Cache, copy, clone.
 A time record within a Practice, representing either a manual pause or a planned rest. Used to distinguish effective practice duration, planned rest time, and manual pause time.
 _Avoid_: Pause record, timer event.
 
+**ChecklistTemplate**:
+A reusable named list of text items stored as a library entity. General-purpose — not tied to any specific ExerciseType or context. When applied, its items are copied into the target (e.g. a `checklist` Success Criterion, or any future context that accepts a list of items). The template itself is not modified by this copy operation; changes to the template do not propagate to targets that have already imported it. Fields: `name` (required), `description` (optional free text), `tags` (optional free-form text labels for filtering — not the Category system), `items: string[]` (min 1, no upper limit). Managed at `/library/checklist-templates` with full CRUD. Hard delete — no archiving (no domain history is tied to the template itself). When imported, all items are copied with no truncation.
+_Avoid_: Checklist preset, criteria list template, criterion template.
+
 **Success Criterion**:
-A condition defined on an Exercise or Variation that the user validates manually to consider an Execution satisfactory. If a Variation defines its own criterion, it overrides the Exercise criterion for that Execution. Types: `free` (rich text), `bpm_target`, `repetitions`, `consecutive_repetitions`, `checklist` (a user-defined list of up to 10 named conditions, each checked individually during execution; overall `criteriaMet` is set independently via explicit "Lo conseguí / No lo conseguí" action). When type is `checklist`, the Execution stores a `checklistResults` snapshot — an array of `{ text, met }` pairs capturing the item text at execution time to remain valid even if the Exercise criterion is later edited.
+A condition defined on an Exercise or Variation that the user validates manually to consider an Execution satisfactory. If a Variation defines its own criterion, it overrides the Exercise criterion for that Execution. Types: `free` (rich text), `bpm_target`, `repetitions`, `consecutive_repetitions`, `checklist` (a user-defined list of named conditions with no upper limit, each checked individually during execution; overall `criteriaMet` is set independently via explicit "Lo conseguí / No lo conseguí" action). When type is `checklist`, the Execution stores a `checklistResults` snapshot — an array of `{ text, met }` pairs capturing the item text at execution time to remain valid even if the Exercise criterion is later edited.
 _Avoid_: Goal, target, pass condition.
 
 **Difficulty**:
