@@ -24,6 +24,8 @@ Página de biblioteca de ejercicios con panel lateral de filtros (categoría, di
 - `selectedDifficulties = signal<Set<number>>(new Set())` — dificultades marcadas (vacío = todas)
 - `selectedTypes = signal<Set<string>>(new Set())` — tipos marcados (vacío = todos)
 - `selectedPriorities = signal<Set<string | null>>(new Set())` — prioridades marcadas (vacío = todas)
+- `selectedIntensities = signal<Set<number>>(new Set())` — intensidades físicas marcadas (vacío = todas)
+- `showWarmupOnly = signal(false)` — muestra solo ejercicios de calentamiento
 - `showArchived = signal(false)`
 - `showFavorites = signal(false)`
 - `searchQuery = signal('')`
@@ -63,16 +65,20 @@ filteredExercises = computed<Exercise[]>(() => {
   const diffs = this.selectedDifficulties()
   const types = this.selectedTypes()
   const pris = this.selectedPriorities()
+  const ints = this.selectedIntensities()
+  const warmup = this.showWarmupOnly()
   const archived = this.showArchived()
   const favs = this.showFavorites()
 
   return this.allExercises().filter((ex) => {
     if (!archived && ex.archived) return false
     if (favs && !ex.favorite) return false
+    if (warmup && !ex.isWarmup) return false
     if (catIds.size > 0 && !ex.categories.some((c) => catIds.has(c.id))) return false
     if (diffs.size > 0 && !diffs.has(ex.difficulty)) return false
     if (types.size > 0 && !types.has(ex.type)) return false
     if (pris.size > 0 && !pris.has(ex.manualPriority ?? null)) return false
+    if (ints.size > 0 && !ints.has(ex.physicalIntensity)) return false
     if (q && !ex.name.toLowerCase().includes(q)) return false
     return true
   })
@@ -88,6 +94,8 @@ hasActiveFilters = computed(
     this.selectedDifficulties().size > 0 ||
     this.selectedTypes().size > 0 ||
     this.selectedPriorities().size > 0 ||
+    this.selectedIntensities().size > 0 ||
+    this.showWarmupOnly() ||
     this.showArchived() ||
     this.showFavorites(),
 )
@@ -113,6 +121,8 @@ readonly priorityOptions: { value: string | null; labelKey: string; chipLabel: s
 ]
 
 readonly difficultyValues = [1, 2, 3, 4, 5]
+
+readonly intensityValues = [0, 1, 2, 3, 4, 5]
 ```
 
 ## State — CategoryFilterNodeComponent
@@ -186,6 +196,25 @@ div.exercises-layout
             [class.filter-chip--active]: selectedPriorities().has(p.value)
             (click): onPriorityToggle(p.value)
             {{ p.chipLabel }}
+
+    div.filter-section
+      span.filter-section-title: {{ 'exercise.filter.intensity' | translate }}
+      div.filter-chips
+        @for v of intensityValues; track v
+          button.filter-chip type="button"
+            [class.filter-chip--active]: selectedIntensities().has(v)
+            (click): onIntensityToggle(v)
+            [pTooltip]: 'exercise.physical_intensity.' + v | translate
+            tooltipPosition="right"
+            {{ v }}
+
+    div.filter-divider
+
+    label.filter-check-row
+      p-toggleswitch
+        [ngModel]: showWarmupOnly()
+        (ngModelChange): showWarmupOnly.set($event)
+      span {{ 'exercise.filter.warmup_only' | translate }}
 
     div.filter-divider
 
@@ -327,7 +356,8 @@ div.card-list
 - **onDifficultyToggle(d)**: crea `new Set(selectedDifficulties())`; si contiene d lo elimina, si no lo añade; `selectedDifficulties.set(newSet)`. Vinculado al `(click)` del chip de dificultad.
 - **onTypeToggle(t)**: mismo patrón con `selectedTypes`. Vinculado al `(click)` del chip de tipo.
 - **onPriorityToggle(p)**: mismo patrón con `selectedPriorities`. Vinculado al `(click)` del chip de prioridad.
-- **clearFilters()**: `selectedCategoryId.set(null)`, `selectedDifficulties.set(new Set())`, `selectedTypes.set(new Set())`, `selectedPriorities.set(new Set())`, `showArchived.set(false)`, `showFavorites.set(false)`, `searchQuery.set('')`
+- **onIntensityToggle(v)**: mismo patrón con `selectedIntensities`. Vinculado al `(click)` del chip de intensidad.
+- **clearFilters()**: `selectedCategoryId.set(null)`, `selectedDifficulties.set(new Set())`, `selectedTypes.set(new Set())`, `selectedPriorities.set(new Set())`, `selectedIntensities.set(new Set())`, `showWarmupOnly.set(false)`, `showArchived.set(false)`, `showFavorites.set(false)`, `searchQuery.set('')`
 
 ## Interactions — CategoryFilterNodeComponent
 
@@ -358,14 +388,14 @@ div.card-list
 
 ## Responsive
 
-| Element                 | Mobile (< 768px)                                                                                                              | Desktop (≥ 768px)      |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `.exercises-layout`     | `flex-direction: column`                                                                                                      | `flex-direction: row`  |
-| `.filter-panel`         | `width: 100%`, `position: static`, `border-right: none`, `border-bottom: 1px solid var(--surface-border)`, `max-height: none` | `width: 240px`, sticky |
-| `.category-filter-tree` | visible                                                                                                                       | visible                |
-| `.main-area`            | `padding: 16px`                                                                                                               | `padding: 24px`        |
-| `.page-header`          | `flex-direction: column`, `gap: 12px`                                                                                         | `flex-direction: row`  |
-| `.exercise-card__meta`  | `display: none`                                                                                                               | visible                |
+| Element                 | Mobile (< 768px)                                                                                    | Desktop (≥ 768px)      |
+| ----------------------- | --------------------------------------------------------------------------------------------------- | ---------------------- |
+| `.exercises-layout`     | `flex-direction: column`                                                                            | `flex-direction: row`  |
+| `.filter-panel`         | `width: 100%`, `position: static`, `border-bottom: 1px solid var(--surface-border)`, `height: auto` | `width: 240px`, sticky |
+| `.category-filter-tree` | visible                                                                                             | visible                |
+| `.main-area`            | `padding: 16px`                                                                                     | `padding: 24px`        |
+| `.page-header`          | `flex-direction: column`, `gap: 12px`                                                               | `flex-direction: row`  |
+| `.exercise-card__meta`  | `display: none`                                                                                     | visible                |
 
 ## Loading state
 
@@ -389,13 +419,11 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
 .filter-panel {
   width: 240px;
   flex-shrink: 0;
-  background: var(--surface-card);
-  border-right: 1px solid var(--surface-border);
-  padding: 16px;
+  padding: 24px 20px;
   position: sticky;
   top: var(--topnav-height, 56px);
   align-self: flex-start;
-  max-height: calc(100vh - var(--topnav-height, 56px));
+  height: calc(100vh - var(--topnav-height, 56px));
   overflow-y: auto;
 }
 
@@ -549,9 +577,8 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
   .filter-panel {
     width: 100%;
     position: static;
-    border-right: none;
     border-bottom: 1px solid var(--surface-border);
-    max-height: none;
+    height: auto;
   }
 
   .main-area {
@@ -716,6 +743,8 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
 | `exercise.filter.difficulty`  | Dificultad                           |
 | `exercise.filter.type`        | Tipo                                 |
 | `exercise.filter.priority`    | Prioridad                            |
+| `exercise.filter.intensity`   | Intensidad física                    |
+| `exercise.filter.warmup_only` | Solo calentamiento                   |
 
 Claves ya existentes reutilizadas (no añadir): `exercise.title`, `exercise.add`, `exercise.show_archived`, `exercise.only_favorites`, `exercise.empty`, `exercise.type_*`, `exercise.priority_*`, `exercise.detail`, `exercise.edit_btn`, `exercise.duplicate`, `exercise.archive`.
 
