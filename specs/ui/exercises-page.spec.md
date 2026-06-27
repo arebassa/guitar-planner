@@ -254,16 +254,10 @@ div.exercises-layout
         p-skeleton height="56px" styleClass="w-full"
 
     @else if filteredExercises().length === 0
-      @if hasActiveFilters() || searchQuery()
-        p-message severity="info"
-          [text]: 'exercise.empty_filtered' | translate
-      @else
-        div.empty-cta
-          p-message severity="info"
-            [text]: 'exercise.empty' | translate
-          p-button
-            [label]: 'exercise.add' | translate
-            (onClick): showTypeDialog = true
+      p-message severity="info"
+        [text]: hasActiveFilters() || searchQuery()
+          ? ('exercise.empty_filtered' | translate)
+          : ('exercise.empty' | translate)
 
     @else
       app-exercise-list
@@ -401,8 +395,8 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
 
 ## Empty states
 
-- **Sin ejercicios y sin filtro activo**: `p-message severity="info"` con `'exercise.empty'` + `p-button` que abre el dialog de tipo.
-- **Filtro activo o búsqueda sin resultados**: solo `p-message severity="info"` con `'exercise.empty_filtered'`. Sin botón de crear.
+- **Sin ejercicios y sin filtro activo**: `p-message severity="info"` con `'exercise.empty'`. El botón de crear está en la cabecera de la página.
+- **Filtro activo o búsqueda sin resultados**: `p-message severity="info"` con `'exercise.empty_filtered'`.
 
 ## CSS classes — ExercisesPageComponent (scoped)
 
@@ -556,13 +550,6 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.empty-cta {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-items: flex-start;
 }
 
 @media (max-width: 767px) {
