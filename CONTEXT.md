@@ -53,7 +53,7 @@ A time record within a Practice, representing either a manual pause or a planned
 _Avoid_: Pause record, timer event.
 
 **Success Criterion**:
-A condition defined on an Exercise or Variation that the user validates manually to consider an Execution satisfactory. If a Variation defines its own criterion, it overrides the Exercise criterion for that Execution.
+A condition defined on an Exercise or Variation that the user validates manually to consider an Execution satisfactory. If a Variation defines its own criterion, it overrides the Exercise criterion for that Execution. Types: `free` (rich text), `bpm_target`, `repetitions`, `consecutive_repetitions`, `checklist` (a user-defined list of up to 10 named conditions, each checked individually during execution; overall `criteriaMet` is set independently via explicit "Lo conseguí / No lo conseguí" action). When type is `checklist`, the Execution stores a `checklistResults` snapshot — an array of `{ text, met }` pairs capturing the item text at execution time to remain valid even if the Exercise criterion is later edited.
 _Avoid_: Goal, target, pass condition.
 
 **Difficulty**:
