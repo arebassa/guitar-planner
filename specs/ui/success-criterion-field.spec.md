@@ -13,12 +13,13 @@ Campo reutilizable para configurar el criterio de éxito de un ejercicio. Permit
 
 ## Tipos de criterio
 
-| Tipo                      | Valor almacenado                                            | UI de ejecución                        |
-| ------------------------- | ----------------------------------------------------------- | -------------------------------------- |
-| `free`                    | `{ version: 1, type: "free", content: "<html>" }`           | Muestra el HTML renderizado            |
-| `bpm_target`              | `{ version: 1, type: "bpm_target", bpm: 120 }`              | Etiqueta estática: "Objetivo: 120 BPM" |
-| `repetitions`             | `{ version: 1, type: "repetitions", count: 5 }`             | Contador acumulativo + / −             |
-| `consecutive_repetitions` | `{ version: 1, type: "consecutive_repetitions", count: 5 }` | Contador con reset al fallar           |
+| Tipo                      | Valor almacenado                                                         | UI de ejecución                                                                                |
+| ------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `free`                    | `{ version: 1, type: "free", content: "<html>" }`                        | Muestra el HTML renderizado                                                                    |
+| `bpm_target`              | `{ version: 1, type: "bpm_target", bpm: 120 }`                           | Etiqueta estática: "Objetivo: 120 BPM"                                                         |
+| `repetitions`             | `{ version: 1, type: "repetitions", count: 5 }`                          | Contador acumulativo + / −                                                                     |
+| `consecutive_repetitions` | `{ version: 1, type: "consecutive_repetitions", count: 5 }`              | Contador con reset al fallar                                                                   |
+| `checklist`               | `{ version: 1, type: "checklist", items: ["Criterio A", "Criterio B"] }` | Lista de checkboxes + botones "Lo conseguí / No lo conseguí" via `app-criteria-list-execution` |
 
 `null` nunca se emite — el estado "sin criterio" se representa con `{ version: 1, type: "free", content: null }`.
 
@@ -27,6 +28,7 @@ Campo reutilizable para configurar el criterio de éxito de un ejercicio. Permit
 - `selectedType = signal<CriterionType>('free')` — tipo activo, inicializado a `'free'`
 - `numericValue = signal<number>(1)` — valor numérico para tipos estructurados
 - `editorControl = new FormControl<string | null>(null)` — contenido del editor para tipo `free`
+- `checklistItems = signal<string[]>([''])` — ítems de texto para tipo `checklist`; puente entre `app-criteria-list-field` y `buildValue()`
 
 ## Template
 
@@ -42,7 +44,7 @@ div.criterion-row
       optionLabel: "label"
       optionValue: "value"
 
-  @if selectedType() !== 'free'
+  @if selectedType() !== 'free' && selectedType() !== 'checklist'
     div.criterion-value
       p-inputnumber id="field-criterion-value"
         [(ngModel)]: numericValue
@@ -78,6 +80,11 @@ div.criterion-row
     p.criterion-hint
       i18n interpolado: 'exercise.criterion.hint.consecutive_repetitions'
       params: { count: numericValue() }
+
+  @case 'checklist'
+    app-criteria-list-field
+      [(ngModel)]: checklistItemsModel
+      // checklistItemsModel es una propiedad de acceso que lee/escribe checklistItems signal
 ```
 
 ## ControlValueAccessor
@@ -95,6 +102,9 @@ writeValue(criterion: SuccessCriterion | null): void {
   } else if (criterion.type === 'repetitions' || criterion.type === 'consecutive_repetitions') {
     this.selectedType.set(criterion.type)
     this.numericValue.set(criterion.count)
+  } else if (criterion.type === 'checklist') {
+    this.selectedType.set('checklist')
+    this.checklistItems.set([...criterion.items])
   }
 }
 ```
@@ -106,6 +116,7 @@ private buildValue(): SuccessCriterion {
   const type = this.selectedType()
   if (type === 'free') return { version: 1, type: 'free', content: editorValue(this.editorControl.value) }
   if (type === 'bpm_target') return { version: 1, type: 'bpm_target', bpm: this.numericValue() }
+  if (type === 'checklist') return { version: 1, type: 'checklist', items: this.checklistItems() }
   return { version: 1, type, count: this.numericValue() }
 }
 ```
@@ -186,6 +197,7 @@ private buildValue(): SuccessCriterion {
 | `exercise.criterion.type.bpm_target`              | BPM objetivo                                                                      |
 | `exercise.criterion.type.repetitions`             | Repeticiones con éxito                                                            |
 | `exercise.criterion.type.consecutive_repetitions` | Series sin fallos                                                                 |
+| `exercise.criterion.type.checklist`               | Lista de criterios                                                                |
 | `exercise.criterion.hint.bpm_target`              | Llega a {{bpm}} BPM en el metrónomo antes de dar el ejercicio por superado.       |
 | `exercise.criterion.hint.repetitions`             | Acumula {{count}} repeticiones con éxito. Puedes fallar entre medias.             |
 | `exercise.criterion.hint.consecutive_repetitions` | Haz {{count}} repeticiones seguidas sin error. Si fallas, el contador vuelve a 0. |
