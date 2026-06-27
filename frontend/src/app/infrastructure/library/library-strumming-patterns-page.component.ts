@@ -154,6 +154,12 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         gap: 8px;
       }
 
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
       .card-list {
         display: flex;
         flex-direction: column;
@@ -198,6 +204,58 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         display: flex;
         gap: 2px;
         flex-shrink: 0;
+      }
+
+      .pattern-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+      }
+
+      .pattern-grid-card {
+        display: flex;
+        flex-direction: column;
+        padding: 16px 16px 8px;
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius);
+        background: var(--surface-card);
+        cursor: default;
+        transition: border-color 0.15s;
+        min-height: 110px;
+      }
+
+      .pattern-grid-card:hover {
+        border-color: var(--primary-color);
+      }
+
+      .pattern-grid-card__name {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        line-height: 1.2;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .pattern-grid-card__meta {
+        font-size: var(--text-xs);
+        color: var(--text-color-secondary);
+        margin-top: 4px;
+      }
+
+      .pattern-grid-card__actions {
+        display: flex;
+        gap: 2px;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--surface-border);
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+
+      .pattern-grid-card:hover .pattern-grid-card__actions {
+        opacity: 1;
       }
 
       @media (max-width: 767px) {
@@ -300,11 +358,30 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
             <h1 class="page-title">{{ 'library.strumming_pattern.title' | translate }}</h1>
             <p class="page-subtitle">{{ 'library.strumming_pattern.subtitle' | translate }}</p>
           </div>
-          <p-button
-            icon="pi pi-plus"
-            [label]="'library.strumming_pattern.new' | translate"
-            (onClick)="router.navigate(['/library/strumming-patterns/new'])"
-          />
+          <div class="header-actions">
+            @if (viewMode() === 'list') {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-th-large"
+                [ariaLabel]="'library.view_grid' | translate"
+                (onClick)="viewMode.set('grid')"
+              />
+            } @else {
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-list"
+                [ariaLabel]="'library.view_list' | translate"
+                (onClick)="viewMode.set('list')"
+              />
+            }
+            <p-button
+              icon="pi pi-plus"
+              [label]="'library.strumming_pattern.new' | translate"
+              (onClick)="router.navigate(['/library/strumming-patterns/new'])"
+            />
+          </div>
         </div>
 
         <div class="search-bar">
@@ -332,7 +409,7 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
           } @else {
             <p-message severity="info" [text]="'library.strumming_pattern.empty' | translate" />
           }
-        } @else {
+        } @else if (viewMode() === 'list') {
           <div class="card-list">
             @for (pattern of filteredPatterns(); track pattern.id) {
               <div class="pattern-card">
@@ -381,6 +458,48 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
               </div>
             }
           </div>
+        } @else {
+          <div class="pattern-grid">
+            @for (pattern of filteredPatterns(); track pattern.id) {
+              <div class="pattern-grid-card">
+                <span class="pattern-grid-card__name">{{ pattern.name }}</span>
+                <span class="pattern-grid-card__meta">
+                  {{ pattern.timeSignature }} · {{ pattern.bars }}
+                  {{ 'library.strumming_pattern.col.bars' | translate }}
+                </span>
+                <div class="pattern-grid-card__actions" (click)="$event.stopPropagation()">
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="router.navigate(['/library/strumming-patterns', pattern.id])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'action.edit' | translate"
+                    (onClick)="router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="onDuplicate(pattern)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="danger"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'action.delete' | translate"
+                    (onClick)="confirmDelete(pattern)"
+                  />
+                </div>
+              </div>
+            }
+          </div>
         }
       </div>
     </div>
@@ -393,6 +512,7 @@ export class LibraryStrummingPatternsPageComponent implements OnInit {
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
+  readonly viewMode = signal<'list' | 'grid'>('list')
   readonly allPatterns = signal<StrummingPattern[]>([])
   readonly loading = signal(true)
   readonly selectedTimeSignatures = signal<Set<string>>(new Set())
