@@ -160,6 +160,14 @@ import {
   DeleteScaleFingering,
   ReorderScaleFingerings,
 } from '../../application/usecases/ManageScaleFingering.js'
+import { registerChecklistTemplateRoutes } from './routes/checklist-template.routes.js'
+import { DatabaseChecklistTemplateAdapter } from '../adapters/checklist-template/database-checklist-template.adapter.js'
+import { CreateChecklistTemplate } from '../../application/usecases/CreateChecklistTemplate.js'
+import { UpdateChecklistTemplate } from '../../application/usecases/UpdateChecklistTemplate.js'
+import { DeleteChecklistTemplate } from '../../application/usecases/DeleteChecklistTemplate.js'
+import { GetChecklistTemplates } from '../../application/usecases/GetChecklistTemplates.js'
+import { GetChecklistTemplate } from '../../application/usecases/GetChecklistTemplate.js'
+import { GetChecklistTemplateTags } from '../../application/usecases/GetChecklistTemplateTags.js'
 
 const prisma = new PrismaClient()
 
@@ -354,6 +362,16 @@ registerScaleRoutes(app, {
   updateFingering: new UpdateScaleFingering(scaleRepo),
   deleteFingering: new DeleteScaleFingering(scaleRepo),
   reorderFingerings: new ReorderScaleFingerings(scaleRepo),
+})
+
+const checklistTemplateRepo = new DatabaseChecklistTemplateAdapter(prisma)
+registerChecklistTemplateRoutes(app, {
+  create: new CreateChecklistTemplate(checklistTemplateRepo),
+  update: new UpdateChecklistTemplate(checklistTemplateRepo),
+  delete: new DeleteChecklistTemplate(checklistTemplateRepo),
+  getAll: new GetChecklistTemplates(checklistTemplateRepo),
+  getOne: new GetChecklistTemplate(checklistTemplateRepo),
+  getTags: new GetChecklistTemplateTags(checklistTemplateRepo),
 })
 
 const bookReferenceRepo = new DatabaseBookReferenceAdapter(prisma)
