@@ -28,31 +28,45 @@ The execution component auto-evaluates the `SuccessCriterion` at session end usi
 
 The result is passed to the standard Practice completion flow as if the user had confirmed it. No changes to the SuccessCriterion domain model — the auto-evaluation is an execution-component concern.
 
-### Payload schema (v1)
+### Library entity: FretboardDrill
+
+Following ADR-0023, the drill configuration lives as a first-class library entity (`FretboardDrill`) managed at `/library/fretboard-drills`. The `fretboard_notes` ExerciseType payload stores only a reference:
+
+```ts
+// fretboard_notes payload (v1)
+{ version: 1, fretboardDrillId: string }
+```
+
+The FretboardDrill entity holds all configuration:
 
 ```ts
 {
-  version: 1,
-  fretFrom: number,            // 0–22
-  fretTo: number,              // 0–22, must be > fretFrom
-  strings: number[],           // 1–6, at least one element
-  allowedNotes: string[],      // subset of chromatic sharps scale: C C# D D# E F F# G G# A A# B
-  noteCount: number | null,    // null = infinite (user stops manually)
+  id: string
+  name: string                 // required
+  fretFrom: number             // 0–22
+  fretTo: number               // 0–22, must be > fretFrom
+  strings: number[]            // 1–6 (1 = E4 highest, 6 = E2 lowest), at least one
+  allowedNotes: string[]       // subset of ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
+  noteCount: number | null     // positive integer or null (infinite)
   timer:
     | { mode: 'countdown'; seconds: number }
     | { mode: 'metronome'; bpm: number }
-    | { mode: 'free' },
+    | { mode: 'free' }
   answerMode:
     | { mode: 'pool_only' }
     | { mode: 'all_chromatic' }
-    | { mode: 'multiple_choice'; choiceCount: number },
+    | { mode: 'multiple_choice'; choiceCount: number }
   onWrongAnswer: 'auto_advance' | 'manual_advance' | 'block_until_correct'
+  createdAt: Date
+  updatedAt: Date
 }
 ```
 
-Enharmonic notes: stored as sharps internally; both names accepted at answer time (e.g. F# and Gb are both correct for the same position); displayed in the UI as "F# / Gb".
+A FretboardDrill can be created inline from the `fretboard_notes` exercise form (same pattern as ChordProgression inline creation). Hard delete — no archiving.
 
-Tuning: standard EADGBE assumed (V1). Fret range: 0–22 max. String numbering: 1 = highest-pitched (E4), 6 = lowest-pitched (E2).
+Enharmonic notes: stored as sharps internally; both names accepted at answer time; displayed in the UI as "F# / Gb".
+
+Tuning: standard EADGBE (V1). String numbering: 1 = highest-pitched (E4), 6 = lowest-pitched (E2).
 
 ## Alternatives considered
 
