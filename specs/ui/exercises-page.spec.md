@@ -168,13 +168,9 @@ div.exercises-layout
 
     div.filter-section
       span.filter-section-title: {{ 'exercise.filter.difficulty' | translate }}
-      div.filter-chips
-        @for d of difficultyValues; track d
-          button.filter-chip type="button"
-            [class.filter-chip--active]: selectedDifficulties().has(d)
-            (click): onDifficultyToggle(d)
-            // Label: d estrellas llenas. Ejemplo d=3 → "★★★"
-            {{ '★'.repeat(d) }}
+      app-difficulty-filter
+        [selectedDifficulties]: selectedDifficulties()
+        (difficultyToggled): onDifficultyToggle($event)
 
     div.filter-section
       span.filter-section-title: {{ 'exercise.filter.type' | translate }}

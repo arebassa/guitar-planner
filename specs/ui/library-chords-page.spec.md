@@ -109,16 +109,12 @@ div.page-layout
               (click): toggleQuality(q)
               → q === 'major' ? ('library.chord.quality.major' | translate) : q
 
-    // Difficulty filter — checkboxes (star labels)
+    // Difficulty filter — star chips
     div.filter-section
       span.filter-section-title → 'library.chord.filter.difficulty' | translate
-      @for d of [1,2,3,4,5]; track d
-        label.filter-check-row for="diff-{{ d }}"
-          p-checkbox [binary]=true
-            [ngModel]="selectedDifficulties().has(d)"
-            (ngModelChange)="toggleDifficulty(d)"
-            inputId="diff-{{ d }}"
-          span → stars(d)   // e.g. '★★★'
+      app-difficulty-filter
+        [selectedDifficulties]: selectedDifficulties()
+        (difficultyToggled): toggleDifficulty($event)
 
     // Tags filter — toggle-button chips (only if tags exist)
     @if allTags().length > 0
