@@ -3,6 +3,7 @@ import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/f
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { InputText } from 'primeng/inputtext'
+import { ChecklistTemplatePickerComponent } from './checklist-template-picker.component'
 
 const MAX_ITEMS = 10
 
@@ -16,7 +17,7 @@ const MAX_ITEMS = 10
       multi: true,
     },
   ],
-  imports: [FormsModule, TranslatePipe, Button, InputText],
+  imports: [FormsModule, TranslatePipe, Button, InputText, ChecklistTemplatePickerComponent],
   styles: [
     `
       .criteria-list-field {
@@ -73,11 +74,26 @@ const MAX_ITEMS = 10
           }
         </div>
       }
+
+      <p-button
+        [text]="true"
+        severity="secondary"
+        icon="pi pi-download"
+        [label]="'exercise.criterion.checklist.import_template' | translate"
+        (onClick)="showPicker.set(true)"
+      />
+
+      <app-checklist-template-picker
+        [visible]="showPicker()"
+        (visibleChange)="showPicker.set($event)"
+        (imported)="onTemplateImported($event)"
+      />
     </div>
   `,
 })
 export class CriteriaListFieldComponent implements ControlValueAccessor {
   readonly items = signal<string[]>([''])
+  readonly showPicker = signal(false)
 
   readonly confirmedCount = computed(() => this.items().length - 1)
 
@@ -112,6 +128,11 @@ export class CriteriaListFieldComponent implements ControlValueAccessor {
 
   removeItem(i: number): void {
     this.items.update((list) => list.filter((_, idx) => idx !== i))
+    this.onChange(this.outputValue())
+  }
+
+  onTemplateImported(items: string[]): void {
+    this.items.set([...items, ''])
     this.onChange(this.outputValue())
   }
 
