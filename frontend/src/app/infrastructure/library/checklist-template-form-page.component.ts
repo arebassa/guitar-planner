@@ -147,7 +147,7 @@ const itemsNotEmpty: ValidatorFn = (control) => {
           }
         </h1>
 
-        <span [pTooltip]="pendingValidations()[0]?.key ?? '' | translate" tooltipPosition="top">
+        <span [pTooltip]="pendingValidations()[0]?.key || '' | translate" tooltipPosition="top">
           <p-button
             [label]="'action.save' | translate"
             [disabled]="form.invalid"
