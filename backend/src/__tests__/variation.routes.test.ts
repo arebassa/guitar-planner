@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerExerciseRoutes } from '../infrastructure/entrypoints/routes/exercise.routes.js'
 import { registerVariationRoutes } from '../infrastructure/entrypoints/routes/variation.routes.js'
@@ -23,7 +24,9 @@ import { RepertoireExerciseTypePlugin } from '../infrastructure/adapters/exercis
 
 let prisma: PrismaClient | null = null
 try {
-  prisma = new PrismaClient()
+  prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  })
   await prisma.$connect()
 } catch {
   prisma = null

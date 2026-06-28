@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerCategoryRoutes } from '../infrastructure/entrypoints/routes/category.routes.js'
 import { DatabaseCategoryAdapter } from '../infrastructure/adapters/category/database-category.adapter.js'
@@ -10,7 +11,9 @@ import { GetCategories } from '../application/usecases/GetCategories.js'
 
 let prisma: PrismaClient | null = null
 try {
-  prisma = new PrismaClient()
+  prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  })
   await prisma.$connect()
 } catch {
   prisma = null

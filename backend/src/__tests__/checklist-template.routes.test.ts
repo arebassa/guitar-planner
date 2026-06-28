@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerChecklistTemplateRoutes } from '../infrastructure/entrypoints/routes/checklist-template.routes.js'
 import { DatabaseChecklistTemplateAdapter } from '../infrastructure/adapters/checklist-template/database-checklist-template.adapter.js'
@@ -12,7 +13,9 @@ import { GetChecklistTemplateTags } from '../application/usecases/GetChecklistTe
 
 let prisma: PrismaClient | null = null
 try {
-  prisma = new PrismaClient()
+  prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  })
   await prisma.$connect()
 } catch {
   prisma = null

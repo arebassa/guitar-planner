@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import multipart from '@fastify/multipart'
 import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerAttachmentRoutes } from '../infrastructure/entrypoints/routes/attachment.routes.js'
@@ -24,7 +25,9 @@ import FormData from 'form-data'
 
 let prisma: PrismaClient | null = null
 try {
-  prisma = new PrismaClient()
+  prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  })
   await prisma.$connect()
 } catch {
   prisma = null
