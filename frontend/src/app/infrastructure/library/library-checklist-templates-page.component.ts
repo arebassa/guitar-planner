@@ -351,14 +351,14 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
     <p-confirmdialog />
 
     <div class="page-layout">
-      <aside class="filter-panel">
-        <div class="filter-section">
-          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
-            {{ 'library.checklist_template.filter.clear' | translate }}
-          </button>
-        </div>
+      @if (allTags().length > 0) {
+        <aside class="filter-panel">
+          <div class="filter-section">
+            <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
+              {{ 'library.checklist_template.filter.clear' | translate }}
+            </button>
+          </div>
 
-        @if (allTags().length > 0) {
           <div class="filter-section">
             <span class="filter-section-title">
               {{ 'library.checklist_template.filter.tags' | translate }}
@@ -376,8 +376,8 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
               }
             </div>
           </div>
-        }
-      </aside>
+        </aside>
+      }
 
       <div class="main-area">
         <div class="page-header">

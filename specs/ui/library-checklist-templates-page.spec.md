@@ -49,15 +49,14 @@ p-confirmdialog
 
 div.page-layout
 
-  // LEFT PANEL — sticky filter sidebar
-  aside.filter-panel
+  // LEFT PANEL — sticky filter sidebar (solo visible si existen tags)
+  @if allTags().length > 0
+    aside.filter-panel
 
-    div.filter-section
-      button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
-        → 'library.checklist_template.filter.clear' | translate
+      div.filter-section
+        button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
+          → 'library.checklist_template.filter.clear' | translate
 
-    // Tags filter — toggle-button chips (solo visible si existen tags)
-    @if allTags().length > 0
       div.filter-section
         span.filter-section-title → 'library.checklist_template.filter.tags' | translate
         div.tag-chips
