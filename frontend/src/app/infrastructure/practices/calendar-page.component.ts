@@ -20,6 +20,7 @@ import { TemplateService } from '../../application/template.service'
 import type { Practice } from '../../domain/practice'
 import type { PracticeTemplate } from '../../domain/template'
 import { BulkGenerateDialogComponent } from './bulk-generate-dialog.component'
+import { SingleDateGenerateDialogComponent } from './single-date-generate-dialog.component'
 
 interface CalendarDay {
   date: Date
@@ -47,6 +48,7 @@ interface CalendarDay {
     Popover,
     Tooltip,
     BulkGenerateDialogComponent,
+    SingleDateGenerateDialogComponent,
   ],
   providers: [MessageService, ConfirmationService],
   styles: [
@@ -698,6 +700,13 @@ interface CalendarDay {
     <!-- ─── Bulk generate dialog ─── -->
     <app-bulk-generate-dialog [(visible)]="bulkDialogVisible" (generated)="onBulkGenerated()" />
 
+    <!-- ─── Single-date generate dialog ─── -->
+    <app-single-date-generate-dialog
+      [(visible)]="singleDateDialogVisible"
+      [date]="singleDateTarget()"
+      (generated)="onBulkGenerated()"
+    />
+
     <!-- ─── Per-session side panel ─── -->
     <p-popover #sessionPanel>
       @if (selectedPractice()) {
@@ -961,6 +970,10 @@ export class CalendarPageComponent implements OnInit {
   // Bulk generate dialog
   bulkDialogVisible = false
 
+  // Single-date generate dialog
+  readonly singleDateTarget = signal<string | null>(null)
+  singleDateDialogVisible = false
+
   // Side panel
   readonly selectedPractice = signal<Practice | null>(null)
   readonly panelMode = signal<'info' | 'actions'>('info')
@@ -1010,12 +1023,10 @@ export class CalendarPageComponent implements OnInit {
   }
 
   onDayCellClick(day: CalendarDay, event: MouseEvent): void {
-    // Only open bulk dialog when clicking on an empty cell (no practice chips)
     const target = event.target as HTMLElement
     if (target.classList.contains('practice-chip')) return
-    if (day.practices.length === 0) {
-      this.openBulkDialog()
-    }
+    this.singleDateTarget.set(day.dateStr)
+    this.singleDateDialogVisible = true
   }
 
   onChipHover(practice: Practice, event: MouseEvent): void {

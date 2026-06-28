@@ -1100,6 +1100,10 @@
       "month": "Mes",
       "week": "Semana"
     },
+    "single_generate": {
+      "title": "{{ date }}",
+      "generate": "Generar"
+    },
     "bulk_generate": {
       "btn": "Generar",
       "title": "Generar sesiones",
