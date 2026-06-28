@@ -85,7 +85,7 @@ const itemsNotEmpty: ValidatorFn = (control) => {
       }
 
       .page-content {
-        max-width: 720px;
+        max-width: 960px;
         margin: 0 auto;
         display: flex;
         flex-direction: column;
