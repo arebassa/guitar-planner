@@ -62,6 +62,7 @@ const MAX_ITEMS = 10
               isGhost(i) ? ('exercise.criterion.checklist.add_placeholder' | translate) : ''
             "
             (input)="updateItem(i, $any($event.target).value)"
+            (keydown.enter)="onEnterKey($event, i)"
             (blur)="onTouched()"
           />
           @if (!isGhost(i)) {
@@ -149,6 +150,14 @@ export class CriteriaListFieldComponent implements ControlValueAccessor, OnInit 
   onTemplateImported(items: string[]): void {
     this.items.set([...items, ''])
     this.onChange(this.outputValue())
+  }
+
+  onEnterKey(event: Event, i: number): void {
+    event.preventDefault()
+    const value = (event.target as HTMLInputElement).value.trim()
+    if (!value) return
+    const next = document.getElementById(`field-criterion-${i + 1}`) as HTMLInputElement | null
+    next?.focus()
   }
 
   private outputValue(): string[] {

@@ -438,7 +438,7 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
                 <div class="template-row__main">
                   <span class="template-row__name">{{ template.name }}</span>
                   @if (template.description) {
-                    <span class="template-row__desc">{{ template.description }}</span>
+                    <span class="template-row__desc">{{ stripHtml(template.description) }}</span>
                   }
                 </div>
                 <div class="template-row__meta">
@@ -490,7 +490,7 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
                   </span>
                 </div>
                 @if (template.description) {
-                  <p class="template-card__desc">{{ template.description }}</p>
+                  <p class="template-card__desc">{{ stripHtml(template.description) }}</p>
                 }
                 @if (template.tags.length > 0) {
                   <div class="template-card__tags">
@@ -562,6 +562,13 @@ export class LibraryChecklistTemplatesPageComponent implements OnInit {
     if (next.has(tag)) next.delete(tag)
     else next.add(tag)
     this.selectedTags.set(next)
+  }
+
+  stripHtml(html: string | null): string {
+    if (!html) return ''
+    const el = document.createElement('div')
+    el.innerHTML = html
+    return el.textContent ?? el.innerText ?? ''
   }
 
   clearFilters(): void {
