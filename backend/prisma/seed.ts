@@ -1082,6 +1082,283 @@ async function seedChecklistTemplates(): Promise<void> {
   console.log(`✓ ${checklistTemplateDefs.length} checklist templates`)
 }
 
+// ─── Practice templates ────────────────────────────────────────────────────────
+
+async function seedPracticeTemplates(): Promise<void> {
+  const existing = await prisma.practiceTemplate.findFirst({
+    where: { name: 'Calentamiento técnico (15 min)' },
+  })
+  if (existing) {
+    console.log('✓ Practice templates already seeded — skipping')
+    return
+  }
+
+  const cats = await prisma.category.findMany({
+    where: {
+      name: {
+        in: [
+          'Técnica',
+          'Escalas y arpegios',
+          'Acordes',
+          'Rasgueo',
+          'Fingerstyle',
+          'Repertorio',
+          'Teoría y lectura',
+          'Mano derecha',
+          'Mano izquierda',
+          'Coordinación',
+          'Acordes abiertos',
+          'Cejillas',
+          'Arpegios',
+          'Pentatónica',
+        ],
+      },
+    },
+    select: { id: true, name: true },
+  })
+
+  if (cats.length === 0) {
+    console.log('⚠ No categories found — skipping practice templates (seed domain data first)')
+    return
+  }
+
+  const catId = Object.fromEntries(cats.map((c) => [c.name, c.id])) as Record<string, string>
+
+  type BlockDef = {
+    categoryName: string
+    durationPercent: number
+    minExercises: number
+    maxExercises: number
+  }
+  type TemplateDef = {
+    name: string
+    totalDurationMinutes: number
+    restDurationSeconds: number
+    longRestEveryNExercises?: number
+    blocks: BlockDef[]
+  }
+
+  const templateDefs: TemplateDef[] = [
+    // ── 15 min — 2 bloques ────────────────────────────────────────────────
+    {
+      name: 'Calentamiento técnico (15 min)',
+      totalDurationMinutes: 15,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 60, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Mano derecha', durationPercent: 40, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Repaso de acordes (15 min)',
+      totalDurationMinutes: 15,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Acordes', durationPercent: 55, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Rasgueo', durationPercent: 45, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Técnica de mano derecha (15 min)',
+      totalDurationMinutes: 15,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Mano derecha', durationPercent: 60, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Fingerstyle', durationPercent: 40, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    // ── 30 min — 4 bloques ────────────────────────────────────────────────
+    {
+      name: 'Técnica completa (30 min)',
+      totalDurationMinutes: 30,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 30, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Mano derecha', durationPercent: 30, minExercises: 2, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 20,
+          minExercises: 1,
+          maxExercises: 2,
+        },
+        { categoryName: 'Coordinación', durationPercent: 20, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Acordes y armonía (30 min)',
+      totalDurationMinutes: 30,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Acordes abiertos', durationPercent: 25, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Cejillas', durationPercent: 25, minExercises: 1, maxExercises: 1 },
+        { categoryName: 'Rasgueo', durationPercent: 25, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Teoría y lectura', durationPercent: 25, minExercises: 1, maxExercises: 2 },
+      ],
+    },
+    {
+      name: 'Sesión equilibrada (30 min)',
+      totalDurationMinutes: 30,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Técnica', durationPercent: 30, minExercises: 2, maxExercises: 3 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 25,
+          minExercises: 1,
+          maxExercises: 2,
+        },
+        { categoryName: 'Acordes', durationPercent: 25, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 20, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    // ── 45 min — 6 bloques — con descanso largo cada 3 ejercicios ─────────
+    {
+      name: 'Técnica avanzada (45 min)',
+      totalDurationMinutes: 45,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 20, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Mano derecha', durationPercent: 20, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Coordinación', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 20,
+          minExercises: 2,
+          maxExercises: 3,
+        },
+        { categoryName: 'Técnica', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Teoría y lectura', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+      ],
+    },
+    {
+      name: 'Estilos y ritmo (45 min)',
+      totalDurationMinutes: 45,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Técnica', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 15,
+          minExercises: 1,
+          maxExercises: 2,
+        },
+        { categoryName: 'Acordes', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Rasgueo', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Fingerstyle', durationPercent: 20, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 10, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Sesión equilibrada media (45 min)',
+      totalDurationMinutes: 45,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 20, minExercises: 2, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 20,
+          minExercises: 2,
+          maxExercises: 3,
+        },
+        { categoryName: 'Acordes', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Rasgueo', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Coordinación', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 15, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    // ── 60 min — 8 bloques — con descanso largo cada 3 ejercicios ─────────
+    {
+      name: 'Sesión completa (60 min)',
+      totalDurationMinutes: 60,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 15, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Mano derecha', durationPercent: 15, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Coordinación', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 15,
+          minExercises: 2,
+          maxExercises: 3,
+        },
+        { categoryName: 'Acordes', durationPercent: 15, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Rasgueo', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Fingerstyle', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 10, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Técnica profunda (60 min)',
+      totalDurationMinutes: 60,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Mano derecha', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Coordinación', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 15,
+          minExercises: 2,
+          maxExercises: 3,
+        },
+        { categoryName: 'Arpegios', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Técnica', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Teoría y lectura', durationPercent: 5, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Pentatónica', durationPercent: 5, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Repertorio y estilos (60 min)',
+      totalDurationMinutes: 60,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Técnica', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 10,
+          minExercises: 1,
+          maxExercises: 2,
+        },
+        { categoryName: 'Acordes', durationPercent: 15, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Rasgueo', durationPercent: 15, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Fingerstyle', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Coordinación', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Teoría y lectura', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 10, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+  ]
+
+  for (const t of templateDefs) {
+    await prisma.practiceTemplate.create({
+      data: {
+        name: t.name,
+        totalDurationMinutes: t.totalDurationMinutes,
+        restBetweenExercises: true,
+        restDurationSeconds: t.restDurationSeconds,
+        longRestEveryNExercises: t.longRestEveryNExercises ?? null,
+        blocks: {
+          create: t.blocks.map((b, i) => ({
+            categoryId: catId[b.categoryName],
+            durationPercent: b.durationPercent,
+            minExercises: b.minExercises,
+            maxExercises: b.maxExercises,
+            order: i + 1,
+          })),
+        },
+      },
+    })
+  }
+
+  console.log(`✓ ${templateDefs.length} practice templates`)
+}
+
 // ─── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -1123,6 +1400,9 @@ async function main() {
 
   // Checklist templates (always idempotent — has own guard)
   await seedChecklistTemplates()
+
+  // Practice templates (always idempotent — has own guard; must run after domain data)
+  await seedPracticeTemplates()
 
   // 2–5. Domain data — skip entirely if already seeded
   const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
@@ -1336,6 +1616,9 @@ async function main() {
     },
   })
   console.log('✓ 1 practice template')
+
+  // Curated practice templates (first-run path; subsequent runs use the call before domain block)
+  await seedPracticeTemplates()
 
   // 6. Books
   const bookDefs = [
