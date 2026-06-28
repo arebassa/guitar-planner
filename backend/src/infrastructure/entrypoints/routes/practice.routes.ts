@@ -20,6 +20,8 @@ import type {
   BulkGeneratePractices,
   BulkSlot,
 } from '../../../application/usecases/BulkGeneratePractices.js'
+import type { CountPendingPractices } from '../../../application/usecases/CountPendingPractices.js'
+import type { BulkDiscardPractices } from '../../../application/usecases/BulkDiscardPractices.js'
 import type { ExecuteData, CompleteData } from '../../../domain/ports/execution.repository.js'
 
 export interface PracticeUseCases {
@@ -41,6 +43,8 @@ export interface PracticeUseCases {
   endRest: EndRest
   updateSchedule: UpdatePracticeSchedule
   bulkGenerate: BulkGeneratePractices
+  countPending: CountPendingPractices
+  bulkDiscard: BulkDiscardPractices
 }
 
 export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeUseCases): void {
@@ -137,6 +141,50 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
       return reply.status(status).send({ error: msg })
     }
   })
+
+  app.get<{ Querystring: { from?: string; to?: string; weekdays?: string } }>(
+    '/practices/pending/count',
+    async (request, reply) => {
+      const { from, to, weekdays } = request.query
+      if (!from || !to) return reply.status(400).send({ error: 'from and to are required' })
+      const fromDate = new Date(from)
+      const toDate = new Date(to)
+      if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime()))
+        return reply.status(400).send({ error: 'Invalid date format' })
+      fromDate.setHours(0, 0, 0, 0)
+      toDate.setHours(23, 59, 59, 999)
+      const parsedWeekdays = weekdays
+        ? weekdays
+            .split(',')
+            .map(Number)
+            .filter((n) => n >= 1 && n <= 7)
+        : []
+      const count = await useCases.countPending.execute(fromDate, toDate, parsedWeekdays)
+      return reply.send({ count })
+    },
+  )
+
+  app.delete<{ Querystring: { from?: string; to?: string; weekdays?: string } }>(
+    '/practices/pending',
+    async (request, reply) => {
+      const { from, to, weekdays } = request.query
+      if (!from || !to) return reply.status(400).send({ error: 'from and to are required' })
+      const fromDate = new Date(from)
+      const toDate = new Date(to)
+      if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime()))
+        return reply.status(400).send({ error: 'Invalid date format' })
+      fromDate.setHours(0, 0, 0, 0)
+      toDate.setHours(23, 59, 59, 999)
+      const parsedWeekdays = weekdays
+        ? weekdays
+            .split(',')
+            .map(Number)
+            .filter((n) => n >= 1 && n <= 7)
+        : []
+      await useCases.bulkDiscard.execute(fromDate, toDate, parsedWeekdays)
+      return reply.status(204).send()
+    },
+  )
 
   app.delete<{ Params: { id: string } }>('/practices/:id', async (request, reply) => {
     try {

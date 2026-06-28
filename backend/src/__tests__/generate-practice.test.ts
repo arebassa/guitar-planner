@@ -99,6 +99,8 @@ function makePracticeRepo(overrides: Partial<PracticeRepository> = {}): Practice
     discard: vi.fn().mockResolvedValue(undefined),
     updateSchedule: vi.fn().mockResolvedValue(basePractice),
     getDistinctLabels: vi.fn().mockResolvedValue([]),
+    countPendingByRange: vi.fn().mockResolvedValue(0),
+    discardPendingByRange: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   }
 }

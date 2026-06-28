@@ -81,4 +81,6 @@ export interface PracticeRepository {
   discard(id: string): Promise<void>
   updateSchedule(id: string, data: UpdateScheduleData): Promise<Practice>
   getDistinctLabels(): Promise<string[]>
+  countPendingByRange(from: Date, to: Date, weekdays: number[]): Promise<number>
+  discardPendingByRange(from: Date, to: Date, weekdays: number[]): Promise<void>
 }

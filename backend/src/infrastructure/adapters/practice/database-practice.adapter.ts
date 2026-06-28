@@ -387,6 +387,40 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     }
   }
 
+  async countPendingByRange(from: Date, to: Date, weekdays: number[]): Promise<number> {
+    const rows = await this.prisma.practice.findMany({
+      where: { state: 'pending', scheduledDate: { gte: from, lte: to } },
+      select: { scheduledDate: true },
+    })
+    if (weekdays.length === 0) return rows.length
+    const isoSet = new Set(weekdays)
+    return rows.filter((r) => {
+      if (!r.scheduledDate) return false
+      const jsDay = r.scheduledDate.getDay()
+      return isoSet.has(jsDay === 0 ? 7 : jsDay)
+    }).length
+  }
+
+  async discardPendingByRange(from: Date, to: Date, weekdays: number[]): Promise<void> {
+    const rows = await this.prisma.practice.findMany({
+      where: { state: 'pending', scheduledDate: { gte: from, lte: to } },
+      select: { id: true, scheduledDate: true },
+    })
+    let ids = rows.map((r) => r.id)
+    if (weekdays.length > 0) {
+      const isoSet = new Set(weekdays)
+      ids = rows
+        .filter((r) => {
+          if (!r.scheduledDate) return false
+          const jsDay = r.scheduledDate.getDay()
+          return isoSet.has(jsDay === 0 ? 7 : jsDay)
+        })
+        .map((r) => r.id)
+    }
+    if (ids.length === 0) return
+    await this.prisma.practice.deleteMany({ where: { id: { in: ids } } })
+  }
+
   toEntityWithDurations(
     row: Parameters<typeof this.toEntity>[0] & {
       timeEvents: {
