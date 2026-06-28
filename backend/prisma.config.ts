@@ -4,6 +4,9 @@ import { PrismaPg } from '@prisma/adapter-pg'
 
 export default defineConfig({
   schema: path.join('prisma', 'schema.prisma'),
+  datasource: {
+    url: (env) => env.DATABASE_URL!,
+  },
   migrate: {
     adapter: (env) => new PrismaPg({ connectionString: env.DATABASE_URL }),
   },
