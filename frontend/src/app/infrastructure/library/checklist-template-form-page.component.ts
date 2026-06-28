@@ -2,17 +2,18 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import {
   FormControl,
   FormGroup,
+  FormsModule,
   ReactiveFormsModule,
   ValidatorFn,
   Validators,
 } from '@angular/forms'
 import { Router, ActivatedRoute } from '@angular/router'
+import { toSignal } from '@angular/core/rxjs-interop'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { AutoComplete, type AutoCompleteCompleteEvent } from 'primeng/autocomplete'
 import { Button } from 'primeng/button'
 import { Card } from 'primeng/card'
 import { Editor } from 'primeng/editor'
-import { FloatLabel } from 'primeng/floatlabel'
 import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { MessageService } from 'primeng/api'
@@ -42,13 +43,13 @@ const itemsNotEmpty: ValidatorFn = (control) => {
   standalone: true,
   providers: [MessageService],
   imports: [
+    FormsModule,
     ReactiveFormsModule,
     TranslatePipe,
     AutoComplete,
     Button,
     Card,
     Editor,
-    FloatLabel,
     InputText,
     Message,
     Skeleton,
@@ -181,17 +182,17 @@ const itemsNotEmpty: ValidatorFn = (control) => {
 
           <div class="fields-col">
             <!-- Name -->
-            <p-floatlabel>
+            <div class="field">
+              <label for="field-name">
+                {{ 'library.checklist_template.field.name' | translate }}
+              </label>
               <input
                 pInputText
                 id="field-name"
                 [formControl]="form.controls.name"
                 (blur)="isTouched.set(true)"
               />
-              <label for="field-name">{{
-                'library.checklist_template.field.name' | translate
-              }}</label>
-            </p-floatlabel>
+            </div>
 
             <!-- Description -->
             <div class="field">
@@ -202,7 +203,7 @@ const itemsNotEmpty: ValidatorFn = (control) => {
               <p-editor
                 id="field-description"
                 [formControl]="form.controls.description"
-                [style]="{ height: '100px' }"
+                [style]="{ height: '120px' }"
               >
                 <ng-template #header>
                   <span class="ql-formats">
@@ -222,9 +223,23 @@ const itemsNotEmpty: ValidatorFn = (control) => {
                   <span class="ql-formats">
                     <button type="button" class="ql-list" value="ordered"></button>
                     <button type="button" class="ql-list" value="bullet"></button>
+                    <button type="button" class="ql-indent" value="-1"></button>
+                    <button type="button" class="ql-indent" value="+1"></button>
+                  </span>
+                  <span class="ql-formats">
+                    <button type="button" class="ql-blockquote"></button>
+                    <button type="button" class="ql-code-block"></button>
+                  </span>
+                  <span class="ql-formats">
+                    <select class="ql-align"></select>
+                  </span>
+                  <span class="ql-formats">
+                    <select class="ql-color"></select>
+                    <select class="ql-background"></select>
                   </span>
                   <span class="ql-formats">
                     <button type="button" class="ql-link"></button>
+                    <button type="button" class="ql-image"></button>
                   </span>
                   <span class="ql-formats">
                     <button type="button" class="ql-clean"></button>
@@ -241,12 +256,15 @@ const itemsNotEmpty: ValidatorFn = (control) => {
               </label>
               <p-autocomplete
                 id="field-tags"
-                [formControl]="form.controls.tags"
+                [ngModel]="tagsBuffer()"
+                (ngModelChange)="onTagsChange($event)"
+                [ngModelOptions]="{ standalone: true }"
                 [multiple]="true"
                 [forceSelection]="false"
                 [suggestions]="tagSuggestions()"
                 (completeMethod)="filterTags($event)"
                 [placeholder]="'library.checklist_template.field.tags_placeholder' | translate"
+                styleClass="w-full"
               />
             </div>
           </div>
@@ -278,6 +296,7 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
   readonly allTags = signal<string[]>([])
   readonly tagSuggestions = signal<string[]>([])
   readonly isTouched = signal(false)
+  readonly tagsBuffer = signal<string[]>([])
 
   readonly form = new FormGroup({
     name: new FormControl<string>('', {
@@ -289,7 +308,12 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
     items: new FormControl<string[]>([], { nonNullable: true, validators: [itemsNotEmpty] }),
   })
 
+  private readonly _formStatus = toSignal(this.form.statusChanges, {
+    initialValue: this.form.status,
+  })
+
   readonly pendingValidations = computed<ValidationItem[]>(() => {
+    this._formStatus()
     const items: ValidationItem[] = []
     if (!this.form.controls.name.value?.trim()) {
       items.push({ key: 'validation.checklist_template.name_required', fieldId: 'field-name' })
@@ -315,6 +339,7 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
       this.allTags.set([...tags.value].sort())
     }
 
+    this.tagsBuffer.set(this.form.controls.tags.value)
     this.form.valueChanges.pipe(take(1)).subscribe(() => this.isTouched.set(true))
   }
 
@@ -328,6 +353,7 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
         tags: [...tpl.tags],
         items: [...tpl.items],
       })
+      this.tagsBuffer.set([...tpl.tags])
     } catch {
       this.loadError.set(true)
     } finally {
@@ -336,10 +362,19 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
   }
 
   filterTags(event: AutoCompleteCompleteEvent): void {
-    const q = event.query.toLowerCase().trim()
-    this.tagSuggestions.set(
-      q ? this.allTags().filter((t) => t.toLowerCase().includes(q)) : [...this.allTags()],
-    )
+    const q = event.query.trim()
+    const ql = q.toLowerCase()
+    const existing = q
+      ? this.allTags().filter((t) => t.toLowerCase().includes(ql))
+      : [...this.allTags()]
+    const suggestions =
+      q && !existing.some((t) => t.toLowerCase() === ql) ? [q, ...existing] : existing
+    this.tagSuggestions.set(suggestions)
+  }
+
+  onTagsChange(tags: string[]): void {
+    this.tagsBuffer.set(tags)
+    this.form.controls.tags.setValue(tags)
   }
 
   navigateBack(): void {

@@ -1,8 +1,9 @@
-import { Component, computed, forwardRef, signal } from '@angular/core'
+import { Component, OnInit, computed, forwardRef, inject, signal } from '@angular/core'
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { InputText } from 'primeng/inputtext'
+import { ChecklistTemplateService } from '../../application/checklist-template.service'
 import { ChecklistTemplatePickerComponent } from './checklist-template-picker.component'
 
 const MAX_ITEMS = 10
@@ -75,13 +76,15 @@ const MAX_ITEMS = 10
         </div>
       }
 
-      <p-button
-        [text]="true"
-        severity="secondary"
-        icon="pi pi-download"
-        [label]="'exercise.criterion.checklist.import_template' | translate"
-        (onClick)="showPicker.set(true)"
-      />
+      @if (hasTemplates()) {
+        <p-button
+          [text]="true"
+          severity="secondary"
+          icon="pi pi-download"
+          [label]="'exercise.criterion.checklist.import_template' | translate"
+          (onClick)="showPicker.set(true)"
+        />
+      }
 
       <app-checklist-template-picker
         [visible]="showPicker()"
@@ -91,14 +94,26 @@ const MAX_ITEMS = 10
     </div>
   `,
 })
-export class CriteriaListFieldComponent implements ControlValueAccessor {
+export class CriteriaListFieldComponent implements ControlValueAccessor, OnInit {
+  private readonly templateService = inject(ChecklistTemplateService)
+
   readonly items = signal<string[]>([''])
   readonly showPicker = signal(false)
+  readonly hasTemplates = signal(false)
 
   readonly confirmedCount = computed(() => this.items().length - 1)
 
   onChange: (value: string[]) => void = () => {}
   onTouched: () => void = () => {}
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const templates = await this.templateService.getAll()
+      this.hasTemplates.set(templates.length > 0)
+    } catch {
+      // silently ignore — button stays hidden
+    }
+  }
 
   isGhost(i: number): boolean {
     return i === this.items().length - 1
