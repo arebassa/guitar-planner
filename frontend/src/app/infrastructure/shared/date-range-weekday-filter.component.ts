@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { DatePicker } from 'primeng/datepicker'
 import { Message } from 'primeng/message'
+import { localDateStr } from './date-utils'
 
 export interface DateRangeWeekdayFilter {
   from: Date | null
@@ -171,7 +172,7 @@ export class DateRangeWeekdayFilterComponent {
     while (cur <= end) {
       const isoDay = cur.getDay() === 0 ? 7 : cur.getDay()
       if (this.selectedWeekdays().size === 0 || this.selectedWeekdays().has(isoDay)) {
-        result.push(cur.toISOString().split('T')[0])
+        result.push(localDateStr(cur))
       }
       cur.setDate(cur.getDate() + 1)
     }

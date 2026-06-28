@@ -10,6 +10,7 @@ import { Message } from 'primeng/message'
 import { PracticeService } from '../../application/practice.service'
 import type { PracticeTemplate } from '../../domain/template'
 import { PracticeTemplatePickerComponent } from '../shared/practice-template-picker.component'
+import { localDateStr } from '../shared/date-utils'
 
 interface BulkSlot {
   templateId: string
@@ -325,7 +326,7 @@ export class BulkGenerateDialogComponent {
     while (cur <= end) {
       const isoDay = cur.getDay() === 0 ? 7 : cur.getDay()
       if (this.selectedWeekdays().size === 0 || this.selectedWeekdays().has(isoDay)) {
-        result.push(cur.toISOString().split('T')[0])
+        result.push(localDateStr(cur))
       }
       cur.setDate(cur.getDate() + 1)
     }

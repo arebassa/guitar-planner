@@ -8,6 +8,7 @@ import { WeeklyGoalComponent } from './weekly-goal.component'
 import { ActivePracticeComponent } from './active-practice.component'
 import type { DashboardData } from '../../domain/dashboard'
 import type { Practice } from '../../domain/practice'
+import { localDateStr } from '../shared/date-utils'
 
 @Component({
   selector: 'app-dashboard',
@@ -191,7 +192,7 @@ export class DashboardComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const today = new Date().toISOString().split('T')[0]
+      const today = localDateStr(new Date())
       const [dashboardData, scheduled] = await Promise.all([
         this.svc.get(),
         this.practiceSvc.getByDate(today),
