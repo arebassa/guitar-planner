@@ -1025,8 +1025,10 @@ export class CalendarPageComponent implements OnInit {
   onDayCellClick(day: CalendarDay, event: MouseEvent): void {
     const target = event.target as HTMLElement
     if (target.classList.contains('practice-chip')) return
-    this.singleDateTarget.set(day.dateStr)
-    this.singleDateDialogVisible = true
+    if (day.practices.length === 0) {
+      this.singleDateTarget.set(day.dateStr)
+      this.singleDateDialogVisible = true
+    }
   }
 
   onChipHover(practice: Practice, event: MouseEvent): void {
