@@ -1060,6 +1060,16 @@
       "saved": "Ajustes guardados"
     }
   },
+  "practice_template": {
+    "picker": {
+      "title": "Seleccionar plantilla",
+      "search_placeholder": "Buscar plantilla...",
+      "select": "Seleccionar",
+      "load_error": "Error al cargar las plantillas",
+      "empty": "No hay plantillas disponibles todavía.",
+      "empty_filtered": "Ninguna plantilla coincide con los filtros activos."
+    }
+  },
   "session": {
     "title": "Sesión de hoy",
     "today": "Programado para hoy",
