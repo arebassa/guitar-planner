@@ -18,7 +18,6 @@ interface SingleSlot {
 @Component({
   selector: 'app-single-date-generate-dialog',
   standalone: true,
-  providers: [MessageService],
   imports: [FormsModule, TranslatePipe, Dialog, Button, InputText, PracticeTemplatePickerComponent],
   styles: [
     `
@@ -246,7 +245,8 @@ export class SingleDateGenerateDialogComponent {
       await this.practiceSvc.bulkGenerate(apiSlots)
       this.generated.emit()
       this.close()
-    } catch {
+    } catch (err) {
+      console.error('[SingleDateGenerateDialog] onSave error:', err)
       this.messageService.add({
         severity: 'error',
         summary: this.t.instant('common.error'),

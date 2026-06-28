@@ -30,7 +30,6 @@ const WEEKDAYS = [
 @Component({
   selector: 'app-bulk-generate-dialog',
   standalone: true,
-  providers: [MessageService],
   imports: [
     FormsModule,
     TranslatePipe,
@@ -398,7 +397,8 @@ export class BulkGenerateDialogComponent {
       await this.practiceSvc.bulkGenerate(apiSlots)
       this.generated.emit()
       this.close()
-    } catch {
+    } catch (err) {
+      console.error('[BulkGenerateDialog] onSave error:', err)
       this.messageService.add({
         severity: 'error',
         summary: this.t.instant('common.error'),
