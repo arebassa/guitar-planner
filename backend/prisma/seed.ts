@@ -276,6 +276,7 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Vibrato básico',
     difficulty: 3,
+    successCriterionText: 'Vibrato uniforme y controlado sin que la afinación se desestabilice',
     categoryKeys: ['mano_izquierda'],
   },
   // Mano derecha
@@ -290,6 +291,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Apoyando vs. tirando',
     difficulty: 2,
     bpm: 60,
+    successCriterionText: 'Sonido diferenciado y limpio en ambas técnicas a 80 bpm',
     categoryKeys: ['mano_derecha'],
   },
   // Coordinación
@@ -312,18 +314,21 @@ const exerciseDefs: ExDef[] = [
     name: 'Pentatónica menor — posición 1 (La)',
     difficulty: 2,
     bpm: 90,
+    successCriterionText: 'Limpia a 120 bpm ascendente y descendente con metrónomo',
     categoryKeys: ['pentatonica'],
   },
   {
     name: 'Escala menor natural — posición 1',
     difficulty: 2,
     bpm: 80,
+    successCriterionText: 'Todas las notas claras a 100 bpm con metrónomo',
     categoryKeys: ['escala_menor'],
   },
   {
     name: 'Modo dórico — patrón básico',
     difficulty: 3,
     bpm: 70,
+    successCriterionText: 'Patrón limpio a 90 bpm, reconocible el color modal',
     categoryKeys: ['modos'],
   },
   // Arpegios
@@ -338,6 +343,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Arpegio mayor 4 cuerdas (Do-Mi-Sol)',
     difficulty: 2,
     bpm: 72,
+    successCriterionText: 'Flujo continuo sin pausas entre cuerdas a 90 bpm',
     categoryKeys: ['arpegios'],
   },
   // Acordes
@@ -357,11 +363,13 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Cejilla Bm',
     difficulty: 3,
+    successCriterionText: 'Las 4 cuerdas superiores suenan limpias sin buzz en el 2º traste',
     categoryKeys: ['cejillas'],
   },
   {
     name: 'Acordes de jazz — Maj7, m7, dom7',
     difficulty: 4,
+    successCriterionText: 'Cambios fluidos entre las tres calidades en 4 tonalidades distintas',
     categoryKeys: ['acordes_jazz'],
   },
   // Rasgueo — strumming type
@@ -419,6 +427,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Rasgueo vals 3/4 — DUU',
     difficulty: 2,
     bpm: 100,
+    successCriterionText: 'Acento marcado en el primer tiempo, flujo circular a 120 bpm',
     categoryKeys: ['rasgueo'],
     type: 'strumming' as const,
     strummingPayload: {
@@ -440,6 +449,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Rasgueo flamenco rumba 4/4',
     difficulty: 3,
     bpm: 85,
+    successCriterionText: 'Patrón limpio a 100 bpm con acento en los tiempos fuertes',
     categoryKeys: ['rasgueo'],
     type: 'strumming' as const,
     strummingPayload: {
@@ -469,6 +479,8 @@ const exerciseDefs: ExDef[] = [
     categoryKeys: ['teoria'],
     type: 'fretboard_notes' as const,
     physicalIntensity: 0,
+    successCriterionType: 'repetitions' as const,
+    successCriterionCount: 20,
     fretboardDrillKey: 'agudas_5_trastes',
   },
   {
@@ -487,6 +499,8 @@ const exerciseDefs: ExDef[] = [
     categoryKeys: ['teoria'],
     type: 'fretboard_notes' as const,
     physicalIntensity: 0,
+    successCriterionType: 'repetitions' as const,
+    successCriterionCount: 20,
     fretboardDrillKey: 'multiple_choice_12_notas',
   },
   {
@@ -495,6 +509,8 @@ const exerciseDefs: ExDef[] = [
     categoryKeys: ['teoria'],
     type: 'fretboard_notes' as const,
     physicalIntensity: 0,
+    successCriterionType: 'repetitions' as const,
+    successCriterionCount: 20,
     fretboardDrillKey: 'graves_5_a_12',
   },
   {
@@ -534,6 +550,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Cambios Am-F-C-G (pop en La menor)',
     difficulty: 2,
     bpm: 70,
+    successCriterionText: '4 cambios por compás sin pausas a 90 bpm',
     categoryKeys: ['acordes_abiertos'],
     type: 'chord_changes' as const,
     physicalIntensity: 2,
@@ -555,6 +572,7 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Progresión I-IV-V-I en mayor',
     difficulty: 2,
+    successCriterionText: 'Encadenar la progresión en Do, Sol y Re sin pausas entre acordes',
     categoryKeys: ['acordes'],
     type: 'chord_progression' as const,
     physicalIntensity: 2,
@@ -575,6 +593,7 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Progresión i-iv-V-i en menor',
     difficulty: 2,
+    successCriterionText: 'Encadenar la progresión en La m, Mi m y Si m fluidamente',
     categoryKeys: ['acordes'],
     type: 'chord_progression' as const,
     physicalIntensity: 2,
@@ -597,6 +616,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Patrón fingerstyle p-i-m-a básico',
     difficulty: 2,
     bpm: 60,
+    successCriterionText: 'Pulso continuo a 80 bpm sin silenciar cuerdas adyacentes',
     categoryKeys: ['fingerstyle', 'mano_derecha'],
   },
   {
@@ -1189,7 +1209,11 @@ async function main() {
         bpm: 90,
         physicalIntensity: 2,
         isWarmup: false,
-        successCriteria: { version: 1, type: 'free', content: null },
+        successCriteria: {
+          version: 1,
+          type: 'free',
+          content: 'Limpia a 120 bpm ascendente y descendente, reconociendo las notas raíz',
+        },
         type: 'scales',
         payload: {
           version: 1,
