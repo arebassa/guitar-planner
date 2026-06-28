@@ -136,6 +136,7 @@ import type { PracticeTemplate } from '../../domain/template'
       [modal]="true"
       [closable]="true"
       [draggable]="false"
+      appendTo="body"
       [style]="{ width: '600px', maxWidth: '95vw' }"
       [contentStyle]="{
         maxHeight: '60vh',
