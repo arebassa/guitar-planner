@@ -196,7 +196,7 @@ div.sticky-header
 
 ### Page structure
 
-Columna única centrada. `div.page-content`: `max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; padding: 24px;`
+Columna única centrada. `div.page-content`: `max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; padding: 24px;`
 
 ### Sticky header
 
@@ -258,7 +258,7 @@ El campo `app-criteria-list-field` siempre tiene al menos un ítem vacío — no
 }
 
 .page-content {
-  max-width: 720px;
+  max-width: 960px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
