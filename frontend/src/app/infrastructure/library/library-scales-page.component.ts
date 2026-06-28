@@ -231,7 +231,6 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
         .filter-panel {
           width: 100%;
           position: static;
-          border-bottom: 1px solid var(--surface-border);
           height: auto;
         }
         .scale-row__meta {
