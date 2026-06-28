@@ -98,7 +98,7 @@ The collection of generated pending Practices without an assigned date. The user
 _Avoid_: Queue, backlog.
 
 **Practice Calendar**:
-The planning view (`/calendar`) accessible under the "Planificar" navigation section. Shows Scheduled Practices on their assigned dates (monthly or weekly view, switchable) and allows bulk generation for date ranges, per-day management, and access to unscheduled Practices (Practice Stack) via a second tab. Completed practices appear on their dates with a visual distinction.
+The planning view (`/calendar`) accessible under the "Planificar" navigation section. Shows Scheduled Practices on their assigned dates (monthly or weekly view, switchable) and provides two generation flows: **Bulk Generation** (header button) generates Practices across a date range with an optional day-of-week filter (e.g. "only Mondays and Wednesdays") and one or more Practice Template slots per day; **Single-Date Generation** (click on any calendar cell) generates Practices for that specific date only, with the same slot structure but no range or day filter. Both flows use a dedicated Practice Template Picker to select templates. Completed practices appear on their dates with a visual distinction.
 _Avoid_: Schedule, planner, agenda.
 
 **Scheduled Practice**:
