@@ -245,8 +245,9 @@ type ExDef = {
   difficulty: number
   bpm?: number
   successCriterionText?: string
-  successCriterionType?: 'free' | 'repetitions' | 'consecutive_repetitions'
+  successCriterionType?: 'free' | 'repetitions' | 'consecutive_repetitions' | 'checklist'
   successCriterionCount?: number
+  successCriterionItems?: string[]
   categoryKeys: string[]
   type?: 'free' | 'strumming' | 'fretboard_notes' | 'chord_changes' | 'chord_progression'
   strummingPayload?: StrummingPayloadV1
@@ -276,7 +277,12 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Vibrato básico',
     difficulty: 3,
-    successCriterionText: 'Vibrato uniforme y controlado sin que la afinación se desestabilice',
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Amplitud del vibrato consistente en todas las cuerdas',
+      'Afinación estable — sin subir ni bajar de la nota objetivo',
+      'Velocidad de oscilación uniforme sin acelerarse',
+    ],
     categoryKeys: ['mano_izquierda'],
   },
   // Mano derecha
@@ -299,7 +305,12 @@ const exerciseDefs: ExDef[] = [
     name: 'Sincronización manos (escala Do mayor)',
     difficulty: 2,
     bpm: 70,
-    successCriterionText: 'Sin notas dobles ni retardos a 100 bpm',
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Ambas manos atacan simultáneamente — sin retardos audibles',
+      'Sin notas dobles por presión tardía del dedo',
+      'Tempo constante de principio a fin con metrónomo',
+    ],
     categoryKeys: ['coordinacion', 'escala_mayor'],
   },
   // Escalas
@@ -357,13 +368,24 @@ const exerciseDefs: ExDef[] = [
     name: 'Cejilla F mayor',
     difficulty: 4,
     bpm: 60,
-    successCriterionText: 'Las 6 cuerdas suenan limpias',
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Las 6 cuerdas suenan sin buzz',
+      'Primer dedo bien apoyado a lo largo del traste',
+      'Muñeca baja para facilitar el arco de dedos',
+      'Cambio fluido desde el acorde anterior sin pausa',
+    ],
     categoryKeys: ['cejillas'],
   },
   {
     name: 'Cejilla Bm',
     difficulty: 3,
-    successCriterionText: 'Las 4 cuerdas superiores suenan limpias sin buzz en el 2º traste',
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Las 4 cuerdas superiores suenan sin buzz en el 2º traste',
+      'Primer dedo apoyado firmemente en el 2º traste',
+      'Cambio fluido desde el acorde anterior sin pausa',
+    ],
     categoryKeys: ['cejillas'],
   },
   {
@@ -616,7 +638,13 @@ const exerciseDefs: ExDef[] = [
     name: 'Patrón fingerstyle p-i-m-a básico',
     difficulty: 2,
     bpm: 60,
-    successCriterionText: 'Pulso continuo a 80 bpm sin silenciar cuerdas adyacentes',
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Pulso continuo sin pausas a 80 bpm',
+      'Cada dedo toca exclusivamente su cuerda asignada',
+      'Pulgar independiente — no se mueve al activar los dedos',
+      'Sin silenciar cuerdas adyacentes por rozamiento',
+    ],
     categoryKeys: ['fingerstyle', 'mano_derecha'],
   },
   {
@@ -1156,7 +1184,9 @@ async function main() {
         ex.successCriterionType === 'consecutive_repetitions') &&
       ex.successCriterionCount != null
         ? { version: 1, type: ex.successCriterionType, count: ex.successCriterionCount }
-        : { version: 1, type: 'free', content: ex.successCriterionText ?? null }
+        : ex.successCriterionType === 'checklist' && ex.successCriterionItems?.length
+          ? { version: 1, type: 'checklist', items: ex.successCriterionItems }
+          : { version: 1, type: 'free', content: ex.successCriterionText ?? null }
     await prisma.exercise.create({
       data: {
         name: ex.name,
