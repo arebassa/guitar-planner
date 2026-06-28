@@ -971,6 +971,71 @@ async function seedScaleTypes(): Promise<void> {
   console.log(`✓ ${scaleTypeDefs.length} scale types`)
 }
 
+// ─── Checklist templates ───────────────────────────────────────────────────────
+
+const checklistTemplateDefs = [
+  {
+    name: 'Ejecución limpia',
+    description: null,
+    tags: ['técnica'],
+    items: ['Todas las notas suenan claras sin buzz'],
+  },
+  {
+    name: 'Postura básica',
+    description: null,
+    tags: ['postura'],
+    items: [
+      'Espalda recta y hombros relajados',
+      'Muñeca de mano izquierda alineada con el antebrazo',
+    ],
+  },
+  {
+    name: 'Control de tempo',
+    description: null,
+    tags: ['técnica', 'velocidad'],
+    items: [
+      'Ritmo constante con metrónomo',
+      'Sin acelerones en los pasajes difíciles',
+      'Tempo objetivo mantenido durante todo el ejercicio',
+    ],
+  },
+  {
+    name: 'Revisión de acorde',
+    description: null,
+    tags: ['acordes', 'técnica'],
+    items: [
+      'Las 6 cuerdas suenan sin buzz',
+      'Cambio fluido desde el acorde anterior',
+      'Primer dedo bien apoyado',
+      'Muñeca baja para facilitar el arco de dedos',
+    ],
+  },
+  {
+    name: 'Criterios de pieza completa',
+    description: 'Para usar al final de una sesión de trabajo sobre repertorio.',
+    tags: ['repertorio', 'interpretación'],
+    items: [
+      'Notas correctas en todo el pasaje',
+      'Dinámica expresiva aplicada',
+      'Fraseo musical coherente',
+      'Tempo estable de principio a fin',
+      'Sin detenciones involuntarias',
+    ],
+  },
+]
+
+async function seedChecklistTemplates(): Promise<void> {
+  const existing = await prisma.checklistTemplate.count()
+  if (existing > 0) {
+    console.log('✓ ChecklistTemplates already seeded — skipping')
+    return
+  }
+  await prisma.checklistTemplate.createMany({ data: checklistTemplateDefs })
+  console.log(`✓ ${checklistTemplateDefs.length} checklist templates`)
+}
+
+// ─── Main ──────────────────────────────────────────────────────────────────────
+
 async function main() {
   // 1. Catalog values (always idempotent)
   await prisma.catalogValue.createMany({ data: catalogValues, skipDuplicates: true })
@@ -1007,6 +1072,9 @@ async function main() {
 
   // Strumming patterns (always idempotent — has own guard)
   await seedStrummingPatterns()
+
+  // Checklist templates (always idempotent — has own guard)
+  await seedChecklistTemplates()
 
   // 2–5. Domain data — skip entirely if already seeded
   const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
