@@ -135,21 +135,21 @@ div.page-layout
 ## Layout
 
 - `.page-layout`: `display: flex; min-height: calc(100vh - var(--topnav-height, 56px));`
-- `aside.filter-panel`: `width: 220px; flex-shrink: 0; padding: 24px 16px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto; border-right: 1px solid var(--surface-border);`
+- `aside.filter-panel`: `width: 220px; flex-shrink: 0; padding: 24px 16px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
 - `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px;`
 - `.page-header`: `display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;`
 - `.search-bar`: `width: 100%;` — el `input.search-input` ocupa todo el ancho.
 
 ## Responsive
 
-| Elemento                     | Móvil (< 768px)                                                                                                   | Escritorio (≥ 768px)   |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `.page-layout`               | `flex-direction: column`                                                                                          | `flex-direction: row`  |
-| `.filter-panel`              | `width: 100%; position: static; height: auto; border-right: none; border-bottom: 1px solid var(--surface-border)` | `width: 220px; sticky` |
-| `.scale-type-row__meta`      | `display: none`                                                                                                   | visible                |
-| `.scale-type-row__intervals` | `display: none`                                                                                                   | visible                |
-| `.main-area`                 | `padding: 16px`                                                                                                   | `padding: 24px`        |
-| `.page-header`               | `flex-direction: column; gap: 12px`                                                                               | `flex-direction: row`  |
+| Elemento                     | Móvil (< 768px)                               | Escritorio (≥ 768px)   |
+| ---------------------------- | --------------------------------------------- | ---------------------- |
+| `.page-layout`               | `flex-direction: column`                      | `flex-direction: row`  |
+| `.filter-panel`              | `width: 100%; position: static; height: auto` | `width: 220px; sticky` |
+| `.scale-type-row__meta`      | `display: none`                               | visible                |
+| `.scale-type-row__intervals` | `display: none`                               | visible                |
+| `.main-area`                 | `padding: 16px`                               | `padding: 24px`        |
+| `.page-header`               | `flex-direction: column; gap: 12px`           | `flex-direction: row`  |
 
 ## Loading state
 
@@ -177,7 +177,6 @@ div.page-layout
   align-self: flex-start;
   height: calc(100vh - var(--topnav-height, 56px));
   overflow-y: auto;
-  border-right: 1px solid var(--surface-border);
 }
 .filter-section {
   margin-bottom: 20px;
@@ -360,8 +359,6 @@ div.page-layout
     width: 100%;
     position: static;
     height: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--surface-border);
     padding: 16px;
   }
   .main-area {

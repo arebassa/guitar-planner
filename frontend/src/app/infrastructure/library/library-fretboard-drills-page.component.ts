@@ -45,7 +45,6 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
         align-self: flex-start;
         height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
-        border-right: 1px solid var(--surface-border);
       }
       .filter-section {
         margin-bottom: 20px;
@@ -237,8 +236,6 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
           width: 100%;
           position: static;
           height: auto;
-          border-right: none;
-          border-bottom: 1px solid var(--surface-border);
           padding: 16px;
         }
         .main-area {

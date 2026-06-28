@@ -402,7 +402,6 @@ const QUALITY_GROUPS = [
         .filter-panel {
           width: 100%;
           position: static;
-          border-bottom: 1px solid var(--surface-border);
           height: auto;
         }
         .chord-row__meta {
