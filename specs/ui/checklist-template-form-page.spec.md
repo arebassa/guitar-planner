@@ -19,9 +19,11 @@ Formulario de creación y edición de plantillas de criterios reutilizables. Per
 - `templateId = signal<string | null>(null)` — ID extraído de la ruta en modo edición
 - `allTags = signal<string[]>([])` — todos los tags existentes en la biblioteca para autocompletado
 - `tagSuggestions = signal<string[]>([])` — subconjunto de `allTags` filtrado por la búsqueda activa
+- `tagsBuffer = signal<string[]>([])` — copia local de tags sincronizada con `form.controls.tags`; se usa en ngModel de p-autocomplete para evitar problemas CVA con [multiple]
 - `isTouched = signal(false)` — true desde el primer cambio en el formulario
 - `form = new FormGroup({ name, description, tags, items })`
-- `pendingValidations = computed<ValidationItem[]>(...)` — ítems de validación pendientes
+- `_formStatus = toSignal(form.statusChanges, { initialValue: form.status })` — señal derivada del observable de estado del formulario, usada como dependencia en `pendingValidations` para forzar reevaluación cuando el CVA actualiza un control (e.g. tras importar plantilla)
+- `pendingValidations = computed<ValidationItem[]>(...)` — ítems de validación pendientes; depende de `_formStatus()`
 - `checklistTemplateService = inject(ChecklistTemplateService)`
 - `router = inject(Router)`
 - `route = inject(ActivatedRoute)`
@@ -87,11 +89,11 @@ div.sticky-header
       div.fields-col
 
         // Nombre (requerido)
-        p-floatlabel
+        div.field
+          label for="field-name" → 'library.checklist_template.field.name' | translate
           input pInputText id="field-name"
             [formControl]: form.controls.name
             (blur): isTouched.set(true)
-          label for="field-name" → 'library.checklist_template.field.name' | translate
 
         // Descripción (opcional)
         div.field
@@ -100,21 +102,24 @@ div.sticky-header
             span.optional-label → ' (' + ('form.optional' | translate) + ')'
           p-editor id="field-description"
             [formControl]: form.controls.description
-            [style]: { height: '100px' }
+            [style]: { height: '120px' }
             ng-template#header → toolbar completo (ver DESIGN.md § Rich text fields)
 
-        // Tags (opcional)
+        // Tags (opcional) — usa ngModel para compatibilidad con p-autocomplete multiple
         div.field
           label for="field-tags"
             → 'library.checklist_template.field.tags' | translate
             span.optional-label → ' (' + ('form.optional' | translate) + ')'
           p-autocomplete id="field-tags"
-            [formControl]: form.controls.tags
+            [ngModel]="tagsBuffer()"
+            (ngModelChange)="onTagsChange($event)"
+            [ngModelOptions]="{ standalone: true }"
             [multiple]="true"
             [forceSelection]="false"
             [suggestions]="tagSuggestions()"
             (completeMethod): filterTags($event)
             [placeholder]="'library.checklist_template.field.tags_placeholder' | translate"
+            styleClass="w-full"
 
     // SECCIÓN 2 — Criterios
     p-card
@@ -136,12 +141,24 @@ div.sticky-header
   `loading.set(true)`. `ChecklistTemplateService.getById(id)` → `form.setValue({ name, description, tags, items })`. `loading.set(false)`. En error: `loading.set(false); loadError.set(true)`.
 
 - **filterTags(event: AutoCompleteCompleteEvent)**:
+  Incluye siempre el texto tecleado como primera sugerencia si no coincide exactamente con ningún tag existente, para permitir crear tags nuevos pulsando Enter:
 
   ```ts
-  const q = event.query.toLowerCase().trim()
-  this.tagSuggestions.set(
-    q ? this.allTags().filter((t) => t.toLowerCase().includes(q)) : [...this.allTags()],
-  )
+  const q = event.query.trim()
+  const ql = q.toLowerCase()
+  const existing = q
+    ? this.allTags().filter((t) => t.toLowerCase().includes(ql))
+    : [...this.allTags()]
+  const suggestions =
+    q && !existing.some((t) => t.toLowerCase() === ql) ? [q, ...existing] : existing
+  this.tagSuggestions.set(suggestions)
+  ```
+
+- **onTagsChange(tags: string[])**: sincroniza `tagsBuffer` y `form.controls.tags`:
+
+  ```ts
+  this.tagsBuffer.set(tags)
+  this.form.controls.tags.setValue(tags)
   ```
 
 - **navigateBack()**: `router.navigate(['/library/checklist-templates'])`.
