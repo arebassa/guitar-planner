@@ -245,8 +245,9 @@ type ExDef = {
   difficulty: number
   bpm?: number
   successCriterionText?: string
-  successCriterionType?: 'free' | 'repetitions' | 'consecutive_repetitions'
+  successCriterionType?: 'free' | 'repetitions' | 'consecutive_repetitions' | 'checklist'
   successCriterionCount?: number
+  successCriterionItems?: string[]
   categoryKeys: string[]
   type?: 'free' | 'strumming' | 'fretboard_notes' | 'chord_changes' | 'chord_progression'
   strummingPayload?: StrummingPayloadV1
@@ -276,6 +277,12 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Vibrato básico',
     difficulty: 3,
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Amplitud del vibrato consistente en todas las cuerdas',
+      'Afinación estable — sin subir ni bajar de la nota objetivo',
+      'Velocidad de oscilación uniforme sin acelerarse',
+    ],
     categoryKeys: ['mano_izquierda'],
   },
   // Mano derecha
@@ -290,6 +297,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Apoyando vs. tirando',
     difficulty: 2,
     bpm: 60,
+    successCriterionText: 'Sonido diferenciado y limpio en ambas técnicas a 80 bpm',
     categoryKeys: ['mano_derecha'],
   },
   // Coordinación
@@ -297,7 +305,12 @@ const exerciseDefs: ExDef[] = [
     name: 'Sincronización manos (escala Do mayor)',
     difficulty: 2,
     bpm: 70,
-    successCriterionText: 'Sin notas dobles ni retardos a 100 bpm',
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Ambas manos atacan simultáneamente — sin retardos audibles',
+      'Sin notas dobles por presión tardía del dedo',
+      'Tempo constante de principio a fin con metrónomo',
+    ],
     categoryKeys: ['coordinacion', 'escala_mayor'],
   },
   // Escalas
@@ -312,18 +325,21 @@ const exerciseDefs: ExDef[] = [
     name: 'Pentatónica menor — posición 1 (La)',
     difficulty: 2,
     bpm: 90,
+    successCriterionText: 'Limpia a 120 bpm ascendente y descendente con metrónomo',
     categoryKeys: ['pentatonica'],
   },
   {
     name: 'Escala menor natural — posición 1',
     difficulty: 2,
     bpm: 80,
+    successCriterionText: 'Todas las notas claras a 100 bpm con metrónomo',
     categoryKeys: ['escala_menor'],
   },
   {
     name: 'Modo dórico — patrón básico',
     difficulty: 3,
     bpm: 70,
+    successCriterionText: 'Patrón limpio a 90 bpm, reconocible el color modal',
     categoryKeys: ['modos'],
   },
   // Arpegios
@@ -338,6 +354,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Arpegio mayor 4 cuerdas (Do-Mi-Sol)',
     difficulty: 2,
     bpm: 72,
+    successCriterionText: 'Flujo continuo sin pausas entre cuerdas a 90 bpm',
     categoryKeys: ['arpegios'],
   },
   // Acordes
@@ -351,17 +368,30 @@ const exerciseDefs: ExDef[] = [
     name: 'Cejilla F mayor',
     difficulty: 4,
     bpm: 60,
-    successCriterionText: 'Las 6 cuerdas suenan limpias',
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Las 6 cuerdas suenan sin buzz',
+      'Primer dedo bien apoyado a lo largo del traste',
+      'Muñeca baja para facilitar el arco de dedos',
+      'Cambio fluido desde el acorde anterior sin pausa',
+    ],
     categoryKeys: ['cejillas'],
   },
   {
     name: 'Cejilla Bm',
     difficulty: 3,
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Las 4 cuerdas superiores suenan sin buzz en el 2º traste',
+      'Primer dedo apoyado firmemente en el 2º traste',
+      'Cambio fluido desde el acorde anterior sin pausa',
+    ],
     categoryKeys: ['cejillas'],
   },
   {
     name: 'Acordes de jazz — Maj7, m7, dom7',
     difficulty: 4,
+    successCriterionText: 'Cambios fluidos entre las tres calidades en 4 tonalidades distintas',
     categoryKeys: ['acordes_jazz'],
   },
   // Rasgueo — strumming type
@@ -419,6 +449,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Rasgueo vals 3/4 — DUU',
     difficulty: 2,
     bpm: 100,
+    successCriterionText: 'Acento marcado en el primer tiempo, flujo circular a 120 bpm',
     categoryKeys: ['rasgueo'],
     type: 'strumming' as const,
     strummingPayload: {
@@ -440,6 +471,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Rasgueo flamenco rumba 4/4',
     difficulty: 3,
     bpm: 85,
+    successCriterionText: 'Patrón limpio a 100 bpm con acento en los tiempos fuertes',
     categoryKeys: ['rasgueo'],
     type: 'strumming' as const,
     strummingPayload: {
@@ -469,6 +501,8 @@ const exerciseDefs: ExDef[] = [
     categoryKeys: ['teoria'],
     type: 'fretboard_notes' as const,
     physicalIntensity: 0,
+    successCriterionType: 'repetitions' as const,
+    successCriterionCount: 20,
     fretboardDrillKey: 'agudas_5_trastes',
   },
   {
@@ -487,6 +521,8 @@ const exerciseDefs: ExDef[] = [
     categoryKeys: ['teoria'],
     type: 'fretboard_notes' as const,
     physicalIntensity: 0,
+    successCriterionType: 'repetitions' as const,
+    successCriterionCount: 20,
     fretboardDrillKey: 'multiple_choice_12_notas',
   },
   {
@@ -495,6 +531,8 @@ const exerciseDefs: ExDef[] = [
     categoryKeys: ['teoria'],
     type: 'fretboard_notes' as const,
     physicalIntensity: 0,
+    successCriterionType: 'repetitions' as const,
+    successCriterionCount: 20,
     fretboardDrillKey: 'graves_5_a_12',
   },
   {
@@ -534,6 +572,7 @@ const exerciseDefs: ExDef[] = [
     name: 'Cambios Am-F-C-G (pop en La menor)',
     difficulty: 2,
     bpm: 70,
+    successCriterionText: '4 cambios por compás sin pausas a 90 bpm',
     categoryKeys: ['acordes_abiertos'],
     type: 'chord_changes' as const,
     physicalIntensity: 2,
@@ -555,6 +594,7 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Progresión I-IV-V-I en mayor',
     difficulty: 2,
+    successCriterionText: 'Encadenar la progresión en Do, Sol y Re sin pausas entre acordes',
     categoryKeys: ['acordes'],
     type: 'chord_progression' as const,
     physicalIntensity: 2,
@@ -575,6 +615,7 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Progresión i-iv-V-i en menor',
     difficulty: 2,
+    successCriterionText: 'Encadenar la progresión en La m, Mi m y Si m fluidamente',
     categoryKeys: ['acordes'],
     type: 'chord_progression' as const,
     physicalIntensity: 2,
@@ -597,6 +638,13 @@ const exerciseDefs: ExDef[] = [
     name: 'Patrón fingerstyle p-i-m-a básico',
     difficulty: 2,
     bpm: 60,
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Pulso continuo sin pausas a 80 bpm',
+      'Cada dedo toca exclusivamente su cuerda asignada',
+      'Pulgar independiente — no se mueve al activar los dedos',
+      'Sin silenciar cuerdas adyacentes por rozamiento',
+    ],
     categoryKeys: ['fingerstyle', 'mano_derecha'],
   },
   {
@@ -971,6 +1019,348 @@ async function seedScaleTypes(): Promise<void> {
   console.log(`✓ ${scaleTypeDefs.length} scale types`)
 }
 
+// ─── Checklist templates ───────────────────────────────────────────────────────
+
+const checklistTemplateDefs = [
+  {
+    name: 'Ejecución limpia',
+    description: null,
+    tags: ['técnica'],
+    items: ['Todas las notas suenan claras sin buzz'],
+  },
+  {
+    name: 'Postura básica',
+    description: null,
+    tags: ['postura'],
+    items: [
+      'Espalda recta y hombros relajados',
+      'Muñeca de mano izquierda alineada con el antebrazo',
+    ],
+  },
+  {
+    name: 'Control de tempo',
+    description: null,
+    tags: ['técnica', 'velocidad'],
+    items: [
+      'Ritmo constante con metrónomo',
+      'Sin acelerones en los pasajes difíciles',
+      'Tempo objetivo mantenido durante todo el ejercicio',
+    ],
+  },
+  {
+    name: 'Revisión de acorde',
+    description: null,
+    tags: ['acordes', 'técnica'],
+    items: [
+      'Las 6 cuerdas suenan sin buzz',
+      'Cambio fluido desde el acorde anterior',
+      'Primer dedo bien apoyado',
+      'Muñeca baja para facilitar el arco de dedos',
+    ],
+  },
+  {
+    name: 'Criterios de pieza completa',
+    description: 'Para usar al final de una sesión de trabajo sobre repertorio.',
+    tags: ['repertorio', 'interpretación'],
+    items: [
+      'Notas correctas en todo el pasaje',
+      'Dinámica expresiva aplicada',
+      'Fraseo musical coherente',
+      'Tempo estable de principio a fin',
+      'Sin detenciones involuntarias',
+    ],
+  },
+]
+
+async function seedChecklistTemplates(): Promise<void> {
+  const existing = await prisma.checklistTemplate.count()
+  if (existing > 0) {
+    console.log('✓ ChecklistTemplates already seeded — skipping')
+    return
+  }
+  await prisma.checklistTemplate.createMany({ data: checklistTemplateDefs })
+  console.log(`✓ ${checklistTemplateDefs.length} checklist templates`)
+}
+
+// ─── Practice templates ────────────────────────────────────────────────────────
+
+async function seedPracticeTemplates(): Promise<void> {
+  const existing = await prisma.practiceTemplate.findFirst({
+    where: { name: 'Calentamiento técnico (15 min)' },
+  })
+  if (existing) {
+    console.log('✓ Practice templates already seeded — skipping')
+    return
+  }
+
+  const cats = await prisma.category.findMany({
+    where: {
+      name: {
+        in: [
+          'Técnica',
+          'Escalas y arpegios',
+          'Acordes',
+          'Rasgueo',
+          'Fingerstyle',
+          'Repertorio',
+          'Teoría y lectura',
+          'Mano derecha',
+          'Mano izquierda',
+          'Coordinación',
+          'Acordes abiertos',
+          'Cejillas',
+          'Arpegios',
+          'Pentatónica',
+        ],
+      },
+    },
+    select: { id: true, name: true },
+  })
+
+  if (cats.length === 0) {
+    console.log('⚠ No categories found — skipping practice templates (seed domain data first)')
+    return
+  }
+
+  const catId = Object.fromEntries(cats.map((c) => [c.name, c.id])) as Record<string, string>
+
+  type BlockDef = {
+    categoryName: string
+    durationPercent: number
+    minExercises: number
+    maxExercises: number
+  }
+  type TemplateDef = {
+    name: string
+    totalDurationMinutes: number
+    restDurationSeconds: number
+    longRestEveryNExercises?: number
+    blocks: BlockDef[]
+  }
+
+  const templateDefs: TemplateDef[] = [
+    // ── 15 min — 2 bloques ────────────────────────────────────────────────
+    {
+      name: 'Calentamiento técnico (15 min)',
+      totalDurationMinutes: 15,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 60, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Mano derecha', durationPercent: 40, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Repaso de acordes (15 min)',
+      totalDurationMinutes: 15,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Acordes', durationPercent: 55, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Rasgueo', durationPercent: 45, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Técnica de mano derecha (15 min)',
+      totalDurationMinutes: 15,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Mano derecha', durationPercent: 60, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Fingerstyle', durationPercent: 40, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    // ── 30 min — 4 bloques ────────────────────────────────────────────────
+    {
+      name: 'Técnica completa (30 min)',
+      totalDurationMinutes: 30,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 30, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Mano derecha', durationPercent: 30, minExercises: 2, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 20,
+          minExercises: 1,
+          maxExercises: 2,
+        },
+        { categoryName: 'Coordinación', durationPercent: 20, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Acordes y armonía (30 min)',
+      totalDurationMinutes: 30,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Acordes abiertos', durationPercent: 25, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Cejillas', durationPercent: 25, minExercises: 1, maxExercises: 1 },
+        { categoryName: 'Rasgueo', durationPercent: 25, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Teoría y lectura', durationPercent: 25, minExercises: 1, maxExercises: 2 },
+      ],
+    },
+    {
+      name: 'Sesión equilibrada (30 min)',
+      totalDurationMinutes: 30,
+      restDurationSeconds: 60,
+      blocks: [
+        { categoryName: 'Técnica', durationPercent: 30, minExercises: 2, maxExercises: 3 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 25,
+          minExercises: 1,
+          maxExercises: 2,
+        },
+        { categoryName: 'Acordes', durationPercent: 25, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 20, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    // ── 45 min — 6 bloques — con descanso largo cada 3 ejercicios ─────────
+    {
+      name: 'Técnica avanzada (45 min)',
+      totalDurationMinutes: 45,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 20, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Mano derecha', durationPercent: 20, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Coordinación', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 20,
+          minExercises: 2,
+          maxExercises: 3,
+        },
+        { categoryName: 'Técnica', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Teoría y lectura', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+      ],
+    },
+    {
+      name: 'Estilos y ritmo (45 min)',
+      totalDurationMinutes: 45,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Técnica', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 15,
+          minExercises: 1,
+          maxExercises: 2,
+        },
+        { categoryName: 'Acordes', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Rasgueo', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Fingerstyle', durationPercent: 20, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 10, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Sesión equilibrada media (45 min)',
+      totalDurationMinutes: 45,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 20, minExercises: 2, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 20,
+          minExercises: 2,
+          maxExercises: 3,
+        },
+        { categoryName: 'Acordes', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Rasgueo', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Coordinación', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 15, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    // ── 60 min — 8 bloques — con descanso largo cada 3 ejercicios ─────────
+    {
+      name: 'Sesión completa (60 min)',
+      totalDurationMinutes: 60,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 15, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Mano derecha', durationPercent: 15, minExercises: 2, maxExercises: 2 },
+        { categoryName: 'Coordinación', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 15,
+          minExercises: 2,
+          maxExercises: 3,
+        },
+        { categoryName: 'Acordes', durationPercent: 15, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Rasgueo', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Fingerstyle', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 10, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Técnica profunda (60 min)',
+      totalDurationMinutes: 60,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Mano izquierda', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Mano derecha', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Coordinación', durationPercent: 15, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 15,
+          minExercises: 2,
+          maxExercises: 3,
+        },
+        { categoryName: 'Arpegios', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Técnica', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Teoría y lectura', durationPercent: 5, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Pentatónica', durationPercent: 5, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+    {
+      name: 'Repertorio y estilos (60 min)',
+      totalDurationMinutes: 60,
+      restDurationSeconds: 60,
+      longRestEveryNExercises: 3,
+      blocks: [
+        { categoryName: 'Técnica', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        {
+          categoryName: 'Escalas y arpegios',
+          durationPercent: 10,
+          minExercises: 1,
+          maxExercises: 2,
+        },
+        { categoryName: 'Acordes', durationPercent: 15, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Rasgueo', durationPercent: 15, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Fingerstyle', durationPercent: 20, minExercises: 2, maxExercises: 3 },
+        { categoryName: 'Coordinación', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Teoría y lectura', durationPercent: 10, minExercises: 1, maxExercises: 2 },
+        { categoryName: 'Repertorio', durationPercent: 10, minExercises: 1, maxExercises: 1 },
+      ],
+    },
+  ]
+
+  for (const t of templateDefs) {
+    await prisma.practiceTemplate.create({
+      data: {
+        name: t.name,
+        totalDurationMinutes: t.totalDurationMinutes,
+        restBetweenExercises: true,
+        restDurationSeconds: t.restDurationSeconds,
+        longRestEveryNExercises: t.longRestEveryNExercises ?? null,
+        blocks: {
+          create: t.blocks.map((b, i) => ({
+            categoryId: catId[b.categoryName],
+            durationPercent: b.durationPercent,
+            minExercises: b.minExercises,
+            maxExercises: b.maxExercises,
+            order: i + 1,
+          })),
+        },
+      },
+    })
+  }
+
+  console.log(`✓ ${templateDefs.length} practice templates`)
+}
+
+// ─── Main ──────────────────────────────────────────────────────────────────────
+
 async function main() {
   // 1. Catalog values (always idempotent)
   await prisma.catalogValue.createMany({ data: catalogValues, skipDuplicates: true })
@@ -1007,6 +1397,12 @@ async function main() {
 
   // Strumming patterns (always idempotent — has own guard)
   await seedStrummingPatterns()
+
+  // Checklist templates (always idempotent — has own guard)
+  await seedChecklistTemplates()
+
+  // Practice templates (always idempotent — has own guard; must run after domain data)
+  await seedPracticeTemplates()
 
   // 2–5. Domain data — skip entirely if already seeded
   const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
@@ -1068,7 +1464,9 @@ async function main() {
         ex.successCriterionType === 'consecutive_repetitions') &&
       ex.successCriterionCount != null
         ? { version: 1, type: ex.successCriterionType, count: ex.successCriterionCount }
-        : { version: 1, type: 'free', content: ex.successCriterionText ?? null }
+        : ex.successCriterionType === 'checklist' && ex.successCriterionItems?.length
+          ? { version: 1, type: 'checklist', items: ex.successCriterionItems }
+          : { version: 1, type: 'free', content: ex.successCriterionText ?? null }
     await prisma.exercise.create({
       data: {
         name: ex.name,
@@ -1121,7 +1519,11 @@ async function main() {
         bpm: 90,
         physicalIntensity: 2,
         isWarmup: false,
-        successCriteria: { version: 1, type: 'free', content: null },
+        successCriteria: {
+          version: 1,
+          type: 'free',
+          content: 'Limpia a 120 bpm ascendente y descendente, reconociendo las notas raíz',
+        },
         type: 'scales',
         payload: {
           version: 1,
@@ -1214,6 +1616,9 @@ async function main() {
     },
   })
   console.log('✓ 1 practice template')
+
+  // Curated practice templates (first-run path; subsequent runs use the call before domain block)
+  await seedPracticeTemplates()
 
   // 6. Books
   const bookDefs = [
