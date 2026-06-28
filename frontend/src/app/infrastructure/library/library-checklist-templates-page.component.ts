@@ -39,7 +39,6 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         width: 240px;
         flex-shrink: 0;
         padding: 24px 20px;
-        border-right: 1px solid var(--surface-border);
         position: sticky;
         top: var(--topnav-height, 56px);
         align-self: flex-start;
@@ -323,8 +322,6 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
           width: 100%;
           position: static;
           height: auto;
-          border-right: none;
-          border-bottom: 1px solid var(--surface-border);
         }
 
         .main-area {
@@ -351,14 +348,14 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
     <p-confirmdialog />
 
     <div class="page-layout">
-      @if (allTags().length > 0) {
-        <aside class="filter-panel">
-          <div class="filter-section">
-            <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
-              {{ 'library.checklist_template.filter.clear' | translate }}
-            </button>
-          </div>
+      <aside class="filter-panel">
+        <div class="filter-section">
+          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
+            {{ 'library.checklist_template.filter.clear' | translate }}
+          </button>
+        </div>
 
+        @if (allTags().length > 0) {
           <div class="filter-section">
             <span class="filter-section-title">
               {{ 'library.checklist_template.filter.tags' | translate }}
@@ -376,8 +373,8 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
               }
             </div>
           </div>
-        </aside>
-      }
+        }
+      </aside>
 
       <div class="main-area">
         <div class="page-header">
