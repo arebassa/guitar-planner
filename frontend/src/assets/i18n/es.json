@@ -1104,6 +1104,15 @@
       "title": "{{ date }}",
       "generate": "Generar"
     },
+    "bulk_discard": {
+      "btn": "Limpiar rango",
+      "title": "Eliminar sesiones planificadas",
+      "count": "Se eliminarán {{count}} prácticas pendientes",
+      "count_zero": "No hay prácticas pendientes en este rango",
+      "discard_btn": "Eliminar {{count}} prácticas",
+      "discard_btn_empty": "Eliminar",
+      "error": "Error al eliminar las sesiones"
+    },
     "bulk_generate": {
       "btn": "Generar",
       "title": "Generar sesiones",

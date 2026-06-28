@@ -29,6 +29,8 @@ import { SkipExercise } from '../application/usecases/SkipExercise.js'
 import { CompletePractice } from '../application/usecases/CompletePractice.js'
 import { EndRest } from '../application/usecases/EndRest.js'
 import { BulkGeneratePractices } from '../application/usecases/BulkGeneratePractices.js'
+import { CountPendingPractices } from '../application/usecases/CountPendingPractices.js'
+import { BulkDiscardPractices } from '../application/usecases/BulkDiscardPractices.js'
 import { UpdatePracticeSchedule } from '../application/usecases/UpdatePracticeSchedule.js'
 import { GetPracticesByDate } from '../application/usecases/GetPracticesByDate.js'
 import { GetUnscheduledPractices } from '../application/usecases/GetUnscheduledPractices.js'
@@ -125,6 +127,8 @@ describe('Practice routes (integration)', () => {
       getUnscheduled: new GetUnscheduledPractices(practiceRepo),
       getLabels: new GetPracticeLabels(practiceRepo),
       bulkGenerate: new BulkGeneratePractices(generate, practiceRepo),
+      countPending: new CountPendingPractices(practiceRepo),
+      bulkDiscard: new BulkDiscardPractices(practiceRepo),
     })
     return app
   }

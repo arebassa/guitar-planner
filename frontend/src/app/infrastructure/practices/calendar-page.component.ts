@@ -20,6 +20,7 @@ import { TemplateService } from '../../application/template.service'
 import type { Practice } from '../../domain/practice'
 import type { PracticeTemplate } from '../../domain/template'
 import { BulkGenerateDialogComponent } from './bulk-generate-dialog.component'
+import { BulkDiscardDialogComponent } from './bulk-discard-dialog.component'
 import { SingleDateGenerateDialogComponent } from './single-date-generate-dialog.component'
 
 interface CalendarDay {
@@ -48,6 +49,7 @@ interface CalendarDay {
     Popover,
     Tooltip,
     BulkGenerateDialogComponent,
+    BulkDiscardDialogComponent,
     SingleDateGenerateDialogComponent,
   ],
   providers: [MessageService, ConfirmationService],
@@ -469,6 +471,14 @@ interface CalendarDay {
                 size="small"
                 (onClick)="openBulkDialog()"
               />
+              <p-button
+                [text]="true"
+                severity="danger"
+                icon="pi pi-trash"
+                [label]="'calendar.bulk_discard.btn' | translate"
+                size="small"
+                (onClick)="discardDialogVisible = true"
+              />
             </div>
           </div>
 
@@ -699,6 +709,9 @@ interface CalendarDay {
 
     <!-- ─── Bulk generate dialog ─── -->
     <app-bulk-generate-dialog [(visible)]="bulkDialogVisible" (generated)="onBulkGenerated()" />
+
+    <!-- ─── Bulk discard dialog ─── -->
+    <app-bulk-discard-dialog [(visible)]="discardDialogVisible" (discarded)="onBulkDiscarded()" />
 
     <!-- ─── Single-date generate dialog ─── -->
     <app-single-date-generate-dialog
@@ -970,6 +983,9 @@ export class CalendarPageComponent implements OnInit {
   // Bulk generate dialog
   bulkDialogVisible = false
 
+  // Bulk discard dialog
+  discardDialogVisible = false
+
   // Single-date generate dialog
   readonly singleDateTarget = signal<string | null>(null)
   singleDateDialogVisible = false
@@ -1129,6 +1145,10 @@ export class CalendarPageComponent implements OnInit {
   }
 
   async onBulkGenerated(): Promise<void> {
+    await Promise.all([this.loadCalendarPeriod(), this.loadLabels()])
+  }
+
+  async onBulkDiscarded(): Promise<void> {
     await Promise.all([this.loadCalendarPeriod(), this.loadLabels()])
   }
 

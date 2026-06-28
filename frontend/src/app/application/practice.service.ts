@@ -102,4 +102,16 @@ export class PracticeService {
   ): Promise<Practice[]> {
     return firstValueFrom(this.http.post<Practice[]>('/practices/bulk-generate', { slots }))
   }
+
+  countPendingByRange(from: string, to: string, weekdays: number[]): Promise<{ count: number }> {
+    const params = new URLSearchParams({ from, to })
+    if (weekdays.length) params.set('weekdays', weekdays.join(','))
+    return firstValueFrom(this.http.get<{ count: number }>(`/practices/pending/count?${params}`))
+  }
+
+  discardPendingByRange(from: string, to: string, weekdays: number[]): Promise<void> {
+    const params = new URLSearchParams({ from, to })
+    if (weekdays.length) params.set('weekdays', weekdays.join(','))
+    return firstValueFrom(this.http.delete<void>(`/practices/pending?${params}`))
+  }
 }
