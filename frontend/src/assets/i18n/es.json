@@ -905,17 +905,24 @@
     },
     "checklist_template": {
       "title": "Plantillas de criterios",
-      "subtitle": "Gestiona tus plantillas de criterios de éxito",
+      "subtitle": "Listas reutilizables de criterios para tus ejercicios",
       "new": "Nueva plantilla",
       "new_title": "Nueva plantilla de criterios",
       "edit_title": "Editar plantilla de criterios",
       "empty": "No hay plantillas. Crea la primera.",
       "empty_filtered": "No hay plantillas que coincidan con los filtros.",
       "search_placeholder": "Buscar plantilla...",
-      "load_error": "Error al cargar la plantilla",
+      "load_error": "Error al cargar las plantillas",
       "save_error": "Error al guardar la plantilla",
       "delete_error": "Error al eliminar la plantilla",
-      "delete_confirm": "¿Eliminar la plantilla «{{name}}»?",
+      "delete_confirm": "¿Eliminar la plantilla «{{name}}»? Esta acción no se puede deshacer.",
+      "view_grid": "Ver en cuadrícula",
+      "view_list": "Ver en lista",
+      "item_count": "{{count}} criterios",
+      "filter": {
+        "clear": "Limpiar filtros",
+        "tags": "Tags"
+      },
       "section": {
         "info": "Información",
         "items": "Criterios"
