@@ -49,14 +49,15 @@ p-confirmdialog
 
 div.page-layout
 
-  // LEFT PANEL — sticky filter sidebar (solo visible si existen tags)
-  @if allTags().length > 0
-    aside.filter-panel
+  // LEFT PANEL — sticky filter sidebar (siempre visible, sin borde de separación)
+  aside.filter-panel
 
-      div.filter-section
-        button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
-          → 'library.checklist_template.filter.clear' | translate
+    div.filter-section
+      button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
+        → 'library.checklist_template.filter.clear' | translate
 
+    // Tags filter — toggle-button chips (solo visible si existen tags)
+    @if allTags().length > 0
       div.filter-section
         span.filter-section-title → 'library.checklist_template.filter.tags' | translate
         div.tag-chips
@@ -182,7 +183,7 @@ div.page-layout
 ```
 
 - `.page-layout`: `display: flex; min-height: calc(100vh - var(--topnav-height, 56px));`
-- `aside.filter-panel`: `width: 240px; flex-shrink: 0; padding: 24px 20px; border-right: 1px solid var(--surface-border); position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
+- `aside.filter-panel`: `width: 240px; flex-shrink: 0; padding: 24px 20px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
 - `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: 24px;`
 - `.page-header`: `display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;`
 - `.search-bar > .search-input`: `width: 100%`
@@ -219,7 +220,6 @@ div.page-layout
   width: 240px;
   flex-shrink: 0;
   padding: 24px 20px;
-  border-right: 1px solid var(--surface-border);
   position: sticky;
   top: var(--topnav-height, 56px);
   align-self: flex-start;
@@ -503,8 +503,6 @@ div.page-layout
     width: 100%;
     position: static;
     height: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--surface-border);
   }
 
   .main-area {
