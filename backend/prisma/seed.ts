@@ -1,11 +1,14 @@
 import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const chordsDb = require('@tombatossals/chords-db/lib/guitar.json') as unknown
 
-const prisma = new PrismaClient()
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
+})
 
 // ─── Catalog values ────────────────────────────────────────────────────────────
 

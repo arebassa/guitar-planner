@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerTipRoutes } from '../infrastructure/entrypoints/routes/tip.routes.js'
 import { DatabaseTipAdapter } from '../infrastructure/adapters/tips/database-tip.adapter.js'
@@ -12,7 +13,9 @@ import { GetNextTip } from '../application/usecases/GetNextTip.js'
 
 let prisma: PrismaClient | null = null
 try {
-  prisma = new PrismaClient()
+  prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  })
   await prisma.$connect()
 } catch {
   prisma = null

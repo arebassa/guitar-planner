@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import { DatabaseCatalogAdapter } from '../infrastructure/adapters/catalog/database-catalog.adapter.js'
 import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerCatalogRoutes } from '../infrastructure/entrypoints/routes/catalog.routes.js'
@@ -89,7 +90,9 @@ const TEST_CATALOG_VALUES = [
 
 beforeAll(async () => {
   try {
-    prisma = new PrismaClient()
+    prisma = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+    })
     await prisma.$connect()
     await prisma.catalogValue.createMany({ data: TEST_CATALOG_VALUES, skipDuplicates: true })
   } catch {
