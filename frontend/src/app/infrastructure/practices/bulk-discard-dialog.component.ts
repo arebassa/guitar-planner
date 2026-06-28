@@ -12,6 +12,7 @@ import {
   DateRangeWeekdayFilterComponent,
   type DateRangeWeekdayFilter,
 } from '../shared/date-range-weekday-filter.component'
+import { localDateStr } from '../shared/date-utils'
 
 @Component({
   selector: 'app-bulk-discard-dialog',
@@ -132,8 +133,8 @@ export class BulkDiscardDialogComponent {
     }
     this.countLoading.set(true)
     try {
-      const from = this.filter().from!.toISOString().split('T')[0]
-      const to = this.filter().to!.toISOString().split('T')[0]
+      const from = localDateStr(this.filter().from!)
+      const to = localDateStr(this.filter().to!)
       const weekdays = [...this.filter().weekdays]
       const { count } = await this.practiceSvc.countPendingByRange(from, to, weekdays)
       this.pendingCount.set(count)
@@ -148,8 +149,8 @@ export class BulkDiscardDialogComponent {
     if (!this.canDiscard()) return
     this.deleting.set(true)
     try {
-      const from = this.filter().from!.toISOString().split('T')[0]
-      const to = this.filter().to!.toISOString().split('T')[0]
+      const from = localDateStr(this.filter().from!)
+      const to = localDateStr(this.filter().to!)
       const weekdays = [...this.filter().weekdays]
       await this.practiceSvc.discardPendingByRange(from, to, weekdays)
       this.discarded.emit()

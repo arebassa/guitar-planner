@@ -22,6 +22,7 @@ import type { PracticeTemplate } from '../../domain/template'
 import { BulkGenerateDialogComponent } from './bulk-generate-dialog.component'
 import { BulkDiscardDialogComponent } from './bulk-discard-dialog.component'
 import { SingleDateGenerateDialogComponent } from './single-date-generate-dialog.component'
+import { localDateStr } from '../shared/date-utils'
 
 interface CalendarDay {
   date: Date
@@ -895,7 +896,7 @@ export class CalendarPageComponent implements OnInit {
   readonly calendarWeeks = computed<CalendarDay[][]>(() => {
     const d = this.currentDate()
     const practicesMap = this.allCalendarPractices()
-    const todayStr = this.today.toISOString().split('T')[0]
+    const todayStr = localDateStr(this.today)
 
     if (this.viewMode() === 'week') {
       const ws = this.weekStart(d)
@@ -903,7 +904,7 @@ export class CalendarPageComponent implements OnInit {
       for (let i = 0; i < 7; i++) {
         const date = new Date(ws)
         date.setDate(ws.getDate() + i)
-        const dateStr = date.toISOString().split('T')[0]
+        const dateStr = localDateStr(date)
         days.push({
           date,
           dateStr,
@@ -928,7 +929,7 @@ export class CalendarPageComponent implements OnInit {
 
     for (let i = startDow - 1; i >= 0; i--) {
       const date = new Date(year, month, -i)
-      const dateStr = date.toISOString().split('T')[0]
+      const dateStr = localDateStr(date)
       days.push({
         date,
         dateStr,
@@ -940,7 +941,7 @@ export class CalendarPageComponent implements OnInit {
 
     for (let d2 = 1; d2 <= lastDay.getDate(); d2++) {
       const date = new Date(year, month, d2)
-      const dateStr = date.toISOString().split('T')[0]
+      const dateStr = localDateStr(date)
       days.push({
         date,
         dateStr,
@@ -954,7 +955,7 @@ export class CalendarPageComponent implements OnInit {
     if (remaining < 7) {
       for (let i = 1; i <= remaining; i++) {
         const date = new Date(year, month + 1, i)
-        const dateStr = date.toISOString().split('T')[0]
+        const dateStr = localDateStr(date)
         days.push({
           date,
           dateStr,
@@ -1122,7 +1123,7 @@ export class CalendarPageComponent implements OnInit {
   async saveSchedule(): Promise<void> {
     if (!this.schedulingPracticeId || !this.scheduleDate) return
     try {
-      const dateStr = this.scheduleDate.toISOString().split('T')[0]
+      const dateStr = localDateStr(this.scheduleDate)
       await this.practiceSvc.schedule(
         this.schedulingPracticeId,
         dateStr,
@@ -1177,7 +1178,7 @@ export class CalendarPageComponent implements OnInit {
     const p = this.selectedPractice()
     if (!p || !this.rescheduleDate) return
     try {
-      const dateStr = this.rescheduleDate.toISOString().split('T')[0]
+      const dateStr = localDateStr(this.rescheduleDate)
       await this.practiceSvc.schedule(p.id, dateStr, this.rescheduleLabel || null)
       this.rescheduleDialogVisible = false
       await Promise.all([this.loadCalendarPeriod(), this.loadLabels()])
@@ -1262,12 +1263,12 @@ export class CalendarPageComponent implements OnInit {
       for (let i = 0; i < 7; i++) {
         const date = new Date(ws)
         date.setDate(ws.getDate() + i)
-        dates.push(date.toISOString().split('T')[0])
+        dates.push(localDateStr(date))
       }
     } else {
       const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
       for (let day = 1; day <= lastDay; day++) {
-        dates.push(new Date(d.getFullYear(), d.getMonth(), day).toISOString().split('T')[0])
+        dates.push(localDateStr(new Date(d.getFullYear(), d.getMonth(), day)))
       }
     }
 

@@ -10,6 +10,7 @@ import { TemplateService } from '../../application/template.service'
 import { ActivePracticeComponent } from '../dashboard/active-practice.component'
 import type { Practice } from '../../domain/practice'
 import type { PracticeTemplate } from '../../domain/template'
+import { localDateStr } from '../shared/date-utils'
 
 @Component({
   selector: 'app-practice-stack',
@@ -142,7 +143,7 @@ export class PracticeStackComponent implements OnInit {
   }
 
   private async load(): Promise<void> {
-    const today = new Date().toISOString().split('T')[0]
+    const today = localDateStr(new Date())
     const [allPending, scheduled] = await Promise.all([
       this.practiceSvc.getPending(),
       this.practiceSvc.getByDate(today),
