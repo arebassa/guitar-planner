@@ -19,6 +19,7 @@ import { PracticeService } from '../../application/practice.service'
 import { TemplateService } from '../../application/template.service'
 import type { Practice } from '../../domain/practice'
 import type { PracticeTemplate } from '../../domain/template'
+import { BulkGenerateDialogComponent } from './bulk-generate-dialog.component'
 
 interface CalendarDay {
   date: Date
@@ -26,11 +27,6 @@ interface CalendarDay {
   isCurrentMonth: boolean
   isToday: boolean
   practices: Practice[]
-}
-
-interface BulkSlot {
-  templateId: string
-  label: string
 }
 
 @Component({
@@ -50,6 +46,7 @@ interface BulkSlot {
     Toast,
     Popover,
     Tooltip,
+    BulkGenerateDialogComponent,
   ],
   providers: [MessageService, ConfirmationService],
   styles: [
@@ -468,7 +465,7 @@ interface BulkSlot {
                 icon="pi pi-plus"
                 [label]="'calendar.bulk_generate.btn' | translate"
                 size="small"
-                (onClick)="openBulkDialog(null)"
+                (onClick)="openBulkDialog()"
               />
             </div>
           </div>
@@ -699,90 +696,7 @@ interface BulkSlot {
     </p-dialog>
 
     <!-- ─── Bulk generate dialog ─── -->
-    <p-dialog
-      [(visible)]="bulkDialogVisible"
-      [header]="'calendar.bulk_generate.title' | translate"
-      [modal]="true"
-      [style]="{ width: '480px' }"
-    >
-      <div class="dialog-field">
-        <label>{{ 'calendar.bulk_generate.from' | translate }}</label>
-        <p-datepicker
-          [(ngModel)]="bulkFrom"
-          dateFormat="yy-mm-dd"
-          [showIcon]="true"
-          appendTo="body"
-          style="width: 100%"
-        />
-      </div>
-      <div class="dialog-field">
-        <label>{{ 'calendar.bulk_generate.to' | translate }}</label>
-        <p-datepicker
-          [(ngModel)]="bulkTo"
-          dateFormat="yy-mm-dd"
-          [showIcon]="true"
-          appendTo="body"
-          style="width: 100%"
-        />
-      </div>
-
-      <div
-        style="margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--text-color-secondary);"
-      >
-        {{ 'calendar.bulk_generate.slots' | translate }}
-      </div>
-
-      @for (slot of bulkSlots; track $index; let i = $index) {
-        <div class="slot-row">
-          <p-select
-            [(ngModel)]="slot.templateId"
-            [options]="templateOptions()"
-            optionValue="value"
-            optionLabel="label"
-            [placeholder]="'practice.choose' | translate"
-            style="flex:1; min-width: 0"
-          />
-          <input
-            pInputText
-            [(ngModel)]="slot.label"
-            [placeholder]="'calendar.schedule_dialog.label_placeholder' | translate"
-            style="width: 110px"
-          />
-          @if (bulkSlots.length > 1) {
-            <p-button
-              [text]="true"
-              icon="pi pi-times"
-              severity="danger"
-              (onClick)="removeSlot(i)"
-            />
-          }
-        </div>
-      }
-
-      <div style="margin-top: 4px">
-        <p-button
-          [text]="true"
-          icon="pi pi-plus"
-          [label]="'calendar.bulk_generate.add_slot' | translate"
-          size="small"
-          (onClick)="addSlot()"
-        />
-      </div>
-
-      <ng-template #footer>
-        <p-button
-          [label]="'action.cancel' | translate"
-          severity="secondary"
-          [outlined]="true"
-          (onClick)="bulkDialogVisible = false"
-        />
-        <p-button
-          [label]="'calendar.bulk_generate.generate' | translate"
-          [disabled]="!bulkFrom || !bulkTo || !bulkSlots[0]?.templateId"
-          (onClick)="saveBulkGenerate()"
-        />
-      </ng-template>
-    </p-dialog>
+    <app-bulk-generate-dialog [(visible)]="bulkDialogVisible" (generated)="onBulkGenerated()" />
 
     <!-- ─── Per-session side panel ─── -->
     <p-popover #sessionPanel>
@@ -1046,9 +960,6 @@ export class CalendarPageComponent implements OnInit {
 
   // Bulk generate dialog
   bulkDialogVisible = false
-  bulkFrom: Date | null = null
-  bulkTo: Date | null = null
-  bulkSlots: BulkSlot[] = [{ templateId: '', label: '' }]
 
   // Side panel
   readonly selectedPractice = signal<Practice | null>(null)
@@ -1103,7 +1014,7 @@ export class CalendarPageComponent implements OnInit {
     const target = event.target as HTMLElement
     if (target.classList.contains('practice-chip')) return
     if (day.practices.length === 0) {
-      this.openBulkDialog(day.date)
+      this.openBulkDialog()
     }
   }
 
@@ -1200,49 +1111,12 @@ export class CalendarPageComponent implements OnInit {
   }
 
   // Bulk generate
-  openBulkDialog(prefillDate: Date | null): void {
-    this.bulkFrom = prefillDate
-    this.bulkTo = prefillDate
-    this.bulkSlots = [{ templateId: '', label: '' }]
+  openBulkDialog(): void {
     this.bulkDialogVisible = true
   }
 
-  addSlot(): void {
-    this.bulkSlots = [...this.bulkSlots, { templateId: '', label: '' }]
-  }
-
-  removeSlot(index: number): void {
-    this.bulkSlots = this.bulkSlots.filter((_, i) => i !== index)
-  }
-
-  async saveBulkGenerate(): Promise<void> {
-    if (!this.bulkFrom || !this.bulkTo) return
-    const validSlots = this.bulkSlots.filter((s) => s.templateId)
-    if (validSlots.length === 0) return
-
-    const dates: string[] = []
-    const cur = new Date(this.bulkFrom)
-    const end = new Date(this.bulkTo)
-    while (cur <= end) {
-      dates.push(cur.toISOString().split('T')[0])
-      cur.setDate(cur.getDate() + 1)
-    }
-
-    const slots = dates.flatMap((date) =>
-      validSlots.map((s) => ({ date, templateId: s.templateId, label: s.label || null })),
-    )
-
-    try {
-      await this.practiceSvc.bulkGenerate(slots)
-      this.bulkDialogVisible = false
-      await Promise.all([this.loadCalendarPeriod(), this.loadLabels()])
-    } catch {
-      this.messageService.add({
-        severity: 'error',
-        summary: this.t.instant('common.error'),
-        detail: this.t.instant('calendar.bulk_generate.error'),
-      })
-    }
+  async onBulkGenerated(): Promise<void> {
+    await Promise.all([this.loadCalendarPeriod(), this.loadLabels()])
   }
 
   // Side panel actions

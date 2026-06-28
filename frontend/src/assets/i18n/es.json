@@ -1060,6 +1060,17 @@
       "saved": "Ajustes guardados"
     }
   },
+  "practice_template": {
+    "picker": {
+      "title": "Seleccionar plantilla",
+      "search_placeholder": "Buscar plantilla...",
+      "choose": "Seleccionar plantilla...",
+      "select": "Seleccionar",
+      "load_error": "Error al cargar las plantillas",
+      "empty": "No hay plantillas disponibles todavía.",
+      "empty_filtered": "Ninguna plantilla coincide con los filtros activos."
+    }
+  },
   "session": {
     "title": "Sesión de hoy",
     "today": "Programado para hoy",
@@ -1091,13 +1102,23 @@
     },
     "bulk_generate": {
       "btn": "Generar",
-      "title": "Generar prácticas",
+      "title": "Generar sesiones",
       "from": "Desde",
       "to": "Hasta",
-      "slots": "Franjas por día",
-      "add_slot": "Añadir franja",
+      "no_matching_days": "Ningún día del rango coincide con los días seleccionados",
+      "slots": "Sesiones por día",
+      "add_slot": "+ Añadir sesión",
       "generate": "Generar",
-      "error": "No se pudieron generar las prácticas."
+      "error": "Error al generar las sesiones"
+    },
+    "weekday": {
+      "mon": "Lu",
+      "tue": "Ma",
+      "wed": "Mi",
+      "thu": "Ju",
+      "fri": "Vi",
+      "sat": "Sa",
+      "sun": "Do"
     },
     "panel": {
       "click_hint": "Clic para acciones",
