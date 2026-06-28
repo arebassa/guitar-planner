@@ -134,7 +134,7 @@ interface SingleSlot {
               [placeholder]="'calendar.schedule_dialog.label_placeholder' | translate"
             />
 
-            @if (slots().length > 1) {
+            @if (i < outputSlots().length) {
               <p-button
                 [text]="true"
                 severity="danger"
@@ -145,16 +145,6 @@ interface SingleSlot {
             }
           </div>
         }
-
-        <div class="add-slot-row">
-          <p-button
-            [text]="true"
-            icon="pi pi-plus"
-            size="small"
-            [label]="'calendar.bulk_generate.add_slot' | translate"
-            (onClick)="addSlot()"
-          />
-        </div>
       </div>
 
       <app-practice-template-picker
@@ -190,10 +180,13 @@ export class SingleDateGenerateDialogComponent {
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
 
+  // Ghost row is always the last item in slots(); outputSlots() is the real rows
   readonly slots = signal<SingleSlot[]>([{ templateId: '', templateName: '', label: '' }])
   readonly pickerVisible = signal(false)
   readonly activeSlotIndex = signal<number | null>(null)
   readonly saving = signal(false)
+
+  readonly outputSlots = computed<SingleSlot[]>(() => this.slots().slice(0, -1))
 
   readonly formattedDate = computed<string>(() => {
     const d = this.date()
@@ -206,7 +199,7 @@ export class SingleDateGenerateDialogComponent {
   })
 
   readonly canGenerate = computed<boolean>(
-    () => this.date() !== null && this.slots().some((s) => s.templateId !== ''),
+    () => this.date() !== null && this.outputSlots().some((s) => s.templateId !== ''),
   )
 
   openPicker(i: number): void {
@@ -217,11 +210,16 @@ export class SingleDateGenerateDialogComponent {
   onTemplateSelected(template: PracticeTemplate): void {
     const idx = this.activeSlotIndex()
     if (idx === null) return
-    this.slots.update((list) =>
-      list.map((s, i) =>
+    this.slots.update((list) => {
+      const updated = list.map((s, i) =>
         i === idx ? { ...s, templateId: template.id, templateName: template.name } : s,
-      ),
-    )
+      )
+      // Ghost row was filled → append a new ghost
+      if (idx === list.length - 1) {
+        updated.push({ templateId: '', templateName: '', label: '' })
+      }
+      return updated
+    })
     this.activeSlotIndex.set(null)
   }
 
@@ -229,12 +227,8 @@ export class SingleDateGenerateDialogComponent {
     this.slots.update((list) => list.map((s, idx) => (idx === i ? { ...s, label: value } : s)))
   }
 
-  addSlot(): void {
-    this.slots.update((list) => [...list, { templateId: '', templateName: '', label: '' }])
-  }
-
   removeSlot(i: number): void {
-    if (this.slots().length <= 1) return
+    if (i >= this.outputSlots().length) return
     this.slots.update((list) => list.filter((_, idx) => idx !== i))
   }
 
@@ -242,12 +236,13 @@ export class SingleDateGenerateDialogComponent {
     if (!this.canGenerate()) return
     this.saving.set(true)
     try {
-      const validSlots = this.slots().filter((s) => s.templateId !== '')
-      const apiSlots = validSlots.map((s) => ({
-        date: this.date()!,
-        templateId: s.templateId,
-        label: s.label || null,
-      }))
+      const apiSlots = this.outputSlots()
+        .filter((s) => s.templateId !== '')
+        .map((s) => ({
+          date: this.date()!,
+          templateId: s.templateId,
+          label: s.label || null,
+        }))
       await this.practiceSvc.bulkGenerate(apiSlots)
       this.generated.emit()
       this.close()

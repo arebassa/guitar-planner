@@ -255,7 +255,7 @@ const WEEKDAYS = [
                 [placeholder]="'calendar.schedule_dialog.label_placeholder' | translate"
               />
 
-              @if (slots().length > 1) {
+              @if (i < outputSlots().length) {
                 <p-button
                   [text]="true"
                   severity="danger"
@@ -266,16 +266,6 @@ const WEEKDAYS = [
               }
             </div>
           }
-
-          <div class="add-slot-row">
-            <p-button
-              [text]="true"
-              icon="pi pi-plus"
-              size="small"
-              [label]="'calendar.bulk_generate.add_slot' | translate"
-              (onClick)="addSlot()"
-            />
-          </div>
         </div>
       </div>
 
@@ -316,10 +306,13 @@ export class BulkGenerateDialogComponent {
   readonly dateFrom = signal<Date | null>(null)
   readonly dateTo = signal<Date | null>(null)
   readonly selectedWeekdays = signal<Set<number>>(new Set())
+  // Ghost row is always the last item; outputSlots() is the real rows
   readonly slots = signal<BulkSlot[]>([{ templateId: '', templateName: '', label: '' }])
   readonly pickerVisible = signal(false)
   readonly activeSlotIndex = signal<number | null>(null)
   readonly saving = signal(false)
+
+  readonly outputSlots = computed<BulkSlot[]>(() => this.slots().slice(0, -1))
 
   readonly matchingDates = computed<string[]>(() => {
     const from = this.dateFrom()
@@ -353,7 +346,7 @@ export class BulkGenerateDialogComponent {
       this.dateFrom() !== null &&
       this.dateTo() !== null &&
       this.matchingDates().length > 0 &&
-      this.slots().some((s) => s.templateId !== ''),
+      this.outputSlots().some((s) => s.templateId !== ''),
   )
 
   toggleWeekday(iso: number): void {
@@ -372,11 +365,16 @@ export class BulkGenerateDialogComponent {
   onTemplateSelected(template: PracticeTemplate): void {
     const idx = this.activeSlotIndex()
     if (idx === null) return
-    this.slots.update((list) =>
-      list.map((s, i) =>
+    this.slots.update((list) => {
+      const updated = list.map((s, i) =>
         i === idx ? { ...s, templateId: template.id, templateName: template.name } : s,
-      ),
-    )
+      )
+      // Ghost row was filled → append a new ghost
+      if (idx === list.length - 1) {
+        updated.push({ templateId: '', templateName: '', label: '' })
+      }
+      return updated
+    })
     this.activeSlotIndex.set(null)
   }
 
@@ -384,12 +382,8 @@ export class BulkGenerateDialogComponent {
     this.slots.update((list) => list.map((s, idx) => (idx === i ? { ...s, label: value } : s)))
   }
 
-  addSlot(): void {
-    this.slots.update((list) => [...list, { templateId: '', templateName: '', label: '' }])
-  }
-
   removeSlot(i: number): void {
-    if (this.slots().length <= 1) return
+    if (i >= this.outputSlots().length) return
     this.slots.update((list) => list.filter((_, idx) => idx !== i))
   }
 
@@ -397,7 +391,7 @@ export class BulkGenerateDialogComponent {
     if (!this.canGenerate()) return
     this.saving.set(true)
     try {
-      const validSlots = this.slots().filter((s) => s.templateId !== '')
+      const validSlots = this.outputSlots().filter((s) => s.templateId !== '')
       const apiSlots = this.matchingDates().flatMap((date) =>
         validSlots.map((s) => ({ date, templateId: s.templateId, label: s.label || null })),
       )
