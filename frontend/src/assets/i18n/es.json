@@ -409,7 +409,27 @@
     "total_percent": "Total",
     "percent_must_be_100": "debe sumar 100%",
     "warnings": "Advertencias",
-    "eligible_exercises": "ejercicios disponibles"
+    "eligible_exercises": "ejercicios disponibles",
+    "categories_load_error": "Error al cargar las categorías",
+    "block": {
+      "category": "Categoría",
+      "duration_percent": "Duración (%)",
+      "min": "Mín. ejercicios",
+      "max": "Máx. ejercicios",
+      "inherit_subcategories": "Incluir subcategorías",
+      "exercise": "Ejercicio",
+      "no_exercise_selected": "Sin ejercicio seleccionado",
+      "select_exercise": "Seleccionar ejercicio...",
+      "remove": "Quitar bloque",
+      "mode": {
+        "category": "Por categoría",
+        "pinned": "Ejercicio fijado"
+      }
+    },
+    "warning": {
+      "pinned_archived": "Ejercicio archivado",
+      "pinned_blocked": "Ejercicio bloqueado temporalmente"
+    }
   },
   "practice": {
     "state": {
@@ -1056,7 +1076,8 @@
     "add": "Añadir",
     "duplicate": "Duplicar",
     "view": "Ver",
-    "confirm": "Confirmar"
+    "confirm": "Confirmar",
+    "clear": "Limpiar"
   },
   "fretboard_sweep": {
     "execution": {
@@ -1121,7 +1142,9 @@
       "duration_required": "La duración total es obligatoria",
       "blocks_required": "Añade al menos un bloque",
       "blocks_sum_100": "Los porcentajes de los bloques deben sumar exactamente 100%",
-      "blocks_minmax": "En cada bloque, el mínimo no puede superar el máximo"
+      "blocks_minmax": "En cada bloque, el mínimo no puede superar el máximo",
+      "block_category_required": "Cada bloque por categoría necesita una categoría",
+      "block_exercise_required": "Cada bloque de ejercicio fijado necesita un ejercicio"
     },
     "strumming_pattern": {
       "name_required": "El nombre del patrón es obligatorio"

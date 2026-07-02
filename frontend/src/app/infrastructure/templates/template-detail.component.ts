@@ -147,22 +147,28 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
       <div class="block-list">
         @for (b of template.blocks; track b.id) {
           <div class="block-item">
-            <span class="block-category">{{ b.categoryName }}</span>
+            <span class="block-category">{{
+              (b.mode === 'pinned' ? b.exerciseName : b.categoryName) ?? ''
+            }}</span>
             <span class="block-pct">{{ b.durationPercent }}%</span>
-            <p-tag
-              severity="secondary"
-              [value]="
-                ('template.min' | translate) +
-                ' ' +
-                b.minExercises +
-                ' / ' +
-                ('template.max' | translate) +
-                ' ' +
-                b.maxExercises
-              "
-            />
-            @if (b.inheritSubcategories) {
-              <p-tag [value]="'template.inherit_subcategories' | translate" />
+            @if (b.mode === 'pinned') {
+              <p-tag severity="info" [value]="'template.block.mode.pinned' | translate" />
+            } @else {
+              <p-tag
+                severity="secondary"
+                [value]="
+                  ('template.min' | translate) +
+                  ' ' +
+                  b.minExercises +
+                  ' / ' +
+                  ('template.max' | translate) +
+                  ' ' +
+                  b.maxExercises
+                "
+              />
+              @if (b.inheritSubcategories) {
+                <p-tag [value]="'template.inherit_subcategories' | translate" />
+              }
             }
           </div>
         }
@@ -173,11 +179,21 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
           <h4 class="warnings-title">{{ 'template.warnings' | translate }}</h4>
           @for (w of warnings(); track w.blockId) {
             <div class="warning-item">
-              <p-tag [value]="w.categoryName" severity="warn" />
-              <span
-                >{{ w.eligibleCount }}/{{ w.minExercises }}
-                {{ 'template.eligible_exercises' | translate }}</span
-              >
+              @if (w.kind === 'category') {
+                <p-tag [value]="w.categoryName" severity="warn" />
+                <span
+                  >{{ w.eligibleCount }}/{{ w.minExercises }}
+                  {{ 'template.eligible_exercises' | translate }}</span
+                >
+              } @else {
+                <p-tag [value]="w.exerciseName" severity="warn" />
+                <span>{{
+                  (w.reason === 'archived'
+                    ? 'template.warning.pinned_archived'
+                    : 'template.warning.pinned_blocked'
+                  ) | translate
+                }}</span>
+              }
             </div>
           }
         </div>
