@@ -22,6 +22,7 @@ const KEYBINDING_ROWS: { key: KeybindingKey; labelI18n: string }[] = [
   { key: 'fail', labelI18n: 'settings.keybindings.fail' },
   { key: 'register', labelI18n: 'settings.keybindings.register' },
   { key: 'skip', labelI18n: 'settings.keybindings.skip' },
+  { key: 'nextNote', labelI18n: 'settings.keybindings.next_note' },
 ]
 
 function normalizeKey(raw: string): string {
