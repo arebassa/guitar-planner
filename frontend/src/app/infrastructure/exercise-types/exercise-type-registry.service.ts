@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core'
 import type { ExerciseTypePlugin, ExerciseTypeRegistry } from '../../domain/exercise-type'
 import { FreeExerciseTypePlugin } from './free-exercise-type.plugin'
 import { FretboardNotesExerciseTypePlugin } from './fretboard-notes-exercise-type.plugin'
+import { FretboardSweepExerciseTypePlugin } from './fretboard-sweep-exercise-type.plugin'
 import { ScalesExerciseTypePlugin } from './scales-exercise-type.plugin'
 
 @Injectable({ providedIn: 'root' })
@@ -11,6 +12,7 @@ export class ExerciseTypeRegistryService implements ExerciseTypeRegistry {
   constructor() {
     this.register(new FreeExerciseTypePlugin())
     this.register(new FretboardNotesExerciseTypePlugin())
+    this.register(new FretboardSweepExerciseTypePlugin())
     this.register(new ScalesExerciseTypePlugin())
   }
 

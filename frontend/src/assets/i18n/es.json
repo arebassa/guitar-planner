@@ -237,6 +237,7 @@
       "empty": "Este ejercicio aún no tiene variaciones"
     },
     "load_error": "Error al cargar el ejercicio",
+    "save_error": "Error al guardar el ejercicio",
     "favorite": "Favorito",
     "categories": "Categorías",
     "notes": "Notas",
@@ -249,6 +250,7 @@
     "type_chord_changes": "Cambios de acorde",
     "type_chord_progression": "Progresión de acordes",
     "type_fretboard_notes": "Notas en el mástil",
+    "type_fretboard_sweep": "Sweep de mástil",
     "type_not_supported": "Tipo de ejercicio no soportado",
     "form_coming_soon": "Formulario en construcción",
     "not_found": "Ejercicio no encontrado",
@@ -259,6 +261,22 @@
     "type_desc_chord_changes": "Cambios entre acordes con secuencia definida",
     "type_desc_chord_progression": "Progresiones de acordes en una tonalidad",
     "type_desc_fretboard_notes": "Identificación de notas en el mástil",
+    "type_desc_fretboard_sweep": "Localiza una nota en todas las cuerdas",
+    "fretboard_sweep": {
+      "new_title": "Nuevo ejercicio — Sweep de mástil",
+      "section_config": "Configuración del drill",
+      "drill_label": "Sweep Drill",
+      "drill_placeholder": "Selecciona un sweep drill",
+      "new_drill": "Nuevo sweep drill",
+      "edit_drill": "Editar drill",
+      "summary": {
+        "fret_window": "Trastes",
+        "strings": "Cuerdas",
+        "allowed_notes": "Notas",
+        "timer": "Timer",
+        "note_count": "Notas por sesión"
+      }
+    },
     "fretboard_notes": {
       "new_title": "Nuevo ejercicio — Notas en el mástil",
       "section_config": "Ejercicio de mástil",
@@ -1087,7 +1105,8 @@
       "name_required": "El nombre es obligatorio",
       "notes_required": "Selecciona al menos una nota",
       "strings_required": "Selecciona al menos una cuerda",
-      "fret_range_invalid": "El traste hasta debe ser mayor que el traste desde"
+      "fret_range_invalid": "El traste hasta debe ser mayor que el traste desde",
+      "drill_required": "Selecciona un sweep drill"
     }
   },
   "form": {
