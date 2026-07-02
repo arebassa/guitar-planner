@@ -82,12 +82,12 @@ The panel is expanded by default. When collapsed it shows only the exercise name
 ```
 div.base-fields
 
-  // Row 1: Nombre
-  p-floatlabel
+  // Row 1: Nombre — static label above (same convention as the other fields)
+  div.field
+    label for="field-name": i18n: 'exercise.field.name'
     input pInputText id="field-name"
       [formControl]: ctrl('name')
       (blur): touched.emit()
-    label for="field-name": i18n: 'exercise.field.name'
 
   // Row 2: Dificultad + BPM + Categorías (three-column)
   div.fields-compact-row
