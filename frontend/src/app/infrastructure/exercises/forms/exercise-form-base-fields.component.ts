@@ -108,7 +108,8 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
 
       <div class="base-fields">
         <!-- Nombre -->
-        <p-floatlabel>
+        <div class="field">
+          <label for="field-name">{{ 'exercise.field.name' | translate }}</label>
           <input
             pInputText
             id="field-name"
@@ -116,8 +117,7 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
             (blur)="touched.emit()"
             style="width: 100%"
           />
-          <label for="field-name">{{ 'exercise.field.name' | translate }}</label>
-        </p-floatlabel>
+        </div>
 
         <!-- Dificultad + BPM + Categorías -->
         <div class="fields-compact-row">

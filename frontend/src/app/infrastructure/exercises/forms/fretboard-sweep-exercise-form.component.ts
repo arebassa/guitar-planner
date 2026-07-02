@@ -88,8 +88,6 @@ const TIMER_LABELS: Record<string, string> = {
         flex-direction: column;
         gap: 24px;
         padding: 24px;
-        max-width: 720px;
-        margin: 0 auto;
       }
       .field {
         display: flex;
