@@ -4,14 +4,18 @@ import type {
   TemplateRepository,
   CreateTemplateData,
   UpdateTemplateData,
+  PinnedExerciseStatus,
 } from '../../../domain/ports/template.repository.js'
-import type { PracticeTemplate, Block } from '../../../domain/model/template.entity.js'
+import type { PracticeTemplate, Block, BlockMode } from '../../../domain/model/template.entity.js'
 
 type PrismaBlock = {
   id: string
   templateId: string
-  categoryId: string
-  category: { name: string }
+  mode: string
+  categoryId: string | null
+  category: { name: string } | null
+  exerciseId: string | null
+  exercise: { name: string } | null
   durationPercent: number
   minExercises: number
   maxExercises: number
@@ -37,7 +41,10 @@ type PrismaTemplate = {
 
 const include = {
   blocks: {
-    include: { category: { select: { name: true } } },
+    include: {
+      category: { select: { name: true } },
+      exercise: { select: { name: true } },
+    },
     orderBy: { order: 'asc' as const },
   },
 }
@@ -72,7 +79,9 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
         blocks: {
           create: data.blocks.map((b) => ({
             id: randomUUID(),
+            mode: b.mode,
             categoryId: b.categoryId,
+            exerciseId: b.exerciseId,
             durationPercent: b.durationPercent,
             minExercises: b.minExercises,
             maxExercises: b.maxExercises,
@@ -112,7 +121,9 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
             blocks: {
               create: data.blocks.map((b) => ({
                 id: randomUUID(),
+                mode: b.mode,
                 categoryId: b.categoryId,
+                exerciseId: b.exerciseId,
                 durationPercent: b.durationPercent,
                 minExercises: b.minExercises,
                 maxExercises: b.maxExercises,
@@ -153,6 +164,16 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
     })
   }
 
+  async getPinnedExerciseStatus(exerciseId: string): Promise<PinnedExerciseStatus | null> {
+    const row = await this.prisma.exercise.findUnique({
+      where: { id: exerciseId },
+      select: { name: true, archived: true, temporaryBlockUntil: true },
+    })
+    return row
+      ? { name: row.name, archived: row.archived, temporaryBlockUntil: row.temporaryBlockUntil }
+      : null
+  }
+
   private async getDescendantIds(rootId: string): Promise<string[]> {
     const all = await this.prisma.category.findMany({ select: { id: true, parentId: true } })
     const result: string[] = [rootId]
@@ -182,8 +203,11 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
         (b): Block => ({
           id: b.id,
           templateId: b.templateId,
+          mode: b.mode as BlockMode,
           categoryId: b.categoryId,
-          categoryName: b.category.name,
+          categoryName: b.category?.name ?? null,
+          exerciseId: b.exerciseId,
+          exerciseName: b.exercise?.name ?? null,
           durationPercent: b.durationPercent,
           minExercises: b.minExercises,
           maxExercises: b.maxExercises,

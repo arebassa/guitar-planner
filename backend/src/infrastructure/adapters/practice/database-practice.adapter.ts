@@ -4,6 +4,7 @@ import type {
   PracticeRepository,
   ExerciseForScoring,
   ExerciseHistory,
+  PinnedExercise,
   CreatePracticeData,
   UpdateScheduleData,
 } from '../../../domain/ports/practice.repository.js'
@@ -84,6 +85,43 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           | import('../../../domain/model/success-criterion.js').SuccessCriterion
           | null) ?? null,
     }))
+  }
+
+  async findExerciseForPinning(exerciseId: string): Promise<PinnedExercise | null> {
+    const ex = await this.prisma.exercise.findUnique({
+      where: { id: exerciseId },
+      include: {
+        variations: {
+          where: { state: 'accepted', archived: false },
+          select: { id: true, name: true, difficulty: true, bpm: true },
+          take: 1,
+        },
+        categories: {
+          include: { category: { select: { name: true } } },
+          take: 1,
+        },
+      },
+    })
+    if (!ex) return null
+    return {
+      id: ex.id,
+      name: ex.name,
+      type: ex.type,
+      payload: (ex.payload as Record<string, unknown>) ?? {},
+      difficulty: ex.difficulty,
+      bpm: ex.bpm,
+      manualPriority: ex.manualPriority,
+      temporaryBlockUntil: ex.temporaryBlockUntil,
+      physicalIntensity: ex.physicalIntensity,
+      isWarmup: ex.isWarmup,
+      acceptedVariation: ex.variations[0] ?? null,
+      successCriteria:
+        (ex.successCriteria as
+          | import('../../../domain/model/success-criterion.js').SuccessCriterion
+          | null) ?? null,
+      archived: ex.archived,
+      categoryName: ex.categories[0]?.category.name ?? null,
+    }
   }
 
   async getExerciseHistories(exerciseIds: string[]): Promise<Map<string, ExerciseHistory>> {

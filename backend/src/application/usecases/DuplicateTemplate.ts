@@ -18,7 +18,9 @@ export class DuplicateTemplate {
       restDurationSeconds: template.restDurationSeconds,
       longRestEveryNExercises: template.longRestEveryNExercises,
       blocks: template.blocks.map((b) => ({
+        mode: b.mode,
         categoryId: b.categoryId,
+        exerciseId: b.exerciseId,
         durationPercent: b.durationPercent,
         minExercises: b.minExercises,
         maxExercises: b.maxExercises,

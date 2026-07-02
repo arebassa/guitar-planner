@@ -7,8 +7,11 @@ import type { PracticeTemplate } from '../domain/model/template.entity.js'
 const baseBlock = {
   id: 'block-1',
   templateId: 'tmpl-1',
+  mode: 'category' as const,
   categoryId: 'cat-1',
   categoryName: 'Técnica',
+  exerciseId: null,
+  exerciseName: null,
   durationPercent: 100,
   minExercises: 2,
   maxExercises: 5,
@@ -41,6 +44,7 @@ function makeRepo(overrides: Partial<TemplateRepository> = {}): TemplateReposito
     archive: vi.fn().mockResolvedValue({ ...baseTemplate, archived: true }),
     isDefaultOptimalTemplate: vi.fn().mockResolvedValue(false),
     countEligibleExercises: vi.fn().mockResolvedValue(3),
+    getPinnedExerciseStatus: vi.fn().mockResolvedValue(null),
     ...overrides,
   }
 }

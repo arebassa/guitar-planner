@@ -13,8 +13,11 @@ import type { Practice } from '../domain/model/practice.entity.js'
 const baseBlock = {
   id: 'block-1',
   templateId: 'tmpl-1',
+  mode: 'category' as const,
   categoryId: 'cat-1',
   categoryName: 'Técnica',
+  exerciseId: null,
+  exerciseName: null,
   durationPercent: 100,
   minExercises: 1,
   maxExercises: 3,
@@ -80,6 +83,7 @@ function makeTemplateRepo(overrides: Partial<TemplateRepository> = {}): Template
     archive: vi.fn().mockResolvedValue(baseTemplate),
     isDefaultOptimalTemplate: vi.fn().mockResolvedValue(false),
     countEligibleExercises: vi.fn().mockResolvedValue(0),
+    getPinnedExerciseStatus: vi.fn().mockResolvedValue(null),
     ...overrides,
   }
 }
@@ -88,6 +92,7 @@ function makePracticeRepo(overrides: Partial<PracticeRepository> = {}): Practice
   return {
     getCategoryDescendantIds: vi.fn().mockResolvedValue(['cat-1', 'cat-child-1']),
     findEligibleExercises: vi.fn().mockResolvedValue([eligibleExercise]),
+    findExerciseForPinning: vi.fn().mockResolvedValue(null),
     getExerciseHistories: vi.fn().mockResolvedValue(new Map()),
     getRecentlyPracticedIds: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue(basePractice),
@@ -176,5 +181,67 @@ describe('GeneratePractice', () => {
     const uc = new GeneratePractice(makeTemplateRepo(), practiceRepo, makeScoring())
     await uc.execute('tmpl-1', 3)
     expect(practiceRepo.create).toHaveBeenCalledTimes(3)
+  })
+
+  // ── Pinned block (ADR-0035) ──────────────────────────────────────────
+  const pinnedBlock = {
+    ...baseBlock,
+    mode: 'pinned' as const,
+    categoryId: null,
+    categoryName: null,
+    exerciseId: 'ex-pinned',
+    exerciseName: 'Calentamiento',
+  }
+  const pinnedTemplate = { ...baseTemplate, blocks: [pinnedBlock] }
+  const pinnedExercise = {
+    ...eligibleExercise,
+    id: 'ex-pinned',
+    name: 'Calentamiento',
+    archived: false,
+    categoryName: 'Técnica',
+  }
+  const createdArg = (repo: PracticeRepository) =>
+    (repo.create as ReturnType<typeof vi.fn>).mock.calls[0][0]
+
+  it('pinned block includes the exercise and bypasses the algorithm', async () => {
+    const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
+    const practiceRepo = makePracticeRepo({
+      findExerciseForPinning: vi.fn().mockResolvedValue(pinnedExercise),
+    })
+    const scoring = makeScoring()
+    await new GeneratePractice(tmplRepo, practiceRepo, scoring).execute('tmpl-1', 1)
+
+    expect(practiceRepo.findExerciseForPinning).toHaveBeenCalledWith('ex-pinned')
+    expect(scoring.score).not.toHaveBeenCalled()
+    const created = createdArg(practiceRepo)
+    expect(created.plannedExercises).toHaveLength(1)
+    expect(created.plannedExercises[0]).toMatchObject({
+      exerciseId: 'ex-pinned',
+      inclusionReasonKey: 'pinned',
+      snapshotExerciseName: 'Calentamiento',
+      snapshotCategoryName: 'Técnica',
+    })
+  })
+
+  it('skips an archived pinned exercise without aborting generation', async () => {
+    const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
+    const practiceRepo = makePracticeRepo({
+      findExerciseForPinning: vi.fn().mockResolvedValue({ ...pinnedExercise, archived: true }),
+    })
+    await new GeneratePractice(tmplRepo, practiceRepo, makeScoring()).execute('tmpl-1', 1)
+    expect(practiceRepo.create).toHaveBeenCalledTimes(1)
+    expect(createdArg(practiceRepo).plannedExercises).toHaveLength(0)
+  })
+
+  it('skips a temporarily blocked pinned exercise', async () => {
+    const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
+    const practiceRepo = makePracticeRepo({
+      findExerciseForPinning: vi.fn().mockResolvedValue({
+        ...pinnedExercise,
+        temporaryBlockUntil: new Date(Date.now() + 86_400_000),
+      }),
+    })
+    await new GeneratePractice(tmplRepo, practiceRepo, makeScoring()).execute('tmpl-1', 1)
+    expect(createdArg(practiceRepo).plannedExercises).toHaveLength(0)
   })
 })

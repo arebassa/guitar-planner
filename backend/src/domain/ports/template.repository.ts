@@ -1,12 +1,20 @@
-import type { PracticeTemplate } from '../model/template.entity.js'
+import type { PracticeTemplate, BlockMode } from '../model/template.entity.js'
 
 export interface CreateBlockData {
-  categoryId: string
+  mode: BlockMode
+  categoryId: string | null
+  exerciseId: string | null
   durationPercent: number
   minExercises: number
   maxExercises: number
   inheritSubcategories: boolean
   order: number
+}
+
+export interface PinnedExerciseStatus {
+  name: string
+  archived: boolean
+  temporaryBlockUntil: Date | null
 }
 
 export interface CreateTemplateData {
@@ -38,4 +46,5 @@ export interface TemplateRepository {
   archive(id: string): Promise<PracticeTemplate>
   isDefaultOptimalTemplate(id: string): Promise<boolean>
   countEligibleExercises(categoryId: string, includeSubcategories: boolean): Promise<number>
+  getPinnedExerciseStatus(exerciseId: string): Promise<PinnedExerciseStatus | null>
 }

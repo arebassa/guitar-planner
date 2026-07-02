@@ -42,7 +42,9 @@ export class UpdateTemplate {
     if (input.blocks !== undefined) {
       data.blocks = input.blocks.map(
         (b): CreateBlockData => ({
-          categoryId: b.categoryId,
+          mode: b.mode ?? 'category',
+          categoryId: b.categoryId ?? null,
+          exerciseId: b.exerciseId ?? null,
           durationPercent: b.durationPercent,
           minExercises: b.minExercises,
           maxExercises: b.maxExercises,

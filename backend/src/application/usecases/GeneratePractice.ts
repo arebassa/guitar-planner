@@ -40,6 +40,40 @@ export class GeneratePractice {
       let accumulatedLoad = 0
 
       for (const block of template.blocks) {
+        // Pinned block (ADR-0035): bypass the Selection Algorithm and include the
+        // referenced Exercise directly. Skip (BlockWarning surfaced separately by
+        // GetBlockWarnings) if it is archived or temporarily blocked.
+        if (block.mode === 'pinned') {
+          if (!block.exerciseId) continue
+          const pinned = await this.practiceRepo.findExerciseForPinning(block.exerciseId)
+          if (!pinned || pinned.archived) continue
+          if (pinned.temporaryBlockUntil && pinned.temporaryBlockUntil >= now) continue
+
+          if (pinned.physicalIntensity > 0) accumulatedLoad += pinned.physicalIntensity
+          const blockDuration = template.totalDurationMinutes * (block.durationPercent / 100)
+          plannedExercises.push({
+            exerciseId: pinned.id,
+            variationId: pinned.acceptedVariation?.id ?? null,
+            inclusionReasonKey: 'pinned',
+            order: 0,
+            plannedDurationMinutes: Math.max(1, Math.round(blockDuration)),
+            snapshotExerciseName: pinned.name,
+            snapshotDifficulty: pinned.acceptedVariation?.difficulty ?? pinned.difficulty,
+            snapshotBpm: pinned.acceptedVariation?.bpm ?? pinned.bpm,
+            snapshotCategoryName: pinned.categoryName ?? '',
+            snapshotSuccessCriteria: pinned.successCriteria,
+            snapshotVariationName: pinned.acceptedVariation?.name ?? null,
+            snapshotVariationBpm: pinned.acceptedVariation?.bpm ?? null,
+            snapshotVariationDifficulty: pinned.acceptedVariation?.difficulty ?? null,
+            snapshotPhysicalIntensity: pinned.physicalIntensity,
+            snapshotIsWarmup: pinned.isWarmup,
+            snapshotExerciseType: pinned.type,
+            snapshotPayload: await this.buildSnapshotPayload(pinned.type, pinned.payload),
+          })
+          continue
+        }
+
+        if (!block.categoryId) continue
         const categoryIds = block.inheritSubcategories
           ? await this.practiceRepo.getCategoryDescendantIds(block.categoryId)
           : [block.categoryId]
@@ -94,31 +128,7 @@ export class GeneratePractice {
         const exerciseDuration = Math.max(1, Math.round(blockDuration / selected.length))
 
         for (const { result, ex } of selected) {
-          let snapshotPayload = (ex.payload as Record<string, unknown> | undefined) ?? undefined
-
-          if (
-            ex.type === 'fretboard_notes' &&
-            ex.payload &&
-            typeof (ex.payload as Record<string, unknown>).fretboardDrillId === 'string' &&
-            this.fretboardDrillRepo
-          ) {
-            const drill = await this.fretboardDrillRepo.findById(
-              (ex.payload as Record<string, unknown>).fretboardDrillId as string,
-            )
-            if (drill) {
-              snapshotPayload = {
-                version: 1,
-                fretFrom: drill.fretFrom,
-                fretTo: drill.fretTo,
-                strings: drill.strings,
-                allowedNotes: drill.allowedNotes,
-                noteCount: drill.noteCount ?? null,
-                timer: drill.timer as Record<string, unknown>,
-                answerMode: drill.answerMode as Record<string, unknown>,
-                onWrongAnswer: drill.onWrongAnswer,
-              }
-            }
-          }
+          const snapshotPayload = await this.buildSnapshotPayload(ex.type, ex.payload)
 
           plannedExercises.push({
             exerciseId: ex.id,
@@ -171,5 +181,39 @@ export class GeneratePractice {
     }
 
     return practices
+  }
+
+  /**
+   * Builds the snapshot payload for an exercise. For `fretboard_notes` it expands
+   * the FretboardDrill reference into the full inline config (functional snapshot,
+   * ADR-0004). Other types (incl. `fretboard_sweep`, which loads its drill live at
+   * execution) keep their payload as-is.
+   */
+  private async buildSnapshotPayload(
+    type: string,
+    payload: Record<string, unknown> | undefined,
+  ): Promise<Record<string, unknown> | undefined> {
+    if (
+      type === 'fretboard_notes' &&
+      payload &&
+      typeof payload.fretboardDrillId === 'string' &&
+      this.fretboardDrillRepo
+    ) {
+      const drill = await this.fretboardDrillRepo.findById(payload.fretboardDrillId)
+      if (drill) {
+        return {
+          version: 1,
+          fretFrom: drill.fretFrom,
+          fretTo: drill.fretTo,
+          strings: drill.strings,
+          allowedNotes: drill.allowedNotes,
+          noteCount: drill.noteCount ?? null,
+          timer: drill.timer as Record<string, unknown>,
+          answerMode: drill.answerMode as Record<string, unknown>,
+          onWrongAnswer: drill.onWrongAnswer,
+        }
+      }
+    }
+    return payload ?? undefined
   }
 }
