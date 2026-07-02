@@ -5,6 +5,7 @@ import {
   OnInit,
   Output,
   EventEmitter,
+  inject,
   signal,
   computed,
 } from '@angular/core'
@@ -12,6 +13,8 @@ import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { ProgressBar } from 'primeng/progressbar'
+import { FretboardSvgComponent, type FretboardPosition } from '../shared/fretboard-svg.component'
+import { CountdownTimerService } from '../shared/countdown-timer.service'
 
 // Standard EADGBE tuning: open note index for each string (1=E4, 2=B3, 3=G3, 4=D3, 5=A2, 6=E2)
 // Chromatic scale index: C=0, C#=1, D=2, D#=3, E=4, F=5, F#=6, G=7, G#=8, A=9, A#=10, B=11
@@ -24,8 +27,6 @@ const ENHARMONIC: Record<string, string> = {
   'G#': 'G# / Ab',
   'A#': 'A# / Bb',
 }
-const FRET_MARKERS = new Set([3, 5, 7, 9, 15, 17, 19, 21])
-const DOUBLE_DOT_FRETS = new Set([12])
 
 function noteAtPosition(string: number, fret: number): string {
   const open = OPEN_NOTE_INDEX[string] ?? 4
@@ -73,7 +74,8 @@ interface SuccessCriteriaPayload {
 @Component({
   selector: 'app-fretboard-notes-execution',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, Button, ProgressBar],
+  imports: [FormsModule, TranslatePipe, Button, ProgressBar, FretboardSvgComponent],
+  providers: [CountdownTimerService],
   styles: [
     `
       :host {
@@ -348,87 +350,15 @@ interface SuccessCriteriaPayload {
 
       <!-- Fretboard SVG -->
       <div class="fretboard-wrap">
-        <svg
-          [attr.width]="svgWidth()"
-          [attr.height]="svgHeight()"
-          [attr.viewBox]="'0 0 ' + svgWidth() + ' ' + svgHeight()"
-          style="display: block"
-        >
-          <!-- String lines -->
-          @for (s of payload.strings; track s) {
-            <line
-              [attr.x1]="fretX(0)"
-              [attr.y1]="stringY(s)"
-              [attr.x2]="fretX(payload.fretTo - payload.fretFrom)"
-              [attr.y2]="stringY(s)"
-              stroke="var(--text-color-secondary)"
-              stroke-width="1.5"
-            />
-          }
-
-          <!-- Fret lines -->
-          @for (fi of fretIndices(); track fi) {
-            <line
-              [attr.x1]="fretX(fi)"
-              [attr.y1]="svgPadV"
-              [attr.x2]="fretX(fi)"
-              [attr.y2]="svgHeight() - svgPadV"
-              stroke="var(--surface-border)"
-              stroke-width="1"
-            />
-          }
-
-          <!-- Fret markers -->
-          @for (fi of fretIndices(); track fi) {
-            @if (isMarkerFret(payload.fretFrom + fi) && !isDoubleDotFret(payload.fretFrom + fi)) {
-              <circle
-                [attr.cx]="fretMidX(fi)"
-                [attr.cy]="svgHeight() / 2"
-                r="5"
-                fill="var(--surface-border)"
-              />
-            }
-            @if (isDoubleDotFret(payload.fretFrom + fi)) {
-              <circle
-                [attr.cx]="fretMidX(fi)"
-                [attr.cy]="svgHeight() / 2 - 10"
-                r="5"
-                fill="var(--surface-border)"
-              />
-              <circle
-                [attr.cx]="fretMidX(fi)"
-                [attr.cy]="svgHeight() / 2 + 10"
-                r="5"
-                fill="var(--surface-border)"
-              />
-            }
-          }
-
-          <!-- Fret numbers -->
-          @for (fi of fretIndices(); track fi) {
-            <text
-              [attr.x]="fretMidX(fi)"
-              [attr.y]="svgHeight() - 4"
-              text-anchor="middle"
-              font-size="10"
-              fill="var(--text-color-secondary)"
-            >
-              {{ payload.fretFrom + fi }}
-            </text>
-          }
-
-          <!-- Mystery note dot -->
-          @if (currentPosition()) {
-            <circle
-              [attr.cx]="noteDotX()"
-              [attr.cy]="stringY(currentPosition()!.string)"
-              r="12"
-              [attr.fill]="dotFill()"
-              stroke="var(--surface-card)"
-              stroke-width="2"
-            />
-          }
-        </svg>
+        <app-fretboard-svg
+          [fretFrom]="payload.fretFrom"
+          [fretTo]="payload.fretTo"
+          [strings]="payload.strings"
+          [highlightedPositions]="highlightPositions()"
+          [highlightColor]="dotFill()"
+          [showStringNames]="false"
+          [openStringAsRing]="false"
+        />
       </div>
 
       <!-- Answer buttons -->
@@ -472,10 +402,7 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
   @Input() successCriteria: SuccessCriteriaPayload | null = null
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
-  readonly svgPadH = 40
-  readonly svgPadV = 20
-  readonly fretSpacing = 50
-  readonly stringSpacing = 28
+  private readonly countdownTimer = inject(CountdownTimerService)
 
   readonly phase = signal<ExecutionPhase>('answering')
   readonly correctCount = signal(0)
@@ -488,7 +415,7 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
   readonly beatActive = signal(false)
   readonly countdownRemaining = signal(0)
 
-  private timerRef: ReturnType<typeof setInterval> | null = null
+  private metronomeRef: ReturnType<typeof setInterval> | null = null
   private advanceTimeoutRef: ReturnType<typeof setTimeout> | null = null
   private countdownTotal = 0
 
@@ -522,19 +449,6 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
     return null
   })
 
-  readonly svgWidth = computed(
-    () => this.svgPadH * 2 + (this.payload.fretTo - this.payload.fretFrom) * this.fretSpacing,
-  )
-
-  readonly svgHeight = computed(
-    () => this.svgPadV * 2 + this.stringSpacing * (this.payload.strings.length - 1) + 20,
-  )
-
-  readonly fretIndices = computed(() => {
-    const count = this.payload.fretTo - this.payload.fretFrom + 1
-    return Array.from({ length: count }, (_, i) => i)
-  })
-
   readonly answerButtons = computed<string[]>(() => {
     const mode = this.payload.answerMode
     if (mode.mode === 'all_chromatic') return [...CHROMATIC]
@@ -551,6 +465,11 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
     return 'var(--primary-color)'
   })
 
+  readonly highlightPositions = computed<FretboardPosition[]>(() => {
+    const pos = this.currentPosition()
+    return pos ? [{ string: pos.string, fret: pos.fret }] : []
+  })
+
   ngOnInit(): void {
     this.pickNextPosition()
     this.startTimer()
@@ -558,35 +477,6 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.clearTimers()
-  }
-
-  fretX(fretIndex: number): number {
-    return this.svgPadH + fretIndex * this.fretSpacing
-  }
-
-  fretMidX(fretIndex: number): number {
-    return this.fretX(fretIndex) + this.fretSpacing / 2
-  }
-
-  stringY(stringNum: number): number {
-    const sorted = [...this.payload.strings].sort((a, b) => a - b)
-    const idx = sorted.indexOf(stringNum)
-    return this.svgPadV + idx * this.stringSpacing
-  }
-
-  noteDotX(): number {
-    const pos = this.currentPosition()
-    if (!pos) return 0
-    const fretIndex = pos.fret - this.payload.fretFrom
-    return this.fretMidX(fretIndex)
-  }
-
-  isMarkerFret(fret: number): boolean {
-    return FRET_MARKERS.has(fret)
-  }
-
-  isDoubleDotFret(fret: number): boolean {
-    return DOUBLE_DOT_FRETS.has(fret)
   }
 
   noteLabel(note: string): string {
@@ -734,22 +624,19 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
     const timer = this.payload.timer
     if (timer.mode === 'countdown') {
       this.countdownTotal = timer.seconds
-      this.countdownRemaining.set(timer.seconds)
-      this.timerRef = setInterval(() => {
-        this.countdownRemaining.update((n) => {
-          if (n <= 1) {
-            this.clearTimers()
-            this.wrongCount.update((c) => c + 1)
-            this.currentStreak.set(0)
-            this.advance()
-            return 0
-          }
-          return n - 1
-        })
-      }, 1000)
+      this.countdownTimer.start(
+        timer.seconds,
+        (remaining) => this.countdownRemaining.set(remaining),
+        () => {
+          this.clearTimers()
+          this.wrongCount.update((c) => c + 1)
+          this.currentStreak.set(0)
+          this.advance()
+        },
+      )
     } else if (timer.mode === 'metronome') {
       const ms = Math.round(60000 / timer.bpm)
-      this.timerRef = setInterval(() => {
+      this.metronomeRef = setInterval(() => {
         this.beatActive.set(true)
         setTimeout(() => this.beatActive.set(false), 100)
         this.advance()
@@ -758,9 +645,10 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
   }
 
   private clearTimers(): void {
-    if (this.timerRef) {
-      clearInterval(this.timerRef)
-      this.timerRef = null
+    this.countdownTimer.stop()
+    if (this.metronomeRef) {
+      clearInterval(this.metronomeRef)
+      this.metronomeRef = null
     }
     if (this.advanceTimeoutRef) {
       clearTimeout(this.advanceTimeoutRef)
