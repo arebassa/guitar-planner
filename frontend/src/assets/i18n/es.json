@@ -1087,6 +1087,19 @@
       }
     }
   },
+  "exercise_picker": {
+    "title": "Seleccionar ejercicio",
+    "search_placeholder": "Buscar por nombre...",
+    "clear_filters": "Limpiar filtros",
+    "empty": "No hay ejercicios con estos filtros",
+    "no_exercises": "No hay ejercicios en la biblioteca",
+    "load_error": "Error al cargar los ejercicios",
+    "filter": {
+      "category": "Categoría",
+      "type": "Tipo",
+      "difficulty": "Dificultad"
+    }
+  },
   "validation": {
     "exercise": {
       "name_required": "El nombre del ejercicio es obligatorio",
