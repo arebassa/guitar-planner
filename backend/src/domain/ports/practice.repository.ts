@@ -33,6 +33,13 @@ export interface ExerciseHistory {
   readonly hasUnmetCriteria: boolean
 }
 
+/** An Exercise loaded for a pinned block (ADR-0035): scoring fields plus the
+ *  data needed to decide whether to include it and to build its snapshot. */
+export interface PinnedExercise extends ExerciseForScoring {
+  readonly archived: boolean
+  readonly categoryName: string | null
+}
+
 export interface CreatePlannedExerciseData {
   exerciseId: string | null
   variationId: string | null
@@ -70,6 +77,7 @@ export interface UpdateScheduleData {
 export interface PracticeRepository {
   getCategoryDescendantIds(rootId: string): Promise<string[]>
   findEligibleExercises(categoryIds: string[]): Promise<ExerciseForScoring[]>
+  findExerciseForPinning(exerciseId: string): Promise<PinnedExercise | null>
   getExerciseHistories(exerciseIds: string[]): Promise<Map<string, ExerciseHistory>>
   getRecentlyPracticedIds(count: number): Promise<string[]>
   create(data: CreatePracticeData): Promise<Practice>

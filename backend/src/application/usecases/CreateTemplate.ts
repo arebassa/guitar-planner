@@ -1,10 +1,12 @@
 import { randomUUID } from 'crypto'
-import type { PracticeTemplate } from '../../domain/model/template.entity.js'
+import type { PracticeTemplate, BlockMode } from '../../domain/model/template.entity.js'
 import { validateTemplate, validateBlocks } from '../../domain/model/template.entity.js'
 import type { TemplateRepository, CreateBlockData } from '../../domain/ports/template.repository.js'
 
 export interface CreateBlockInput {
-  categoryId: string
+  mode?: BlockMode
+  categoryId?: string | null
+  exerciseId?: string | null
   durationPercent: number
   minExercises: number
   maxExercises: number
@@ -30,7 +32,9 @@ export class CreateTemplate {
     validateBlocks(input.blocks)
 
     const blocks: CreateBlockData[] = input.blocks.map((b) => ({
-      categoryId: b.categoryId,
+      mode: b.mode ?? 'category',
+      categoryId: b.categoryId ?? null,
+      exerciseId: b.exerciseId ?? null,
       durationPercent: b.durationPercent,
       minExercises: b.minExercises,
       maxExercises: b.maxExercises,

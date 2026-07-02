@@ -1,0 +1,91 @@
+import { describe, it, expect, vi } from 'vitest'
+import { GetBlockWarnings } from '../application/usecases/GetBlockWarnings.js'
+import type { TemplateRepository } from '../domain/ports/template.repository.js'
+import type { PracticeTemplate } from '../domain/model/template.entity.js'
+
+const pinnedBlock = {
+  id: 'block-1',
+  templateId: 'tmpl-1',
+  mode: 'pinned' as const,
+  categoryId: null,
+  categoryName: null,
+  exerciseId: 'ex-1',
+  exerciseName: 'Calentamiento',
+  durationPercent: 100,
+  minExercises: 1,
+  maxExercises: 1,
+  inheritSubcategories: true,
+  order: 1,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+}
+
+const template: PracticeTemplate = {
+  id: 'tmpl-1',
+  name: 'T',
+  description: null,
+  totalDurationMinutes: 60,
+  restBetweenExercises: true,
+  restDurationSeconds: 30,
+  longRestEveryNExercises: null,
+  archived: false,
+  blocks: [pinnedBlock],
+  createdAt: new Date(),
+  updatedAt: new Date(),
+}
+
+function makeRepo(overrides: Partial<TemplateRepository> = {}): TemplateRepository {
+  return {
+    findById: vi.fn().mockResolvedValue(template),
+    findAll: vi.fn().mockResolvedValue([]),
+    create: vi.fn().mockResolvedValue(template),
+    update: vi.fn().mockResolvedValue(template),
+    archive: vi.fn().mockResolvedValue(template),
+    isDefaultOptimalTemplate: vi.fn().mockResolvedValue(false),
+    countEligibleExercises: vi.fn().mockResolvedValue(5),
+    getPinnedExerciseStatus: vi.fn().mockResolvedValue(null),
+    ...overrides,
+  }
+}
+
+describe('GetBlockWarnings — pinned blocks (ADR-0035)', () => {
+  it('warns when the pinned exercise is archived', async () => {
+    const repo = makeRepo({
+      getPinnedExerciseStatus: vi
+        .fn()
+        .mockResolvedValue({ name: 'Calentamiento', archived: true, temporaryBlockUntil: null }),
+    })
+    const warnings = await new GetBlockWarnings(repo).execute('tmpl-1')
+    expect(warnings).toEqual([
+      {
+        kind: 'pinned',
+        blockId: 'block-1',
+        exerciseId: 'ex-1',
+        exerciseName: 'Calentamiento',
+        reason: 'archived',
+      },
+    ])
+  })
+
+  it('warns when the pinned exercise is temporarily blocked', async () => {
+    const repo = makeRepo({
+      getPinnedExerciseStatus: vi.fn().mockResolvedValue({
+        name: 'Calentamiento',
+        archived: false,
+        temporaryBlockUntil: new Date(Date.now() + 86_400_000),
+      }),
+    })
+    const warnings = await new GetBlockWarnings(repo).execute('tmpl-1')
+    expect(warnings[0]).toMatchObject({ kind: 'pinned', reason: 'temporarily_blocked' })
+  })
+
+  it('emits no warning when the pinned exercise is available', async () => {
+    const repo = makeRepo({
+      getPinnedExerciseStatus: vi
+        .fn()
+        .mockResolvedValue({ name: 'Calentamiento', archived: false, temporaryBlockUntil: null }),
+    })
+    const warnings = await new GetBlockWarnings(repo).execute('tmpl-1')
+    expect(warnings).toHaveLength(0)
+  })
+})

@@ -76,6 +76,7 @@ model Exercise {
   suggestedProgressions SuggestedProgression[]
   attachments           ExerciseAttachment[]
   bookReferences        BookReference[]
+  blocks                Block[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -143,8 +144,11 @@ model Block {
   id                   String           @id @default(uuid())
   templateId           String
   template             PracticeTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  categoryId           String
-  category             Category         @relation(fields: [categoryId], references: [id])
+  mode                 String           @default("category") // BlockMode: 'category' | 'pinned'
+  categoryId           String?
+  category             Category?        @relation(fields: [categoryId], references: [id])
+  exerciseId           String?
+  exercise             Exercise?        @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
   durationPercent      Float
   minExercises         Int
   maxExercises         Int
