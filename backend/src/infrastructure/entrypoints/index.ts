@@ -129,6 +129,13 @@ import { UpdateFretboardDrill } from '../../application/usecases/UpdateFretboard
 import { DeleteFretboardDrill } from '../../application/usecases/DeleteFretboardDrill.js'
 import { GetFretboardDrills } from '../../application/usecases/GetFretboardDrills.js'
 import { GetFretboardDrill } from '../../application/usecases/GetFretboardDrill.js'
+import { registerSweepDrillRoutes } from './routes/sweep-drill.routes.js'
+import { DatabaseSweepDrillAdapter } from '../adapters/sweep-drill/database-sweep-drill.adapter.js'
+import { CreateSweepDrill } from '../../application/usecases/CreateSweepDrill.js'
+import { UpdateSweepDrill } from '../../application/usecases/UpdateSweepDrill.js'
+import { DeleteSweepDrill } from '../../application/usecases/DeleteSweepDrill.js'
+import { ListSweepDrills } from '../../application/usecases/ListSweepDrills.js'
+import { GetSweepDrill } from '../../application/usecases/GetSweepDrill.js'
 import { registerBookReferenceRoutes } from './routes/book-reference.routes.js'
 import { DatabaseBookAdapter } from '../adapters/book/database-book.adapter.js'
 import { DatabaseBookReferenceAdapter } from '../adapters/book/database-book-reference.adapter.js'
@@ -183,6 +190,7 @@ const chordFingeringRepo = new DatabaseChordFingeringAdapter(prisma)
 const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
+const sweepDrillRepo = new DatabaseSweepDrillAdapter(prisma)
 const scaleRepo = new DatabaseScaleAdapter(prisma)
 const scaleTypeRepo = new DatabaseScaleTypeAdapter(prisma)
 
@@ -349,6 +357,14 @@ registerFretboardDrillRoutes(app, {
   delete: new DeleteFretboardDrill(fretboardDrillRepo),
   getAll: new GetFretboardDrills(fretboardDrillRepo),
   getOne: new GetFretboardDrill(fretboardDrillRepo),
+})
+
+registerSweepDrillRoutes(app, {
+  create: new CreateSweepDrill(sweepDrillRepo),
+  update: new UpdateSweepDrill(sweepDrillRepo),
+  delete: new DeleteSweepDrill(sweepDrillRepo),
+  getAll: new ListSweepDrills(sweepDrillRepo),
+  getOne: new GetSweepDrill(sweepDrillRepo),
 })
 
 registerScaleTypeRoutes(app, {
