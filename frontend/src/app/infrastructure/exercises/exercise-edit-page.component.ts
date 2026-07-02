@@ -10,6 +10,7 @@ import { ChordProgressionExerciseFormComponent } from './forms/chord-progression
 import { ScalesExerciseFormComponent } from './forms/scales-exercise-form.component'
 import { RepertoireExerciseFormComponent } from './forms/repertoire-exercise-form.component'
 import { FretboardNotesExerciseFormComponent } from './forms/fretboard-notes-exercise-form.component'
+import { FretboardSweepExerciseFormComponent } from './forms/fretboard-sweep-exercise-form.component'
 import type { Exercise } from '../../domain/exercise'
 
 const KNOWN_TYPES = new Set([
@@ -20,6 +21,7 @@ const KNOWN_TYPES = new Set([
   'scales',
   'repertoire',
   'fretboard_notes',
+  'fretboard_sweep',
 ])
 
 @Component({
@@ -35,6 +37,7 @@ const KNOWN_TYPES = new Set([
     ScalesExerciseFormComponent,
     RepertoireExerciseFormComponent,
     FretboardNotesExerciseFormComponent,
+    FretboardSweepExerciseFormComponent,
   ],
   template: `
     @if (loading()) {
@@ -71,6 +74,9 @@ const KNOWN_TYPES = new Set([
         }
         @case ('fretboard_notes') {
           <app-fretboard-notes-exercise-form [exerciseInput]="exercise()" />
+        }
+        @case ('fretboard_sweep') {
+          <app-fretboard-sweep-exercise-form [exerciseInput]="exercise()" />
         }
       }
     }

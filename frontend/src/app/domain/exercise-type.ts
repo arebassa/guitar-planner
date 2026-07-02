@@ -8,6 +8,7 @@ export const EXERCISE_TYPES = [
   'chord_changes',
   'repertoire',
   'fretboard_notes',
+  'fretboard_sweep',
 ] as const
 
 export type ExerciseType = (typeof EXERCISE_TYPES)[number]

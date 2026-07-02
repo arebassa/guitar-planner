@@ -52,6 +52,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_fretboard_notes',
     descKey: 'exercise.type_desc_fretboard_notes',
   },
+  {
+    type: 'fretboard_sweep',
+    icon: 'pi pi-arrows-v',
+    labelKey: 'exercise.type_fretboard_sweep',
+    descKey: 'exercise.type_desc_fretboard_sweep',
+  },
 ]
 
 @Component({
