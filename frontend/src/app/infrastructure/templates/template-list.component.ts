@@ -75,7 +75,7 @@ import type { PracticeTemplate } from '../../domain/template'
 
           <div class="blocks-row">
             @for (b of t.blocks; track b.id) {
-              <p-tag [value]="b.categoryName" />
+              <p-tag [value]="(b.mode === 'pinned' ? b.exerciseName : b.categoryName) ?? ''" />
             }
           </div>
 
