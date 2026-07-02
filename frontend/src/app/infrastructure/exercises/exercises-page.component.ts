@@ -436,6 +436,7 @@ export class ExercisesPageComponent implements OnInit {
     { value: 'chord_progression', labelKey: 'exercise.type_chord_progression', icon: 'pi-list' },
     { value: 'scales', labelKey: 'exercise.type_scales', icon: 'pi-sort-alt' },
     { value: 'repertoire', labelKey: 'exercise.type_repertoire', icon: 'pi-book' },
+    { value: 'fretboard_notes', labelKey: 'exercise.type_fretboard_notes', icon: 'pi-map' },
     { value: 'fretboard_sweep', labelKey: 'exercise.type_fretboard_sweep', icon: 'pi-arrows-v' },
   ]
 
