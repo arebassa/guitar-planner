@@ -5,6 +5,7 @@ import {
   inject,
   signal,
   computed,
+  effect,
   ChangeDetectorRef,
 } from '@angular/core'
 import { Router, ActivatedRoute } from '@angular/router'
@@ -27,6 +28,9 @@ import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/use
 import type { Practice, PlannedExercise, SuccessCriterionPayload } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
 import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-execution.component'
+import { FretboardSweepExecutionComponent } from '../exercise-types/fretboard-sweep-execution.component'
+import { SweepDrillService } from '../../application/sweep-drill.service'
+import type { SweepDrill } from '../../domain/sweep-drill'
 import { CriteriaListExecutionComponent } from '../shared/criteria-list-execution.component'
 
 const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
@@ -55,6 +59,7 @@ function formatTime(s: number): string {
     Editor,
     ScalesExecutionComponent,
     FretboardNotesExecutionComponent,
+    FretboardSweepExecutionComponent,
     CriteriaListExecutionComponent,
   ],
   styles: [
@@ -891,13 +896,36 @@ function formatTime(s: number): string {
                 </div>
               </div>
 
-              @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
+              @if (
+                currentExercise()!.snapshotExerciseType === 'fretboard_notes' ||
+                currentExercise()!.snapshotExerciseType === 'fretboard_sweep'
+              ) {
                 @if (!fretboardCompleted()) {
-                  <app-fretboard-notes-execution
-                    [payload]="$any(currentExercise()!.snapshotPayload)"
-                    [successCriteria]="currentExercise()!.snapshotSuccessCriteria"
-                    (completed)="onFretboardCompleted($event)"
-                  />
+                  @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
+                    <app-fretboard-notes-execution
+                      [payload]="$any(currentExercise()!.snapshotPayload)"
+                      [successCriteria]="currentExercise()!.snapshotSuccessCriteria"
+                      (completed)="onFretboardCompleted($event)"
+                    />
+                  } @else {
+                    @if (sweepDrillError()) {
+                      <p style="color: var(--red-400)">
+                        {{ 'fretboard_sweep.execution.drill_load_error' | translate }}
+                      </p>
+                    } @else if (sweepDrill(); as drill) {
+                      <app-fretboard-sweep-execution
+                        [payload]="$any(currentExercise()!.snapshotPayload)"
+                        [drill]="drill"
+                        [successCriterion]="
+                          currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
+                        "
+                        [keybindings]="keybindings()"
+                        (criterionResult)="onSweepCompleted($event)"
+                      />
+                    } @else {
+                      <p>{{ 'common.loading' | translate }}</p>
+                    }
+                  }
                   <div style="text-align: center">
                     <p-button
                       [text]="true"
@@ -1405,7 +1433,28 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private readonly practiceSvc = inject(PracticeService)
   private readonly bookRefSvc = inject(BookReferenceService)
   private readonly settingsSvc = inject(UserSettingsService)
+  private readonly sweepDrillSvc = inject(SweepDrillService)
   private readonly cdr = inject(ChangeDetectorRef)
+
+  readonly sweepDrill = signal<SweepDrill | null>(null)
+  readonly sweepDrillError = signal(false)
+  readonly defaultCriterion: SuccessCriterionPayload = { version: 1, type: 'free' }
+  private loadedSweepDrillId: string | null = null
+
+  constructor() {
+    // Load the referenced SweepDrill whenever the active exercise is a
+    // fretboard_sweep (its snapshot payload is a drill reference, not expanded).
+    effect(() => {
+      const pe = this.currentExercise()
+      if (pe?.snapshotExerciseType !== 'fretboard_sweep') return
+      const payload = pe.snapshotPayload as { sweepDrillId?: string } | null
+      const id = payload?.sweepDrillId ?? null
+      if (id && id !== this.loadedSweepDrillId) {
+        this.loadedSweepDrillId = id
+        void this.loadSweepDrill(id)
+      }
+    })
+  }
 
   readonly practice = signal<Practice | null>(null)
   readonly loading = signal(true)
@@ -1672,6 +1721,21 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.fretboardCompleted.set(true)
   }
 
+  onSweepCompleted(result: { met: boolean }): void {
+    this.criteriaMet.set(result.met)
+    this.fretboardCompleted.set(true)
+  }
+
+  private async loadSweepDrill(id: string): Promise<void> {
+    this.sweepDrillError.set(false)
+    this.sweepDrill.set(null)
+    try {
+      this.sweepDrill.set(await this.sweepDrillSvc.getById(id))
+    } catch {
+      this.sweepDrillError.set(true)
+    }
+  }
+
   hasTypeContent(_pe: PlannedExercise): boolean {
     return false
   }
@@ -1685,7 +1749,10 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   private resolveCriteriaMet(pe: PlannedExercise): boolean | null {
-    if (pe.snapshotExerciseType === 'fretboard_notes') {
+    if (
+      pe.snapshotExerciseType === 'fretboard_notes' ||
+      pe.snapshotExerciseType === 'fretboard_sweep'
+    ) {
       return this.criteriaMet()
     }
     const c = pe.snapshotSuccessCriteria
