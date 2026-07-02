@@ -375,6 +375,18 @@ model FretboardDrill {
   updatedAt     DateTime @updatedAt
 }
 
+model SweepDrill {
+  id           String   @id @default(uuid())
+  name         String
+  allowedNotes Json     @db.JsonB // string[] — subset of chromatic sharps
+  strings      Json     @db.JsonB // number[] — subset of 1..6
+  fretFrom     Int      @default(0) // 0–22
+  fretTo       Int      @default(12) // 0–22, must be > fretFrom
+  timer        Json     @db.JsonB // { mode: 'countdown', seconds: number } | { mode: 'free' }
+  noteCount    Int? // null = open session
+  createdAt    DateTime @default(now())
+}
+
 model ImportOperation {
   id            String        @id @default(uuid())
   filename      String

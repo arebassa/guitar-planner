@@ -36,7 +36,7 @@ export interface ValidationItem {
     `,
   ],
   template: `
-    @if (items().length > 0) {
+    @if (visible() && items().length > 0) {
       <div style="display:block;margin-bottom:12px">
         <p-message severity="warn" styleClass="w-full">
           <ul class="val-list">
@@ -59,6 +59,7 @@ export interface ValidationItem {
 })
 export class ValidationSummaryComponent {
   readonly items = input<ValidationItem[]>([])
+  readonly visible = input<boolean>(true)
 
   focus(fieldId: string): void {
     document.getElementById(fieldId)?.focus()

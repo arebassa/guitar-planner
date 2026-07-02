@@ -21,6 +21,7 @@
     "strumming_patterns": "Rasgueos",
     "chord_progressions": "Progresiones",
     "fretboard_drills": "Ejercicios de mástil",
+    "sweep_drills": "Sweep drills",
     "scale_types": "Tipos de escala",
     "scales": "Escalas",
     "books": "Libros",
@@ -904,6 +905,47 @@
         "metronome": "Metrónomo"
       }
     },
+    "sweep_drill": {
+      "title": "Sweep Drills",
+      "subtitle": "Configuraciones para practicar la localización de notas en todas las cuerdas",
+      "new": "Nuevo sweep drill",
+      "new_title": "Nuevo sweep drill",
+      "edit_title": "Editar sweep drill",
+      "search_placeholder": "Buscar sweep drill...",
+      "empty": "No hay sweep drills. Crea el primero.",
+      "empty_filtered": "No hay sweep drills que coincidan con los filtros.",
+      "load_error": "Error al cargar los sweep drills",
+      "save_error": "Error al guardar el drill",
+      "delete_confirm": "¿Eliminar el drill «{{name}}»?",
+      "delete_error": "Error al eliminar el sweep drill",
+      "strings_label": "cuerdas",
+      "notes_label": "notas",
+      "open_session": "Sesión abierta",
+      "field": {
+        "name": "Nombre",
+        "name_placeholder": "Ej: Notas naturales en cuerdas graves",
+        "allowed_notes": "Notas permitidas",
+        "natural_only": "Solo naturales",
+        "all_notes": "Todas",
+        "strings": "Cuerdas",
+        "fret_from": "Traste desde",
+        "fret_to": "Traste hasta",
+        "timer_mode": "Modo de timer",
+        "timer_countdown": "Cuenta atrás",
+        "timer_free": "Libre",
+        "countdown_seconds": "Segundos por nota",
+        "note_count": "Número de notas",
+        "infinite": "Sesión abierta"
+      },
+      "filter": {
+        "clear": "Limpiar filtros",
+        "timer_mode": "Temporizador"
+      },
+      "timer": {
+        "countdown": "Cuenta atrás",
+        "free": "Libre"
+      }
+    },
     "checklist_template": {
       "title": "Plantillas de criterios",
       "subtitle": "Listas reutilizables de criterios para tus ejercicios",
@@ -995,7 +1037,8 @@
     "remove": "Eliminar",
     "add": "Añadir",
     "duplicate": "Duplicar",
-    "view": "Ver"
+    "view": "Ver",
+    "confirm": "Confirmar"
   },
   "validation": {
     "exercise": {
@@ -1039,6 +1082,12 @@
     "checklist_template": {
       "name_required": "El nombre es obligatorio",
       "items_required": "La plantilla debe tener al menos un criterio"
+    },
+    "sweep_drill": {
+      "name_required": "El nombre es obligatorio",
+      "notes_required": "Selecciona al menos una nota",
+      "strings_required": "Selecciona al menos una cuerda",
+      "fret_range_invalid": "El traste hasta debe ser mayor que el traste desde"
     }
   },
   "form": {

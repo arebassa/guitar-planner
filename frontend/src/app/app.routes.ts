@@ -28,6 +28,8 @@ import { LibraryBookFormPageComponent } from './infrastructure/library/library-b
 import { LibraryBookDetailPageComponent } from './infrastructure/library/library-book-detail-page.component'
 import { LibraryFretboardDrillsPageComponent } from './infrastructure/library/library-fretboard-drills-page.component'
 import { LibraryFretboardDrillFormPageComponent } from './infrastructure/library/library-fretboard-drill-form-page.component'
+import { LibrarySweepDrillsPageComponent } from './infrastructure/library/library-sweep-drills-page.component'
+import { LibrarySweepDrillFormPageComponent } from './infrastructure/library/library-sweep-drill-form-page.component'
 import { LibraryScalesPageComponent } from './infrastructure/library/library-scales-page.component'
 import { LibraryScaleFormPageComponent } from './infrastructure/library/library-scale-form-page.component'
 import { LibraryScaleDetailPageComponent } from './infrastructure/library/library-scale-detail-page.component'
@@ -129,6 +131,14 @@ export const routes: Routes = [
               { path: '', component: LibraryFretboardDrillsPageComponent },
               { path: 'new', component: LibraryFretboardDrillFormPageComponent },
               { path: ':id/edit', component: LibraryFretboardDrillFormPageComponent },
+            ],
+          },
+          {
+            path: 'sweep-drills',
+            children: [
+              { path: '', component: LibrarySweepDrillsPageComponent },
+              { path: 'new', component: LibrarySweepDrillFormPageComponent },
+              { path: ':id/edit', component: LibrarySweepDrillFormPageComponent },
             ],
           },
           {
