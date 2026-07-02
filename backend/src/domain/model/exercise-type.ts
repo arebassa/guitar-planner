@@ -5,6 +5,7 @@ export const EXERCISE_TYPE = {
   STRUMMING: 'strumming',
   CHORD_PROGRESSION: 'chord_progression',
   FRETBOARD_NOTES: 'fretboard_notes',
+  FRETBOARD_SWEEP: 'fretboard_sweep',
   SCALES: 'scales',
 } as const
 

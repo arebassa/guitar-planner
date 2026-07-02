@@ -4,6 +4,7 @@ export interface ExecutionKeybindings {
   fail: string
   register: string
   skip: string
+  nextNote: string
 }
 
 export const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
@@ -12,6 +13,7 @@ export const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
   fail: 'f',
   register: 'Enter',
   skip: 's',
+  nextNote: 'n',
 }
 
 export interface UserSettings {

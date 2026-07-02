@@ -1058,6 +1058,35 @@
     "view": "Ver",
     "confirm": "Confirmar"
   },
+  "fretboard_sweep": {
+    "execution": {
+      "strings": "cuerdas",
+      "notes": "notas",
+      "timer_free": "Libre",
+      "open_session": "Sesión abierta",
+      "allowed_notes": "Notas",
+      "show_fretboard_toggle": "Mostrar posiciones en el mástil",
+      "fretboard_toggle_hint": "Desactívalo para practicar de memoria",
+      "start": "Empezar",
+      "note_counter": "Nota {{current}} / {{total}}",
+      "note_counter_open": "Nota {{current}}",
+      "finish_early": "Terminar",
+      "seconds_label": "s",
+      "next": "Siguiente",
+      "bpm_reference": "Objetivo BPM:",
+      "criterion_met": "Criterio conseguido",
+      "criterion_not_met": "Criterio no conseguido",
+      "back_to_practice": "Volver a la práctica",
+      "met": "Lo conseguí",
+      "not_met": "No lo conseguí",
+      "drill_load_error": "Error al cargar el sweep drill",
+      "summary": {
+        "notes_shown": "Notas presentadas",
+        "correct": "Aciertos",
+        "best_streak": "Mejor racha"
+      }
+    }
+  },
   "validation": {
     "exercise": {
       "name_required": "El nombre del ejercicio es obligatorio",
@@ -1123,6 +1152,7 @@
       "fail": "Fallar ejercicio",
       "register": "Registrar ejecución",
       "skip": "Saltar ejercicio",
+      "next_note": "Siguiente nota (sweep)",
       "capture_hint": "Presiona una tecla...",
       "change": "Cambiar",
       "saved": "Ajustes guardados"

@@ -5,6 +5,7 @@ import {
   inject,
   signal,
   computed,
+  effect,
   input,
   output,
 } from '@angular/core'
@@ -21,7 +22,10 @@ import { CriterionCounterComponent } from '../shared/criterion-counter.component
 import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.component'
 import { NgComponentOutlet } from '@angular/common'
 import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-execution.component'
+import { FretboardSweepExecutionComponent } from '../exercise-types/fretboard-sweep-execution.component'
 import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
+import { SweepDrillService } from '../../application/sweep-drill.service'
+import type { SweepDrill } from '../../domain/sweep-drill'
 
 @Component({
   selector: 'app-practice-execution',
@@ -36,6 +40,7 @@ import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-reg
     CriterionCounterComponent,
     CriterionConsecutiveComponent,
     FretboardNotesExecutionComponent,
+    FretboardSweepExecutionComponent,
   ],
   styles: [
     `
@@ -103,6 +108,25 @@ import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-reg
               [successCriteria]="currentExercise()!.snapshotSuccessCriteria"
               (completed)="onFretboardCompleted($event)"
             />
+          </div>
+        } @else if (currentExercise()!.snapshotExerciseType === 'fretboard_sweep') {
+          <div class="exercise-card">
+            <h3>{{ currentExercise()!.snapshotExerciseName }}</h3>
+            @if (sweepDrillError()) {
+              <p style="color: var(--red-400)">
+                {{ 'fretboard_sweep.execution.drill_load_error' | translate }}
+              </p>
+            } @else if (sweepDrill(); as drill) {
+              <app-fretboard-sweep-execution
+                [payload]="$any(currentExercise()!.snapshotPayload)"
+                [drill]="drill"
+                [successCriterion]="currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion"
+                [keybindings]="keybindings()"
+                (criterionResult)="onSweepCompleted($event)"
+              />
+            } @else {
+              <p>{{ 'common.loading' | translate }}</p>
+            }
           </div>
         } @else {
           <div class="exercise-card">
@@ -226,6 +250,7 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
   private readonly svc = inject(PracticeService)
   private readonly settingsSvc = inject(UserSettingsService)
   private readonly registry = inject(ExerciseTypeRegistryService)
+  private readonly sweepDrillService = inject(SweepDrillService)
 
   practice = signal<Practice>(null!)
   rating = signal(0)
@@ -237,9 +262,31 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
   restCountdown = signal(0)
   keybindings = signal<ExecutionKeybindings>(DEFAULT_KEYBINDINGS)
 
+  readonly sweepDrill = signal<SweepDrill | null>(null)
+  readonly sweepDrillError = signal(false)
+  readonly defaultCriterion: SuccessCriterionPayload = { version: 1, type: 'free' }
+  private loadedSweepDrillId: string | null = null
+
   private timerRef: ReturnType<typeof setInterval> | null = null
   private restRef: ReturnType<typeof setInterval> | null = null
   private startedAt = Date.now()
+
+  constructor() {
+    // Load the referenced SweepDrill whenever the active exercise is a
+    // fretboard_sweep, so the execution component receives it as an input.
+    effect(() => {
+      const p = this.practice()
+      if (!p) return
+      const pe = this.currentExercise()
+      if (pe?.snapshotExerciseType !== 'fretboard_sweep') return
+      const payload = pe.snapshotPayload as { sweepDrillId?: string } | null
+      const id = payload?.sweepDrillId ?? null
+      if (id && id !== this.loadedSweepDrillId) {
+        this.loadedSweepDrillId = id
+        void this.loadSweepDrill(id)
+      }
+    })
+  }
 
   readonly currentExercise = computed<PlannedExercise | null>(() => {
     return this.practice().plannedExercises.find((pe) => pe.state === 'pending') ?? null
@@ -303,6 +350,30 @@ export class PracticeExecutionComponent implements OnInit, OnDestroy {
     this.practice.set(updated)
     this.resetForm()
     this.checkAndStartRest()
+  }
+
+  async onSweepCompleted(result: { met: boolean }): Promise<void> {
+    const pe = this.currentExercise()
+    if (!pe) return
+    const updated = await this.svc.execute(this.practice().id, pe.id, {
+      rating: 3,
+      actualBpm: null,
+      criteriaMet: result.met,
+      notes: null,
+    })
+    this.practice.set(updated)
+    this.resetForm()
+    this.checkAndStartRest()
+  }
+
+  private async loadSweepDrill(id: string): Promise<void> {
+    this.sweepDrillError.set(false)
+    this.sweepDrill.set(null)
+    try {
+      this.sweepDrill.set(await this.sweepDrillService.getById(id))
+    } catch {
+      this.sweepDrillError.set(true)
+    }
   }
 
   async pause(): Promise<void> {
