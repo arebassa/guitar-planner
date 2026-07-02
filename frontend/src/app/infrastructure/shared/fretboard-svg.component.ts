@@ -28,17 +28,19 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
       style="display: block; max-width: 100%"
     >
       <!-- String names -->
-      @for (s of sortedStrings(); track s) {
-        <text
-          [attr.x]="12"
-          [attr.y]="stringY(s) + 4"
-          text-anchor="middle"
-          font-size="11"
-          fill="var(--text-color-secondary)"
-          font-family="var(--font-mono, monospace)"
-        >
-          {{ stringName(s) }}
-        </text>
+      @if (showStringNames()) {
+        @for (s of sortedStrings(); track s) {
+          <text
+            [attr.x]="12"
+            [attr.y]="stringY(s) + 4"
+            text-anchor="middle"
+            font-size="11"
+            fill="var(--text-color-secondary)"
+            font-family="var(--font-mono, monospace)"
+          >
+            {{ stringName(s) }}
+          </text>
+        }
       }
 
       <!-- String lines -->
@@ -110,8 +112,8 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
           [attr.cx]="posX(pos)"
           [attr.cy]="stringY(pos.string)"
           r="11"
-          [attr.fill]="pos.fret === 0 ? 'transparent' : highlightColor()"
-          [attr.stroke]="highlightColor()"
+          [attr.fill]="isOpenRing(pos) ? 'transparent' : highlightColor()"
+          [attr.stroke]="isOpenRing(pos) ? highlightColor() : 'var(--surface-card)'"
           stroke-width="2"
         />
       }
@@ -124,6 +126,10 @@ export class FretboardSvgComponent {
   readonly strings = input.required<number[]>()
   readonly highlightedPositions = input<FretboardPosition[]>([])
   readonly highlightColor = input<string>('var(--primary-color)')
+  /** Show string-name labels (e B G D A E) on the left. */
+  readonly showStringNames = input<boolean>(true)
+  /** Render open strings (fret 0) as a hollow ring instead of a filled dot. */
+  readonly openStringAsRing = input<boolean>(true)
 
   readonly padH = 40
   readonly padV = 20
@@ -153,6 +159,10 @@ export class FretboardSvgComponent {
 
   posX(pos: FretboardPosition): number {
     return this.fretMidX(pos.fret - this.fretFrom())
+  }
+
+  isOpenRing(pos: FretboardPosition): boolean {
+    return this.openStringAsRing() && pos.fret === 0
   }
 
   isMarkerFret(fret: number): boolean {
