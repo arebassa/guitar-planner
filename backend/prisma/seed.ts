@@ -1450,6 +1450,9 @@ async function main() {
   console.log(`✓ ${fretboardDrillDefs.length} fretboard drills`)
 
   // 4. Exercises
+  // chord_progression exercises reference a StrummingPattern (patterns are
+  // seeded above). Without a real ref the renderer/execution show no rhythm.
+  const seedStrummingPattern = await prisma.strummingPattern.findFirst()
   for (const ex of exerciseDefs) {
     const categoryIds = ex.categoryKeys.map((k) => idByKey[k]).filter(Boolean)
     const exType = ex.type ?? 'free'
@@ -1460,7 +1463,10 @@ async function main() {
     } else if (exType === 'chord_changes' && ex.chordChangesPayload) {
       payload = ex.chordChangesPayload
     } else if (exType === 'chord_progression' && ex.chordProgressionPayload) {
-      payload = ex.chordProgressionPayload
+      payload = {
+        ...ex.chordProgressionPayload,
+        strummingPatternRef: seedStrummingPattern?.id ?? null,
+      }
     }
     const successCriteria =
       (ex.successCriterionType === 'repetitions' ||
@@ -1674,6 +1680,35 @@ async function main() {
   console.log(`✓ ${bookDefs.length} books`)
 
   await seedFingerings()
+  await pinChordChangesFingerings()
+}
+
+// Pin a real ChordFingering to each chord in chord_changes exercises so the
+// screen renderer and execution show fretboard diagrams. Runs as a post-pass
+// because chord fingerings are seeded after the exercises (seedFingerings).
+async function pinChordChangesFingerings(): Promise<void> {
+  const exercises = await prisma.exercise.findMany({ where: { type: 'chord_changes' } })
+  let updated = 0
+  for (const ex of exercises) {
+    const payload = ex.payload as unknown as {
+      chords?: { chordId: string; fingeringId: string | null }[]
+    } | null
+    if (!payload?.chords?.length) continue
+    let changed = false
+    for (const ref of payload.chords) {
+      if (ref.fingeringId) continue
+      const fingering = await prisma.chordFingering.findFirst({ where: { chordId: ref.chordId } })
+      if (fingering) {
+        ref.fingeringId = fingering.id
+        changed = true
+      }
+    }
+    if (changed) {
+      await prisma.exercise.update({ where: { id: ex.id }, data: { payload: payload as object } })
+      updated++
+    }
+  }
+  console.log(`✓ pinned fingerings on ${updated} chord_changes exercises`)
 }
 
 // ─── Chord fingerings from @tombatossals/chords-db ─────────────────────────────
