@@ -1,0 +1,497 @@
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core'
+import {
+  FormGroup,
+  FormControl,
+  Validators,
+  ReactiveFormsModule,
+  FormsModule,
+} from '@angular/forms'
+import { toSignal } from '@angular/core/rxjs-interop'
+import { TranslatePipe, TranslateService } from '@ngx-translate/core'
+import { InputText } from 'primeng/inputtext'
+import { InputNumber } from 'primeng/inputnumber'
+import { Select } from 'primeng/select'
+import { SelectButton } from 'primeng/selectbutton'
+import { Button } from 'primeng/button'
+import { Skeleton } from 'primeng/skeleton'
+import { Tooltip } from 'primeng/tooltip'
+import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
+import { ScaleService } from '../../application/scale.service'
+import { deriveScaleDegrees, type Scale, type DegreeInfo } from '../../domain/scale'
+import type { DegreesDrill, AdvanceMode } from '../../domain/degrees-drill'
+
+export interface DegreesDrillFormValue {
+  name: string
+  scaleId: string
+  selectedDegrees: number[]
+  sequenceLength: number
+  advanceMode: AdvanceMode
+  beatsPerChord: number
+}
+
+@Component({
+  selector: 'app-degrees-drill-form',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    TranslatePipe,
+    InputText,
+    InputNumber,
+    Select,
+    SelectButton,
+    Button,
+    Skeleton,
+    Tooltip,
+    ValidationSummaryComponent,
+  ],
+  styles: [
+    `
+      .degrees-drill-form {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 24px;
+      }
+      .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .form-label {
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--text-color-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .toggle-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .toggle-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 14px;
+        border-radius: 4px;
+        cursor: pointer;
+        border: 1px solid var(--surface-border);
+        background: var(--surface-card);
+        color: var(--text-color);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        transition:
+          background 0.15s,
+          color 0.15s,
+          border-color 0.15s;
+        user-select: none;
+        min-width: 48px;
+        text-align: center;
+      }
+      .toggle-chip:hover {
+        background: var(--surface-hover);
+      }
+      .toggle-chip.active {
+        background: var(--primary-color);
+        color: var(--primary-color-text);
+        border-color: var(--primary-color);
+      }
+      .toggle-chip.minor:not(.active) {
+        color: var(--text-color-secondary);
+      }
+      .toggle-chip.diminished:not(.active) {
+        color: var(--text-color-secondary);
+        font-style: italic;
+      }
+      .shortcut-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+        flex-wrap: wrap;
+      }
+      .conditional-input {
+        margin-top: 10px;
+      }
+      .help-text {
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+        margin: 0;
+        font-style: italic;
+      }
+      .error-text {
+        color: var(--danger-color);
+        font-size: var(--text-sm);
+        margin-top: 2px;
+      }
+      .form-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 8px;
+        padding-top: 16px;
+        border-top: 1px solid var(--surface-border);
+      }
+      @media (max-width: 767px) {
+        .degrees-drill-form {
+          padding: 16px;
+        }
+        .form-actions {
+          flex-direction: column-reverse;
+          align-items: stretch;
+        }
+      }
+    `,
+  ],
+  template: `
+    <div class="degrees-drill-form" [formGroup]="form">
+      <!-- Nombre -->
+      <div class="form-field">
+        <label class="form-label" for="drill-name">{{
+          'library.degrees_drill.field.name' | translate
+        }}</label>
+        <input
+          pInputText
+          id="drill-name"
+          formControlName="name"
+          style="width:100%"
+          [placeholder]="'library.degrees_drill.field.name_placeholder' | translate"
+          (blur)="isTouched.set(true)"
+        />
+      </div>
+
+      <!-- Escala -->
+      <div class="form-field">
+        <label class="form-label" for="drill-scale">{{
+          'library.degrees_drill.field.scale' | translate
+        }}</label>
+        @if (scalesLoading()) {
+          <p-skeleton height="40px" />
+        } @else {
+          <p-select
+            id="drill-scale"
+            [options]="availableScales()"
+            [ngModel]="selectedScaleId()"
+            [ngModelOptions]="{ standalone: true }"
+            optionLabel="name"
+            optionValue="id"
+            [filter]="true"
+            filterBy="name"
+            [placeholder]="'library.degrees_drill.field.scale_placeholder' | translate"
+            [showClear]="true"
+            styleClass="w-full"
+            (onChange)="onScaleChange($event.value)"
+          />
+          @if (availableScales().length === 0) {
+            <p class="help-text">{{ 'library.degrees_drill.field.no_scales' | translate }}</p>
+          }
+        }
+        @if (isTouched() && !selectedScaleId()) {
+          <span class="error-text">{{
+            'validation.degrees_drill.scale_required' | translate
+          }}</span>
+        }
+      </div>
+
+      <!-- Grados -->
+      <div class="form-field">
+        <label class="form-label">{{ 'library.degrees_drill.field.degrees' | translate }}</label>
+        @if (!selectedScale()) {
+          <p class="help-text">{{ 'library.degrees_drill.field.degrees_hint' | translate }}</p>
+        } @else {
+          <div class="toggle-group">
+            @for (degree of availableDegrees(); track degree.index) {
+              <span
+                class="toggle-chip"
+                [class.active]="selectedDegrees().includes(degree.index)"
+                [class.major]="degree.quality === 'major'"
+                [class.minor]="degree.quality === 'minor'"
+                [class.diminished]="degree.quality === 'diminished'"
+                (click)="toggleDegree(degree.index)"
+                >{{ degree.roman }}</span
+              >
+            }
+          </div>
+          <div class="shortcut-row">
+            <p-button
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [label]="'library.degrees_drill.field.select_all' | translate"
+              (onClick)="selectAllDegrees()"
+            />
+            <p-button
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [label]="'library.degrees_drill.field.select_primary' | translate"
+              (onClick)="selectPrimaryDegrees()"
+            />
+          </div>
+        }
+        @if (noDegreeSelected() && isTouched() && selectedScale()) {
+          <span class="error-text">{{
+            'validation.degrees_drill.degrees_required' | translate
+          }}</span>
+        }
+      </div>
+
+      <!-- Longitud de secuencia -->
+      <div class="form-field">
+        <label class="form-label" for="drill-sequence-length">{{
+          'library.degrees_drill.field.sequence_length' | translate
+        }}</label>
+        <p-inputnumber
+          inputId="drill-sequence-length"
+          formControlName="sequenceLength"
+          [min]="2"
+          [max]="32"
+          [showButtons]="true"
+          buttonLayout="horizontal"
+          incrementButtonIcon="pi pi-plus"
+          decrementButtonIcon="pi pi-minus"
+          suffix=" acordes"
+          styleClass="w-full"
+        />
+      </div>
+
+      <!-- Modo de avance -->
+      <div class="form-field">
+        <label class="form-label">{{
+          'library.degrees_drill.field.advance_mode' | translate
+        }}</label>
+        <p-selectbutton
+          [options]="advanceModeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="advanceMode()"
+          [ngModelOptions]="{ standalone: true }"
+          [allowEmpty]="false"
+          (onChange)="setAdvanceMode($event.value)"
+        />
+
+        @if (advanceMode() === 'bpm') {
+          <div class="form-field conditional-input">
+            <label class="form-label" for="drill-beats-per-chord">{{
+              'library.degrees_drill.field.beats_per_chord' | translate
+            }}</label>
+            <p-inputnumber
+              inputId="drill-beats-per-chord"
+              formControlName="beatsPerChord"
+              [min]="1"
+              [max]="16"
+              [showButtons]="true"
+              buttonLayout="horizontal"
+              incrementButtonIcon="pi pi-plus"
+              decrementButtonIcon="pi pi-minus"
+              suffix=" tiempos"
+            />
+            <p class="help-text">{{ 'library.degrees_drill.field.beats_hint' | translate }}</p>
+          </div>
+        }
+      </div>
+
+      <app-validation-summary
+        [items]="pendingValidations()"
+        [visible]="isTouched() && !canSave()"
+      />
+
+      <div class="form-actions">
+        <p-button
+          severity="secondary"
+          [label]="'action.cancel' | translate"
+          (onClick)="cancelled.emit()"
+        />
+        <span [pTooltip]="firstValidationMsg()" tooltipPosition="top">
+          <p-button
+            [label]="'action.save' | translate"
+            [loading]="saving"
+            [disabled]="!canSave()"
+            (onClick)="onSave()"
+          />
+        </span>
+      </div>
+    </div>
+  `,
+})
+export class DegreesDrillFormComponent implements OnInit {
+  @Input() initialValue: DegreesDrill | null = null
+  @Input() saving = false
+  @Output() formSaved = new EventEmitter<DegreesDrillFormValue>()
+  @Output() cancelled = new EventEmitter<void>()
+
+  private readonly scaleService = inject(ScaleService)
+  private readonly t = inject(TranslateService)
+
+  readonly form = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(1)],
+    }),
+    sequenceLength: new FormControl(8, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(2)],
+    }),
+    beatsPerChord: new FormControl(4, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(1)],
+    }),
+  })
+
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  })
+
+  readonly selectedScaleId = signal<string | null>(null)
+  readonly selectedDegrees = signal<number[]>([])
+  readonly advanceMode = signal<AdvanceMode>('bpm')
+  readonly isTouched = signal(false)
+
+  readonly scalesLoading = signal(true)
+  readonly availableScales = signal<Scale[]>([])
+
+  readonly selectedScale = computed<Scale | null>(
+    () => this.availableScales().find((s) => s.id === this.selectedScaleId()) ?? null,
+  )
+  readonly availableDegrees = computed<DegreeInfo[]>(() =>
+    this.selectedScale() ? deriveScaleDegrees(this.selectedScale()!) : [],
+  )
+  readonly noDegreeSelected = computed(() => this.selectedDegrees().length === 0)
+
+  readonly advanceModeOptions = [
+    { value: 'bpm' as const, label: this.t.instant('library.degrees_drill.field.advance_bpm') },
+    {
+      value: 'manual' as const,
+      label: this.t.instant('library.degrees_drill.field.advance_manual'),
+    },
+  ]
+
+  readonly pendingValidations = computed<ValidationItem[]>(() => {
+    this.formValue() // reactivity on form changes
+    if (!this.isTouched()) return []
+    const items: ValidationItem[] = []
+    const v = this.form.getRawValue()
+    if (!v.name.trim())
+      items.push({ key: 'validation.degrees_drill.name_required', fieldId: 'drill-name' })
+    if (!this.selectedScaleId())
+      items.push({ key: 'validation.degrees_drill.scale_required', fieldId: 'drill-scale' })
+    if (this.noDegreeSelected())
+      items.push({ key: 'validation.degrees_drill.degrees_required', fieldId: '' })
+    if (v.sequenceLength < 2)
+      items.push({
+        key: 'validation.degrees_drill.sequence_length',
+        fieldId: 'drill-sequence-length',
+      })
+    if (this.advanceMode() === 'bpm' && v.beatsPerChord < 1)
+      items.push({
+        key: 'validation.degrees_drill.beats_per_chord',
+        fieldId: 'drill-beats-per-chord',
+      })
+    return items
+  })
+
+  readonly canSave = computed(() => {
+    this.formValue()
+    return this.form.valid && !!this.selectedScaleId() && !this.noDegreeSelected()
+  })
+
+  firstValidationMsg(): string | undefined {
+    const key = this.pendingValidations()[0]?.key
+    return key ? this.t.instant(key) : undefined
+  }
+
+  async ngOnInit(): Promise<void> {
+    await this.loadScales()
+    if (this.initialValue) this.fillFromDrill(this.initialValue)
+  }
+
+  private async loadScales(): Promise<void> {
+    this.scalesLoading.set(true)
+    try {
+      this.availableScales.set(await this.scaleService.getAll())
+    } finally {
+      this.scalesLoading.set(false)
+    }
+  }
+
+  private fillFromDrill(drill: DegreesDrill): void {
+    this.form.patchValue({
+      name: drill.name,
+      sequenceLength: drill.sequenceLength,
+      beatsPerChord: drill.beatsPerChord,
+    })
+    this.selectedScaleId.set(drill.scaleId)
+    this.advanceMode.set(drill.advanceMode)
+    this.selectedDegrees.set([...drill.selectedDegrees])
+    if (drill.advanceMode === 'manual') {
+      this.form.controls.beatsPerChord.clearValidators()
+      this.form.controls.beatsPerChord.updateValueAndValidity()
+    }
+  }
+
+  onScaleChange(scaleId: string | null): void {
+    this.selectedScaleId.set(scaleId)
+    this.selectedDegrees.set([])
+    if (scaleId) this.selectedDegrees.set(this.availableDegrees().map((d) => d.index))
+    this.isTouched.set(true)
+  }
+
+  toggleDegree(index: number): void {
+    const current = this.selectedDegrees()
+    if (current.includes(index)) {
+      if (current.length > 1) this.selectedDegrees.set(current.filter((i) => i !== index))
+    } else {
+      this.selectedDegrees.set([...current, index].sort((a, b) => a - b))
+    }
+    this.isTouched.set(true)
+  }
+
+  selectAllDegrees(): void {
+    this.selectedDegrees.set(this.availableDegrees().map((d) => d.index))
+    this.isTouched.set(true)
+  }
+
+  selectPrimaryDegrees(): void {
+    const majors = this.availableDegrees()
+      .filter((d) => d.quality === 'major')
+      .map((d) => d.index)
+      .slice(0, 3)
+    this.selectedDegrees.set(majors.length ? majors : this.availableDegrees().map((d) => d.index))
+    this.isTouched.set(true)
+  }
+
+  setAdvanceMode(mode: AdvanceMode): void {
+    this.advanceMode.set(mode)
+    if (mode === 'manual') {
+      this.form.controls.beatsPerChord.clearValidators()
+    } else {
+      this.form.controls.beatsPerChord.setValidators([Validators.required, Validators.min(1)])
+    }
+    this.form.controls.beatsPerChord.updateValueAndValidity()
+  }
+
+  onSave(): void {
+    this.isTouched.set(true)
+    if (!this.canSave()) return
+    const raw = this.form.getRawValue()
+    this.formSaved.emit({
+      name: raw.name.trim(),
+      scaleId: this.selectedScaleId()!,
+      selectedDegrees: this.selectedDegrees(),
+      sequenceLength: raw.sequenceLength,
+      advanceMode: this.advanceMode(),
+      beatsPerChord: raw.beatsPerChord,
+    })
+  }
+}

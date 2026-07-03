@@ -345,6 +345,7 @@ model Scale {
   scaleTypeId String
   scaleType   ScaleType        @relation(fields: [scaleTypeId], references: [id])
   fingerings  ScaleFingering[]
+  degreesDrills DegreesDrill[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
@@ -377,6 +378,18 @@ model FretboardDrill {
   onWrongAnswer String   // 'auto_advance' | 'manual_advance' | 'block_until_correct'
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+}
+
+model DegreesDrill {
+  id              String   @id @default(uuid())
+  name            String
+  scaleId         String
+  scale           Scale    @relation(fields: [scaleId], references: [id], onDelete: Cascade)
+  selectedDegrees Int[]    // 0-based indices into Scale.scaleType.intervals — at least 1
+  sequenceLength  Int      @default(8)
+  advanceMode     String   @default("bpm") // 'bpm' | 'manual'
+  beatsPerChord   Int      @default(4)
+  createdAt       DateTime @default(now())
 }
 
 model SweepDrill {

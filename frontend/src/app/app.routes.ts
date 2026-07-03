@@ -31,6 +31,8 @@ import { LibraryFretboardDrillsPageComponent } from './infrastructure/library/li
 import { LibraryFretboardDrillFormPageComponent } from './infrastructure/library/library-fretboard-drill-form-page.component'
 import { LibrarySweepDrillsPageComponent } from './infrastructure/library/library-sweep-drills-page.component'
 import { LibrarySweepDrillFormPageComponent } from './infrastructure/library/library-sweep-drill-form-page.component'
+import { LibraryDegreesDrillsPageComponent } from './infrastructure/library/library-degrees-drills-page.component'
+import { LibraryDegreesDrillFormPageComponent } from './infrastructure/library/library-degrees-drill-form-page.component'
 import { LibraryScalesPageComponent } from './infrastructure/library/library-scales-page.component'
 import { LibraryScaleFormPageComponent } from './infrastructure/library/library-scale-form-page.component'
 import { LibraryScaleDetailPageComponent } from './infrastructure/library/library-scale-detail-page.component'
@@ -167,6 +169,17 @@ export const routes: Routes = [
               {
                 path: ':id/edit',
                 component: LibrarySweepDrillFormPageComponent,
+              },
+            ],
+          },
+          {
+            path: 'degrees-drills',
+            children: [
+              { path: '', component: LibraryDegreesDrillsPageComponent },
+              { path: 'new', component: LibraryDegreesDrillFormPageComponent },
+              {
+                path: ':id/edit',
+                component: LibraryDegreesDrillFormPageComponent,
               },
             ],
           },

@@ -137,6 +137,13 @@ import { UpdateSweepDrill } from '../../application/usecases/UpdateSweepDrill.js
 import { DeleteSweepDrill } from '../../application/usecases/DeleteSweepDrill.js'
 import { ListSweepDrills } from '../../application/usecases/ListSweepDrills.js'
 import { GetSweepDrill } from '../../application/usecases/GetSweepDrill.js'
+import { registerDegreesDrillRoutes } from './routes/degrees-drill.routes.js'
+import { DatabaseDegreesDrillAdapter } from '../adapters/degrees-drill/database-degrees-drill.adapter.js'
+import { CreateDegreesDrill } from '../../application/usecases/CreateDegreesDrill.js'
+import { UpdateDegreesDrill } from '../../application/usecases/UpdateDegreesDrill.js'
+import { DeleteDegreesDrill } from '../../application/usecases/DeleteDegreesDrill.js'
+import { ListDegreesDrills } from '../../application/usecases/ListDegreesDrills.js'
+import { GetDegreesDrill } from '../../application/usecases/GetDegreesDrill.js'
 import { registerBookReferenceRoutes } from './routes/book-reference.routes.js'
 import { DatabaseBookAdapter } from '../adapters/book/database-book.adapter.js'
 import { DatabaseBookReferenceAdapter } from '../adapters/book/database-book-reference.adapter.js'
@@ -192,6 +199,7 @@ const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
 const sweepDrillRepo = new DatabaseSweepDrillAdapter(prisma)
+const degreesDrillRepo = new DatabaseDegreesDrillAdapter(prisma)
 const scaleRepo = new DatabaseScaleAdapter(prisma)
 const scaleTypeRepo = new DatabaseScaleTypeAdapter(prisma)
 
@@ -367,6 +375,14 @@ registerSweepDrillRoutes(app, {
   delete: new DeleteSweepDrill(sweepDrillRepo),
   getAll: new ListSweepDrills(sweepDrillRepo),
   getOne: new GetSweepDrill(sweepDrillRepo),
+})
+
+registerDegreesDrillRoutes(app, {
+  create: new CreateDegreesDrill(degreesDrillRepo),
+  update: new UpdateDegreesDrill(degreesDrillRepo),
+  delete: new DeleteDegreesDrill(degreesDrillRepo),
+  getAll: new ListDegreesDrills(degreesDrillRepo),
+  getOne: new GetDegreesDrill(degreesDrillRepo),
 })
 
 registerScaleTypeRoutes(app, {
