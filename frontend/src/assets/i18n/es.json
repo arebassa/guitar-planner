@@ -1114,6 +1114,28 @@
       "load_error": "No se pudieron cargar los acordes"
     }
   },
+  "chord_progression": {
+    "execution": {
+      "title": "Progresión de acordes",
+      "degrees_in_progression": "grados en la progresión",
+      "beats_hint": "4 pulsos por grado",
+      "key": "Tonalidad",
+      "start": "Empezar",
+      "finish_early": "Terminar",
+      "next_label": "Siguiente",
+      "bpm_reference": "BPM de referencia:",
+      "summary": {
+        "loops": "Vueltas completadas",
+        "correct": "Correctas",
+        "best_streak": "Mejor racha"
+      },
+      "criterion_met": "Criterio cumplido",
+      "criterion_not_met": "Criterio no cumplido",
+      "met": "Lo conseguí",
+      "not_met": "No lo conseguí",
+      "back_to_practice": "Volver a la práctica"
+    }
+  },
   "fretboard_sweep": {
     "execution": {
       "strings": "cuerdas",
