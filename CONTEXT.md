@@ -29,7 +29,7 @@ A reusable structure that defines the objectives, total duration, Blocks, and re
 _Avoid_: Session template, routine (reserved for non-technical conversations only).
 
 **Block**:
-A section within a Practice Template, associated with exactly one Category, that defines a duration percentage and a minimum/maximum number of Exercises. The sum of all Block percentages within a Template must equal exactly 100%. Has an `inheritSubcategories` flag (default `true`): when active, Exercises belonging to any descendant Category are also candidates for selection; when false, only Exercises directly assigned to the Block's Category are eligible.
+A section within a Practice Template that defines a duration percentage and a selection mode. The sum of all Block percentages within a Template must equal exactly 100%. Two modes exist: **`category`** mode (the default) associates the Block with exactly one Category — the Selection Algorithm picks exercises from that Category (and optionally its descendants via the `inheritSubcategories` flag, default `true`); **`pinned`** mode associates the Block with exactly one Exercise, which is always guaranteed to appear in the generated Practice, bypassing the Selection Algorithm. A pinned Block always produces exactly one Planned Exercise; its `snapshotCategoryName` is derived from the Exercise's own Categories (first one, or empty if none). If the pinned Exercise is archived or has an active Temporary Block at generation time, a BlockWarning is emitted and the block is skipped — generation continues. See ADR-0035.
 _Avoid_: Section, segment.
 
 **Practice**:
@@ -154,7 +154,7 @@ The mechanism that selects Exercises per Block when generating a Practice. Imple
 _Avoid_: Recommendation engine, AI.
 
 **ExerciseType**:
-A classification of an Exercise that determines its specific schema (payload fields), form UI, execution view, content renderer, and optional content generator. V1 types: `free`, `strumming`, `scales`, `chord_progression`, `chord_changes`, `repertoire`. Planned: `fretboard_notes`. Each type is an independent plugin registered in the ExerciseTypeRegistry. Adding a new type requires no changes to existing types or use cases. See ADR-0017.
+A classification of an Exercise that determines its specific schema (payload fields), form UI, execution view, content renderer, and optional content generator. V1 types: `free`, `strumming`, `scales`, `chord_progression`, `chord_changes`, `repertoire`, `fretboard_notes`, `sight_reading`, `fretboard_sweep`, `degree_changes`. Each type is an independent plugin registered in the ExerciseTypeRegistry. Adding a new type requires no changes to existing types or use cases. See ADR-0017.
 _Avoid_: Exercise category, exercise kind.
 
 **FretboardDrill**:
@@ -164,6 +164,38 @@ _Avoid_: Drill template, fretboard config, fretboard exercise.
 **Fretboard Notes** (`fretboard_notes`):
 An ExerciseType for practicing note identification on the guitar fretboard. References a `FretboardDrill` library entity — the payload stores only `{ version: 1, fretboardDrillId: string }`. At execution time, loads the FretboardDrill config and presents a visual fretboard (SVG) over the configured fret window and strings; places a dot at a random position and the user identifies the note from the displayed answer options. Enharmonic notes displayed as "F# / Gb"; both names accepted as correct. Standard EADGBE tuning (V1). Positions randomised at execution time — no fixed-content mode. Tracks correct answers, wrong answers, and consecutive streak; auto-evaluates the success criterion at session end. Ends with a results summary (total correct, total wrong, % accuracy, longest streak, criterion met/not met). See ADR-0033.
 _Avoid_: Note quiz, fretboard quiz, note trainer.
+
+**Sight Reading** (`sight_reading`):
+An ExerciseType for practicing reading and playing musical notes in staff notation, constrained to a specific Scale position on the fretboard. References a `Scale` and a `ScaleFingering` (both mandatory) from the library. At execution time generates a melodic sequence using only the notes of the selected `ScaleFingering` that fall within the active `NoteRange`; renders it as a scrolling staff (pentagrama) via VexFlow with a cursor advancing note by note at the configured BPM. A fretboard diagram (reuses `scale-fingering-diagram` component) can be shown or hidden at any time during execution. The user reads the staff and plays; success is evaluated manually at session end. See ADR-0036.
+_Avoid_: Music reading, note reading, staff exercise.
+
+**NoteRange** (within `sight_reading`):
+A named filter defining a pitch window within a `Sight Reading` Exercise. Fields: `name` (optional — defaults to `{from}–{to}` display), `from` (lowest written pitch, e.g. `C4`), `to` (highest written pitch, e.g. `E4`). When the active NoteRange is applied, only notes from the `ScaleFingering` whose written pitch falls within `[from, to]` are eligible for generation. An Exercise may define multiple NoteRanges; the user selects the active one on the preparation screen before execution. The first NoteRange in the list is the default when `showPreparationScreen` is `false`.
+_Avoid_: Pitch range, note window, difficulty level.
+
+**SweepDrill**:
+A library entity storing the configuration for a fretboard sweep drill. Fields: `name` (required), `allowedNotes` (subset of the 12 chromatic sharps: C C# D D# E F F# G G# A A# B — at least 1), `strings` (subset of 1–6 — at least 1), `fretFrom` (0–22, default 0), `fretTo` (0–22, must exceed `fretFrom`, default 12), `timer` (countdown with seconds / free), `noteCount` (positive integer or null for open session). Managed independently at `/library/sweep-drills` with full CRUD. Referenced from `fretboard_sweep` Exercises by ID. Hard delete — no archiving. See ADR-0037.
+_Avoid_: Sweep config, sweep template, fretboard sweep config.
+
+**Fretboard Sweep** (`fretboard_sweep`):
+An ExerciseType for practicing the physical location of notes across all strings of the guitar neck. References a `SweepDrill` library entity — the payload stores only `{ version: 1, sweepDrillId: string }`. At execution time, the app presents a random note name (from the configured `allowedNotes` pool) and the user must find and play that note on every configured string within the configured fret range. After a configurable countdown (or manually via "Siguiente" button), a new random note is presented. A fretboard diagram showing all positions of the current note on all configured strings (within the fret range) can be shown or hidden — the user decides at the preparation screen, before execution starts, and cannot toggle mid-session. Positions displayed in sharps only (no enharmonic equivalents). Success evaluated manually at session end. Uses the `app-fretboard-svg` shared component (extracted from `fretboard_notes`). See ADR-0037.
+_Avoid_: Note finder, string sweep, fretboard mapper.
+
+**DegreesDrill**:
+A library entity storing the configuration for a scale degree fluency drill. Fields: `name` (required), `scaleId` (reference to `Scale` library entity), `selectedDegrees` (0-based indices into `Scale.scaleType.intervals` — at least 1), `sequenceLength` (number of chords per generated sequence, default 8, min 2), `advanceMode` (`'bpm'` uses the Exercise base BPM field / `'manual'` uses "Siguiente" button), `beatsPerChord` (beats per chord in BPM mode, default 4). Managed independently at `/library/degrees-drills` with full CRUD. Referenced from `degree_changes` Exercises by ID. Can be created inline from the Exercise form. Hard delete — no archiving. See ADR-0038.
+_Avoid_: Degree config, harmony drill, interval drill.
+
+**Degree Changes** (`degree_changes`):
+An ExerciseType for practicing the recall of which chord corresponds to each diatonic degree in a given key — a skill needed for real-time transposition. References a `DegreesDrill` library entity — the payload stores only `{ version: 1, degreesDrillId: string }`. At execution time, loads the drill config, derives triadic chord quality for each selected degree from the Scale's intervals, and generates a random sequence of `sequenceLength` chords displayed as a two-row chart: Roman numerals (I, IIm, IV…) on top, chord names (G, Am, C…) on bottom (hidden by default). A "Pista" button reveals all chord names globally. A cursor advances through the sequence in BPM mode (every `beatsPerChord` beats at the Exercise's BPM) or manually via "Siguiente" button. When the sequence ends, a new one is generated immediately and the loop continues until the Practice session's allocated block time expires or the user presses "Terminar". Success criterion reuses `app-criterion-counter` / `app-criterion-consecutive` widgets during execution; `free` / `bpm_target` evaluated manually at session end. See ADR-0038.
+_Avoid_: Interval quiz, harmony exercise, Roman numeral drill.
+
+**Chord Changes** (`chord_changes`):
+An ExerciseType for practicing the physical change between specific named chords in time. Payload: `{ version: 1, chords: ChordRef[], sequenceType: 'sequential'|'random', generationMode, sequence, randomConstraints }` — a pool of `ChordRef`s (chordId + optional fingeringId, ADR-0028) plus a change sequence (user-ordered when `fixed`, or generated and frozen in the Functional Snapshot when `random`). At execution a cursor advances through the snapshot sequence at a fixed 4 beats per chord at the Exercise's BPM (fallback 60), looping (Empezar → loop → Terminar); the current chord shows its name plus a fretboard diagram when a `fingeringId` is pinned (name only otherwise, ADR-0024). Chords are always visible — a playing drill, not a recall drill (contrast Degree Changes). Success criterion and rating reuse the shared execution widgets. A static renderer shows the sequence in the exercise detail and PDF. See ADR-0019, ADR-0028.
+_Avoid_: Chord switching drill, chord swaps.
+
+**Chord Progression** (`chord_progression`):
+An ExerciseType for practicing a transposable harmonic progression over a strumming pattern. Payload: `{ version: 1, mode: 'major'|'minor', degrees: [{ degree: 1–7, quality }], strummingPatternRef, generationMode, randomConstraints }` — abstract scale degrees (no fixed key) plus a reference to a `StrummingPattern`. At execution a two-row display shows Roman numeral + quality on top and the concrete chord resolved for a user-selectable key below (default by mode), beside a read-only render of the referenced strumming pattern; a cursor advances at a fixed 4 beats per chord at the Exercise's BPM (fallback 60), looping (Empezar → loop → Terminar). Degrees are always visible. Success criterion and rating reuse the shared execution widgets. A static renderer shows the progression + strumming in the exercise detail and PDF. See ADR-0019.
+_Avoid_: Degree progression (that recall skill is Degree Changes), chord loop.
 
 **ExerciseTypeRegistry**:
 The infrastructure-layer registry where all ExerciseType plugins register themselves at application startup. Provides a lookup by type identifier, returning the plugin's schema, form component, execution component, renderer, and optional generator. Lives in `infrastructure/` — never referenced from domain or application layers directly.
