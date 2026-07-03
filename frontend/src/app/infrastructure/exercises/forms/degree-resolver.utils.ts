@@ -66,6 +66,10 @@ export function qualityLabel(quality: string): string {
   return QUALITY_OPTIONS.find((q) => q.value === quality)?.label ?? quality
 }
 
+export function qualitySuffix(quality: string): string {
+  return QUALITY_SUFFIX[quality] ?? ''
+}
+
 export function resolveDegree(key: string, mode: string, degree: number, quality: string): string {
   const rootIndex = ROOT_INDEX[key]
   if (rootIndex === undefined) return '?'
