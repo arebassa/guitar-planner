@@ -68,3 +68,40 @@ const C_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'
 export function previewNotes(intervals: number[]): string {
   return intervals.map((i) => C_NOTES[i]).join(' · ')
 }
+
+export interface DegreeInfo {
+  index: number // 0-based
+  roman: string // 'I', 'IIm', 'IIIdim', ...
+  quality: 'major' | 'minor' | 'diminished' | 'augmented'
+}
+
+const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
+
+/**
+ * Derives the diatonic triad quality + Roman numeral for each degree of a scale,
+ * by stacking thirds within the scale's own intervals. See ADR-0038 /
+ * specs/ui/degrees-drill-form.spec.md.
+ */
+export function deriveScaleDegrees(scale: Scale): DegreeInfo[] {
+  const intervals = scale.scaleType.intervals
+  const n = intervals.length
+  return intervals.map((_, i) => {
+    const third = (intervals[(i + 2) % n] - intervals[i] + 12) % 12
+    const fifth = (intervals[(i + 4) % n] - intervals[i] + 12) % 12
+    let quality: DegreeInfo['quality']
+    if (third === 4 && fifth === 7) quality = 'major'
+    else if (third === 3 && fifth === 7) quality = 'minor'
+    else if (third === 3 && fifth === 6) quality = 'diminished'
+    else if (third === 4 && fifth === 8) quality = 'augmented'
+    else quality = 'major'
+    const suffix =
+      quality === 'minor'
+        ? 'm'
+        : quality === 'diminished'
+          ? 'dim'
+          : quality === 'augmented'
+            ? 'aug'
+            : ''
+    return { index: i, roman: (ROMAN_NUMERALS[i] ?? `${i + 1}`) + suffix, quality }
+  })
+}

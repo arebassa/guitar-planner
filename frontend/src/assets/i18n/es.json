@@ -22,6 +22,7 @@
     "chord_progressions": "Progresiones",
     "fretboard_drills": "Ejercicios de mástil",
     "sweep_drills": "Sweep drills",
+    "degrees_drills": "Degrees drills",
     "scale_types": "Tipos de escala",
     "scales": "Escalas",
     "books": "Libros",
@@ -956,6 +957,47 @@
         "metronome": "Metrónomo"
       }
     },
+    "degrees_drill": {
+      "title": "Degrees Drills",
+      "subtitle": "Configuraciones para practicar grados diatónicos en una escala",
+      "new": "Nuevo degrees drill",
+      "new_title": "Nuevo degrees drill",
+      "edit_title": "Editar degrees drill",
+      "search_placeholder": "Buscar degrees drill...",
+      "empty": "No hay degrees drills. Crea el primero.",
+      "empty_filtered": "No hay degrees drills que coincidan con los filtros.",
+      "load_error": "Error al cargar el drill",
+      "save_error": "Error al guardar el drill",
+      "delete_confirm": "¿Eliminar el drill «{{name}}»?",
+      "delete_error": "Error al eliminar el degrees drill",
+      "sequence_length_label": "acordes",
+      "degrees_count_label": "grados",
+      "filter": {
+        "clear": "Limpiar filtros",
+        "advance_mode": "Modo de avance"
+      },
+      "advance": {
+        "bpm": "BPM",
+        "manual": "Manual"
+      },
+      "field": {
+        "name": "Nombre",
+        "name_placeholder": "Ej: Grados de Sol mayor I IV V",
+        "scale": "Escala",
+        "scale_placeholder": "Selecciona una escala",
+        "no_scales": "No hay escalas en la biblioteca. Crea una desde /library/scales.",
+        "degrees": "Grados a practicar",
+        "degrees_hint": "Selecciona primero una escala para ver los grados disponibles.",
+        "select_all": "Todos",
+        "select_primary": "I IV V",
+        "sequence_length": "Acordes por secuencia",
+        "advance_mode": "Modo de avance",
+        "advance_bpm": "BPM",
+        "advance_manual": "Manual",
+        "beats_per_chord": "Tiempos por acorde",
+        "beats_hint": "Usa el BPM del ejercicio. A 60 BPM con 4 tiempos, cada acorde dura 4 s."
+      }
+    },
     "sweep_drill": {
       "title": "Sweep Drills",
       "subtitle": "Configuraciones para practicar la localización de notas en todas las cuerdas",
@@ -1193,6 +1235,13 @@
     },
     "category": {
       "name_required": "El nombre de la categoría es obligatorio"
+    },
+    "degrees_drill": {
+      "name_required": "El nombre es obligatorio",
+      "scale_required": "Selecciona una escala",
+      "degrees_required": "Selecciona al menos un grado",
+      "sequence_length": "La longitud mínima es 2 acordes",
+      "beats_per_chord": "El mínimo de tiempos por acorde es 1"
     },
     "template": {
       "name_required": "El nombre de la plantilla es obligatorio",
