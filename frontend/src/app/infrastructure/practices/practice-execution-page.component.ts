@@ -29,6 +29,7 @@ import type { Practice, PlannedExercise, SuccessCriterionPayload } from '../../d
 import type { BookReference } from '../../domain/book-reference'
 import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-execution.component'
 import { FretboardSweepExecutionComponent } from '../exercise-types/fretboard-sweep-execution.component'
+import { ChordChangesExecutionComponent } from '../exercise-types/chord-changes-execution.component'
 import { SweepDrillService } from '../../application/sweep-drill.service'
 import type { SweepDrill } from '../../domain/sweep-drill'
 import { CriteriaListExecutionComponent } from '../shared/criteria-list-execution.component'
@@ -60,6 +61,7 @@ function formatTime(s: number): string {
     ScalesExecutionComponent,
     FretboardNotesExecutionComponent,
     FretboardSweepExecutionComponent,
+    ChordChangesExecutionComponent,
     CriteriaListExecutionComponent,
   ],
   styles: [
@@ -898,7 +900,8 @@ function formatTime(s: number): string {
 
               @if (
                 currentExercise()!.snapshotExerciseType === 'fretboard_notes' ||
-                currentExercise()!.snapshotExerciseType === 'fretboard_sweep'
+                currentExercise()!.snapshotExerciseType === 'fretboard_sweep' ||
+                currentExercise()!.snapshotExerciseType === 'chord_changes'
               ) {
                 @if (!fretboardCompleted()) {
                   @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
@@ -907,7 +910,7 @@ function formatTime(s: number): string {
                       [successCriteria]="currentExercise()!.snapshotSuccessCriteria"
                       (completed)="onFretboardCompleted($event)"
                     />
-                  } @else {
+                  } @else if (currentExercise()!.snapshotExerciseType === 'fretboard_sweep') {
                     @if (sweepDrillError()) {
                       <p style="color: var(--red-400)">
                         {{ 'fretboard_sweep.execution.drill_load_error' | translate }}
@@ -925,6 +928,18 @@ function formatTime(s: number): string {
                     } @else {
                       <p>{{ 'common.loading' | translate }}</p>
                     }
+                  } @else {
+                    <app-chord-changes-execution
+                      [payload]="$any(currentExercise()!.snapshotPayload)"
+                      [successCriterion]="
+                        currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
+                      "
+                      [bpm]="
+                        currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
+                      "
+                      [keybindings]="keybindings()"
+                      (criterionResult)="onSweepCompleted($event)"
+                    />
                   }
                   <div style="text-align: center">
                     <p-button
@@ -1751,7 +1766,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private resolveCriteriaMet(pe: PlannedExercise): boolean | null {
     if (
       pe.snapshotExerciseType === 'fretboard_notes' ||
-      pe.snapshotExerciseType === 'fretboard_sweep'
+      pe.snapshotExerciseType === 'fretboard_sweep' ||
+      pe.snapshotExerciseType === 'chord_changes'
     ) {
       return this.criteriaMet()
     }
