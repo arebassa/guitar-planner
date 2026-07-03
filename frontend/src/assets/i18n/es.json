@@ -253,6 +253,7 @@
     "type_chord_progression": "Progresión de acordes",
     "type_fretboard_notes": "Notas en el mástil",
     "type_fretboard_sweep": "Sweep de mástil",
+    "type_degree_changes": "Grados de escala",
     "type_not_supported": "Tipo de ejercicio no soportado",
     "form_coming_soon": "Formulario en construcción",
     "not_found": "Ejercicio no encontrado",
@@ -264,6 +265,25 @@
     "type_desc_chord_progression": "Progresiones de acordes en una tonalidad",
     "type_desc_fretboard_notes": "Identificación de notas en el mástil",
     "type_desc_fretboard_sweep": "Localiza una nota en todas las cuerdas",
+    "type_degree_changes": "Recuerda qué acorde corresponde a cada grado diatónico",
+    "degree_changes": {
+      "new_title": "Nuevo ejercicio — Grados de escala",
+      "section_config": "Configuración del drill",
+      "drill_label": "Degrees Drill",
+      "drill_placeholder": "Selecciona un degrees drill",
+      "new_drill": "Nuevo degrees drill",
+      "edit_drill": "Editar drill",
+      "summary": {
+        "scale": "Escala",
+        "degrees": "Grados",
+        "degrees_count": "grados seleccionados",
+        "sequence_length": "Secuencia",
+        "chords": "acordes",
+        "advance_mode": "Avance",
+        "beats_per_chord": "Tiempos por acorde",
+        "beats": "tiempos"
+      }
+    },
     "fretboard_sweep": {
       "new_title": "Nuevo ejercicio — Sweep de mástil",
       "section_config": "Configuración del drill",
@@ -1263,7 +1283,8 @@
       "scale_required": "Selecciona una escala",
       "degrees_required": "Selecciona al menos un grado",
       "sequence_length": "La longitud mínima es 2 acordes",
-      "beats_per_chord": "El mínimo de tiempos por acorde es 1"
+      "beats_per_chord": "El mínimo de tiempos por acorde es 1",
+      "drill_required": "Selecciona un degrees drill"
     },
     "template": {
       "name_required": "El nombre de la plantilla es obligatorio",

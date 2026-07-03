@@ -58,6 +58,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_fretboard_sweep',
     descKey: 'exercise.type_desc_fretboard_sweep',
   },
+  {
+    type: 'degree_changes',
+    icon: 'pi pi-sitemap',
+    labelKey: 'exercise.type_degree_changes',
+    descKey: 'exercise.type_desc_degree_changes',
+  },
 ]
 
 @Component({
