@@ -10,6 +10,7 @@ export const EXERCISE_TYPES = [
   'fretboard_notes',
   'fretboard_sweep',
   'degree_changes',
+  'sight_reading',
 ] as const
 
 export type ExerciseType = (typeof EXERCISE_TYPES)[number]

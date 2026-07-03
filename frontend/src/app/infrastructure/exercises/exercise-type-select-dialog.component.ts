@@ -64,6 +64,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_degree_changes',
     descKey: 'exercise.type_desc_degree_changes',
   },
+  {
+    type: 'sight_reading',
+    icon: 'pi pi-align-left',
+    labelKey: 'exercise.type_sight_reading',
+    descKey: 'exercise.type_desc_sight_reading',
+  },
 ]
 
 @Component({

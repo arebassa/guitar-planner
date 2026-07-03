@@ -183,6 +183,7 @@
       "attachments": "Archivos adjuntos",
       "variations": "Variaciones",
       "chord_changes": "Chord Changes",
+      "sight_reading": "Lectura a primera vista",
       "strumming": "Rasgueo",
       "books": "Libros"
     },
@@ -254,6 +255,7 @@
     "type_fretboard_notes": "Notas en el mástil",
     "type_fretboard_sweep": "Sweep de mástil",
     "type_degree_changes": "Grados de escala",
+    "type_sight_reading": "Lectura a primera vista",
     "type_not_supported": "Tipo de ejercicio no soportado",
     "form_coming_soon": "Formulario en construcción",
     "not_found": "Ejercicio no encontrado",
@@ -266,6 +268,58 @@
     "type_desc_fretboard_notes": "Identificación de notas en el mástil",
     "type_desc_fretboard_sweep": "Localiza una nota en todas las cuerdas",
     "type_degree_changes": "Recuerda qué acorde corresponde a cada grado diatónico",
+    "type_desc_sight_reading": "Lee y toca notas en el pentagrama sobre una posición de escala",
+    "sight_reading": {
+      "new_title": "Nuevo ejercicio — Lectura a primera vista",
+      "section": {
+        "scale": "Escala y posición",
+        "rhythm": "Configuración rítmica",
+        "note_ranges": "Rangos de notas",
+        "execution": "Ejecución"
+      },
+      "field": {
+        "scale": "Escala",
+        "fingering": "Digitación (posición en el mástil)",
+        "time_signature": "Tipo de compás",
+        "bar_count": "Número de compases",
+        "note_figures": "Figuras rítmicas",
+        "include_rests": "Incluir silencios",
+        "melodic_contour": "Contorno melódico",
+        "show_preparation_screen": "Mostrar pantalla de preparación"
+      },
+      "scale_placeholder": "Selecciona una escala",
+      "go_to_library": "Ir a la biblioteca de escalas",
+      "no_scale_selected": "Selecciona una escala para continuar",
+      "fingering_placeholder": "Selecciona una digitación",
+      "fingering_required_note": "La digitación es obligatoria — define las notas disponibles",
+      "no_fingerings": "Esta escala no tiene digitaciones. Añádelas en la biblioteca de escalas.",
+      "scales_load_error": "Error al cargar las escalas",
+      "figure": {
+        "half": "Blanca",
+        "quarter": "Negra",
+        "eighth": "Corchea",
+        "sixteenth": "Semicorchea"
+      },
+      "figures_required": "Selecciona al menos una figura rítmica",
+      "contour": {
+        "stepwise": "Grados conjuntos",
+        "mixed": "Mixto",
+        "random": "Aleatorio"
+      },
+      "note_ranges_hint": "Define uno o varios rangos. El primero se usa por defecto al iniciar sin pantalla de preparación.",
+      "range": {
+        "default_badge": "Por defecto",
+        "name": "Nombre del rango",
+        "from": "Nota inicial",
+        "to": "Nota final",
+        "invalid": "La nota final debe ser mayor que la inicial"
+      },
+      "add_range": "Añadir rango",
+      "prep_screen_hint": {
+        "on": "Antes de cada ejecución aparecerá una pantalla para elegir el rango activo y revisar la configuración.",
+        "off": "El ejercicio arranca directamente con el primer rango y sin preguntas. Ideal para usuarios avanzados."
+      }
+    },
     "degree_changes": {
       "new_title": "Nuevo ejercicio — Grados de escala",
       "section_config": "Configuración del drill",
@@ -1148,6 +1202,8 @@
     "change": "Cambiar",
     "delete": "Eliminar",
     "remove": "Eliminar",
+    "move_up": "Subir",
+    "move_down": "Bajar",
     "add": "Añadir",
     "duplicate": "Duplicar",
     "view": "Ver",
@@ -1285,6 +1341,12 @@
       "sequence_length": "La longitud mínima es 2 acordes",
       "beats_per_chord": "El mínimo de tiempos por acorde es 1",
       "drill_required": "Selecciona un degrees drill"
+    },
+    "sight_reading": {
+      "scale_required": "Selecciona una escala",
+      "fingering_required": "Selecciona una digitación",
+      "figures_required": "Selecciona al menos una figura rítmica",
+      "range_invalid": "Algún rango tiene la nota final menor o igual que la inicial"
     },
     "template": {
       "name_required": "El nombre de la plantilla es obligatorio",

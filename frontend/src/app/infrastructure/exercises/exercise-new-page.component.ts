@@ -11,6 +11,7 @@ import { RepertoireExerciseFormComponent } from './forms/repertoire-exercise-for
 import { FretboardNotesExerciseFormComponent } from './forms/fretboard-notes-exercise-form.component'
 import { FretboardSweepExerciseFormComponent } from './forms/fretboard-sweep-exercise-form.component'
 import { DegreeChangesExerciseFormComponent } from './forms/degree-changes-exercise-form.component'
+import { SightReadingExerciseFormComponent } from './forms/sight-reading-exercise-form.component'
 
 @Component({
   selector: 'app-exercise-new-page',
@@ -27,6 +28,7 @@ import { DegreeChangesExerciseFormComponent } from './forms/degree-changes-exerc
     FretboardNotesExerciseFormComponent,
     FretboardSweepExerciseFormComponent,
     DegreeChangesExerciseFormComponent,
+    SightReadingExerciseFormComponent,
   ],
   template: `
     @switch (exerciseType()) {
@@ -56,6 +58,9 @@ import { DegreeChangesExerciseFormComponent } from './forms/degree-changes-exerc
       }
       @case ('degree_changes') {
         <app-degree-changes-exercise-form />
+      }
+      @case ('sight_reading') {
+        <app-sight-reading-exercise-form />
       }
       @default {
         <div class="page-content">
