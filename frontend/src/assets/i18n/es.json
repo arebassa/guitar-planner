@@ -1092,6 +1092,28 @@
     "confirm": "Confirmar",
     "clear": "Limpiar"
   },
+  "chord_changes": {
+    "execution": {
+      "title": "Cambios de acordes",
+      "chords_in_sequence": "acordes en la secuencia",
+      "beats_hint": "4 pulsos por acorde",
+      "start": "Empezar",
+      "finish_early": "Terminar",
+      "next_label": "Siguiente",
+      "bpm_reference": "BPM de referencia:",
+      "summary": {
+        "loops": "Vueltas completadas",
+        "correct": "Correctas",
+        "best_streak": "Mejor racha"
+      },
+      "criterion_met": "Criterio cumplido",
+      "criterion_not_met": "Criterio no cumplido",
+      "met": "Lo conseguí",
+      "not_met": "No lo conseguí",
+      "back_to_practice": "Volver a la práctica",
+      "load_error": "No se pudieron cargar los acordes"
+    }
+  },
   "fretboard_sweep": {
     "execution": {
       "strings": "cuerdas",
