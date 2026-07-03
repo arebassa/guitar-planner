@@ -7,6 +7,7 @@ export const EXERCISE_TYPE = {
   FRETBOARD_NOTES: 'fretboard_notes',
   FRETBOARD_SWEEP: 'fretboard_sweep',
   SCALES: 'scales',
+  DEGREE_CHANGES: 'degree_changes',
 } as const
 
 export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE]

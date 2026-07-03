@@ -31,6 +31,9 @@ import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-e
 import { FretboardSweepExecutionComponent } from '../exercise-types/fretboard-sweep-execution.component'
 import { ChordChangesExecutionComponent } from '../exercise-types/chord-changes-execution.component'
 import { ChordProgressionExecutionComponent } from '../exercise-types/chord-progression-execution.component'
+import { DegreeChangesExecutionComponent } from '../exercise-types/degree-changes-execution.component'
+import { DegreesDrillService } from '../../application/degrees-drill.service'
+import type { DegreesDrill } from '../../domain/degrees-drill'
 import { SweepDrillService } from '../../application/sweep-drill.service'
 import type { SweepDrill } from '../../domain/sweep-drill'
 import { CriteriaListExecutionComponent } from '../shared/criteria-list-execution.component'
@@ -64,6 +67,7 @@ function formatTime(s: number): string {
     FretboardSweepExecutionComponent,
     ChordChangesExecutionComponent,
     ChordProgressionExecutionComponent,
+    DegreeChangesExecutionComponent,
     CriteriaListExecutionComponent,
   ],
   styles: [
@@ -904,7 +908,8 @@ function formatTime(s: number): string {
                 currentExercise()!.snapshotExerciseType === 'fretboard_notes' ||
                 currentExercise()!.snapshotExerciseType === 'fretboard_sweep' ||
                 currentExercise()!.snapshotExerciseType === 'chord_changes' ||
-                currentExercise()!.snapshotExerciseType === 'chord_progression'
+                currentExercise()!.snapshotExerciseType === 'chord_progression' ||
+                currentExercise()!.snapshotExerciseType === 'degree_changes'
               ) {
                 @if (!fretboardCompleted()) {
                   @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
@@ -943,7 +948,7 @@ function formatTime(s: number): string {
                       [keybindings]="keybindings()"
                       (criterionResult)="onSweepCompleted($event)"
                     />
-                  } @else {
+                  } @else if (currentExercise()!.snapshotExerciseType === 'chord_progression') {
                     <app-chord-progression-execution
                       [payload]="$any(currentExercise()!.snapshotPayload)"
                       [successCriterion]="
@@ -955,6 +960,27 @@ function formatTime(s: number): string {
                       [keybindings]="keybindings()"
                       (criterionResult)="onSweepCompleted($event)"
                     />
+                  } @else {
+                    @if (degreesDrillError()) {
+                      <p style="color: var(--red-400)">
+                        {{ 'degree_changes.execution.drill_load_error' | translate }}
+                      </p>
+                    } @else if (degreesDrill(); as drill) {
+                      <app-degree-changes-execution
+                        [payload]="$any(currentExercise()!.snapshotPayload)"
+                        [drill]="drill"
+                        [bpm]="
+                          currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
+                        "
+                        [successCriterion]="
+                          currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
+                        "
+                        [keybindings]="keybindings()"
+                        (criterionResult)="onSweepCompleted($event)"
+                      />
+                    } @else {
+                      <p>{{ 'common.loading' | translate }}</p>
+                    }
                   }
                   <div style="text-align: center">
                     <p-button
@@ -1464,12 +1490,16 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private readonly bookRefSvc = inject(BookReferenceService)
   private readonly settingsSvc = inject(UserSettingsService)
   private readonly sweepDrillSvc = inject(SweepDrillService)
+  private readonly degreesDrillSvc = inject(DegreesDrillService)
   private readonly cdr = inject(ChangeDetectorRef)
 
   readonly sweepDrill = signal<SweepDrill | null>(null)
   readonly sweepDrillError = signal(false)
+  readonly degreesDrill = signal<DegreesDrill | null>(null)
+  readonly degreesDrillError = signal(false)
   readonly defaultCriterion: SuccessCriterionPayload = { version: 1, type: 'free' }
   private loadedSweepDrillId: string | null = null
+  private loadedDegreesDrillId: string | null = null
 
   constructor() {
     // Load the referenced SweepDrill whenever the active exercise is a
@@ -1482,6 +1512,19 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       if (id && id !== this.loadedSweepDrillId) {
         this.loadedSweepDrillId = id
         void this.loadSweepDrill(id)
+      }
+    })
+
+    // Load the referenced DegreesDrill whenever the active exercise is a
+    // degree_changes (its snapshot payload is a drill reference).
+    effect(() => {
+      const pe = this.currentExercise()
+      if (pe?.snapshotExerciseType !== 'degree_changes') return
+      const payload = pe.snapshotPayload as { degreesDrillId?: string } | null
+      const id = payload?.degreesDrillId ?? null
+      if (id && id !== this.loadedDegreesDrillId) {
+        this.loadedDegreesDrillId = id
+        void this.loadDegreesDrill(id)
       }
     })
   }
@@ -1766,6 +1809,16 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  private async loadDegreesDrill(id: string): Promise<void> {
+    this.degreesDrillError.set(false)
+    this.degreesDrill.set(null)
+    try {
+      this.degreesDrill.set(await this.degreesDrillSvc.getById(id))
+    } catch {
+      this.degreesDrillError.set(true)
+    }
+  }
+
   hasTypeContent(_pe: PlannedExercise): boolean {
     return false
   }
@@ -1783,7 +1836,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       pe.snapshotExerciseType === 'fretboard_notes' ||
       pe.snapshotExerciseType === 'fretboard_sweep' ||
       pe.snapshotExerciseType === 'chord_changes' ||
-      pe.snapshotExerciseType === 'chord_progression'
+      pe.snapshotExerciseType === 'chord_progression' ||
+      pe.snapshotExerciseType === 'degree_changes'
     ) {
       return this.criteriaMet()
     }

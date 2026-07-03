@@ -10,3 +10,8 @@ export interface DegreesDrill {
   beatsPerChord: number
   createdAt: string
 }
+
+export interface DegreeChangesPayloadV1 {
+  version: 1
+  degreesDrillId: string
+}

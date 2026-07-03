@@ -1134,6 +1134,28 @@
     "confirm": "Confirmar",
     "clear": "Limpiar"
   },
+  "degree_changes": {
+    "execution": {
+      "finish": "Terminar",
+      "show_hints": "Pista",
+      "hide_hints": "Ocultar pista",
+      "next": "Siguiente",
+      "bpm_reference": "Objetivo BPM:",
+      "scale_load_error": "Error al cargar la escala del drill",
+      "drill_load_error": "Error al cargar el drill",
+      "summary": {
+        "chords_shown": "Acordes presentados",
+        "sequences_shown": "Secuencias completadas",
+        "correct": "Aciertos",
+        "best_streak": "Mejor racha"
+      },
+      "criterion_met": "Criterio conseguido",
+      "criterion_not_met": "Criterio no conseguido",
+      "back_to_practice": "Volver a la práctica",
+      "met": "Lo conseguí",
+      "not_met": "No lo conseguí"
+    }
+  },
   "chord_changes": {
     "execution": {
       "title": "Cambios de acordes",
