@@ -78,6 +78,7 @@ import { ChordProgressionExerciseTypePlugin } from '../adapters/exercise-type/ch
 import { FretboardNotesExerciseTypePlugin } from '../adapters/exercise-type/fretboard-notes-exercise-type.plugin.js'
 import { FretboardSweepExerciseTypePlugin } from '../adapters/exercise-type/fretboard-sweep-exercise-type.plugin.js'
 import { DegreeChangesExerciseTypePlugin } from '../adapters/exercise-type/degree-changes-exercise-type.plugin.js'
+import { SightReadingExerciseTypePlugin } from '../adapters/exercise-type/sight-reading-exercise-type.plugin.js'
 import { ScalesExerciseTypePlugin } from '../adapters/exercise-type/scales-exercise-type.plugin.js'
 import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
 import { FreeCriterionPlugin } from '../adapters/success-criterion/free-criterion.plugin.js'
@@ -216,6 +217,7 @@ exerciseTypeRegistry.register(new ChordProgressionExerciseTypePlugin())
 exerciseTypeRegistry.register(new FretboardNotesExerciseTypePlugin())
 exerciseTypeRegistry.register(new FretboardSweepExerciseTypePlugin())
 exerciseTypeRegistry.register(new DegreeChangesExerciseTypePlugin())
+exerciseTypeRegistry.register(new SightReadingExerciseTypePlugin())
 exerciseTypeRegistry.register(new ScalesExerciseTypePlugin())
 
 const criterionRegistry = new SuccessCriterionRegistryAdapter()
