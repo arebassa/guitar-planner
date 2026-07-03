@@ -291,6 +291,7 @@ type ExDef = {
     | 'strumming'
     | 'fretboard_notes'
     | 'fretboard_sweep'
+    | 'degree_changes'
     | 'chord_changes'
     | 'chord_progression'
   strummingPayload?: StrummingPayloadV1
@@ -695,6 +696,16 @@ const exerciseDefs: ExDef[] = [
     type: 'fretboard_sweep' as const,
     physicalIntensity: 1,
     sweepDrillKey: 'sweep_sostenidos',
+  },
+  // Degree changes (type: degree_changes — references the seeded DegreesDrill)
+  {
+    name: 'Cambios de grado — Do mayor I IV V',
+    difficulty: 2,
+    bpm: 80,
+    successCriterionText: 'Nombrar el acorde de cada grado sin dudar',
+    categoryKeys: ['acordes'],
+    type: 'degree_changes' as const,
+    physicalIntensity: 0,
   },
   // Fingerstyle
   {
@@ -1527,6 +1538,23 @@ async function main() {
   }
   console.log(`✓ ${sweepDrillDefs.length} sweep drills`)
 
+  // 3c. DegreesDrill library entity (referenced by degree_changes exercises).
+  let seedDegreesDrillId: string | null = null
+  if (scaleIds.cMajorId) {
+    const degreesDrill = await prisma.degreesDrill.create({
+      data: {
+        name: 'Grados de Do mayor — I IV V',
+        scaleId: scaleIds.cMajorId,
+        selectedDegrees: [0, 3, 4],
+        sequenceLength: 8,
+        advanceMode: 'bpm',
+        beatsPerChord: 4,
+      },
+    })
+    seedDegreesDrillId = degreesDrill.id
+    console.log('✓ 1 degrees drill')
+  }
+
   // 4. Exercises
   // chord_progression exercises reference a StrummingPattern (patterns are
   // seeded above). Without a real ref the renderer/execution show no rhythm.
@@ -1534,6 +1562,7 @@ async function main() {
   for (const ex of exerciseDefs) {
     const categoryIds = ex.categoryKeys.map((k) => idByKey[k]).filter(Boolean)
     const exType = ex.type ?? 'free'
+    if (exType === 'degree_changes' && !seedDegreesDrillId) continue
     let payload: object = { version: 1 }
     if (exType === 'strumming' && ex.strummingPayload) payload = ex.strummingPayload
     else if (exType === 'fretboard_notes' && ex.fretboardDrillKey) {
@@ -1547,6 +1576,8 @@ async function main() {
       }
     } else if (exType === 'fretboard_sweep' && ex.sweepDrillKey) {
       payload = { version: 1, sweepDrillId: sweepDrillIdByKey[ex.sweepDrillKey] }
+    } else if (exType === 'degree_changes' && seedDegreesDrillId) {
+      payload = { version: 1, degreesDrillId: seedDegreesDrillId }
     }
     const successCriteria =
       (ex.successCriterionType === 'repetitions' ||
