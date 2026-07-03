@@ -180,6 +180,40 @@ type FretboardDrillDef = {
   onWrongAnswer: 'auto_advance' | 'manual_advance' | 'block_until_correct'
 }
 
+type SweepDrillDef = {
+  key: string
+  name: string
+  allowedNotes: string[]
+  strings: number[]
+  fretFrom: number
+  fretTo: number
+  timer: { mode: 'free' } | { mode: 'countdown'; seconds: number }
+  noteCount: number | null
+}
+
+const sweepDrillDefs: SweepDrillDef[] = [
+  {
+    key: 'sweep_naturales',
+    name: 'Sweep — notas naturales (mástil completo)',
+    allowedNotes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+    strings: [1, 2, 3, 4, 5, 6],
+    fretFrom: 0,
+    fretTo: 12,
+    timer: { mode: 'countdown', seconds: 8 },
+    noteCount: 20,
+  },
+  {
+    key: 'sweep_sostenidos',
+    name: 'Sweep — sostenidos (primeros 5 trastes)',
+    allowedNotes: ['C#', 'D#', 'F#', 'G#', 'A#'],
+    strings: [1, 2, 3, 4, 5, 6],
+    fretFrom: 0,
+    fretTo: 5,
+    timer: { mode: 'free' },
+    noteCount: null,
+  },
+]
+
 const fretboardDrillDefs: FretboardDrillDef[] = [
   {
     key: 'agudas_5_trastes',
@@ -252,9 +286,16 @@ type ExDef = {
   successCriterionCount?: number
   successCriterionItems?: string[]
   categoryKeys: string[]
-  type?: 'free' | 'strumming' | 'fretboard_notes' | 'chord_changes' | 'chord_progression'
+  type?:
+    | 'free'
+    | 'strumming'
+    | 'fretboard_notes'
+    | 'fretboard_sweep'
+    | 'chord_changes'
+    | 'chord_progression'
   strummingPayload?: StrummingPayloadV1
   fretboardDrillKey?: string
+  sweepDrillKey?: string
   chordChangesPayload?: ChordChangesPayloadV1
   chordProgressionPayload?: ChordProgressionPayloadV1
   physicalIntensity?: number
@@ -635,6 +676,25 @@ const exerciseDefs: ExDef[] = [
       generationMode: 'fixed' as const,
       randomConstraints: null,
     },
+  },
+  // Fretboard sweep (type: fretboard_sweep — note location across all strings)
+  {
+    name: 'Sweep de mástil — notas naturales',
+    difficulty: 2,
+    successCriterionText: 'Localizar cada nota en todas las cuerdas sin dudar',
+    categoryKeys: ['teoria'],
+    type: 'fretboard_sweep' as const,
+    physicalIntensity: 1,
+    sweepDrillKey: 'sweep_naturales',
+  },
+  {
+    name: 'Sweep de mástil — sostenidos',
+    difficulty: 3,
+    successCriterionText: 'Encontrar cada sostenido en las 6 cuerdas',
+    categoryKeys: ['teoria'],
+    type: 'fretboard_sweep' as const,
+    physicalIntensity: 1,
+    sweepDrillKey: 'sweep_sostenidos',
   },
   // Fingerstyle
   {
@@ -1449,6 +1509,24 @@ async function main() {
   }
   console.log(`✓ ${fretboardDrillDefs.length} fretboard drills`)
 
+  // 3b. SweepDrill library entities
+  const sweepDrillIdByKey: Record<string, string> = {}
+  for (const drill of sweepDrillDefs) {
+    const created = await prisma.sweepDrill.create({
+      data: {
+        name: drill.name,
+        allowedNotes: drill.allowedNotes,
+        strings: drill.strings,
+        fretFrom: drill.fretFrom,
+        fretTo: drill.fretTo,
+        timer: drill.timer,
+        noteCount: drill.noteCount,
+      },
+    })
+    sweepDrillIdByKey[drill.key] = created.id
+  }
+  console.log(`✓ ${sweepDrillDefs.length} sweep drills`)
+
   // 4. Exercises
   // chord_progression exercises reference a StrummingPattern (patterns are
   // seeded above). Without a real ref the renderer/execution show no rhythm.
@@ -1467,6 +1545,8 @@ async function main() {
         ...ex.chordProgressionPayload,
         strummingPatternRef: seedStrummingPattern?.id ?? null,
       }
+    } else if (exType === 'fretboard_sweep' && ex.sweepDrillKey) {
+      payload = { version: 1, sweepDrillId: sweepDrillIdByKey[ex.sweepDrillKey] }
     }
     const successCriteria =
       (ex.successCriterionType === 'repetitions' ||
