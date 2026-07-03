@@ -5,6 +5,7 @@ import { FretboardNotesExerciseTypePlugin } from './fretboard-notes-exercise-typ
 import { FretboardSweepExerciseTypePlugin } from './fretboard-sweep-exercise-type.plugin'
 import { ScalesExerciseTypePlugin } from './scales-exercise-type.plugin'
 import { ChordProgressionExerciseTypePlugin } from './chord-progression-exercise-type.plugin'
+import { ChordChangesExerciseTypePlugin } from './chord-changes-exercise-type.plugin'
 
 @Injectable({ providedIn: 'root' })
 export class ExerciseTypeRegistryService implements ExerciseTypeRegistry {
@@ -16,6 +17,7 @@ export class ExerciseTypeRegistryService implements ExerciseTypeRegistry {
     this.register(new FretboardSweepExerciseTypePlugin())
     this.register(new ScalesExerciseTypePlugin())
     this.register(new ChordProgressionExerciseTypePlugin())
+    this.register(new ChordChangesExerciseTypePlugin())
   }
 
   register(plugin: ExerciseTypePlugin): void {

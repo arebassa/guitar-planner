@@ -142,6 +142,7 @@
       "chords": "Acordes",
       "chords_placeholder": "Buscar o añadir acorde...",
       "create_chord": "Crear acorde «{name}»",
+      "sequence_type": "Tipo de secuencia",
       "sequential": "Secuencial",
       "random_order": "Orden aleatorio",
       "sequence": "Secuencia de cambios",
