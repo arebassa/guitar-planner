@@ -9,6 +9,7 @@ import { ExerciseNewPageComponent } from './infrastructure/exercises/exercise-ne
 import { ExerciseEditPageComponent } from './infrastructure/exercises/exercise-edit-page.component'
 import { ExercisePrintComponent } from './infrastructure/exercises/exercise-print.component'
 import { TemplatesPageComponent } from './infrastructure/templates/templates-page.component'
+import { TemplateFormPageComponent } from './infrastructure/templates/template-form-page.component'
 import { PracticeStackComponent } from './infrastructure/practices/practice-stack.component'
 import { CalendarPageComponent } from './infrastructure/practices/calendar-page.component'
 import { PracticeHistoryComponent } from './infrastructure/practices/practice-history.component'
@@ -64,7 +65,14 @@ export const routes: Routes = [
           { path: ':id/edit', component: ExerciseEditPageComponent },
         ],
       },
-      { path: 'templates', component: TemplatesPageComponent },
+      {
+        path: 'templates',
+        children: [
+          { path: '', component: TemplatesPageComponent },
+          { path: 'new', component: TemplateFormPageComponent },
+          { path: ':id/edit', component: TemplateFormPageComponent },
+        ],
+      },
       {
         path: 'categories',
         children: [
@@ -99,21 +107,33 @@ export const routes: Routes = [
             path: 'strumming-patterns',
             children: [
               { path: '', component: LibraryStrummingPatternsPageComponent },
-              { path: 'new', component: LibraryStrummingPatternFormPageComponent },
+              {
+                path: 'new',
+                component: LibraryStrummingPatternFormPageComponent,
+              },
               {
                 path: ':id',
                 component: LibraryStrummingPatternFormPageComponent,
                 data: { viewOnly: true },
               },
-              { path: ':id/edit', component: LibraryStrummingPatternFormPageComponent },
+              {
+                path: ':id/edit',
+                component: LibraryStrummingPatternFormPageComponent,
+              },
             ],
           },
           {
             path: 'chord-progressions',
             children: [
               { path: '', component: LibraryChordProgressionsPageComponent },
-              { path: 'new', component: LibraryChordProgressionFormPageComponent },
-              { path: ':id/edit', component: LibraryChordProgressionFormPageComponent },
+              {
+                path: 'new',
+                component: LibraryChordProgressionFormPageComponent,
+              },
+              {
+                path: ':id/edit',
+                component: LibraryChordProgressionFormPageComponent,
+              },
             ],
           },
           {
@@ -129,8 +149,14 @@ export const routes: Routes = [
             path: 'fretboard-drills',
             children: [
               { path: '', component: LibraryFretboardDrillsPageComponent },
-              { path: 'new', component: LibraryFretboardDrillFormPageComponent },
-              { path: ':id/edit', component: LibraryFretboardDrillFormPageComponent },
+              {
+                path: 'new',
+                component: LibraryFretboardDrillFormPageComponent,
+              },
+              {
+                path: ':id/edit',
+                component: LibraryFretboardDrillFormPageComponent,
+              },
             ],
           },
           {
@@ -138,7 +164,10 @@ export const routes: Routes = [
             children: [
               { path: '', component: LibrarySweepDrillsPageComponent },
               { path: 'new', component: LibrarySweepDrillFormPageComponent },
-              { path: ':id/edit', component: LibrarySweepDrillFormPageComponent },
+              {
+                path: ':id/edit',
+                component: LibrarySweepDrillFormPageComponent,
+              },
             ],
           },
           {
@@ -146,7 +175,10 @@ export const routes: Routes = [
             children: [
               { path: '', component: LibraryScaleTypesPageComponent },
               { path: 'new', component: LibraryScaleTypeFormPageComponent },
-              { path: ':id/edit', component: LibraryScaleTypeFormPageComponent },
+              {
+                path: ':id/edit',
+                component: LibraryScaleTypeFormPageComponent,
+              },
             ],
           },
           {
@@ -163,7 +195,10 @@ export const routes: Routes = [
             children: [
               { path: '', component: LibraryChecklistTemplatesPageComponent },
               { path: 'new', component: ChecklistTemplateFormPageComponent },
-              { path: ':id/edit', component: ChecklistTemplateFormPageComponent },
+              {
+                path: ':id/edit',
+                component: ChecklistTemplateFormPageComponent,
+              },
             ],
           },
         ],

@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
+import { Router } from '@angular/router'
 import { TemplatesPageComponent } from './templates-page.component'
 import { TemplateService } from '../../application/template.service'
 import type { PracticeTemplate } from '../../domain/template'
@@ -8,41 +9,39 @@ import type { PracticeTemplate } from '../../domain/template'
 const TPL: PracticeTemplate = {
   id: 'tpl-1',
   name: 'Morning Routine',
+  description: null,
   totalDurationMinutes: 30,
   blocks: [],
   archived: false,
   restBetweenExercises: false,
   restDurationSeconds: 30,
   longRestEveryNExercises: null,
-}
-
-const SAVE_INPUT = {
-  name: 'Morning Routine',
-  totalDurationMinutes: 30,
-  blocks: [],
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
 }
 
 describe('TemplatesPageComponent', () => {
   let comp: TemplatesPageComponent
   let mockSvc: {
     getAll: jest.Mock
-    create: jest.Mock
-    update: jest.Mock
     duplicate: jest.Mock
     archive: jest.Mock
   }
+  let mockRouter: { navigate: jest.Mock }
 
   beforeEach(() => {
     mockSvc = {
       getAll: jest.fn<() => Promise<PracticeTemplate[]>>().mockResolvedValue([TPL]),
-      create: jest.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
-      update: jest.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
       duplicate: jest.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
       archive: jest.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
     }
+    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
 
     TestBed.configureTestingModule({
-      providers: [{ provide: TemplateService, useValue: mockSvc }],
+      providers: [
+        { provide: TemplateService, useValue: mockSvc },
+        { provide: Router, useValue: mockRouter },
+      ],
     })
 
     const env = TestBed.inject(EnvironmentInjector)
@@ -57,40 +56,17 @@ describe('TemplatesPageComponent', () => {
     })
   })
 
-  describe('onSave — create', () => {
-    it('calls templateSvc.create when not editing', async () => {
-      await comp.onSave(SAVE_INPUT as any)
-      expect(mockSvc.create).toHaveBeenCalledWith(SAVE_INPUT)
-      expect(mockSvc.update).not.toHaveBeenCalled()
-    })
-
-    it('hides the form after creating', async () => {
-      comp.showForm.set(true)
-      await comp.onSave(SAVE_INPUT as any)
-      expect(comp.showForm()).toBe(false)
-    })
-
-    it('refreshes the list after creating', async () => {
-      await comp.onSave(SAVE_INPUT as any)
-      // getAll called once during onSave (load)
-      expect(mockSvc.getAll).toHaveBeenCalled()
+  describe('createTemplate', () => {
+    it('navigates to the new-template route', () => {
+      comp.createTemplate()
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/templates/new'])
     })
   })
 
-  describe('onSave — update', () => {
-    beforeEach(() => {
-      comp.templateBeingEdited.set(TPL)
-    })
-
-    it('calls templateSvc.update with the editing id', async () => {
-      await comp.onSave(SAVE_INPUT as any)
-      expect(mockSvc.update).toHaveBeenCalledWith('tpl-1', SAVE_INPUT)
-      expect(mockSvc.create).not.toHaveBeenCalled()
-    })
-
-    it('clears templateBeingEdited after updating', async () => {
-      await comp.onSave(SAVE_INPUT as any)
-      expect(comp.templateBeingEdited()).toBeNull()
+  describe('onEdit', () => {
+    it('navigates to the edit route for the template', () => {
+      comp.onEdit(TPL)
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/templates', 'tpl-1', 'edit'])
     })
   })
 
@@ -107,27 +83,6 @@ describe('TemplatesPageComponent', () => {
       await comp.onArchive('tpl-1')
       expect(mockSvc.archive).toHaveBeenCalledWith('tpl-1')
       expect(mockSvc.getAll).toHaveBeenCalled()
-    })
-  })
-
-  describe('toggleOrCancelForm', () => {
-    it('sets showForm to true when neither form nor editing is active', () => {
-      comp.showForm.set(false)
-      comp.templateBeingEdited.set(null)
-      comp.toggleOrCancelForm()
-      expect(comp.showForm()).toBe(true)
-    })
-
-    it('cancels the form when showForm is true', () => {
-      comp.showForm.set(true)
-      comp.toggleOrCancelForm()
-      expect(comp.showForm()).toBe(false)
-    })
-
-    it('cancels the edit when templateBeingEdited is set', () => {
-      comp.templateBeingEdited.set(TPL)
-      comp.toggleOrCancelForm()
-      expect(comp.templateBeingEdited()).toBeNull()
     })
   })
 
