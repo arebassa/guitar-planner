@@ -1658,6 +1658,39 @@ async function main() {
   }
   console.log('✓ 2 scales exercises')
 
+  // 4b-bis. Sight reading exercise (needs scale + fingering IDs from seedScalesLibrary).
+  if (scaleIds.cMajorId && scaleIds.cMajorFingering1Id && scaleCategoryId) {
+    await prisma.exercise.create({
+      data: {
+        name: 'Lectura a primera vista — Do mayor pos. 1',
+        difficulty: 2,
+        bpm: 70,
+        physicalIntensity: 1,
+        isWarmup: false,
+        successCriteria: {
+          version: 1,
+          type: 'free',
+          content: 'Lee y toca sin parar, siguiendo el cursor al tempo del metrónomo',
+        },
+        type: 'sight_reading',
+        payload: {
+          version: 1,
+          scaleId: scaleIds.cMajorId,
+          scaleFingerId: scaleIds.cMajorFingering1Id,
+          timeSignature: '4/4',
+          barCount: 8,
+          noteFigures: { half: false, quarter: true, eighth: true, sixteenth: false },
+          includeRests: false,
+          melodicContour: 'mixed',
+          noteRanges: [{ name: 'Posición 1', from: 'C4', to: 'B6' }],
+          showPreparationScreen: true,
+        },
+        categories: { create: [{ categoryId: scaleCategoryId }] },
+      },
+    })
+    console.log('✓ 1 sight reading exercise')
+  }
+
   // 4c. ChordProgression library (examples for the library)
   const chordProgressionLibDefs = [
     {
