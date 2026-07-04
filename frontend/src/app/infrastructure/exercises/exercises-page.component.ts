@@ -438,6 +438,8 @@ export class ExercisesPageComponent implements OnInit {
     { value: 'repertoire', labelKey: 'exercise.type_repertoire', icon: 'pi-book' },
     { value: 'fretboard_notes', labelKey: 'exercise.type_fretboard_notes', icon: 'pi-map' },
     { value: 'fretboard_sweep', labelKey: 'exercise.type_fretboard_sweep', icon: 'pi-arrows-v' },
+    { value: 'degree_changes', labelKey: 'exercise.type_degree_changes', icon: 'pi-sitemap' },
+    { value: 'sight_reading', labelKey: 'exercise.type_sight_reading', icon: 'pi-align-left' },
   ]
 
   readonly priorityOptions: {
