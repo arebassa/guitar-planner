@@ -564,7 +564,8 @@
       "bpm": "{{value}} BPM",
       "planned_duration": "{{value}} min",
       "time_remaining": "Tiempo restante",
-      "category": "Cat."
+      "category": "Cat.",
+      "type": "Tipo"
     },
     "criterion": {
       "title": "Criterio de éxito",

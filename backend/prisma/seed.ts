@@ -1736,7 +1736,7 @@ async function main() {
   }
   if (pinnedIds.length > 0) {
     const pct = 100 / pinnedIds.length
-    await prisma.practiceTemplate.create({
+    const oneOfEachTemplate = await prisma.practiceTemplate.create({
       data: {
         name: 'Un ejercicio de cada',
         totalDurationMinutes: 60,
@@ -1756,6 +1756,92 @@ async function main() {
       },
     })
     console.log(`✓ template "Un ejercicio de cada" (${pinnedIds.length} pinned blocks)`)
+
+    // Build the pinned-block snapshots once (deterministic — identical every day),
+    // mirroring GeneratePractice's pinned path (inclusionReasonKey 'pinned').
+    const blockDurationMin = Math.max(1, Math.round(60 * (pct / 100)))
+    const blockSnapshots: Array<Record<string, unknown>> = []
+    for (let i = 0; i < pinnedIds.length; i++) {
+      const ex = await prisma.exercise.findUnique({
+        where: { id: pinnedIds[i] },
+        include: { categories: { include: { category: true } } },
+      })
+      if (!ex) continue
+      let snapshotPayload = ex.payload as Record<string, unknown> | null
+      if (
+        ex.type === 'fretboard_notes' &&
+        snapshotPayload &&
+        typeof snapshotPayload['fretboardDrillId'] === 'string'
+      ) {
+        const drill = await prisma.fretboardDrill.findUnique({
+          where: { id: snapshotPayload['fretboardDrillId'] as string },
+        })
+        if (drill) {
+          snapshotPayload = {
+            version: 1,
+            fretFrom: drill.fretFrom,
+            fretTo: drill.fretTo,
+            strings: drill.strings,
+            allowedNotes: drill.allowedNotes,
+            noteCount: drill.noteCount ?? null,
+            timer: drill.timer,
+            answerMode: drill.answerMode,
+            onWrongAnswer: drill.onWrongAnswer,
+          }
+        }
+      }
+      blockSnapshots.push({
+        exerciseId: ex.id,
+        order: i + 1,
+        snapshotExerciseName: ex.name,
+        snapshotDifficulty: ex.difficulty,
+        snapshotBpm: ex.bpm,
+        snapshotCategoryName: ex.categories[0]?.category.name ?? null,
+        snapshotSuccessCriteria: ex.successCriteria ?? undefined,
+        snapshotExerciseType: ex.type,
+        snapshotPayload: snapshotPayload ?? undefined,
+      })
+    }
+
+    // One scheduled practice per day of the current month (fills the calendar).
+    const today = new Date()
+    const y = today.getFullYear()
+    const mo = today.getMonth()
+    const daysInMonth = new Date(y, mo + 1, 0).getDate()
+    let dailyCount = 0
+    for (let day = 1; day <= daysInMonth; day++) {
+      await prisma.practice.create({
+        data: {
+          templateId: oneOfEachTemplate.id,
+          state: 'pending',
+          type: 'normal',
+          totalDurationMinutes: 60,
+          scheduledDate: new Date(Date.UTC(y, mo, day)),
+          plannedExercises: {
+            create: blockSnapshots.map((b) => ({
+              exerciseId: b['exerciseId'] as string,
+              variationId: null,
+              state: 'pending',
+              inclusionReasonKey: 'pinned',
+              order: b['order'] as number,
+              plannedDurationMinutes: blockDurationMin,
+              snapshotExerciseName: b['snapshotExerciseName'] as string,
+              snapshotDifficulty: b['snapshotDifficulty'] as number,
+              snapshotBpm: b['snapshotBpm'] as number | null,
+              snapshotCategoryName: b['snapshotCategoryName'] as string | null,
+              snapshotSuccessCriteria: b['snapshotSuccessCriteria'] as object | undefined,
+              snapshotVariationName: null,
+              snapshotVariationBpm: null,
+              snapshotVariationDifficulty: null,
+              snapshotExerciseType: b['snapshotExerciseType'] as string,
+              snapshotPayload: b['snapshotPayload'] as object | undefined,
+            })),
+          },
+        },
+      })
+      dailyCount++
+    }
+    console.log(`✓ ${dailyCount} daily practices for the current month (Un ejercicio de cada)`)
   }
 
   // 4c. ChordProgression library (examples for the library)
