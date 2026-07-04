@@ -386,60 +386,7 @@ function toVexKey(pitch: string): string {
               </div>
             </div>
           }
-
-          @if (isFinished()) {
-            <div class="finish-cta">
-              <p-button
-                severity="primary"
-                styleClass="w-full"
-                [label]="'sight_reading.execution.go_to_rating' | translate"
-                (onClick)="phase.set('rating')"
-              />
-            </div>
-          }
         }
-      } @else if (phase() === 'rating') {
-        <div class="rating-screen">
-          <div class="session-summary">
-            <div class="summary-row">
-              <span class="summary-label">{{
-                'sight_reading.execution.summary.bars_completed' | translate
-              }}</span>
-              <span class="summary-value">{{ payload.barCount }}</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-label">{{
-                'sight_reading.execution.summary.range_used' | translate
-              }}</span>
-              <span class="summary-value">{{
-                rangeDisplayName(payload.noteRanges[activeRangeIndex()])
-              }}</span>
-            </div>
-          </div>
-
-          <div class="criterion-panel">
-            @if (successCriterion.type === 'free' && successCriterion.content) {
-              <span class="rich-text" [innerHTML]="successCriterion.content"></span>
-            } @else {
-              <span>{{ criterionDescription() }}</span>
-            }
-          </div>
-
-          <div class="rating-actions">
-            <p-button
-              severity="danger"
-              icon="pi pi-times"
-              [label]="'sight_reading.execution.not_met' | translate"
-              (onClick)="emitResult(false)"
-            />
-            <p-button
-              severity="success"
-              icon="pi pi-check"
-              [label]="'sight_reading.execution.met' | translate"
-              (onClick)="emitResult(true)"
-            />
-          </div>
-        </div>
       }
     </div>
   `,
@@ -455,7 +402,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy {
 
   private readonly metronome = inject(MetronomeService)
 
-  readonly phase = signal<'preparation' | 'reading' | 'rating'>('preparation')
+  readonly phase = signal<'preparation' | 'reading'>('preparation')
   readonly activeRangeIndex = signal(0)
   readonly generatedSequence = signal<NoteEvent[]>([])
   readonly currentNoteIndex = signal(0)
@@ -533,7 +480,8 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy {
 
   private onComplete(): void {
     this.currentNoteIndex.set(this.generatedSequence().length)
-    this.phase.set('rating')
+    // Reading finished — hand off to the shared rating screen in the parent.
+    this.criterionResult.emit({ met: true })
   }
 
   togglePause(): void {
@@ -548,19 +496,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy {
 
   finishReading(): void {
     this.metronome.stop()
-    this.phase.set('rating')
-  }
-
-  emitResult(met: boolean): void {
-    this.criterionResult.emit({ met })
-  }
-
-  criterionDescription(): string {
-    const c = this.successCriterion
-    if (c.type === 'repetitions') return `Objetivo: ${c.count ?? ''} repeticiones`
-    if (c.type === 'consecutive_repetitions') return `Objetivo: ${c.count ?? ''} seguidas`
-    if (c.type === 'bpm_target') return `Objetivo: ${c.bpm ?? ''} bpm`
-    return 'Valora tu lectura'
+    this.criterionResult.emit({ met: true })
   }
 
   // ── Sequence generation ──────────────────────────────────────────────
