@@ -48,7 +48,7 @@ export class UpdateExercise {
       successCriteria: input.successCriteria,
       difficulty: input.difficulty,
       bpm: input.bpm,
-      notes: input.notes,
+      instructions: input.instructions,
       manualPriority: input.manualPriority,
       maintenanceFrequency: input.maintenanceFrequency,
       fixedDuration: input.fixedDuration,

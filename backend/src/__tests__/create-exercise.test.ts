@@ -19,7 +19,7 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
           successCriteria: data.successCriteria ?? null,
           difficulty: data.difficulty,
           bpm: data.bpm ?? null,
-          notes: data.notes ?? null,
+          instructions: data.instructions ?? null,
           manualPriority: data.manualPriority ?? null,
           maintenanceFrequency: data.maintenanceFrequency ?? null,
           fixedDuration: data.fixedDuration ?? false,

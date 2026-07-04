@@ -16,7 +16,7 @@ export interface Exercise {
   successCriteria: SuccessCriterion | null
   difficulty: number
   bpm: number | null
-  notes: string | null
+  instructions: string | null
   manualPriority: ManualPriority | null
   maintenanceFrequency: string | null
   fixedDuration: boolean

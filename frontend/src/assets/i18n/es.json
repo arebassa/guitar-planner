@@ -220,7 +220,7 @@
       "manual_priority": "Prioridad",
       "bpm": "BPM",
       "url": "URL de referencia",
-      "notes": "Notas",
+      "instructions": "Instrucciones",
       "temporary_block_until": "Bloqueado hasta",
       "favorite": "Favorito",
       "favorite_on": "Favorito",
@@ -243,7 +243,7 @@
     "save_error": "Error al guardar el ejercicio",
     "favorite": "Favorito",
     "categories": "Categorías",
-    "notes": "Notas",
+    "instructions": "Instrucciones",
     "type": "Tipo",
     "type_free": "Libre",
     "type_general": "General",
@@ -565,7 +565,8 @@
       "planned_duration": "{{value}} min",
       "time_remaining": "Tiempo restante",
       "category": "Cat.",
-      "type": "Tipo"
+      "type": "Tipo",
+      "instructions": "Instrucciones"
     },
     "criterion": {
       "title": "Criterio de éxito",

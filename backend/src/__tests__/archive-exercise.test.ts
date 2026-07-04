@@ -10,7 +10,7 @@ function makeExercise(id = 'ex-1'): Exercise {
     successCriteria: null,
     difficulty: 3,
     bpm: null,
-    notes: null,
+    instructions: null,
     manualPriority: null,
     maintenanceFrequency: null,
     fixedDuration: false,

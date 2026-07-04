@@ -11,7 +11,7 @@ export interface BaseFormControls {
   bpm: FormControl<number | null>
   successCriteria: FormControl<SuccessCriterion>
   url: FormControl<string | null>
-  notes: FormControl<string | null>
+  instructions: FormControl<string | null>
   manualPriority: FormControl<string | null>
   favorite: FormControl<boolean>
   temporaryBlockUntil: FormControl<Date | null>
@@ -40,7 +40,7 @@ export function createBaseExerciseFormControls(): BaseFormControls {
       { nonNullable: true },
     ),
     url: new FormControl<string | null>(null),
-    notes: new FormControl<string | null>(null),
+    instructions: new FormControl<string | null>(null),
     manualPriority: new FormControl<string | null>(null),
     favorite: new FormControl(false, { nonNullable: true }),
     temporaryBlockUntil: new FormControl<Date | null>(null),
@@ -59,7 +59,7 @@ export function extractBaseExercisePayload(form: FormGroup) {
     successCriteria: form.get('successCriteria')?.value as SuccessCriterion,
     difficulty: form.get('difficulty')?.value as number,
     bpm: (form.get('bpm')?.value as number | null) ?? null,
-    notes: (form.get('notes')?.value as string | null) ?? null,
+    instructions: (form.get('instructions')?.value as string | null) ?? null,
     manualPriority: ((form.get('manualPriority')?.value as string | null) ?? null) as never,
     favorite: (form.get('favorite')?.value as boolean) ?? false,
     temporaryBlockUntil: tempBlock ? tempBlock.toISOString() : null,

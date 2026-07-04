@@ -16,7 +16,7 @@ type PrismaExercise = {
   successCriteria: unknown
   difficulty: number
   bpm: number | null
-  notes: string | null
+  instructions: string | null
   manualPriority: string | null
   maintenanceFrequency: string | null
   fixedDuration: boolean
@@ -85,7 +85,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
             : Prisma.DbNull,
         difficulty: data.difficulty,
         bpm: data.bpm,
-        notes: data.notes,
+        instructions: data.instructions,
         manualPriority: data.manualPriority,
         maintenanceFrequency: data.maintenanceFrequency,
         fixedDuration: data.fixedDuration ?? false,
@@ -125,7 +125,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
           : Prisma.DbNull
     if (data.difficulty !== undefined) updateData['difficulty'] = data.difficulty
     if (data.bpm !== undefined) updateData['bpm'] = data.bpm
-    if (data.notes !== undefined) updateData['notes'] = data.notes
+    if (data.instructions !== undefined) updateData['instructions'] = data.instructions
     if (data.manualPriority !== undefined) updateData['manualPriority'] = data.manualPriority
     if (data.maintenanceFrequency !== undefined)
       updateData['maintenanceFrequency'] = data.maintenanceFrequency
@@ -190,7 +190,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
             : Prisma.DbNull,
         difficulty: original.difficulty,
         bpm: original.bpm,
-        notes: original.notes,
+        instructions: original.instructions,
         manualPriority: original.manualPriority,
         maintenanceFrequency: original.maintenanceFrequency,
         fixedDuration: original.fixedDuration,
@@ -251,7 +251,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       successCriteria: (row.successCriteria as SuccessCriterion | null) ?? null,
       difficulty: row.difficulty,
       bpm: row.bpm,
-      notes: row.notes,
+      instructions: row.instructions,
       manualPriority: row.manualPriority as Exercise['manualPriority'],
       maintenanceFrequency: row.maintenanceFrequency,
       fixedDuration: row.fixedDuration,

@@ -151,10 +151,14 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
           (touched)="touched.emit()"
         />
 
-        <!-- Notas -->
+        <!-- Instrucciones -->
         <div class="field">
-          <label for="field-notes">{{ 'exercise.field.notes' | translate }}</label>
-          <p-editor id="field-notes" [formControl]="ctrl('notes')" [style]="{ height: '180px' }">
+          <label for="field-instructions">{{ 'exercise.field.instructions' | translate }}</label>
+          <p-editor
+            id="field-instructions"
+            [formControl]="ctrl('instructions')"
+            [style]="{ height: '180px' }"
+          >
             <ng-template #header>
               <span class="ql-formats">
                 <select class="ql-header">
@@ -380,7 +384,7 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
       ex.successCriteria ?? { version: 1, type: 'free', content: null },
     )
     this.ctrl('url').setValue(ex.url)
-    this.ctrl('notes').setValue(ex.notes)
+    this.ctrl('instructions').setValue(ex.instructions)
     this.ctrl('manualPriority').setValue(ex.manualPriority)
     this.ctrl('favorite').setValue(ex.favorite)
     this.ctrl('temporaryBlockUntil').setValue(
