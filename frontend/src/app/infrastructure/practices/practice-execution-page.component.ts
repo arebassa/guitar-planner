@@ -24,6 +24,9 @@ import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
 import { ScalesExecutionComponent } from '../exercises/scales-execution.component'
+import { StrummingPatternDiagramComponent } from '../shared/strumming-pattern-diagram.component'
+import { StrummingPatternService } from '../../application/strumming-pattern.service'
+import type { StrummingPattern } from '../../domain/strumming-pattern'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise, SuccessCriterionPayload } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
@@ -66,6 +69,7 @@ function formatTime(s: number): string {
     Checkbox,
     Editor,
     ScalesExecutionComponent,
+    StrummingPatternDiagramComponent,
     FretboardNotesExecutionComponent,
     FretboardSweepExecutionComponent,
     ChordChangesExecutionComponent,
@@ -1119,6 +1123,17 @@ function formatTime(s: number): string {
                   </div>
                 }
 
+                @if (
+                  currentExercise()!.snapshotExerciseType === 'strumming' && strummingPattern()
+                ) {
+                  <div class="exercise-card__type-content">
+                    <app-strumming-pattern-diagram
+                      [pattern]="strummingPattern()!"
+                      [showLegend]="true"
+                    />
+                  </div>
+                }
+
                 @if (currentExercise()!.snapshotSuccessCriteria) {
                   <div class="exercise-card__criterion">
                     <h3 class="criterion-title">{{ 'execution.criterion.title' | translate }}</h3>
@@ -1549,6 +1564,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private readonly sweepDrillSvc = inject(SweepDrillService)
   private readonly degreesDrillSvc = inject(DegreesDrillService)
   private readonly scaleSvc = inject(ScaleService)
+  private readonly strummingSvc = inject(StrummingPatternService)
   private readonly cdr = inject(ChangeDetectorRef)
 
   readonly sweepDrill = signal<SweepDrill | null>(null)
@@ -1557,6 +1573,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly degreesDrillError = signal(false)
   readonly srScale = signal<Scale | null>(null)
   readonly srScaleError = signal(false)
+  readonly strummingPattern = signal<StrummingPattern | null>(null)
+  private loadedStrummingKey: string | null = null
   readonly defaultCriterion: SuccessCriterionPayload = { version: 1, type: 'free' }
   private loadedSweepDrillId: string | null = null
   private loadedDegreesDrillId: string | null = null
@@ -1598,6 +1616,23 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       if (id && id !== this.loadedSrScaleId) {
         this.loadedSrScaleId = id
         void this.loadSrScale(id)
+      }
+    })
+
+    // Load/adapt the StrummingPattern for a strumming exercise: v2 references a
+    // library pattern by id; v1 embeds the pattern fields inline.
+    effect(() => {
+      const pe = this.currentExercise()
+      if (pe?.snapshotExerciseType !== 'strumming') return
+      const payload = pe.snapshotPayload as Record<string, unknown> | null
+      if (!payload || pe.id === this.loadedStrummingKey) return
+      this.loadedStrummingKey = pe.id
+      if (payload['version'] === 2 && typeof payload['strummingPatternId'] === 'string') {
+        void this.loadStrummingPattern(payload['strummingPatternId'] as string)
+      } else if (Array.isArray(payload['pattern'])) {
+        this.strummingPattern.set(this.adaptEmbeddedStrumming(payload))
+      } else {
+        this.strummingPattern.set(null)
       }
     })
   }
@@ -1915,6 +1950,30 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       this.srScale.set(await this.scaleSvc.getById(id))
     } catch {
       this.srScaleError.set(true)
+    }
+  }
+
+  private async loadStrummingPattern(id: string): Promise<void> {
+    this.strummingPattern.set(null)
+    try {
+      this.strummingPattern.set(await this.strummingSvc.getById(id))
+    } catch {
+      this.strummingPattern.set(null)
+    }
+  }
+
+  private adaptEmbeddedStrumming(payload: Record<string, unknown>): StrummingPattern {
+    return {
+      id: '',
+      name: '',
+      timeSignature: (payload['timeSignature'] as string) ?? '4/4',
+      subdivision: (payload['subdivision'] as string) ?? 'eighth',
+      bars: (payload['bars'] as number) ?? 1,
+      generationMode: (payload['generationMode'] as string) ?? 'fixed',
+      pattern: (payload['pattern'] as StrummingPattern['pattern']) ?? [],
+      randomConstraints: (payload['randomConstraints'] as Record<string, unknown> | null) ?? null,
+      createdAt: '',
+      updatedAt: '',
     }
   }
 
