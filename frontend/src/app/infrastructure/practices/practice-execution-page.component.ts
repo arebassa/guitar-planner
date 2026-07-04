@@ -1748,7 +1748,11 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.timerRef = setInterval(() => {
       if (this.practice()?.state === 'in_progress') {
         this.elapsedSeconds.update((s) => s + 1)
-        this.exerciseElapsedSeconds.update((s) => s + 1)
+        // Freeze the per-exercise timer once the exercise's active phase is done
+        // (a criterion-owning exercise the user is now rating, not practising).
+        if (!this.fretboardCompleted()) {
+          this.exerciseElapsedSeconds.update((s) => s + 1)
+        }
         this.cdr.markForCheck()
       }
     }, 1000)
@@ -1985,7 +1989,12 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   private onKeydown(e: KeyboardEvent): void {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+    if (
+      e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLTextAreaElement ||
+      (e.target instanceof HTMLElement && e.target.isContentEditable)
+    )
+      return
     const kb = this.keybindings()
 
     const matchKey = (key: string): boolean => {
