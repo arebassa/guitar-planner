@@ -15,7 +15,7 @@ export interface CreateExerciseInput {
   successCriteria?: SuccessCriterion | null
   difficulty: number
   bpm?: number | null
-  notes?: string | null
+  instructions?: string | null
   manualPriority?: ManualPriority | null
   maintenanceFrequency?: string | null
   fixedDuration?: boolean
@@ -82,7 +82,7 @@ export class CreateExercise {
       successCriteria: input.successCriteria,
       difficulty: input.difficulty,
       bpm: input.bpm,
-      notes: input.notes,
+      instructions: input.instructions,
       manualPriority: input.manualPriority,
       maintenanceFrequency: input.maintenanceFrequency,
       fixedDuration: input.fixedDuration,

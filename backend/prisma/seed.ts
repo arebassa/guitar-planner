@@ -301,7 +301,7 @@ type ExDef = {
   chordProgressionPayload?: ChordProgressionPayloadV1
   physicalIntensity?: number
   isWarmup?: boolean
-  notes?: string
+  instructions?: string
 }
 
 const exerciseDefs: ExDef[] = [
@@ -312,7 +312,7 @@ const exerciseDefs: ExDef[] = [
     bpm: 60,
     successCriterionText: 'Todos los dedos caen limpios sin tensión a 80 bpm',
     categoryKeys: ['mano_izquierda'],
-    notes:
+    instructions:
       '<p>Un dedo por traste (1-2-3-4), manos relajadas. Empieza lento y sube el metrónomo de 4 en 4 bpm. Vigila que no se levanten los dedos que ya han pulsado.</p>',
   },
   {
@@ -1597,7 +1597,7 @@ async function main() {
         bpm: ex.bpm ?? null,
         physicalIntensity: ex.physicalIntensity ?? 3,
         isWarmup: ex.isWarmup ?? false,
-        notes: ex.notes ?? null,
+        instructions: ex.instructions ?? null,
         successCriteria,
         type: exType,
         payload,

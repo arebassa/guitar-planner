@@ -9,7 +9,7 @@ export interface CreateExerciseInput {
   successCriteria?: SuccessCriterion | null
   difficulty: number
   bpm?: number | null
-  notes?: string | null
+  instructions?: string | null
   manualPriority?: ManualPriority | null
   fixedDuration?: boolean
   minDurationMinutes?: number | null

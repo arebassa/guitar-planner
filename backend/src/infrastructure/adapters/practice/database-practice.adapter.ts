@@ -24,7 +24,7 @@ const practiceInclude = {
     orderBy: { order: 'asc' as const },
     include: {
       execution: true,
-      exercise: { select: { notes: true } },
+      exercise: { select: { instructions: true } },
     },
   },
 }
@@ -34,7 +34,7 @@ const practiceHistoryInclude = {
     orderBy: { order: 'asc' as const },
     include: {
       execution: true,
-      exercise: { select: { notes: true } },
+      exercise: { select: { instructions: true } },
     },
   },
   timeEvents: true,
@@ -77,7 +77,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     return rows.map((ex) => ({
       id: ex.id,
       name: ex.name,
-      notes: ex.notes,
+      notes: ex.instructions,
       type: ex.type,
       payload: (ex.payload as Record<string, unknown>) ?? {},
       difficulty: ex.difficulty,
@@ -342,7 +342,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       id: string
       practiceId: string
       exerciseId: string | null
-      exercise: { notes: string | null } | null
+      exercise: { instructions: string | null } | null
       variationId: string | null
       state: string
       inclusionReasonKey: string
@@ -394,7 +394,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           id: pe.id,
           practiceId: pe.practiceId,
           exerciseId: pe.exerciseId,
-          exerciseNotes: pe.exercise?.notes ?? null,
+          exerciseNotes: pe.exercise?.instructions ?? null,
           variationId: pe.variationId,
           state: pe.state,
           inclusionReasonKey: pe.inclusionReasonKey,

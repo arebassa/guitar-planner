@@ -7,68 +7,68 @@ datasource db {
 }
 
 model UserSettings {
-  id                          String            @id @default(uuid())
-  level                       String            // UserLevel: beginner | intermediate | advanced
-  weeklyGoalCount             Int               @default(3)
-  defaultBpmProgressionStep   Int               @default(5)
-  weakPointExecutionCount     Int               @default(5)
-  masteryThreshold            Float             @default(0.85)
-  importBackupRetention       Int               @default(5)
-  defaultOptimalTemplateId    String?
-  defaultOptimalTemplate      PracticeTemplate? @relation(fields: [defaultOptimalTemplateId], references: [id], onDelete: SetNull)
-  keybindings                 Json?
-  createdAt                   DateTime          @default(now())
-  updatedAt                   DateTime          @updatedAt
+  id                        String            @id @default(uuid())
+  level                     String // UserLevel: beginner | intermediate | advanced
+  weeklyGoalCount           Int               @default(3)
+  defaultBpmProgressionStep Int               @default(5)
+  weakPointExecutionCount   Int               @default(5)
+  masteryThreshold          Float             @default(0.85)
+  importBackupRetention     Int               @default(5)
+  defaultOptimalTemplateId  String?
+  defaultOptimalTemplate    PracticeTemplate? @relation(fields: [defaultOptimalTemplateId], references: [id], onDelete: SetNull)
+  keybindings               Json?
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
 }
 
 model Category {
   id        String             @id @default(uuid())
   name      String
-  type      String             // CategoryType: exercise | tip | shared
+  type      String // CategoryType: exercise | tip | shared
   parentId  String?
   archived  Boolean            @default(false)
   parent    Category?          @relation("CategoryHierarchy", fields: [parentId], references: [id])
   children  Category[]         @relation("CategoryHierarchy")
-  exercises      ExerciseCategory[]
-  books          BookCategory[]
-  blocks         Block[]
-  tips           Tip[]
+  exercises ExerciseCategory[]
+  books     BookCategory[]
+  blocks    Block[]
+  tips      Tip[]
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 }
 
 model Exercise {
-  id                    String             @id @default(uuid())
+  id                    String    @id @default(uuid())
   name                  String
-  successCriteria       Json?              @db.JsonB // SuccessCriterion (ADR-0022)
-  difficulty            Int                // 1–5
+  successCriteria       Json?     @db.JsonB // SuccessCriterion (ADR-0022)
+  difficulty            Int // 1–5
   bpm                   Int?
-  notes                 String?
-  manualPriority        String?            // ManualPriority: low | normal | high
-  maintenanceFrequency  String?            // MaintenanceFrequency: low | medium | high
-  fixedDuration         Boolean            @default(false)
+  instructions          String?   @map("notes") // exercise instructions (DB column kept as "notes")
+  manualPriority        String? // ManualPriority: low | normal | high
+  maintenanceFrequency  String? // MaintenanceFrequency: low | medium | high
+  fixedDuration         Boolean   @default(false)
   minDurationMinutes    Int?
   maxDurationMinutes    Int?
   targetDurationMinutes Int?
   bpmProgressionStep    Int?
-  favorite              Boolean            @default(false)
-  archived              Boolean            @default(false)
+  favorite              Boolean   @default(false)
+  archived              Boolean   @default(false)
   temporaryBlockUntil   DateTime?
-  physicalIntensity     Int                @default(3) // 0–5: muscular/tendon load (ADR-0030)
-  isWarmup              Boolean            @default(false) // session-opening material (ADR-0031)
-  type                  String             @default("free") // ExerciseType: free | repertoire (plugin-based, ADR-0017)
-  payload               Json               @default("{}") @db.JsonB
+  physicalIntensity     Int       @default(3) // 0–5: muscular/tendon load (ADR-0030)
+  isWarmup              Boolean   @default(false) // session-opening material (ADR-0031)
+  type                  String    @default("free") // ExerciseType: free | repertoire (plugin-based, ADR-0017)
+  payload               Json      @default("{}") @db.JsonB
   url                   String?
 
-  categories            ExerciseCategory[]
+  categories ExerciseCategory[]
 
   // Repertoire-specific fields (null when type = free; preserved for future repertoire plugin)
-  title                 String?
-  artistComposer        String?
-  section               String?
-  repertoireStatusKey   String?            // CatalogValue key in 'repertoire_status'
-  currentBpm            Int?
-  targetBpm             Int?
+  title               String?
+  artistComposer      String?
+  section             String?
+  repertoireStatusKey String? // CatalogValue key in 'repertoire_status'
+  currentBpm          Int?
+  targetBpm           Int?
 
   variations            Variation[]
   progressionRules      ProgressionRule[]
@@ -92,26 +92,25 @@ model ExerciseCategory {
 }
 
 model Variation {
-  id               String    @id @default(uuid())
-  exerciseId       String
-  exercise         Exercise  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
-  name             String
-  description      String?
-  difficulty       Int?
-  bpm              Int?
-  key              String?
-  pattern          String?
-  fingering        String?
-  state            String    // VariationState: proposed | accepted | rejected
-  notes            String?
-  payload          Json      @default("{}") @db.JsonB
-  archived         Boolean   @default(false)
-  plannedExercises PlannedExercise[]
+  id                    String                 @id @default(uuid())
+  exerciseId            String
+  exercise              Exercise               @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  name                  String
+  description           String?
+  difficulty            Int?
+  bpm                   Int?
+  key                   String?
+  pattern               String?
+  fingering             String?
+  state                 String // VariationState: proposed | accepted | rejected
+  notes                 String?
+  payload               Json                   @default("{}") @db.JsonB
+  archived              Boolean                @default(false)
+  plannedExercises      PlannedExercise[]
   suggestedProgressions SuggestedProgression[]
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
 }
-
 
 model ProgressionRule {
   id                   String   @id @default(uuid())
@@ -159,51 +158,51 @@ model Block {
 }
 
 model Practice {
-  id                   String            @id @default(uuid())
+  id                   String              @id @default(uuid())
   templateId           String?
-  template             PracticeTemplate? @relation(fields: [templateId], references: [id])
-  state                String            // PracticeState: pending | in_progress | paused | completed | partially_completed
-  type                 String            // PracticeType: normal | reinforcement | variability | optimal
+  template             PracticeTemplate?   @relation(fields: [templateId], references: [id])
+  state                String // PracticeState: pending | in_progress | paused | completed | partially_completed
+  type                 String // PracticeType: normal | reinforcement | variability | optimal
   totalDurationMinutes Int
   overallRating        Int?
   notes                String?
   regeneratedFromId    String?
-  regeneratedFrom      Practice?         @relation("PracticeRegeneration", fields: [regeneratedFromId], references: [id])
-  regenerations        Practice[]        @relation("PracticeRegeneration")
+  regeneratedFrom      Practice?           @relation("PracticeRegeneration", fields: [regeneratedFromId], references: [id])
+  regenerations        Practice[]          @relation("PracticeRegeneration")
   plannedExercises     PlannedExercise[]
   timeEvents           PracticeTimeEvent[]
-  scheduledDate        DateTime?         @db.Date
+  scheduledDate        DateTime?           @db.Date
   label                String?
   startedAt            DateTime?
   completedAt          DateTime?
-  createdAt            DateTime          @default(now())
-  updatedAt            DateTime          @updatedAt
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
 }
 
 model PlannedExercise {
-  id                          String     @id @default(uuid())
-  practiceId                  String
-  practice                    Practice   @relation(fields: [practiceId], references: [id], onDelete: Cascade)
-  exerciseId                  String?
-  exercise                    Exercise?  @relation(fields: [exerciseId], references: [id])
-  variationId                 String?
-  variation                   Variation? @relation(fields: [variationId], references: [id])
-  state                       String     // PlannedExerciseState: pending | performed | skipped | not_performed
-  inclusionReasonKey          String     // CatalogValue key in 'inclusion_reason'
-  order                       Int
-  plannedDurationMinutes      Int
+  id                     String     @id @default(uuid())
+  practiceId             String
+  practice               Practice   @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  exerciseId             String?
+  exercise               Exercise?  @relation(fields: [exerciseId], references: [id])
+  variationId            String?
+  variation              Variation? @relation(fields: [variationId], references: [id])
+  state                  String // PlannedExerciseState: pending | performed | skipped | not_performed
+  inclusionReasonKey     String // CatalogValue key in 'inclusion_reason'
+  order                  Int
+  plannedDurationMinutes Int
 
   // Functional snapshot (ADR-0004): source of truth during execution
   snapshotExerciseName        String
   snapshotDifficulty          Int
   snapshotBpm                 Int?
   snapshotCategoryName        String?
-  snapshotSuccessCriteria     Json?    @db.JsonB // SuccessCriterion snapshot (ADR-0022)
+  snapshotSuccessCriteria     Json?   @db.JsonB // SuccessCriterion snapshot (ADR-0022)
   snapshotVariationName       String?
   snapshotVariationBpm        Int?
   snapshotVariationDifficulty Int?
-  snapshotExerciseType        String?  // ExerciseType at generation time
-  snapshotPayload             Json?    @db.JsonB // payload snapshot for execution (ADR-0033)
+  snapshotExerciseType        String? // ExerciseType at generation time
+  snapshotPayload             Json?   @db.JsonB // payload snapshot for execution (ADR-0033)
 
   execution Execution?
 
@@ -215,7 +214,7 @@ model Execution {
   id                String          @id @default(uuid())
   plannedExerciseId String          @unique
   plannedExercise   PlannedExercise @relation(fields: [plannedExerciseId], references: [id], onDelete: Cascade)
-  rating            Int             // 1–5, mandatory
+  rating            Int // 1–5, mandatory
   actualBpm         Int?
   criteriaMet       Boolean?
   notes             String?
@@ -229,8 +228,8 @@ model PracticeTimeEvent {
   id         String    @id @default(uuid())
   practiceId String
   practice   Practice  @relation(fields: [practiceId], references: [id], onDelete: Cascade)
-  type       String    // TimeEventType: manual_pause | planned_rest
-  state      String    // TimeEventState: started | completed | skipped | cancelled
+  type       String // TimeEventType: manual_pause | planned_rest
+  state      String // TimeEventState: started | completed | skipped | cancelled
   startedAt  DateTime
   endedAt    DateTime?
   createdAt  DateTime  @default(now())
@@ -242,8 +241,8 @@ model SuggestedProgression {
   exercise            Exercise   @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
   variationId         String?
   variation           Variation? @relation(fields: [variationId], references: [id])
-  type                String     // ProgressionType: increase_bpm | increase_difficulty | new_variation
-  state               String     // ProgressionState: pending | accepted | rejected | postponed
+  type                String // ProgressionType: increase_bpm | increase_difficulty | new_variation
+  state               String // ProgressionState: pending | accepted | rejected | postponed
   proposedBpm         Int?
   proposedDifficulty  Int?
   proposedVariationId String?
@@ -309,16 +308,16 @@ model ChordFingering {
 }
 
 model StrummingPattern {
-  id                 String   @id @default(uuid())
-  name               String
-  timeSignature      String   // e.g. '4/4', '3/4', '2/4', '6/8'
-  subdivision        String   // 'eighth' | 'sixteenth'
-  bars               Int
-  generationMode     String   // 'fixed' | 'random'
-  pattern            Json     @db.JsonB // PatternCell[]
-  randomConstraints  Json?    @db.JsonB
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                String   @id @default(uuid())
+  name              String
+  timeSignature     String // e.g. '4/4', '3/4', '2/4', '6/8'
+  subdivision       String // 'eighth' | 'sixteenth'
+  bars              Int
+  generationMode    String // 'fixed' | 'random'
+  pattern           Json     @db.JsonB // PatternCell[]
+  randomConstraints Json?    @db.JsonB
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }
 
 model ChordProgression {
@@ -340,14 +339,14 @@ model ScaleType {
 }
 
 model Scale {
-  id          String           @id @default(uuid())
-  root        String           // ChromaticRoot: C | C# | D | D# | E | F | F# | G | G# | A | A# | B
-  scaleTypeId String
-  scaleType   ScaleType        @relation(fields: [scaleTypeId], references: [id])
-  fingerings  ScaleFingering[]
+  id            String           @id @default(uuid())
+  root          String // ChromaticRoot: C | C# | D | D# | E | F | F# | G | G# | A | A# | B
+  scaleTypeId   String
+  scaleType     ScaleType        @relation(fields: [scaleTypeId], references: [id])
+  fingerings    ScaleFingering[]
   degreesDrills DegreesDrill[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
   @@unique([root, scaleTypeId])
 }
@@ -368,14 +367,14 @@ model ScaleFingering {
 model FretboardDrill {
   id            String   @id @default(uuid())
   name          String
-  fretFrom      Int      // 0–22
-  fretTo        Int      // 0–22, must be > fretFrom
+  fretFrom      Int // 0–22
+  fretTo        Int // 0–22, must be > fretFrom
   strings       Json     @db.JsonB // number[] — subset of 1..6
   allowedNotes  Json     @db.JsonB // string[] — subset of chromatic sharps
-  noteCount     Int?     // null = infinite
+  noteCount     Int? // null = infinite
   timer         Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'metronome', bpm: number }
   answerMode    Json     @db.JsonB // { mode: 'pool_only' } | { mode: 'all_chromatic' } | { mode: 'multiple_choice', choiceCount: number }
-  onWrongAnswer String   // 'auto_advance' | 'manual_advance' | 'block_until_correct'
+  onWrongAnswer String // 'auto_advance' | 'manual_advance' | 'block_until_correct'
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -385,7 +384,7 @@ model DegreesDrill {
   name            String
   scaleId         String
   scale           Scale    @relation(fields: [scaleId], references: [id], onDelete: Cascade)
-  selectedDegrees Int[]    // 0-based indices into Scale.scaleType.intervals — at least 1
+  selectedDegrees Int[] // 0-based indices into Scale.scaleType.intervals — at least 1
   sequenceLength  Int      @default(8)
   advanceMode     String   @default("bpm") // 'bpm' | 'manual'
   beatsPerChord   Int      @default(4)
@@ -407,8 +406,8 @@ model SweepDrill {
 model ImportOperation {
   id            String        @id @default(uuid())
   filename      String
-  type          String        // ImportType: full | by_entity
-  state         String        // ImportState: validating | with_errors | pending_confirmation | applied | cancelled
+  type          String // ImportType: full | by_entity
+  state         String // ImportState: validating | with_errors | pending_confirmation | applied | cancelled
   schemaVersion String
   errors        ImportError[]
   createdAt     DateTime      @default(now())

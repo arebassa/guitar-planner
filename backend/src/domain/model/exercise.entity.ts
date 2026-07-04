@@ -9,7 +9,7 @@ export interface Exercise {
   readonly successCriteria: SuccessCriterion | null
   readonly difficulty: number
   readonly bpm: number | null
-  readonly notes: string | null
+  readonly instructions: string | null
   readonly manualPriority: ManualPriority | null
   readonly maintenanceFrequency: string | null
   readonly fixedDuration: boolean

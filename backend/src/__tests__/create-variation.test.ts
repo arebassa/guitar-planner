@@ -36,7 +36,7 @@ const baseExercise: Exercise = {
   successCriteria: null,
   difficulty: 3,
   bpm: 120,
-  notes: null,
+  instructions: null,
   manualPriority: null,
   maintenanceFrequency: null,
   fixedDuration: false,

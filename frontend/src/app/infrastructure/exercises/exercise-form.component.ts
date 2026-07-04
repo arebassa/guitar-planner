@@ -318,8 +318,8 @@ interface SelectOption {
         </div>
 
         <div class="field" style="margin-bottom:12px">
-          <label>{{ 'exercise.notes' | translate }}</label>
-          <p-editor [(ngModel)]="notes" name="notes" [style]="{ height: '110px' }">
+          <label>{{ 'exercise.instructions' | translate }}</label>
+          <p-editor [(ngModel)]="instructions" name="instructions" [style]="{ height: '110px' }">
             <ng-template #header>
               <span class="ql-formats">
                 <button type="button" class="ql-bold"></button>
@@ -528,7 +528,7 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
   bpm: number | null = null
   manualPriority = ''
   favorite = false
-  notes = ''
+  instructions = ''
   selectedCategoryIds = new Set<string>()
   title = ''
   artistComposer = ''
@@ -564,7 +564,7 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
       this.bpm = ex.bpm
       this.manualPriority = ex.manualPriority ?? ''
       this.favorite = ex.favorite
-      this.notes = ex.notes ?? ''
+      this.instructions = ex.instructions ?? ''
       this.selectedCategoryIds = new Set(ex.categories.map((c) => c.id))
       if (ex.type === 'repertoire') {
         this.title = ex.title ?? ''
@@ -622,7 +622,7 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
       bpm: this.bpm,
       manualPriority: (this.manualPriority || null) as never,
       favorite: this.favorite,
-      notes: this.editorValue(this.notes) ?? undefined,
+      instructions: this.editorValue(this.instructions) ?? undefined,
       categoryIds: [...this.selectedCategoryIds],
       type: this.type,
       url: this.url.trim() || null,
@@ -690,7 +690,7 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
     this.bpm = null
     this.manualPriority = ''
     this.favorite = false
-    this.notes = ''
+    this.instructions = ''
     this.selectedCategoryIds = new Set()
     this.title = ''
     this.artistComposer = ''

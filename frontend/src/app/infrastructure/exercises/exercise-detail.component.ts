@@ -194,10 +194,10 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
         <span class="prop-value">{{ exercise.categories.map((c) => c.name).join(', ') }}</span>
       </div>
 
-      @if (exercise.notes) {
+      @if (exercise.instructions) {
         <div class="prop-row">
-          <span class="prop-label">{{ 'exercise.notes' | translate }}</span>
-          <span class="prop-value rich-text" [innerHTML]="exercise.notes"></span>
+          <span class="prop-label">{{ 'exercise.instructions' | translate }}</span>
+          <span class="prop-value rich-text" [innerHTML]="exercise.instructions"></span>
         </div>
       }
 
