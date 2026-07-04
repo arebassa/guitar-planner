@@ -35,7 +35,10 @@ export class DatabaseDashboardAdapter implements DashboardRepository {
       include: {
         plannedExercises: {
           orderBy: { order: 'asc' },
-          include: { execution: true },
+          include: {
+            execution: true,
+            exercise: { select: { notes: true } },
+          },
         },
         timeEvents: true,
       },

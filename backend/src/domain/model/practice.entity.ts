@@ -25,6 +25,7 @@ export interface PlannedExercise {
   readonly id: string
   readonly practiceId: string
   readonly exerciseId: string | null
+  readonly exerciseNotes: string | null
   readonly variationId: string | null
   readonly state: string
   readonly inclusionReasonKey: string

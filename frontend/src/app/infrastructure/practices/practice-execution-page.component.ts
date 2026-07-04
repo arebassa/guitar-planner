@@ -858,6 +858,9 @@ function formatTime(s: number): string {
                   <div class="exercise-card__title-row">
                     <h2 class="exercise-title">{{ currentExercise()!.snapshotExerciseName }}</h2>
                   </div>
+                  @if (currentExercise()!.exerciseNotes) {
+                    <div [innerHTML]="currentExercise()!.exerciseNotes"></div>
+                  }
                   @if (currentExercise()!.snapshotVariationName) {
                     <p class="exercise-variation">
                       {{

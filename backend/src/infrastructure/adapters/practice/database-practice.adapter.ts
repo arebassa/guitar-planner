@@ -22,14 +22,20 @@ const OUTDATED_DAYS = 14
 const practiceInclude = {
   plannedExercises: {
     orderBy: { order: 'asc' as const },
-    include: { execution: true },
+    include: {
+      execution: true,
+      exercise: { select: { notes: true } },
+    },
   },
 }
 
 const practiceHistoryInclude = {
   plannedExercises: {
     orderBy: { order: 'asc' as const },
-    include: { execution: true },
+    include: {
+      execution: true,
+      exercise: { select: { notes: true } },
+    },
   },
   timeEvents: true,
 }
@@ -71,6 +77,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     return rows.map((ex) => ({
       id: ex.id,
       name: ex.name,
+      notes: ex.notes,
       type: ex.type,
       payload: (ex.payload as Record<string, unknown>) ?? {},
       difficulty: ex.difficulty,
@@ -335,6 +342,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       id: string
       practiceId: string
       exerciseId: string | null
+      exercise: { notes: string | null } | null
       variationId: string | null
       state: string
       inclusionReasonKey: string
@@ -386,6 +394,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           id: pe.id,
           practiceId: pe.practiceId,
           exerciseId: pe.exerciseId,
+          exerciseNotes: pe.exercise?.notes ?? null,
           variationId: pe.variationId,
           state: pe.state,
           inclusionReasonKey: pe.inclusionReasonKey,
