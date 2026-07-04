@@ -1049,11 +1049,34 @@ function formatTime(s: number): string {
                       <p-editor [(ngModel)]="execNotesValue" [style]="{ height: '120px' }">
                         <ng-template #header>
                           <span class="ql-formats">
-                            <button type="button" class="ql-bold"></button>
-                            <button type="button" class="ql-italic"></button>
+                            <select class="ql-header">
+                              <option value="1"></option>
+                              <option value="2"></option>
+                              <option value="3"></option>
+                              <option selected></option>
+                            </select>
                           </span>
                           <span class="ql-formats">
+                            <button type="button" class="ql-bold"></button>
+                            <button type="button" class="ql-italic"></button>
+                            <button type="button" class="ql-underline"></button>
+                            <button type="button" class="ql-strike"></button>
+                          </span>
+                          <span class="ql-formats">
+                            <button type="button" class="ql-list" value="ordered"></button>
                             <button type="button" class="ql-list" value="bullet"></button>
+                            <button type="button" class="ql-indent" value="-1"></button>
+                            <button type="button" class="ql-indent" value="+1"></button>
+                          </span>
+                          <span class="ql-formats">
+                            <button type="button" class="ql-blockquote"></button>
+                            <button type="button" class="ql-code-block"></button>
+                          </span>
+                          <span class="ql-formats">
+                            <select class="ql-align"></select>
+                          </span>
+                          <span class="ql-formats">
+                            <button type="button" class="ql-link"></button>
                           </span>
                           <span class="ql-formats">
                             <button type="button" class="ql-clean"></button>
@@ -1062,6 +1085,9 @@ function formatTime(s: number): string {
                       </p-editor>
                     </div>
                   </div>
+                  @if (execError()) {
+                    <p class="rating-required">{{ execError() }}</p>
+                  }
                   <div class="exercise-card__actions">
                     <p-button
                       [label]="'execution.action.register' | translate"
@@ -1384,6 +1410,9 @@ function formatTime(s: number): string {
                   </div>
                 </div>
 
+                @if (execError()) {
+                  <p class="rating-required">{{ execError() }}</p>
+                }
                 <div class="exercise-card__actions">
                   <p-button
                     [label]="'execution.action.register' | translate"
@@ -1610,6 +1639,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly criteriaMet = signal<boolean | null>(null)
   private readonly checklistResults = signal<{ text: string; met: boolean }[] | null>(null)
   readonly execNotes = signal<string | null>(null)
+  readonly execError = signal<string | null>(null)
 
   readonly repCount = signal(0)
   readonly criterionReached = computed<boolean>(() => {
@@ -1787,20 +1817,31 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       this.showRatingRequired.set(true)
       return
     }
-    const updated = await this.practiceSvc.execute(this.practice()!.id, pe.id, {
-      rating: this.rating(),
-      actualBpm: this.actualBpm(),
-      criteriaMet: this.resolveCriteriaMet(pe),
-      notes: this.execNotes(),
-      checklistResults:
-        pe.snapshotSuccessCriteria?.type === 'checklist' ? this.checklistResults() : null,
-    })
-    this.practice.set(updated)
-    this.resetForm()
-    this.exerciseElapsedSeconds.set(0)
-    if (this.currentExercise() !== null) {
-      this.startRest(30)
+    this.execError.set(null)
+    try {
+      const updated = await this.practiceSvc.execute(this.practice()!.id, pe.id, {
+        rating: this.rating(),
+        actualBpm: this.actualBpm(),
+        criteriaMet: this.resolveCriteriaMet(pe),
+        notes: this.execNotes(),
+        checklistResults:
+          pe.snapshotSuccessCriteria?.type === 'checklist' ? this.checklistResults() : null,
+      })
+      this.practice.set(updated)
+      this.resetForm()
+      this.exerciseElapsedSeconds.set(0)
+      if (this.currentExercise() !== null) {
+        this.startRest(30)
+      }
+    } catch (err) {
+      console.error('registerExecution failed', err)
+      this.execError.set(this.extractErrorMessage(err))
     }
+  }
+
+  private extractErrorMessage(err: unknown): string {
+    const e = err as { error?: { error?: string }; message?: string }
+    return e?.error?.error ?? e?.message ?? 'No se pudo registrar la ejecución'
   }
 
   async skipExercise(): Promise<void> {
@@ -1933,6 +1974,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   private resetForm(): void {
     this.rating.set(0)
+    this.execError.set(null)
     this.actualBpm.set(null)
     this.criteriaMet.set(null)
     this.checklistResults.set(null)
