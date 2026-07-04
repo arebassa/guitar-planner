@@ -565,7 +565,8 @@
       "planned_duration": "{{value}} min",
       "time_remaining": "Tiempo restante",
       "category": "Cat.",
-      "type": "Tipo"
+      "type": "Tipo",
+      "instructions": "Instrucciones"
     },
     "criterion": {
       "title": "Criterio de éxito",

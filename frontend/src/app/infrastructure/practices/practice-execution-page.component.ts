@@ -344,6 +344,17 @@ function formatTime(s: number): string {
         flex-direction: column;
         gap: 12px;
       }
+      .exercise-instructions {
+        background: var(--surface-card);
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        color: var(--text-color);
+        font-size: var(--text-sm);
+      }
 
       .exercise-card__books {
         display: flex;
@@ -868,9 +879,6 @@ function formatTime(s: number): string {
                   <div class="exercise-card__title-row">
                     <h2 class="exercise-title">{{ currentExercise()!.snapshotExerciseName }}</h2>
                   </div>
-                  @if (currentExercise()!.exerciseNotes) {
-                    <div [innerHTML]="currentExercise()!.exerciseNotes"></div>
-                  }
                   @if (currentExercise()!.snapshotVariationName) {
                     <p class="exercise-variation">
                       {{
@@ -926,6 +934,15 @@ function formatTime(s: number): string {
                   >
                 </div>
               </div>
+
+              @if (currentExercise()!.exerciseNotes) {
+                <div class="exercise-instructions">
+                  <h3 class="criterion-title">
+                    {{ 'execution.exercise.instructions' | translate }}
+                  </h3>
+                  <div [innerHTML]="currentExercise()!.exerciseNotes"></div>
+                </div>
+              }
 
               @if (
                 currentExercise()!.snapshotExerciseType === 'fretboard_notes' ||
