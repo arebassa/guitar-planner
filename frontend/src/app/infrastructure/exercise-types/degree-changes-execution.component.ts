@@ -553,7 +553,9 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy {
   finishEarly(): void {
     this.stopBpmTimer()
     this.chordsShown.update((n) => n + 1)
-    this.phase.set('rating')
+    this.criterionResult.emit({
+      met: this.successCriterion.type === 'free' ? true : this.criterionReached(),
+    })
   }
 
   emitResult(met: boolean): void {
