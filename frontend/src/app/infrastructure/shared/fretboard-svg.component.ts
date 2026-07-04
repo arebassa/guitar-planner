@@ -48,7 +48,7 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
         <line
           [attr.x1]="fretX(0)"
           [attr.y1]="stringY(s)"
-          [attr.x2]="fretX(spaceSpan())"
+          [attr.x2]="fretX(spaceSpan() + 1)"
           [attr.y2]="stringY(s)"
           stroke="var(--text-color-secondary)"
           stroke-width="1.5"
@@ -56,7 +56,7 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
       }
 
       <!-- Fret lines -->
-      @for (fi of fretIndices(); track fi) {
+      @for (fi of fretLineIndices(); track fi) {
         <line
           [attr.x1]="fretX(fi)"
           [attr.y1]="padV"
@@ -138,8 +138,13 @@ export class FretboardSvgComponent {
 
   readonly sortedStrings = computed(() => [...this.strings()].sort((a, b) => a - b))
   readonly spaceSpan = computed(() => this.fretTo() - this.fretFrom())
+  // One column per fret (fretFrom..fretTo) => spaceSpan + 1 columns.
   readonly fretIndices = computed(() => Array.from({ length: this.spaceSpan() + 1 }, (_, i) => i))
-  readonly svgWidth = computed(() => this.padH * 2 + this.spaceSpan() * this.fretSpacing)
+  // Vertical fret lines bound every column => one more line than columns.
+  readonly fretLineIndices = computed(() =>
+    Array.from({ length: this.spaceSpan() + 2 }, (_, i) => i),
+  )
+  readonly svgWidth = computed(() => this.padH * 2 + (this.spaceSpan() + 1) * this.fretSpacing)
   readonly svgHeight = computed(
     () => this.padV * 2 + this.stringSpacing * (this.strings().length - 1) + 20,
   )
