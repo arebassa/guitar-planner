@@ -32,6 +32,9 @@ import { FretboardSweepExecutionComponent } from '../exercise-types/fretboard-sw
 import { ChordChangesExecutionComponent } from '../exercise-types/chord-changes-execution.component'
 import { ChordProgressionExecutionComponent } from '../exercise-types/chord-progression-execution.component'
 import { DegreeChangesExecutionComponent } from '../exercise-types/degree-changes-execution.component'
+import { SightReadingExecutionComponent } from '../exercise-types/sight-reading-execution.component'
+import { ScaleService } from '../../application/scale.service'
+import type { Scale } from '../../domain/scale'
 import { DegreesDrillService } from '../../application/degrees-drill.service'
 import type { DegreesDrill } from '../../domain/degrees-drill'
 import { SweepDrillService } from '../../application/sweep-drill.service'
@@ -68,6 +71,7 @@ function formatTime(s: number): string {
     ChordChangesExecutionComponent,
     ChordProgressionExecutionComponent,
     DegreeChangesExecutionComponent,
+    SightReadingExecutionComponent,
     CriteriaListExecutionComponent,
   ],
   styles: [
@@ -909,7 +913,8 @@ function formatTime(s: number): string {
                 currentExercise()!.snapshotExerciseType === 'fretboard_sweep' ||
                 currentExercise()!.snapshotExerciseType === 'chord_changes' ||
                 currentExercise()!.snapshotExerciseType === 'chord_progression' ||
-                currentExercise()!.snapshotExerciseType === 'degree_changes'
+                currentExercise()!.snapshotExerciseType === 'degree_changes' ||
+                currentExercise()!.snapshotExerciseType === 'sight_reading'
               ) {
                 @if (!fretboardCompleted()) {
                   @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
@@ -960,7 +965,7 @@ function formatTime(s: number): string {
                       [keybindings]="keybindings()"
                       (criterionResult)="onSweepCompleted($event)"
                     />
-                  } @else {
+                  } @else if (currentExercise()!.snapshotExerciseType === 'degree_changes') {
                     @if (degreesDrillError()) {
                       <p style="color: var(--red-400)">
                         {{ 'degree_changes.execution.drill_load_error' | translate }}
@@ -976,6 +981,26 @@ function formatTime(s: number): string {
                           currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
                         "
                         [keybindings]="keybindings()"
+                        (criterionResult)="onSweepCompleted($event)"
+                      />
+                    } @else {
+                      <p>{{ 'common.loading' | translate }}</p>
+                    }
+                  } @else {
+                    @if (srScaleError()) {
+                      <p style="color: var(--red-400)">
+                        {{ 'exercise.load_error' | translate }}
+                      </p>
+                    } @else if (srScale(); as srsc) {
+                      <app-sight-reading-execution
+                        [payload]="$any(currentExercise()!.snapshotPayload)"
+                        [scale]="srsc"
+                        [bpm]="
+                          currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
+                        "
+                        [successCriterion]="
+                          currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
+                        "
                         (criterionResult)="onSweepCompleted($event)"
                       />
                     } @else {
@@ -1491,15 +1516,19 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private readonly settingsSvc = inject(UserSettingsService)
   private readonly sweepDrillSvc = inject(SweepDrillService)
   private readonly degreesDrillSvc = inject(DegreesDrillService)
+  private readonly scaleSvc = inject(ScaleService)
   private readonly cdr = inject(ChangeDetectorRef)
 
   readonly sweepDrill = signal<SweepDrill | null>(null)
   readonly sweepDrillError = signal(false)
   readonly degreesDrill = signal<DegreesDrill | null>(null)
   readonly degreesDrillError = signal(false)
+  readonly srScale = signal<Scale | null>(null)
+  readonly srScaleError = signal(false)
   readonly defaultCriterion: SuccessCriterionPayload = { version: 1, type: 'free' }
   private loadedSweepDrillId: string | null = null
   private loadedDegreesDrillId: string | null = null
+  private loadedSrScaleId: string | null = null
 
   constructor() {
     // Load the referenced SweepDrill whenever the active exercise is a
@@ -1525,6 +1554,18 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       if (id && id !== this.loadedDegreesDrillId) {
         this.loadedDegreesDrillId = id
         void this.loadDegreesDrill(id)
+      }
+    })
+
+    // Load the referenced Scale whenever the active exercise is a sight_reading.
+    effect(() => {
+      const pe = this.currentExercise()
+      if (pe?.snapshotExerciseType !== 'sight_reading') return
+      const payload = pe.snapshotPayload as { scaleId?: string } | null
+      const id = payload?.scaleId ?? null
+      if (id && id !== this.loadedSrScaleId) {
+        this.loadedSrScaleId = id
+        void this.loadSrScale(id)
       }
     })
   }
@@ -1819,6 +1860,16 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  private async loadSrScale(id: string): Promise<void> {
+    this.srScaleError.set(false)
+    this.srScale.set(null)
+    try {
+      this.srScale.set(await this.scaleSvc.getById(id))
+    } catch {
+      this.srScaleError.set(true)
+    }
+  }
+
   hasTypeContent(_pe: PlannedExercise): boolean {
     return false
   }
@@ -1837,7 +1888,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       pe.snapshotExerciseType === 'fretboard_sweep' ||
       pe.snapshotExerciseType === 'chord_changes' ||
       pe.snapshotExerciseType === 'chord_progression' ||
-      pe.snapshotExerciseType === 'degree_changes'
+      pe.snapshotExerciseType === 'degree_changes' ||
+      pe.snapshotExerciseType === 'sight_reading'
     ) {
       return this.criteriaMet()
     }

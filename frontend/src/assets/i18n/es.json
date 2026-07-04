@@ -1232,6 +1232,29 @@
       "not_met": "No lo conseguí"
     }
   },
+  "sight_reading": {
+    "execution": {
+      "select_range": "Selecciona el rango de notas",
+      "default_badge": "por defecto",
+      "start": "Empezar",
+      "bars": "compases",
+      "bar_counter": "Compás {current} / {total}",
+      "finished": "Completado",
+      "show_fretboard": "Mostrar mástil",
+      "hide_fretboard": "Ocultar mástil",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "finish_early": "Terminar",
+      "go_to_rating": "Valorar sesión",
+      "empty_range": "El rango seleccionado no contiene notas de esta digitación. Elige otro rango.",
+      "summary": {
+        "bars_completed": "Compases completados",
+        "range_used": "Rango practicado"
+      },
+      "met": "Lo conseguí",
+      "not_met": "No lo conseguí"
+    }
+  },
   "chord_changes": {
     "execution": {
       "title": "Cambios de acordes",
