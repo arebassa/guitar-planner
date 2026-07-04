@@ -603,7 +603,9 @@ export class ChordChangesExecutionComponent implements OnInit, OnDestroy {
 
   finishEarly(): void {
     this.stopTimer()
-    this.phase.set('rating')
+    this.criterionResult.emit({
+      met: this.successCriterion.type === 'free' ? true : this.criterionReached(),
+    })
   }
 
   emitResult(met: boolean): void {

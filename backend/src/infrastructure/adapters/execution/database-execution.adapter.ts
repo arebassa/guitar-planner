@@ -10,7 +10,10 @@ import type { Practice, PlannedExercise, Execution } from '../../../domain/model
 const practiceInclude = {
   plannedExercises: {
     orderBy: { order: 'asc' as const },
-    include: { execution: true },
+    include: {
+      execution: true,
+      exercise: { select: { notes: true } },
+    },
   },
 }
 
@@ -196,6 +199,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       id: string
       practiceId: string
       exerciseId: string | null
+      exercise: { notes: string | null } | null
       variationId: string | null
       state: string
       inclusionReasonKey: string
@@ -247,6 +251,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
           id: pe.id,
           practiceId: pe.practiceId,
           exerciseId: pe.exerciseId,
+          exerciseNotes: pe.exercise?.notes ?? null,
           variationId: pe.variationId,
           state: pe.state,
           inclusionReasonKey: pe.inclusionReasonKey,

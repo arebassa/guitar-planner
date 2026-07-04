@@ -619,7 +619,9 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy {
     this.countdownTimerService.stop()
     this.notesShown.update((n) => n + 1)
     if (this.isFinished()) {
-      this.phase.set('rating')
+      this.criterionResult.emit({
+        met: this.successCriterion.type === 'free' ? true : this.criterionReached(),
+      })
       return
     }
     this.noteIndex.update((n) => n + 1)
@@ -632,7 +634,9 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy {
   finishEarly(): void {
     this.countdownTimerService.stop()
     this.notesShown.update((n) => n + 1)
-    this.phase.set('rating')
+    this.criterionResult.emit({
+      met: this.successCriterion.type === 'free' ? true : this.criterionReached(),
+    })
   }
 
   emitResult(met: boolean): void {

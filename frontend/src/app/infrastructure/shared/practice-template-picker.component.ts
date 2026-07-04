@@ -207,7 +207,10 @@ import type { PracticeTemplate } from '../../domain/template'
               </div>
               <ul class="template-card__blocks">
                 @for (block of template.blocks; track block.id) {
-                  <li>{{ block.categoryName }} — {{ block.durationPercent }}%</li>
+                  <li>
+                    {{ block.mode === 'pinned' ? block.exerciseName : block.categoryName }} —
+                    {{ block.durationPercent }}%
+                  </li>
                 }
               </ul>
             </button>

@@ -1691,6 +1691,73 @@ async function main() {
     console.log('✓ 1 sight reading exercise')
   }
 
+  // 4b-ter. Repertoire exercise (minimal — completes the set of types).
+  const repertoireCategoryId = idByKey['repertorio']
+  if (repertoireCategoryId) {
+    await prisma.exercise.create({
+      data: {
+        name: 'Repertorio — pieza de ejemplo',
+        difficulty: 2,
+        physicalIntensity: 2,
+        isWarmup: false,
+        successCriteria: {
+          version: 1,
+          type: 'free',
+          content: 'Toca la pieza de principio a fin, sin parar',
+        },
+        type: 'repertoire',
+        payload: { version: 1 },
+        categories: { create: [{ categoryId: repertoireCategoryId }] },
+      },
+    })
+    console.log('✓ 1 repertoire exercise')
+  }
+
+  // 4b-quater. Validation template: one PINNED block per exercise type, 1 exercise each.
+  const oneOfEachTypes = [
+    'free',
+    'strumming',
+    'scales',
+    'chord_progression',
+    'chord_changes',
+    'repertoire',
+    'fretboard_notes',
+    'fretboard_sweep',
+    'degree_changes',
+    'sight_reading',
+  ]
+  const pinnedIds: string[] = []
+  for (const t of oneOfEachTypes) {
+    const ex = await prisma.exercise.findFirst({
+      where: { type: t },
+      orderBy: { createdAt: 'asc' },
+    })
+    if (ex) pinnedIds.push(ex.id)
+  }
+  if (pinnedIds.length > 0) {
+    const pct = 100 / pinnedIds.length
+    await prisma.practiceTemplate.create({
+      data: {
+        name: 'Un ejercicio de cada',
+        totalDurationMinutes: 60,
+        restBetweenExercises: true,
+        restDurationSeconds: 30,
+        blocks: {
+          create: pinnedIds.map((exerciseId, i) => ({
+            mode: 'pinned',
+            exerciseId,
+            durationPercent: pct,
+            minExercises: 1,
+            maxExercises: 1,
+            inheritSubcategories: false,
+            order: i + 1,
+          })),
+        },
+      },
+    })
+    console.log(`✓ template "Un ejercicio de cada" (${pinnedIds.length} pinned blocks)`)
+  }
+
   // 4c. ChordProgression library (examples for the library)
   const chordProgressionLibDefs = [
     {
