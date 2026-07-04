@@ -280,6 +280,12 @@ function formatTime(s: number): string {
         color: var(--text-color-secondary);
       }
 
+      .exercise-type {
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--primary-color);
+      }
+
       .exercise-variation {
         font-size: var(--text-base);
         color: var(--primary-color);
@@ -874,6 +880,12 @@ function formatTime(s: number): string {
                     </p>
                   }
                   <div class="exercise-meta">
+                    @if (currentExercise()!.snapshotExerciseType) {
+                      <span class="exercise-type">
+                        {{ 'execution.exercise.type' | translate }}:
+                        {{ 'exercise.type_' + currentExercise()!.snapshotExerciseType | translate }}
+                      </span>
+                    }
                     <span class="exercise-difficulty">
                       {{
                         'execution.exercise.difficulty'
