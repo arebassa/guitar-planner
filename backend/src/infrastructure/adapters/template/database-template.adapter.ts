@@ -6,7 +6,12 @@ import type {
   UpdateTemplateData,
   PinnedExerciseStatus,
 } from '../../../domain/ports/template.repository.js'
-import type { PracticeTemplate, Block, BlockMode } from '../../../domain/model/template.entity.js'
+import type {
+  PracticeTemplate,
+  Block,
+  BlockDurationMode,
+  BlockMode,
+} from '../../../domain/model/template.entity.js'
 
 type PrismaBlock = {
   id: string
@@ -16,7 +21,9 @@ type PrismaBlock = {
   category: { name: string } | null
   exerciseId: string | null
   exercise: { name: string } | null
-  durationPercent: number
+  durationMode: string
+  durationPercent: number | null
+  durationSeconds: number | null
   minExercises: number
   maxExercises: number
   inheritSubcategories: boolean
@@ -82,7 +89,9 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
             mode: b.mode,
             categoryId: b.categoryId,
             exerciseId: b.exerciseId,
+            durationMode: b.durationMode,
             durationPercent: b.durationPercent,
+            durationSeconds: b.durationSeconds,
             minExercises: b.minExercises,
             maxExercises: b.maxExercises,
             inheritSubcategories: b.inheritSubcategories,
@@ -124,7 +133,9 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
                 mode: b.mode,
                 categoryId: b.categoryId,
                 exerciseId: b.exerciseId,
+                durationMode: b.durationMode,
                 durationPercent: b.durationPercent,
+                durationSeconds: b.durationSeconds,
                 minExercises: b.minExercises,
                 maxExercises: b.maxExercises,
                 inheritSubcategories: b.inheritSubcategories,
@@ -208,7 +219,9 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
           categoryName: b.category?.name ?? null,
           exerciseId: b.exerciseId,
           exerciseName: b.exercise?.name ?? null,
+          durationMode: b.durationMode as BlockDurationMode,
           durationPercent: b.durationPercent,
+          durationSeconds: b.durationSeconds,
           minExercises: b.minExercises,
           maxExercises: b.maxExercises,
           inheritSubcategories: b.inheritSubcategories,

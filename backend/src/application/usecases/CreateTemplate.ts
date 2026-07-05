@@ -1,5 +1,9 @@
 import { randomUUID } from 'crypto'
-import type { PracticeTemplate, BlockMode } from '../../domain/model/template.entity.js'
+import type {
+  PracticeTemplate,
+  BlockDurationMode,
+  BlockMode,
+} from '../../domain/model/template.entity.js'
 import { validateTemplate, validateBlocks } from '../../domain/model/template.entity.js'
 import type { TemplateRepository, CreateBlockData } from '../../domain/ports/template.repository.js'
 
@@ -7,7 +11,9 @@ export interface CreateBlockInput {
   mode?: BlockMode
   categoryId?: string | null
   exerciseId?: string | null
-  durationPercent: number
+  durationMode?: BlockDurationMode
+  durationPercent?: number | null
+  durationSeconds?: number | null
   minExercises: number
   maxExercises: number
   inheritSubcategories?: boolean
@@ -17,7 +23,7 @@ export interface CreateBlockInput {
 export interface CreateTemplateInput {
   name: string
   description?: string | null
-  totalDurationMinutes: number
+  totalDurationMinutes?: number | null
   restBetweenExercises?: boolean
   restDurationSeconds?: number
   longRestEveryNExercises?: number | null
@@ -29,13 +35,16 @@ export class CreateTemplate {
 
   async execute(input: CreateTemplateInput): Promise<PracticeTemplate> {
     validateTemplate(input.name)
-    validateBlocks(input.blocks)
+    validateBlocks(input.blocks, input.totalDurationMinutes)
+    const totalDurationMinutes = this.resolveTotalDuration(input.totalDurationMinutes, input.blocks)
 
     const blocks: CreateBlockData[] = input.blocks.map((b) => ({
       mode: b.mode ?? 'category',
       categoryId: b.categoryId ?? null,
       exerciseId: b.exerciseId ?? null,
-      durationPercent: b.durationPercent,
+      durationMode: b.durationMode ?? 'percent',
+      durationPercent: b.durationMode === 'fixed' ? null : (b.durationPercent ?? 0),
+      durationSeconds: b.durationMode === 'fixed' ? (b.durationSeconds ?? null) : null,
       minExercises: b.minExercises,
       maxExercises: b.maxExercises,
       inheritSubcategories: b.inheritSubcategories ?? true,
@@ -46,11 +55,20 @@ export class CreateTemplate {
       id: randomUUID(),
       name: input.name,
       description: input.description ?? null,
-      totalDurationMinutes: input.totalDurationMinutes,
+      totalDurationMinutes,
       restBetweenExercises: input.restBetweenExercises ?? true,
       restDurationSeconds: input.restDurationSeconds ?? 30,
       longRestEveryNExercises: input.longRestEveryNExercises ?? null,
       blocks,
     })
+  }
+
+  private resolveTotalDuration(
+    totalDurationMinutes: number | null | undefined,
+    blocks: CreateBlockInput[],
+  ): number {
+    if (totalDurationMinutes && totalDurationMinutes > 0) return totalDurationMinutes
+    const totalSeconds = blocks.reduce((sum, block) => sum + (block.durationSeconds ?? 0), 0)
+    return Math.max(1, Math.ceil(totalSeconds / 60))
   }
 }

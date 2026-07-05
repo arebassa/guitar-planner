@@ -10,7 +10,7 @@ import type { CreateBlockInput } from './CreateTemplate.js'
 export interface UpdateTemplateInput {
   name?: string
   description?: string | null
-  totalDurationMinutes?: number
+  totalDurationMinutes?: number | null
   restBetweenExercises?: boolean
   restDurationSeconds?: number
   longRestEveryNExercises?: number | null
@@ -25,13 +25,21 @@ export class UpdateTemplate {
     if (!template) throw Object.assign(new Error('Template not found'), { status: 404 })
 
     if (input.name !== undefined) validateTemplate(input.name)
-    if (input.blocks !== undefined) validateBlocks(input.blocks)
+    const totalDurationMinutes =
+      input.totalDurationMinutes === null
+        ? null
+        : (input.totalDurationMinutes ??
+          (input.blocks !== undefined ? template.totalDurationMinutes : undefined))
+    if (input.blocks !== undefined) validateBlocks(input.blocks, totalDurationMinutes)
 
     const data: UpdateTemplateData = {}
     if (input.name !== undefined) data.name = input.name
     if ('description' in input) data.description = input.description ?? null
-    if (input.totalDurationMinutes !== undefined)
-      data.totalDurationMinutes = input.totalDurationMinutes
+    if (input.totalDurationMinutes !== undefined) {
+      data.totalDurationMinutes =
+        input.totalDurationMinutes ??
+        (input.blocks ? this.resolveTotalDuration(input.blocks) : template.totalDurationMinutes)
+    }
     if (input.restBetweenExercises !== undefined)
       data.restBetweenExercises = input.restBetweenExercises
     if (input.restDurationSeconds !== undefined)
@@ -45,7 +53,9 @@ export class UpdateTemplate {
           mode: b.mode ?? 'category',
           categoryId: b.categoryId ?? null,
           exerciseId: b.exerciseId ?? null,
-          durationPercent: b.durationPercent,
+          durationMode: b.durationMode ?? 'percent',
+          durationPercent: b.durationMode === 'fixed' ? null : (b.durationPercent ?? 0),
+          durationSeconds: b.durationMode === 'fixed' ? (b.durationSeconds ?? null) : null,
           minExercises: b.minExercises,
           maxExercises: b.maxExercises,
           inheritSubcategories: b.inheritSubcategories ?? true,
@@ -55,5 +65,10 @@ export class UpdateTemplate {
     }
 
     return this.repo.update(id, data)
+  }
+
+  private resolveTotalDuration(blocks: CreateBlockInput[]): number {
+    const totalSeconds = blocks.reduce((sum, block) => sum + (block.durationSeconds ?? 0), 0)
+    return Math.max(1, Math.ceil(totalSeconds / 60))
   }
 }

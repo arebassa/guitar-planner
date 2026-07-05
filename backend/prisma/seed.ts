@@ -1436,6 +1436,79 @@ async function seedPracticeTemplates(): Promise<void> {
   console.log(`✓ ${templateDefs.length} practice templates`)
 }
 
+async function ensureOneOfEachTemplateUsesFixedDurations(): Promise<void> {
+  const oneOfEachTypes = [
+    'free',
+    'strumming',
+    'scales',
+    'chord_progression',
+    'chord_changes',
+    'repertoire',
+    'fretboard_notes',
+    'fretboard_sweep',
+    'degree_changes',
+    'sight_reading',
+  ]
+  const pinnedIds: string[] = []
+  for (const type of oneOfEachTypes) {
+    const ex = await prisma.exercise.findFirst({
+      where: { type },
+      orderBy: { createdAt: 'asc' },
+    })
+    if (ex) pinnedIds.push(ex.id)
+  }
+  if (pinnedIds.length === 0) return
+
+  const totalDurationSeconds = 60 * 60
+  const baseBlockDurationSeconds = Math.floor(totalDurationSeconds / pinnedIds.length)
+  const durationRemainderSeconds =
+    totalDurationSeconds - baseBlockDurationSeconds * pinnedIds.length
+  const blockCreates = pinnedIds.map((exerciseId, i) => ({
+    mode: 'pinned',
+    exerciseId,
+    durationMode: 'fixed',
+    durationPercent: null,
+    durationSeconds: baseBlockDurationSeconds + (i < durationRemainderSeconds ? 1 : 0),
+    minExercises: 1,
+    maxExercises: 1,
+    inheritSubcategories: false,
+    order: i + 1,
+  }))
+
+  const existing = await prisma.practiceTemplate.findFirst({
+    where: { name: 'Un ejercicio de cada' },
+    select: { id: true },
+  })
+
+  if (!existing) {
+    await prisma.practiceTemplate.create({
+      data: {
+        name: 'Un ejercicio de cada',
+        totalDurationMinutes: 60,
+        restBetweenExercises: true,
+        restDurationSeconds: 30,
+        blocks: { create: blockCreates },
+      },
+    })
+    console.log(`✓ template "Un ejercicio de cada" (${pinnedIds.length} fixed pinned blocks)`)
+    return
+  }
+
+  await prisma.$transaction([
+    prisma.block.deleteMany({ where: { templateId: existing.id } }),
+    prisma.practiceTemplate.update({
+      where: { id: existing.id },
+      data: {
+        totalDurationMinutes: 60,
+        restBetweenExercises: true,
+        restDurationSeconds: 30,
+        blocks: { create: blockCreates },
+      },
+    }),
+  ])
+  console.log(`✓ template "Un ejercicio de cada" updated to fixed block durations`)
+}
+
 // ─── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -1484,6 +1557,7 @@ async function main() {
   // 2–5. Domain data — skip entirely if already seeded
   const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
   if (alreadySeeded) {
+    await ensureOneOfEachTemplateUsesFixedDurations()
     console.log('✓ Domain data already seeded — skipping')
     return
   }
@@ -1739,7 +1813,10 @@ async function main() {
     if (ex) pinnedIds.push(ex.id)
   }
   if (pinnedIds.length > 0) {
-    const pct = 100 / pinnedIds.length
+    const totalDurationSeconds = 60 * 60
+    const baseBlockDurationSeconds = Math.floor(totalDurationSeconds / pinnedIds.length)
+    const durationRemainderSeconds =
+      totalDurationSeconds - baseBlockDurationSeconds * pinnedIds.length
     const oneOfEachTemplate = await prisma.practiceTemplate.create({
       data: {
         name: 'Un ejercicio de cada',
@@ -1750,7 +1827,9 @@ async function main() {
           create: pinnedIds.map((exerciseId, i) => ({
             mode: 'pinned',
             exerciseId,
-            durationPercent: pct,
+            durationMode: 'fixed',
+            durationPercent: null,
+            durationSeconds: baseBlockDurationSeconds + (i < durationRemainderSeconds ? 1 : 0),
             minExercises: 1,
             maxExercises: 1,
             inheritSubcategories: false,
@@ -1763,9 +1842,9 @@ async function main() {
 
     // Build the pinned-block snapshots once (deterministic — identical every day),
     // mirroring GeneratePractice's pinned path (inclusionReasonKey 'pinned').
-    const blockDurationMin = Math.max(1, Math.round(60 * (pct / 100)))
     const blockSnapshots: Array<Record<string, unknown>> = []
     for (let i = 0; i < pinnedIds.length; i++) {
+      const durationSeconds = baseBlockDurationSeconds + (i < durationRemainderSeconds ? 1 : 0)
       const ex = await prisma.exercise.findUnique({
         where: { id: pinnedIds[i] },
         include: { categories: { include: { category: true } } },
@@ -1804,6 +1883,7 @@ async function main() {
         snapshotSuccessCriteria: ex.successCriteria ?? undefined,
         snapshotExerciseType: ex.type,
         snapshotPayload: snapshotPayload ?? undefined,
+        durationSeconds,
       })
     }
 
@@ -1828,7 +1908,10 @@ async function main() {
               state: 'pending',
               inclusionReasonKey: 'pinned',
               order: b['order'] as number,
-              plannedDurationMinutes: blockDurationMin,
+              plannedDurationMinutes: Math.max(
+                1,
+                Math.round((b['durationSeconds'] as number) / 60),
+              ),
               snapshotExerciseName: b['snapshotExerciseName'] as string,
               snapshotDifficulty: b['snapshotDifficulty'] as number,
               snapshotBpm: b['snapshotBpm'] as number | null,
