@@ -16,7 +16,7 @@ const EX: Exercise = {
   successCriteria: null,
   difficulty: 3,
   bpm: null,
-  notes: null,
+  instructions: null,
   manualPriority: null,
   maintenanceFrequency: null,
   fixedDuration: false,
@@ -39,6 +39,8 @@ const EX: Exercise = {
   targetBpm: null,
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: '2024-01-01T00:00:00Z',
+  physicalIntensity: 0,
+  isWarmup: false,
 }
 
 const CAT_NODE: CategoryTreeNode = {
@@ -48,6 +50,9 @@ const CAT_NODE: CategoryTreeNode = {
   archived: false,
   exerciseCount: 0,
   children: [],
+  parentId: null,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
 }
 
 describe('ExercisesPageComponent', () => {
@@ -56,7 +61,7 @@ describe('ExercisesPageComponent', () => {
   let mockCatSvc: { getAll: jest.Mock }
   let mockRouter: { navigate: jest.Mock }
   let mockMessage: { add: jest.Mock }
-  let mockTranslate: { instant: jest.Mock }
+  let mockTranslate: { instant: jest.Mock<(k: string) => string> }
 
   beforeEach(() => {
     mockExSvc = {
@@ -67,9 +72,9 @@ describe('ExercisesPageComponent', () => {
     mockCatSvc = {
       getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT_NODE]),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockMessage = { add: jest.fn() }
-    mockTranslate = { instant: jest.fn((k: string) => k) }
+    mockTranslate = { instant: jest.fn<(k: string) => string>((k) => k) }
 
     TestBed.configureTestingModule({
       providers: [
@@ -109,7 +114,11 @@ describe('ExercisesPageComponent', () => {
     })
 
     it('adds error toast when getAll fails', async () => {
-      mockExSvc.getAll.mockRejectedValue(new Error('fail'))
+      let mockExSvc: {
+        getAll: jest.Mock<() => Promise<Exercise[]>>
+        archive: jest.Mock<() => Promise<Exercise>>
+        duplicate: jest.Mock<() => Promise<Exercise>>
+      }
       await comp.ngOnInit()
       expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
       expect(comp.loading()).toBe(false)
@@ -300,6 +309,9 @@ describe('ExercisesPageComponent', () => {
         archived: false,
         exerciseCount: 0,
         children: [],
+        parentId: null,
+        createdAt: '',
+        updatedAt: '',
       }
       const parent: CategoryTreeNode = {
         id: 'parent-1',
@@ -308,6 +320,9 @@ describe('ExercisesPageComponent', () => {
         archived: false,
         exerciseCount: 0,
         children: [child],
+        parentId: null,
+        createdAt: '',
+        updatedAt: '',
       }
       comp.categoryTree.set([parent])
       comp.selectedCategoryId.set('parent-1')

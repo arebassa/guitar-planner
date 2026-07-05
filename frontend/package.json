@@ -7,7 +7,7 @@
   "scripts": {
     "start": "ng serve --host 0.0.0.0 --port 4200",
     "build": "ng build",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
+    "test": "jest"
   },
   "dependencies": {
     "@angular/cdk": "^22.0.2",
