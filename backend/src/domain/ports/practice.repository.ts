@@ -45,7 +45,7 @@ export interface CreatePlannedExerciseData {
   variationId: string | null
   inclusionReasonKey: string
   order: number
-  plannedDurationMinutes: number
+  plannedDurationSeconds: number
   snapshotExerciseName: string
   snapshotDifficulty: number
   snapshotBpm: number | null

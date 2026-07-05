@@ -29,7 +29,7 @@ export interface PlannedExercise {
   state: string
   inclusionReasonKey: string
   order: number
-  plannedDurationMinutes: number
+  plannedDurationSeconds: number
   snapshotExerciseName: string
   snapshotDifficulty: number
   snapshotBpm: number | null

@@ -27,7 +27,7 @@ const PLANNED_BASE: PlannedExercise = {
   state: 'pending',
   inclusionReasonKey: 'manual',
   order: 1,
-  plannedDurationMinutes: 2,
+  plannedDurationSeconds: 120,
   snapshotExerciseName: 'Chromatic warmup',
   snapshotDifficulty: 3,
   snapshotBpm: 90,

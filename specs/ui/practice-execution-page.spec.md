@@ -61,9 +61,9 @@ Before implementing, apply these model changes:
 - `criterionReached = computed<boolean>` — true when `repCount()` >= criterion target
 - `checklistResults = signal<{ text: string; met: boolean }[] | null>(null)` — persisted per-item results for `checklist` type; reset to null on each new exercise
 - `exerciseElapsedSeconds = signal(0)` — counts up from 0 while the current exercise is active (resets to 0 on each new exercise)
-- `exerciseCountdownSeconds = computed<number>(() => Math.max(0, (currentExercise()?.plannedDurationMinutes ?? 0) * 60 - exerciseElapsedSeconds()))` — seconds remaining for current exercise
+- `exerciseCountdownSeconds = computed<number>(() => Math.max(0, (currentExercise()?.plannedDurationSeconds ?? 0) - exerciseElapsedSeconds()))` — seconds remaining for current exercise
 - `exerciseCountdownFormatted = computed<string>` — `MM:SS` from `exerciseCountdownSeconds()`
-- `exerciseTimerExpired = computed<boolean>(() => exerciseElapsedSeconds() >= (currentExercise()?.plannedDurationMinutes ?? 0) * 60)` — true when planned time has elapsed
+- `exerciseTimerExpired = computed<boolean>(() => exerciseElapsedSeconds() >= (currentExercise()?.plannedDurationSeconds ?? 0))` — true when planned time has elapsed
 - `overallRating = signal(0)` — for finish dialog (optional, 0 = not set)
 - `overallNotes = signal<string | null>(null)` — for finish dialog
 - `keybindings = signal<ExecutionKeybindings>(DEFAULT_KEYBINDINGS)` — loaded from UserSettings; falls back to defaults if null

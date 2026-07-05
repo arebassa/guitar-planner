@@ -1908,10 +1908,7 @@ async function main() {
               state: 'pending',
               inclusionReasonKey: 'pinned',
               order: b['order'] as number,
-              plannedDurationMinutes: Math.max(
-                1,
-                Math.round((b['durationSeconds'] as number) / 60),
-              ),
+              plannedDurationSeconds: b['durationSeconds'] as number,
               snapshotExerciseName: b['snapshotExerciseName'] as string,
               snapshotDifficulty: b['snapshotDifficulty'] as number,
               snapshotBpm: b['snapshotBpm'] as number | null,
