@@ -20,7 +20,7 @@ Signals:
 
 - `templateId = signal<string | null>(null)` — null en create, id en edit
 - `isEditMode = computed(() => templateId() !== null)`
-- `loading = signal(false)` — cargando la plantilla existente en edit
+- `loading = signal(false)`
 - `loadError = signal(false)`
 - `isTouched = signal(false)`
 - `blocks = signal<BlockDraft[]>([])`
@@ -29,36 +29,50 @@ Signals:
 - `pickingForBlockOrder = signal<number | null>(null)`
 - `distributionStep = signal<number>(5)`
 - `distributionError = signal<string | null>(null)`
+- `totalDurationSignal = signal<number | null>(null)` — espejo de `totalDurationMinutes` para que los computeds reactivos se re-evalúen; null si el campo está vacío
 
 NgModel fields (template-driven form via `NgForm`):
 
 - `name: string`
 - `description: string` — rich text (Quill)
-- `totalDurationMinutes: number` — default 60
+- `totalDurationMinutes: number | null` — default null (campo opcional en la UI); en cada `(ngModelChange)` se llama `onTotalDurationChange($event)`
 - `restBetweenExercises: boolean` — default true
 - `restDurationSeconds: number` — default 30
 - `longRestEveryNExercises: number | null` — default null
 
 Computeds:
 
-- `totalPercent = computed(() => blocks().reduce((s, b) => s + (b.durationPercent || 0), 0))`
+- `hasTotalDuration = computed(() => !!totalDurationSignal() && totalDurationSignal()! > 0)`
+- `derivedTotalSeconds = computed(() => blocks().filter(b => b.durationMode === 'fixed').reduce((s, b) => s + (b.durationSeconds || 0), 0))`
+- `allBlocksFixed = computed(() => blocks().length > 0 && blocks().every(b => b.durationMode === 'fixed'))`
+- `totalPercent = computed(() => { const totalSec = (totalDurationSignal() || 0) * 60; if (!totalSec) return 0; return blocks().reduce((sum, b) => b.durationMode === 'fixed' ? sum + (b.durationSeconds || 0) / totalSec * 100 : sum + (b.durationPercent || 0), 0) })`
 - `percentageOk = computed(() => Math.round(totalPercent()) === 100)`
-- `canSave = computed(() => name.trim().length > 0 && totalDurationMinutes > 0 && blocks().length > 0 && percentageOk() && blocksValid())`
+- `remainingPercent = computed(() => { const totalSec = (totalDurationSignal() || 0) * 60; if (!totalSec) return 100; const fixedPct = blocks().filter(b => b.durationMode === 'fixed').reduce((s, b) => s + (b.durationSeconds || 0) / totalSec * 100, 0); return 100 - fixedPct })`
+- `percentBlocks = computed(() => blocks().filter(b => b.durationMode === 'percent'))`
+- `canSave = computed(() => name.trim().length > 0 && blocks().length > 0 && blocksValid() && (hasTotalDuration() ? percentageOk() : allBlocksFixed() && derivedTotalSeconds() > 0))`
 - `pendingValidations: ValidationItem[]` — getter (see Validation section)
 
 ```ts
 interface BlockDraft {
   mode: 'category' | 'pinned'
+  durationMode: 'percent' | 'fixed'
   categoryId: string
   exerciseId: string | null
   exerciseName: string | null
-  durationPercent: number
+  durationPercent: number // set when durationMode === 'percent'; 0 otherwise
+  durationSeconds: number | null // set when durationMode === 'fixed'; null otherwise
   minExercises: number // category mode only
   maxExercises: number // category mode only
   inheritSubcategories: boolean // category mode only
   order: number
 }
 ```
+
+Helper getters (not signals — computed on the fly from `block.durationSeconds`):
+
+- `getMinutes(block: BlockDraft): number` → `Math.floor((block.durationSeconds || 0) / 60)`
+- `getSeconds(block: BlockDraft): number` → `(block.durationSeconds || 0) % 60`
+- `formatDerived(seconds: number): string` → formats as `H:MM:SS` if ≥ 3600 s, else `M:SS`
 
 Injected services:
 
@@ -146,8 +160,13 @@ div.sticky-header
             name: 'totalDurationMinutes'
             inputId: 'field-tpl-duration'
             [min]: 1
-            required
-            (ngModelChange): isTouched.set(true)
+            [placeholder]: 'template.total_duration_placeholder' | translate
+            (ngModelChange): onTotalDurationChange($event)
+
+          // Derived total hint — shown only when no explicit total is set
+          @if (!hasTotalDuration() && derivedTotalSeconds() > 0)
+            span.derived-total-hint
+              → 'template.derived_total' | translate  ': '  formatDerived(derivedTotalSeconds())
 
       // ── Section: rest ──────────────────────────────────────
       p-card
@@ -183,14 +202,15 @@ div.sticky-header
       p-card
         header: 'template.blocks' | translate
 
-        // Indicador total %
-        div.percent-status [class.error]="!percentageOk() && blocks().length > 0"
-          i18n: 'template.total_percent'  ': '  totalPercent()  '%'
-          @if (!percentageOk() && blocks().length > 0)
-            span.percent-error-msg  ' — '  i18n: 'template.percent_must_be_100'
+        // Indicador total % — solo cuando hay duración total seteada
+        @if (hasTotalDuration() && blocks().length > 0)
+          div.percent-status [class.error]="!percentageOk()"
+            i18n: 'template.total_percent'  ': '  (totalPercent() | number:'1.0-1')  '%'
+            @if (!percentageOk())
+              span.percent-error-msg  ' — '  i18n: 'template.percent_must_be_100'
 
-        // Fila de distribución (solo ≥ 2 bloques)
-        @if (blocks().length >= 2)
+        // Fila de distribución (solo cuando hay duración y ≥ 1 bloque en %)
+        @if (hasTotalDuration() && percentBlocks().length >= 1)
           div.distribution-row
             p-button type="button" size="small" severity="secondary" [outlined]
               [label]: 'template.distribute.uniform' | translate
@@ -232,7 +252,7 @@ div.sticky-header
               div.block-drag-handle [cdkDragHandle]
                 i.pi.pi-bars
 
-              // Mode toggle — dos icon-buttons compactos
+              // Selection mode toggle — category vs pinned
               div.block-mode-toggle
                 p-button type="button" size="small"
                   icon: 'pi pi-tags'
@@ -263,16 +283,60 @@ div.sticky-header
                     [placeholder]: 'template.block.category_placeholder' | translate
                     styleClass: 'block-select'
 
-                  p-inputnumber
-                    [ngModel]: block.durationPercent
-                    [name]="'pct_' + block.order"
-                    [min]: 1
-                    [max]: 100
-                    suffix: '%'
-                    [inputStyle]: { width: '68px' }
-                    [pTooltip]: 'template.block.duration_percent' | translate
-                    tooltipPosition: 'top'
-                    (ngModelChange): onPercentChange(block, $event)
+                  // Duration mode toggle — % vs fixed
+                  // % button disabled when no total duration is set
+                  div.duration-mode-toggle
+                    p-button type="button" size="small"
+                      label: '%'
+                      [pTooltip]: 'template.block.duration_mode.percent' | translate
+                      tooltipPosition: 'top'
+                      [severity]: block.durationMode === 'percent' ? 'primary' : 'secondary'
+                      [outlined]: block.durationMode !== 'percent'
+                      [disabled]: !hasTotalDuration()
+                      (onClick): setBlockDurationMode(block, 'percent')
+
+                    p-button type="button" size="small"
+                      icon: 'pi pi-clock'
+                      [pTooltip]: 'template.block.duration_mode.fixed' | translate
+                      tooltipPosition: 'top'
+                      [severity]: block.durationMode === 'fixed' ? 'primary' : 'secondary'
+                      [outlined]: block.durationMode !== 'fixed'
+                      (onClick): setBlockDurationMode(block, 'fixed')
+
+                  // Duration inputs — conditional on durationMode
+                  @if (block.durationMode === 'percent')
+                    p-inputnumber
+                      [ngModel]: block.durationPercent
+                      [name]="'pct_' + block.order"
+                      [min]: 0
+                      [max]: 100
+                      suffix: '%'
+                      [inputStyle]: { width: '68px' }
+                      [pTooltip]: 'template.block.duration_percent' | translate
+                      tooltipPosition: 'top'
+                      (ngModelChange): onPercentChange(block, $event)
+
+                  @if (block.durationMode === 'fixed')
+                    div.duration-fixed-inputs
+                      p-inputnumber
+                        [ngModel]: getMinutes(block)
+                        [name]="'min_dur_' + block.order"
+                        [min]: 0
+                        [max]: 999
+                        [inputStyle]: { width: '52px' }
+                        [pTooltip]: 'template.block.duration_minutes' | translate
+                        tooltipPosition: 'top'
+                        (ngModelChange): onDurationChange(block, $event, getSeconds(block))
+                      span.duration-separator  :
+                      p-inputnumber
+                        [ngModel]: getSeconds(block)
+                        [name]="'sec_dur_' + block.order"
+                        [min]: 0
+                        [max]: 59
+                        [inputStyle]: { width: '44px' }
+                        [pTooltip]: 'template.block.duration_seconds' | translate
+                        tooltipPosition: 'top'
+                        (ngModelChange): onDurationChange(block, getMinutes(block), $event)
 
                   p-inputnumber
                     [(ngModel)]: block.minExercises
@@ -316,16 +380,58 @@ div.sticky-header
                     [label]: (block.exerciseId ? 'action.change' : 'template.block.select_exercise') | translate
                     (onClick): openExercisePicker(block.order)
 
-                  p-inputnumber
-                    [ngModel]: block.durationPercent
-                    [name]="'pct_pinned_' + block.order"
-                    [min]: 1
-                    [max]: 100
-                    suffix: '%'
-                    [inputStyle]: { width: '68px' }
-                    [pTooltip]: 'template.block.duration_percent' | translate
-                    tooltipPosition: 'top'
-                    (ngModelChange): onPercentChange(block, $event)
+                  // Duration mode toggle — % vs fixed
+                  div.duration-mode-toggle
+                    p-button type="button" size="small"
+                      label: '%'
+                      [pTooltip]: 'template.block.duration_mode.percent' | translate
+                      tooltipPosition: 'top'
+                      [severity]: block.durationMode === 'percent' ? 'primary' : 'secondary'
+                      [outlined]: block.durationMode !== 'percent'
+                      [disabled]: !hasTotalDuration()
+                      (onClick): setBlockDurationMode(block, 'percent')
+
+                    p-button type="button" size="small"
+                      icon: 'pi pi-clock'
+                      [pTooltip]: 'template.block.duration_mode.fixed' | translate
+                      tooltipPosition: 'top'
+                      [severity]: block.durationMode === 'fixed' ? 'primary' : 'secondary'
+                      [outlined]: block.durationMode !== 'fixed'
+                      (onClick): setBlockDurationMode(block, 'fixed')
+
+                  @if (block.durationMode === 'percent')
+                    p-inputnumber
+                      [ngModel]: block.durationPercent
+                      [name]="'pct_pinned_' + block.order"
+                      [min]: 0
+                      [max]: 100
+                      suffix: '%'
+                      [inputStyle]: { width: '68px' }
+                      [pTooltip]: 'template.block.duration_percent' | translate
+                      tooltipPosition: 'top'
+                      (ngModelChange): onPercentChange(block, $event)
+
+                  @if (block.durationMode === 'fixed')
+                    div.duration-fixed-inputs
+                      p-inputnumber
+                        [ngModel]: getMinutes(block)
+                        [name]="'min_dur_pinned_' + block.order"
+                        [min]: 0
+                        [max]: 999
+                        [inputStyle]: { width: '52px' }
+                        [pTooltip]: 'template.block.duration_minutes' | translate
+                        tooltipPosition: 'top'
+                        (ngModelChange): onDurationChange(block, $event, getSeconds(block))
+                      span.duration-separator  :
+                      p-inputnumber
+                        [ngModel]: getSeconds(block)
+                        [name]="'sec_dur_pinned_' + block.order"
+                        [min]: 0
+                        [max]: 59
+                        [inputStyle]: { width: '44px' }
+                        [pTooltip]: 'template.block.duration_seconds' | translate
+                        tooltipPosition: 'top'
+                        (ngModelChange): onDurationChange(block, getMinutes(block), $event)
 
               // Remove button — icon only, far right
               p-button type="button" [text] severity="danger" icon="pi pi-times"
@@ -358,22 +464,80 @@ app-exercise-picker-dialog
 
 - **`loadTemplate(id)`**:
   - `loading.set(true)`, `loadError.set(false)`.
-  - `templateService.getOne(id)` → pre-fills `name`, `description`, `totalDurationMinutes`, rest fields, reconstructs `blocks` signal.
+  - `templateService.getOne(id)` → pre-fills all ngModel fields, calls `totalDurationSignal.set(totalDurationMinutes)`, reconstructs `blocks` signal.
   - On error: `loadError.set(true)`.
   - `loading.set(false)` (finally).
 
 - **`navigateBack()`**: `router.navigate(['/templates'])`.
 
-- **`addBlock()`**: appends `BlockDraft` with `mode: 'category'`, first `categoryId`, `durationPercent: 0`, `minExercises: 1`, `maxExercises: 5`, `inheritSubcategories: true`, `order: blocks().length + 1`. Sets `blocksDirty.set(true)`.
+- **`onTotalDurationChange(value: number | null)`**:
+
+  ```ts
+  const prev = totalDurationSignal()
+  totalDurationMinutes = value
+  totalDurationSignal.set(value)
+  isTouched.set(true)
+  distributionError.set(null)
+
+  // If total was cleared and there were % blocks → auto-convert to fixed
+  if (!value && prev && prev > 0) {
+    const prevTotalSec = prev * 60
+    const updated = this.blocks().map((b) => {
+      if (b.durationMode !== 'percent') return b
+      return {
+        ...b,
+        durationMode: 'fixed' as const,
+        durationSeconds: Math.round((b.durationPercent / 100) * prevTotalSec),
+        durationPercent: 0,
+      }
+    })
+    this.blocks.set(updated)
+    this.blocksDirty.set(true)
+  }
+  ```
+
+- **`addBlock()`**: appends `BlockDraft` with:
+  - `mode: 'category'`
+  - `durationMode: hasTotalDuration() ? 'percent' : 'fixed'`
+  - `durationPercent: 0`, `durationSeconds: hasTotalDuration() ? null : 120`
+  - First `categoryId`, `minExercises: 1`, `maxExercises: 5`, `inheritSubcategories: true`
+  - `order: blocks().length + 1`
+  - Sets `blocksDirty.set(true)`.
 
 - **`removeBlock(order)`**: removes block, re-indexes `order` from 1. Sets `blocksDirty.set(true)`.
 
-- **`setBlockMode(block, mode)`**: no-op if mode unchanged. If switching to `pinned`: `block.exerciseId = null`, `block.exerciseName = null`. If switching to `category`: `block.categoryId` = first category id, `block.minExercises = 1`, `block.maxExercises = 5`, `block.inheritSubcategories = true`. Calls `blocks.update(arr => [...arr])`. Sets `blocksDirty.set(true)`.
+- **`setBlockMode(block, mode)`**: no-op if mode unchanged. If switching to `pinned`: `block.exerciseId = null`, `block.exerciseName = null`. If switching to `category`: `block.categoryId` = first category id, resets min/max/inherit. Calls `blocks.update(arr => [...arr])`. Sets `blocksDirty.set(true)`.
+
+- **`setBlockDurationMode(block, mode)`**: no-op if mode unchanged or if `mode === 'percent' && !hasTotalDuration()`.
+
+  ```ts
+  block.durationMode = mode
+  if (mode === 'fixed') {
+    block.durationSeconds = 120 // 2:00 default
+    block.durationPercent = 0
+  } else {
+    block.durationPercent = 0
+    block.durationSeconds = null
+  }
+  this.blocks.update((arr) => [...arr])
+  this.blocksDirty.set(true)
+  this.distributionError.set(null)
+  ```
 
 - **`onPercentChange(block, value)`**:
 
   ```ts
   block.durationPercent = value ?? 0
+  this.blocks.update((arr) => [...arr])
+  this.blocksDirty.set(true)
+  this.distributionError.set(null)
+  ```
+
+- **`onDurationChange(block, minutes, seconds)`**:
+
+  ```ts
+  const totalSec = (minutes ?? 0) * 60 + (seconds ?? 0)
+  block.durationSeconds = Math.max(1, totalSec)
   this.blocks.update((arr) => [...arr])
   this.blocksDirty.set(true)
   this.distributionError.set(null)
@@ -391,52 +555,67 @@ app-exercise-picker-dialog
   this.blocksDirty.set(true)
   ```
 
-- **`distributeUniform()`**:
+- **`distributeUniform()`**: distributes `Math.round(remainingPercent())` among all `percent` blocks.
 
   ```ts
-  const n = this.blocks().length
-  if (n < 2) return
-  const base = Math.floor(100 / n),
-    rem = 100 - base * n
-  const updated = this.blocks().map((b, i) => ({
-    ...b,
-    durationPercent: i === n - 1 ? base + rem : base,
-  }))
+  const pBlocks = this.percentBlocks()
+  const n = pBlocks.length
+  if (n === 0) return
+  const remaining = Math.round(this.remainingPercent())
+  const base = Math.floor(remaining / n),
+    rem = remaining - base * n
+  const updated = this.blocks().map((b) => {
+    if (b.durationMode !== 'percent') return b
+    const idx = pBlocks.indexOf(b)
+    return { ...b, durationPercent: idx === n - 1 ? base + rem : base }
+  })
   this.blocks.set(updated)
   this.blocksDirty.set(true)
   this.distributionError.set(null)
   ```
 
-- **`distributeIncremental()`** — ascending (first = smallest):
+- **`distributeIncremental()`** — ascending (first % block = smallest):
 
   ```ts
-  const n = this.blocks().length,
+  const pBlocks = this.percentBlocks()
+  const n = pBlocks.length,
     s = this.distributionStep()
-  const x = Math.floor((100 - (s * n * (n - 1)) / 2) / n)
+  const remaining = Math.round(this.remainingPercent())
+  const x = Math.floor((remaining - (s * n * (n - 1)) / 2) / n)
   if (x < 1) {
     this.distributionError.set('template.distribute.step_invalid')
     return
   }
   const values = Array.from({ length: n }, (_, i) => x + i * s)
-  values[n - 1] += 100 - values.reduce((a, v) => a + v, 0)
-  this.blocks.set(this.blocks().map((b, i) => ({ ...b, durationPercent: values[i] })))
+  values[n - 1] += remaining - values.reduce((a, v) => a + v, 0)
+  let pIdx = 0
+  const updated = this.blocks().map((b) =>
+    b.durationMode === 'percent' ? { ...b, durationPercent: values[pIdx++] } : b,
+  )
+  this.blocks.set(updated)
   this.blocksDirty.set(true)
   this.distributionError.set(null)
   ```
 
-- **`distributeDecremental()`** — descending (first = largest):
+- **`distributeDecremental()`** — descending (first % block = largest):
 
   ```ts
-  const n = this.blocks().length,
+  const pBlocks = this.percentBlocks()
+  const n = pBlocks.length,
     s = this.distributionStep()
-  const x = Math.floor((100 - (s * n * (n - 1)) / 2) / n)
+  const remaining = Math.round(this.remainingPercent())
+  const x = Math.floor((remaining - (s * n * (n - 1)) / 2) / n)
   if (x < 1) {
     this.distributionError.set('template.distribute.step_invalid')
     return
   }
   const values = Array.from({ length: n }, (_, i) => x + (n - 1 - i) * s)
-  values[n - 1] += 100 - values.reduce((a, v) => a + v, 0)
-  this.blocks.set(this.blocks().map((b, i) => ({ ...b, durationPercent: values[i] })))
+  values[n - 1] += remaining - values.reduce((a, v) => a + v, 0)
+  let pIdx = 0
+  const updated = this.blocks().map((b) =>
+    b.durationMode === 'percent' ? { ...b, durationPercent: values[pIdx++] } : b,
+  )
+  this.blocks.set(updated)
   this.blocksDirty.set(true)
   this.distributionError.set(null)
   ```
@@ -447,9 +626,19 @@ app-exercise-picker-dialog
 
 - **`clearPinnedExercise(block)`**: `block.exerciseId = null; block.exerciseName = null`. Calls `blocks.update(arr => [...arr])`. Sets `blocksDirty.set(true)`.
 
-- **`blocksValid()`**: returns true when every category-mode block has non-empty `categoryId` and `minExercises <= maxExercises`, and every pinned-mode block has non-null `exerciseId`.
+- **`blocksValid()`**: returns true when:
+  - Every `category` block has non-empty `categoryId` and `minExercises <= maxExercises`
+  - Every `pinned` block has non-null `exerciseId`
+  - Every `fixed` block has `durationSeconds >= 1`
 
-- **`submit()`**: `isTouched.set(true)`. If `!canSave()` → return. Builds payload. Create: `templateService.create(...)`. Edit: `templateService.update(templateId()!, ...)`. On success: `router.navigate(['/templates'])`. On error: `messageService.add({ severity: 'error', detail: t.instant('template.save_error') })`.
+- **`submit()`**: `isTouched.set(true)`. If `!canSave()` → return.
+  - Compute effective total: `hasTotalDuration() ? totalDurationMinutes! : Math.ceil(derivedTotalSeconds() / 60)`.
+  - Build payload with effective total and all blocks.
+  - Create: `templateService.create(...)`. Edit: `templateService.update(templateId()!, ...)`.
+  - On success: `router.navigate(['/templates'])`.
+  - On error: `messageService.add({ severity: 'error', detail: t.instant('template.save_error') })`.
+
+- **`formatDerived(seconds: number): string`**: formats as `H:MM:SS` if `seconds >= 3600`, else `M:SS`. Pads seconds to 2 digits.
 
 ## Layout
 
@@ -465,23 +654,25 @@ app-exercise-picker-dialog
 
 `div.validation-bar`: `padding: 0 24px 12px`.
 
+### Derived total hint
+
+`span.derived-total-hint`: shown directly below the `p-inputnumber` for total duration, within the same `div.field`. `display: block; font-size: 0.82rem; color: var(--text-color-secondary); margin-top: 4px`.
+
 ### Block row
 
 `div.block-row`: `display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--surface-border); min-height: 48px; flex-wrap: wrap`.
 
-Elements left to right: grip handle → mode toggle (2 icon buttons) → `div.block-fields-inline` (flex 1) → remove button.
+Elements left to right: grip handle → selection mode toggle → `div.block-fields-inline` (flex 1, contains: category/pinned selector, duration mode toggle, duration input, min/max/inherit) → remove button.
 
 `div.block-fields-inline`: `display: flex; align-items: center; gap: 6px; flex: 1; flex-wrap: wrap`.
 
-Category `p-select` inside block row: `width: 180px` on desktop; `flex: 1; min-width: 120px` on mobile.
+`div.duration-mode-toggle`: `display: flex; gap: 2px; flex-shrink: 0`.
 
-### Distribution row
+`div.duration-fixed-inputs`: `display: flex; align-items: center; gap: 2px; flex-shrink: 0`.
 
-`div.distribution-row`: `display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--surface-border); margin-bottom: 4px`.
+`span.duration-separator`: `font-size: 1rem; font-weight: 600; color: var(--text-color-secondary); padding: 0 1px`.
 
-### Rest fields
-
-`div.rest-fields-row`: `display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px`.
+Category `p-select` in block row: `width: 180px` on desktop; `flex: 1; min-width: 120px` on mobile.
 
 ## Responsive
 
@@ -496,7 +687,7 @@ Category `p-select` inside block row: `width: 180px` on desktop; `flex: 1; min-w
 | `.rest-fields-row`               | `flex-direction: column`           | `flex-direction: row` |
 | distribution row                 | `flex-wrap: wrap`                  | inline                |
 
-> On mobile, `minExercises`, `maxExercises`, and `inheritSubcategories` are hidden — their defaults (1, 5, true) always apply. Known V1 limitation.
+> On mobile, `minExercises`, `maxExercises`, and `inheritSubcategories` are hidden — defaults (1, 5, true) always apply. Known V1 limitation.
 
 ## Loading state
 
@@ -504,7 +695,7 @@ Edit mode: `loading()` shows two `p-skeleton` in `.page-content`. Sticky header 
 
 ## Empty states
 
-- **No blocks**: block list empty, only "Añadir bloque" button visible. Distribution row hidden. Validation shows `validation.template.blocks_required`.
+- **No blocks**: block list empty, only "Añadir bloque" button visible. Distribution row and percent-status hidden. Validation shows `validation.template.blocks_required`.
 - **Pinned block with no exercise**: `span.pinned-placeholder` + "Seleccionar..." button. Validation shows `validation.template.block_exercise_required`.
 
 ## CSS classes (component-scoped)
@@ -577,6 +768,13 @@ Edit mode: `loading()` shows two `p-skeleton` in `.page-content`. Sticky header 
 
 .field--compact {
   margin-bottom: 0;
+}
+
+.derived-total-hint {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-color-secondary);
+  margin-top: 4px;
 }
 
 .rest-fields-row {
@@ -706,6 +904,27 @@ Edit mode: `loading()` shows two `p-skeleton` in `.page-content`. Sticky header 
   flex-shrink: 0;
 }
 
+.duration-mode-toggle {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.duration-fixed-inputs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.duration-separator {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-color-secondary);
+  padding: 0 1px;
+  line-height: 1;
+}
+
 .pinned-chip {
   display: inline-flex;
   align-items: center;
@@ -777,6 +996,8 @@ Edit mode: `loading()` shows two `p-skeleton` in `.page-content`. Sticky header 
 | `template.name`                        | Nombre                                                      |
 | `template.description`                 | Descripción                                                 |
 | `template.total_duration`              | Duración total (minutos)                                    |
+| `template.total_duration_placeholder`  | Opcional — déjalo vacío para derivar del total de bloques   |
+| `template.derived_total`               | Duración calculada                                          |
 | `template.rest_between`                | Descanso entre ejercicios                                   |
 | `template.rest_duration`               | Duración (segundos)                                         |
 | `template.long_rest_every`             | Descanso largo cada N ejercicios                            |
@@ -785,8 +1006,12 @@ Edit mode: `loading()` shows two `p-skeleton` in `.page-content`. Sticky header 
 | `template.percent_must_be_100`         | debe sumar 100%                                             |
 | `template.block.mode.category`         | Por categoría                                               |
 | `template.block.mode.pinned`           | Ejercicio fijado                                            |
+| `template.block.duration_mode.percent` | Duración en porcentaje                                      |
+| `template.block.duration_mode.fixed`   | Duración fija (MM:SS)                                       |
 | `template.block.category_placeholder`  | Categoría...                                                |
 | `template.block.duration_percent`      | Duración (%)                                                |
+| `template.block.duration_minutes`      | Minutos                                                     |
+| `template.block.duration_seconds`      | Segundos                                                    |
 | `template.block.min`                   | Mín. ejercicios                                             |
 | `template.block.max`                   | Máx. ejercicios                                             |
 | `template.block.inherit_subcategories` | Incluir subcategorías                                       |
@@ -810,9 +1035,10 @@ Edit mode: `loading()` shows two `p-skeleton` in `.page-content`. Sticky header 
 Items para `<app-validation-summary>`. Visibles cuando `isTouched() && !canSave()`:
 
 - `{ key: 'validation.template.name_required', fieldId: 'field-tpl-name' }` — cuando `name.trim() === ''`
-- `{ key: 'validation.template.duration_required', fieldId: 'field-tpl-duration' }` — cuando `totalDurationMinutes <= 0`
 - `{ key: 'validation.template.blocks_required' }` — cuando `blocks().length === 0`
-- `{ key: 'validation.template.blocks_sum_100' }` — cuando `blocks().length > 0 && !percentageOk()`
-- `{ key: 'validation.template.blocks_minmax' }` — cuando algún category-mode block tiene `minExercises > maxExercises`
-- `{ key: 'validation.template.block_exercise_required' }` — cuando algún pinned-mode block tiene `exerciseId === null`
-- `{ key: 'validation.template.block_category_required' }` — cuando algún category-mode block tiene `categoryId` vacío
+- `{ key: 'validation.template.blocks_sum_100' }` — cuando `hasTotalDuration() && blocks().length > 0 && !percentageOk()`
+- `{ key: 'validation.template.blocks_fixed_only' }` — cuando `!hasTotalDuration() && blocks().length > 0 && !allBlocksFixed()`
+- `{ key: 'validation.template.blocks_minmax' }` — cuando algún `category` block tiene `minExercises > maxExercises`
+- `{ key: 'validation.template.block_exercise_required' }` — cuando algún `pinned` block tiene `exerciseId === null`
+- `{ key: 'validation.template.block_category_required' }` — cuando algún `category` block tiene `categoryId` vacío
+- `{ key: 'validation.template.block_duration_required' }` — cuando algún `fixed` block tiene `durationSeconds < 1`
