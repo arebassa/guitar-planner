@@ -20,6 +20,7 @@ const CHORD: Chord = {
 }
 const FINGERING: ChordFingering = {
   id: 'f1',
+  chordId: 'chord-1',
   label: 'Open Am',
   fingeringData: {
     version: 1,
@@ -27,6 +28,8 @@ const FINGERING: ChordFingering = {
     strings: Array.from({ length: 6 }, () => ({ type: 'open' as const })),
     barre: null,
   },
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
 }
 
 function makeRoute(id: string) {
@@ -35,14 +38,17 @@ function makeRoute(id: string) {
 
 describe('LibraryChordDetailPageComponent', () => {
   let comp: LibraryChordDetailPageComponent
-  let mockChordSvc: { getById: jest.Mock; delete: jest.Mock }
-  let mockFingeringSvc: {
-    getAll: jest.Mock
-    create: jest.Mock
-    update: jest.Mock
-    delete: jest.Mock
+  let mockChordSvc: {
+    getById: jest.Mock<() => Promise<Chord>>
+    delete: jest.Mock<() => Promise<void>>
   }
-  let mockRouter: { navigate: jest.Mock }
+  let mockFingeringSvc: {
+    getAll: jest.Mock<() => Promise<ChordFingering[]>>
+    create: jest.Mock<() => Promise<ChordFingering>>
+    update: jest.Mock<() => Promise<ChordFingering>>
+    delete: jest.Mock<() => Promise<void>>
+  }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
   let mockConfirmSvc: { confirm: jest.Mock }
   let mockMsgSvc: { add: jest.Mock }
 
@@ -57,7 +63,7 @@ describe('LibraryChordDetailPageComponent', () => {
       update: jest.fn<() => Promise<ChordFingering>>().mockResolvedValue(FINGERING),
       delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockConfirmSvc = { confirm: jest.fn() }
     mockMsgSvc = { add: jest.fn() }
 
@@ -69,7 +75,10 @@ describe('LibraryChordDetailPageComponent', () => {
         { provide: ActivatedRoute, useValue: makeRoute('chord-1') },
         { provide: ConfirmationService, useValue: mockConfirmSvc },
         { provide: MessageService, useValue: mockMsgSvc },
-        { provide: TranslateService, useValue: { instant: jest.fn((k: string) => k) } },
+        {
+          provide: TranslateService,
+          useValue: { instant: jest.fn<(k: string) => string>((k) => k) },
+        },
       ],
     })
 

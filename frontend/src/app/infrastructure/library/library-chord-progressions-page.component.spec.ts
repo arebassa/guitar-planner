@@ -14,19 +14,24 @@ const PROGRESSION: ChordProgression = {
   id: 'cp-1',
   name: 'I-IV-V',
   chords: [
-    { chordId: 'c1', durationBeats: 4 },
-    { chordId: 'c2', durationBeats: 4 },
+    { chordId: 'c1', fingeringId: null },
+    { chordId: 'c2', fingeringId: null },
   ],
   key: 'C',
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
 }
 
-const CHORD: Chord = { id: 'c1', name: 'C' }
+const CHORD: Chord = { id: 'c1', name: 'C', root: 'C', quality: 'major', difficulty: 1, tags: [] }
 
 describe('LibraryChordProgressionsPageComponent', () => {
   let comp: LibraryChordProgressionsPageComponent
-  let mockProgressionSvc: { getAll: jest.Mock; delete: jest.Mock }
-  let mockChordSvc: { search: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockProgressionSvc: {
+    getAll: jest.Mock<() => Promise<ChordProgression[]>>
+    delete: jest.Mock<() => Promise<void>>
+  }
+  let mockChordSvc: { search: jest.Mock<() => Promise<Chord[]>> }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
   let mockConfirmSvc: { confirm: jest.Mock }
   let mockMsgSvc: { add: jest.Mock }
 
@@ -38,7 +43,7 @@ describe('LibraryChordProgressionsPageComponent', () => {
     mockChordSvc = {
       search: jest.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD]),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockConfirmSvc = { confirm: jest.fn() }
     mockMsgSvc = { add: jest.fn() }
 
@@ -49,7 +54,10 @@ describe('LibraryChordProgressionsPageComponent', () => {
         { provide: Router, useValue: mockRouter },
         { provide: ConfirmationService, useValue: mockConfirmSvc },
         { provide: MessageService, useValue: mockMsgSvc },
-        { provide: TranslateService, useValue: { instant: jest.fn((k: string) => k) } },
+        {
+          provide: TranslateService,
+          useValue: { instant: jest.fn<(k: string) => string>((k) => k) },
+        },
       ],
     })
 

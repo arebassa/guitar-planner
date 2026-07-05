@@ -13,3 +13,6 @@ backend/uploads/
 .claude/
 .understand-anything/
 test-results/
+coverage/
+frontend/coverage/
+backend/coverage/

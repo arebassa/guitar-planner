@@ -10,7 +10,10 @@ const CAT_NODE: CategoryTreeNode = {
   id: 'cat-1',
   name: 'Technique',
   type: 'exercise',
+  parentId: null,
   archived: false,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
   exerciseCount: 0,
   children: [],
 }
@@ -23,8 +26,11 @@ function makeRoute(id: string) {
 
 describe('CategoryEditPageComponent', () => {
   let comp: CategoryEditPageComponent
-  let mockSvc: { getAll: jest.Mock; update: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockSvc: {
+    getAll: jest.Mock<() => Promise<CategoryTreeNode[]>>
+    update: jest.Mock<() => Promise<Category>>
+  }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
 
   function setup(routeId: string) {
     TestBed.configureTestingModule({
@@ -43,7 +49,7 @@ describe('CategoryEditPageComponent', () => {
       getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT_NODE]),
       update: jest.fn<() => Promise<Category>>().mockResolvedValue(UPDATED),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
   })
 
   describe('ngOnInit', () => {
@@ -67,7 +73,7 @@ describe('CategoryEditPageComponent', () => {
   })
 
   describe('onSave', () => {
-    const SAVE_DATA = { name: 'Updated', type: 'technique' as const, parentId: null }
+    const SAVE_DATA = { name: 'Updated', type: 'exercise' as const, parentId: null }
 
     beforeEach(async () => {
       comp = setup('cat-1')

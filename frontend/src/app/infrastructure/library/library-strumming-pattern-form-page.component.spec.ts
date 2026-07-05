@@ -16,6 +16,9 @@ const PATTERN: StrummingPattern = {
   bars: 2,
   generationMode: 'fixed',
   pattern: [],
+  randomConstraints: null,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
 }
 
 function makeRoute(id: string | null, viewOnly = false) {
@@ -24,8 +27,13 @@ function makeRoute(id: string | null, viewOnly = false) {
 
 describe('LibraryStrummingPatternFormPageComponent', () => {
   let comp: LibraryStrummingPatternFormPageComponent
-  let mockSvc: { getAll: jest.Mock; getById: jest.Mock; create: jest.Mock; update: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockSvc: {
+    getAll: jest.Mock<() => Promise<StrummingPattern[]>>
+    getById: jest.Mock<() => Promise<StrummingPattern>>
+    create: jest.Mock<() => Promise<StrummingPattern>>
+    update: jest.Mock<() => Promise<StrummingPattern>>
+  }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
   let mockMsgSvc: { add: jest.Mock }
 
   function setup(routeId: string | null) {
@@ -35,7 +43,10 @@ describe('LibraryStrummingPatternFormPageComponent', () => {
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: makeRoute(routeId) },
         { provide: MessageService, useValue: mockMsgSvc },
-        { provide: TranslateService, useValue: { instant: jest.fn((k: string) => k) } },
+        {
+          provide: TranslateService,
+          useValue: { instant: jest.fn<(k: string) => string>((k) => k) },
+        },
       ],
     })
     const env = TestBed.inject(EnvironmentInjector)
@@ -49,7 +60,7 @@ describe('LibraryStrummingPatternFormPageComponent', () => {
       create: jest.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
       update: jest.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockMsgSvc = { add: jest.fn() }
   })
 

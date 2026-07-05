@@ -1,0 +1,205 @@
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest'
+import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { createApp } from '../infrastructure/entrypoints/app.js'
+import { registerStrummingPatternRoutes } from '../infrastructure/entrypoints/routes/strumming-pattern.routes.js'
+import { DatabaseStrummingPatternAdapter } from '../infrastructure/adapters/strumming-pattern/database-strumming-pattern.adapter.js'
+import { CreateStrummingPattern } from '../application/usecases/CreateStrummingPattern.js'
+import { UpdateStrummingPattern } from '../application/usecases/UpdateStrummingPattern.js'
+import { DeleteStrummingPattern } from '../application/usecases/DeleteStrummingPattern.js'
+import { GetStrummingPatterns } from '../application/usecases/GetStrummingPatterns.js'
+import { GetStrummingPattern } from '../application/usecases/GetStrummingPattern.js'
+import type { ExerciseRepository } from '../domain/ports/exercise.repository.js'
+
+let prisma: PrismaClient | null = null
+try {
+  prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  })
+  await prisma.$connect()
+} catch {
+  prisma = null
+}
+
+const PATTERN = [
+  { beat: 1, stroke: 'down' },
+  { beat: 1.5, stroke: 'up' },
+]
+
+describe('StrummingPattern routes (integration)', () => {
+  if (!prisma) {
+    it.skip('skipped — no database', () => {})
+    return
+  }
+
+  const p = prisma
+  let patternInUse = false
+
+  beforeAll(async () => {
+    await clean()
+  })
+
+  beforeEach(async () => {
+    patternInUse = false
+    await clean()
+  })
+
+  afterAll(async () => {
+    await clean()
+    await p.$disconnect()
+  })
+
+  async function clean() {
+    await p.strummingPattern.deleteMany()
+  }
+
+  async function buildApp() {
+    const repo = new DatabaseStrummingPatternAdapter(p)
+    const exerciseRepo = {
+      hasActiveChordProgressionReferencingPattern: async () => patternInUse,
+    } as unknown as ExerciseRepository
+    const app = await createApp()
+    registerStrummingPatternRoutes(app, {
+      create: new CreateStrummingPattern(repo),
+      update: new UpdateStrummingPattern(repo),
+      delete: new DeleteStrummingPattern(repo, exerciseRepo),
+      getAll: new GetStrummingPatterns(repo),
+      getOne: new GetStrummingPattern(repo),
+    })
+    return app
+  }
+
+  async function createPattern(name = 'Rock 1') {
+    return p.strummingPattern.create({
+      data: {
+        name,
+        timeSignature: '4/4',
+        subdivision: 'sixteenth',
+        bars: 1,
+        generationMode: 'fixed',
+        pattern: PATTERN,
+        randomConstraints: { density: 'medium' },
+      },
+    })
+  }
+
+  it('POST /library/strumming-patterns creates a pattern', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/library/strumming-patterns',
+      payload: {
+        name: 'Rock 1',
+        timeSignature: '4/4',
+        subdivision: 'sixteenth',
+        bars: 1,
+        generationMode: 'fixed',
+        pattern: PATTERN,
+        randomConstraints: { density: 'medium' },
+      },
+    })
+
+    expect(res.statusCode).toBe(201)
+    expect(res.json()).toMatchObject({
+      name: 'Rock 1',
+      timeSignature: '4/4',
+      subdivision: 'sixteenth',
+      bars: 1,
+      generationMode: 'fixed',
+      pattern: PATTERN,
+      randomConstraints: { density: 'medium' },
+    })
+  })
+
+  it('POST /library/strumming-patterns returns 400 when name is blank', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/library/strumming-patterns',
+      payload: {
+        name: '',
+        timeSignature: '4/4',
+        subdivision: 'sixteenth',
+        bars: 1,
+        generationMode: 'fixed',
+        pattern: PATTERN,
+      },
+    })
+
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('GET /library/strumming-patterns lists and reads one pattern', async () => {
+    const app = await buildApp()
+    const pattern = await createPattern()
+
+    const all = await app.inject({ method: 'GET', url: '/library/strumming-patterns' })
+    expect(all.statusCode).toBe(200)
+    expect(all.json()).toHaveLength(1)
+
+    const one = await app.inject({
+      method: 'GET',
+      url: `/library/strumming-patterns/${pattern.id}`,
+    })
+    expect(one.statusCode).toBe(200)
+    expect(one.json()).toMatchObject({ id: pattern.id, name: 'Rock 1' })
+
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/library/strumming-patterns/missing',
+    })
+    expect(missing.statusCode).toBe(404)
+  })
+
+  it('PUT /library/strumming-patterns/:id updates a pattern and clears constraints', async () => {
+    const app = await buildApp()
+    const pattern = await createPattern()
+
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/library/strumming-patterns/${pattern.id}`,
+      payload: {
+        name: 'Updated',
+        bars: 2,
+        randomConstraints: null,
+      },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ name: 'Updated', bars: 2, randomConstraints: null })
+
+    const missing = await app.inject({
+      method: 'PUT',
+      url: '/library/strumming-patterns/missing',
+      payload: { name: 'Nope' },
+    })
+    expect(missing.statusCode).toBe(404)
+  })
+
+  it('DELETE /library/strumming-patterns/:id removes a pattern or rejects active usage', async () => {
+    const app = await buildApp()
+    const pattern = await createPattern()
+
+    patternInUse = true
+    const inUse = await app.inject({
+      method: 'DELETE',
+      url: `/library/strumming-patterns/${pattern.id}`,
+    })
+    expect(inUse.statusCode).toBe(409)
+
+    patternInUse = false
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/library/strumming-patterns/${pattern.id}`,
+    })
+    expect(res.statusCode).toBe(204)
+
+    const missing = await app.inject({
+      method: 'DELETE',
+      url: '/library/strumming-patterns/missing',
+    })
+    expect(missing.statusCode).toBe(404)
+  })
+})

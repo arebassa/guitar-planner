@@ -23,11 +23,15 @@ const PATTERN: StrummingPattern = {
 
 describe('LibraryStrummingPatternsPageComponent', () => {
   let comp: LibraryStrummingPatternsPageComponent
-  let mockSvc: { getAll: jest.Mock; delete: jest.Mock; create: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockSvc: {
+    getAll: jest.Mock<() => Promise<StrummingPattern[]>>
+    delete: jest.Mock<() => Promise<void>>
+    create: jest.Mock<() => Promise<StrummingPattern>>
+  }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
   let mockConfirmSvc: { confirm: jest.Mock }
   let mockMsgSvc: { add: jest.Mock }
-  let mockTranslate: { instant: jest.Mock }
+  let mockTranslate: { instant: jest.Mock<(k: string) => string> }
 
   beforeEach(() => {
     mockSvc = {
@@ -37,10 +41,10 @@ describe('LibraryStrummingPatternsPageComponent', () => {
         .fn<() => Promise<StrummingPattern>>()
         .mockResolvedValue({ ...PATTERN, id: 'sp-2', name: 'Copia de Rock 1' }),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockConfirmSvc = { confirm: jest.fn() }
     mockMsgSvc = { add: jest.fn() }
-    mockTranslate = { instant: jest.fn((k: string) => k) }
+    mockTranslate = { instant: jest.fn<(k: string) => string>((k) => k) }
 
     TestBed.configureTestingModule({
       providers: [

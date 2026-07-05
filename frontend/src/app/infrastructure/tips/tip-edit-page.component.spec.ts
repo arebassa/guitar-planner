@@ -6,7 +6,17 @@ import { TipEditPageComponent } from './tip-edit-page.component'
 import { TipService } from '../../application/tip.service'
 import type { Tip } from '../../domain/tip'
 
-const TIP: Tip = { id: 'tip-1', content: '<p>Original</p>', active: true, timesShown: 2 }
+const TIP: Tip = {
+  id: 'tip-1',
+  content: '<p>Original</p>',
+  categoryId: null,
+  weight: 1,
+  timesShown: 2,
+  lastShown: null,
+  active: true,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
+}
 
 function makeRoute(id: string) {
   return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
@@ -34,7 +44,7 @@ describe('TipEditPageComponent', () => {
       getAll: jest.fn<() => Promise<Tip[]>>().mockResolvedValue([TIP]),
       update: jest.fn<() => Promise<Tip>>().mockResolvedValue(TIP),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
   })
 
   describe('ngOnInit', () => {

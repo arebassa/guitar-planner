@@ -57,9 +57,13 @@ const CAT_NODE: CategoryTreeNode = {
 
 describe('ExercisesPageComponent', () => {
   let comp: ExercisesPageComponent
-  let mockExSvc: { getAll: jest.Mock; archive: jest.Mock; duplicate: jest.Mock }
-  let mockCatSvc: { getAll: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockExSvc: {
+    getAll: jest.Mock<() => Promise<Exercise[]>>
+    archive: jest.Mock<() => Promise<Exercise>>
+    duplicate: jest.Mock<() => Promise<Exercise>>
+  }
+  let mockCatSvc: { getAll: jest.Mock<() => Promise<CategoryTreeNode[]>> }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
   let mockMessage: { add: jest.Mock }
   let mockTranslate: { instant: jest.Mock<(k: string) => string> }
 
@@ -114,11 +118,7 @@ describe('ExercisesPageComponent', () => {
     })
 
     it('adds error toast when getAll fails', async () => {
-      let mockExSvc: {
-        getAll: jest.Mock<() => Promise<Exercise[]>>
-        archive: jest.Mock<() => Promise<Exercise>>
-        duplicate: jest.Mock<() => Promise<Exercise>>
-      }
+      mockExSvc.getAll.mockRejectedValueOnce(new Error('network'))
       await comp.ngOnInit()
       expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
       expect(comp.loading()).toBe(false)

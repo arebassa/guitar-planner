@@ -1,0 +1,289 @@
+import { jest } from '@jest/globals'
+import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { Router } from '@angular/router'
+import { TranslateService } from '@ngx-translate/core'
+import { ConfirmationService, MessageService } from 'primeng/api'
+import { CalendarPageComponent } from './calendar-page.component'
+import { PracticeService } from '../../application/practice.service'
+import { TemplateService } from '../../application/template.service'
+import type { Practice } from '../../domain/practice'
+import type { PracticeTemplate } from '../../domain/template'
+
+const practice = (overrides: Partial<Practice> = {}): Practice => ({
+  id: 'practice-1',
+  templateId: 'template-1',
+  state: 'pending',
+  type: 'generated',
+  totalDurationMinutes: 30,
+  overallRating: null,
+  notes: null,
+  plannedExercises: [],
+  regeneratedFromId: null,
+  scheduledDate: null,
+  label: null,
+  startedAt: null,
+  completedAt: null,
+  createdAt: '2026-07-05T00:00:00.000Z',
+  updatedAt: '2026-07-05T00:00:00.000Z',
+  ...overrides,
+})
+
+const template = (overrides: Partial<PracticeTemplate> = {}): PracticeTemplate => ({
+  id: 'template-1',
+  name: 'Daily',
+  description: null,
+  totalDurationMinutes: 30,
+  restBetweenExercises: false,
+  restDurationSeconds: 0,
+  longRestEveryNExercises: null,
+  archived: false,
+  blocks: [],
+  createdAt: '2026-07-05T00:00:00.000Z',
+  updatedAt: '2026-07-05T00:00:00.000Z',
+  ...overrides,
+})
+
+describe('CalendarPageComponent', () => {
+  let comp: CalendarPageComponent
+  let practiceSvc: {
+    getByDate: jest.Mock<(date: string) => Promise<Practice[]>>
+    getUnscheduled: jest.Mock<() => Promise<Practice[]>>
+    getLabels: jest.Mock<() => Promise<string[]>>
+    generate: jest.Mock<(templateId: string, count: number) => Promise<Practice[]>>
+    start: jest.Mock<(id: string) => Promise<Practice>>
+    regenerate: jest.Mock<(id: string) => Promise<Practice>>
+    discard: jest.Mock<(id: string) => Promise<void>>
+    schedule: jest.Mock<
+      (id: string, date: string | null, label: string | null) => Promise<Practice>
+    >
+  }
+  let templateSvc: { getAll: jest.Mock<() => Promise<PracticeTemplate[]>> }
+  let router: { navigate: jest.Mock<() => Promise<boolean>> }
+  let message: { add: jest.Mock }
+  let confirmation: { confirm: jest.Mock }
+  let panel: { show: jest.Mock; hide: jest.Mock }
+
+  beforeEach(() => {
+    practiceSvc = {
+      getByDate: jest.fn<(date: string) => Promise<Practice[]>>().mockResolvedValue([]),
+      getUnscheduled: jest
+        .fn<() => Promise<Practice[]>>()
+        .mockResolvedValue([
+          practice({ id: 'paused', state: 'paused' }),
+          practice({ id: 'unscheduled', templateId: null }),
+        ]),
+      getLabels: jest.fn<() => Promise<string[]>>().mockResolvedValue(['morning']),
+      generate: jest
+        .fn<(templateId: string, count: number) => Promise<Practice[]>>()
+        .mockResolvedValue([practice({ id: 'generated' })]),
+      start: jest
+        .fn<(id: string) => Promise<Practice>>()
+        .mockResolvedValue(practice({ id: 'started' })),
+      regenerate: jest.fn<(id: string) => Promise<Practice>>().mockResolvedValue(practice()),
+      discard: jest.fn<(id: string) => Promise<void>>().mockResolvedValue(undefined),
+      schedule: jest
+        .fn<(id: string, date: string | null, label: string | null) => Promise<Practice>>()
+        .mockResolvedValue(practice()),
+    }
+    templateSvc = {
+      getAll: jest.fn<() => Promise<PracticeTemplate[]>>().mockResolvedValue([template()]),
+    }
+    router = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    message = { add: jest.fn() }
+    confirmation = { confirm: jest.fn() }
+    panel = { show: jest.fn(), hide: jest.fn() }
+
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PracticeService, useValue: practiceSvc },
+        { provide: TemplateService, useValue: templateSvc },
+        { provide: Router, useValue: router },
+        { provide: MessageService, useValue: message },
+        { provide: ConfirmationService, useValue: confirmation },
+        {
+          provide: TranslateService,
+          useValue: { instant: jest.fn<(key: string) => string>((key) => key) },
+        },
+      ],
+    })
+
+    const env = TestBed.inject(EnvironmentInjector)
+    comp = runInInjectionContext(env, () => new CalendarPageComponent())
+    ;(comp as never as { sessionPanelRef: typeof panel }).sessionPanelRef = panel
+    comp.currentDate.set(new Date(2026, 6, 5))
+  })
+
+  it('loads calendar, unscheduled stack, labels and templates on init', async () => {
+    practiceSvc.getByDate.mockImplementation(async (date) =>
+      date === '2026-07-05' ? [practice({ id: 'today', scheduledDate: date })] : [],
+    )
+
+    await comp.ngOnInit()
+
+    expect(practiceSvc.getByDate).toHaveBeenCalledTimes(31)
+    expect(comp.allCalendarPractices().get('2026-07-05')?.[0].id).toBe('today')
+    expect(comp.unscheduledPractices().map((p) => p.id)).toEqual(['paused', 'unscheduled'])
+    expect(comp.blockingPractice()?.id).toBe('paused')
+    expect(comp.existingLabels()).toEqual(['morning'])
+    expect(comp.templateOptions()).toEqual([{ value: 'template-1', label: 'Daily' }])
+    expect(comp.templateNameById('template-1')).toBe('Daily')
+  })
+
+  it('builds month and week grids from the current date', () => {
+    const monthWeeks = comp.calendarWeeks()
+    expect(monthWeeks.length).toBe(5)
+    expect(monthWeeks[0][0].dateStr).toBe('2026-06-29')
+
+    comp.setView('week')
+    const week = comp.calendarWeeks()[0]
+    expect(week.map((d) => d.dateStr)).toEqual([
+      '2026-06-29',
+      '2026-06-30',
+      '2026-07-01',
+      '2026-07-02',
+      '2026-07-03',
+      '2026-07-04',
+      '2026-07-05',
+    ])
+  })
+
+  it('moves the current period with prev and next', () => {
+    comp.prev()
+    expect(comp.currentDate().toISOString().slice(0, 10)).toBe('2026-06-01')
+
+    comp.next()
+    expect(comp.currentDate().toISOString().slice(0, 10)).toBe('2026-07-01')
+
+    comp.setView('week')
+    comp.currentDate.set(new Date(2026, 6, 5))
+    comp.prev()
+    expect(comp.currentDate().toISOString().slice(0, 10)).toBe('2026-06-28')
+    comp.next()
+    expect(comp.currentDate().toISOString().slice(0, 10)).toBe('2026-07-05')
+  })
+
+  it('opens single date generation only on empty day cells', () => {
+    const emptyDay = {
+      date: new Date(2026, 6, 5),
+      dateStr: '2026-07-05',
+      isCurrentMonth: true,
+      isToday: false,
+      practices: [],
+    }
+    comp.onDayCellClick(emptyDay, { target: document.createElement('td') } as never)
+    expect(comp.singleDateTarget()).toBe('2026-07-05')
+    expect(comp.singleDateDialogVisible).toBe(true)
+
+    comp.singleDateDialogVisible = false
+    const chip = document.createElement('span')
+    chip.classList.add('practice-chip')
+    comp.onDayCellClick({ ...emptyDay, practices: [practice()] }, { target: chip } as never)
+    expect(comp.singleDateDialogVisible).toBe(false)
+  })
+
+  it('handles hover and click panel modes', () => {
+    const item = practice()
+    comp.onChipHover(item, new MouseEvent('mouseenter'))
+    expect(comp.selectedPractice()).toBe(item)
+    expect(comp.panelMode()).toBe('info')
+    expect(panel.show).toHaveBeenCalled()
+
+    comp.onPracticeChipClick(item, { stopPropagation: jest.fn() } as never)
+    expect(comp.panelMode()).toBe('actions')
+  })
+
+  it('generates, starts, regenerates and discards practices', async () => {
+    await comp.generateUnscheduled()
+    expect(practiceSvc.generate).not.toHaveBeenCalled()
+
+    comp.selectedTemplateId = 'template-1'
+    comp.generateCount = 2
+    await comp.generateUnscheduled()
+    expect(practiceSvc.generate).toHaveBeenCalledWith('template-1', 2)
+    expect(practiceSvc.getUnscheduled).toHaveBeenCalled()
+
+    await comp.start(practice({ id: 'practice-1' }))
+    expect(practiceSvc.start).toHaveBeenCalledWith('practice-1')
+    expect(router.navigate).toHaveBeenCalledWith(['/practices', 'started', 'execute'])
+
+    comp.navigate(practice({ id: 'practice-2' }))
+    expect(router.navigate).toHaveBeenCalledWith(['/practices', 'practice-2', 'execute'])
+
+    await comp.regenerateUnscheduled('practice-1')
+    expect(practiceSvc.regenerate).toHaveBeenCalledWith('practice-1')
+
+    await comp.discard('practice-1')
+    expect(practiceSvc.discard).toHaveBeenCalledWith('practice-1')
+  })
+
+  it('schedules and reschedules selected practices', async () => {
+    comp.openScheduleDialog(practice({ id: 'practice-1' }))
+    expect(comp.scheduleDialogVisible).toBe(true)
+
+    comp.scheduleDate = new Date(2026, 6, 6)
+    comp.scheduleLabel = 'morning'
+    await comp.saveSchedule()
+    expect(practiceSvc.schedule).toHaveBeenCalledWith('practice-1', '2026-07-06', 'morning')
+    expect(comp.scheduleDialogVisible).toBe(false)
+
+    const selected = practice({ id: 'practice-2', scheduledDate: '2026-07-07', label: 'evening' })
+    comp.selectedPractice.set(selected)
+    comp.panelReschedule()
+    expect(comp.rescheduleDialogVisible).toBe(true)
+    expect(comp.rescheduleLabel).toBe('evening')
+
+    comp.rescheduleDate = new Date(2026, 6, 8)
+    comp.rescheduleLabel = ''
+    await comp.saveReschedule()
+    expect(practiceSvc.schedule).toHaveBeenCalledWith('practice-2', '2026-07-08', null)
+  })
+
+  it('shows errors when scheduling fails', async () => {
+    practiceSvc.schedule.mockRejectedValueOnce(new Error('nope'))
+    comp.openScheduleDialog(practice())
+    comp.scheduleDate = new Date(2026, 6, 6)
+
+    await comp.saveSchedule()
+
+    expect(message.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+  })
+
+  it('executes panel regenerate and delete confirmations', async () => {
+    comp.selectedPractice.set(
+      practice({
+        id: 'old',
+        templateId: 'template-1',
+        scheduledDate: '2026-07-05',
+        label: 'morning',
+      }),
+    )
+
+    comp.panelRegenerate()
+    const regenerateConfig = confirmation.confirm.mock.calls[0][0] as {
+      accept: () => Promise<void>
+    }
+    await regenerateConfig.accept()
+
+    expect(practiceSvc.discard).toHaveBeenCalledWith('old')
+    expect(practiceSvc.generate).toHaveBeenCalledWith('template-1', 1)
+    expect(practiceSvc.schedule).toHaveBeenCalledWith('generated', '2026-07-05', 'morning')
+    expect(panel.hide).toHaveBeenCalled()
+
+    comp.panelDelete()
+    const deleteConfig = confirmation.confirm.mock.calls[1][0] as { accept: () => Promise<void> }
+    await deleteConfig.accept()
+
+    expect(practiceSvc.discard).toHaveBeenCalledWith('old')
+  })
+
+  it('starts or navigates from the panel depending on state', () => {
+    comp.selectedPractice.set(practice({ id: 'running', state: 'paused' }))
+    comp.panelStartAndClose()
+    expect(router.navigate).toHaveBeenCalledWith(['/practices', 'running', 'execute'])
+
+    comp.selectedPractice.set(practice({ id: 'new', state: 'pending' }))
+    comp.panelStartAndClose()
+    expect(practiceSvc.start).toHaveBeenCalledWith('new')
+  })
+})
