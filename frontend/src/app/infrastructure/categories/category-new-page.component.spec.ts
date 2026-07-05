@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -31,17 +31,17 @@ const CREATED: Category = {
 describe('CategoryNewPageComponent', () => {
   let comp: CategoryNewPageComponent
   let mockSvc: {
-    getAll: jest.Mock<() => Promise<CategoryTreeNode[]>>
-    create: jest.Mock<() => Promise<Category>>
+    getAll: Mock<() => Promise<CategoryTreeNode[]>>
+    create: Mock<() => Promise<Category>>
   }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
 
   beforeEach(() => {
     mockSvc = {
-      getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([TREE_NODE]),
-      create: jest.fn<() => Promise<Category>>().mockResolvedValue(CREATED),
+      getAll: vi.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([TREE_NODE]),
+      create: vi.fn<() => Promise<Category>>().mockResolvedValue(CREATED),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
 
     TestBed.configureTestingModule({
       providers: [

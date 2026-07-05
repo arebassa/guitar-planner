@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, ActivatedRoute } from '@angular/router'
@@ -47,12 +47,12 @@ describe('TemplateFormPageComponent', () => {
       providers: [
         { provide: TemplateService, useValue: {} },
         { provide: CategoryService, useValue: {} },
-        { provide: Router, useValue: { navigate: jest.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn() } },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: { get: () => null } } },
         },
-        { provide: MessageService, useValue: { add: jest.fn() } },
+        { provide: MessageService, useValue: { add: vi.fn() } },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
       ],
     })

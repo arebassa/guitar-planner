@@ -1,11 +1,11 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { ActivatedRoute } from '@angular/router'
 import { ExerciseNewPageComponent } from './exercise-new-page.component'
 
 function makeRoute(type: string | null) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(type) } } }
+  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(type) } } }
 }
 
 describe('ExerciseNewPageComponent', () => {

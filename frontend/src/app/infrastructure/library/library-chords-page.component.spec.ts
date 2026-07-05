@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -30,25 +30,25 @@ const CHORD_C = mkChord({ id: 'c3', name: 'C', root: 'C', quality: 'major', diff
 describe('LibraryChordsPageComponent', () => {
   let comp: LibraryChordsPageComponent
   let mockChordSvc: {
-    search: jest.Mock<() => Promise<Chord[]>>
-    create: jest.Mock<() => Promise<Chord>>
-    delete: jest.Mock<() => Promise<void>>
-    getTags: jest.Mock<() => Promise<string[]>>
+    search: Mock<() => Promise<Chord[]>>
+    create: Mock<() => Promise<Chord>>
+    delete: Mock<() => Promise<void>>
+    getTags: Mock<() => Promise<string[]>>
   }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
-  let mockConfirmSvc: { confirm: jest.Mock }
-  let mockMsgSvc: { add: jest.Mock }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockConfirmSvc: { confirm: Mock }
+  let mockMsgSvc: { add: Mock }
 
   beforeEach(() => {
     mockChordSvc = {
-      search: jest.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD_A, CHORD_B, CHORD_C]),
-      create: jest.fn<() => Promise<Chord>>().mockResolvedValue(CHORD_A),
-      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-      getTags: jest.fn<() => Promise<string[]>>().mockResolvedValue(['open']),
+      search: vi.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD_A, CHORD_B, CHORD_C]),
+      create: vi.fn<() => Promise<Chord>>().mockResolvedValue(CHORD_A),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      getTags: vi.fn<() => Promise<string[]>>().mockResolvedValue(['open']),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    mockConfirmSvc = { confirm: jest.fn() }
-    mockMsgSvc = { add: jest.fn() }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockConfirmSvc = { confirm: vi.fn() }
+    mockMsgSvc = { add: vi.fn() }
 
     TestBed.configureTestingModule({
       providers: [
@@ -59,7 +59,7 @@ describe('LibraryChordsPageComponent', () => {
         {
           provide: TranslateService,
           useValue: {
-            instant: jest.fn<(k: string, p?: { name?: string }) => string>((k, p) => p?.name ?? k),
+            instant: vi.fn<(k: string, p?: { name?: string }) => string>((k, p) => p?.name ?? k),
           },
         },
       ],
@@ -84,9 +84,14 @@ describe('LibraryChordsPageComponent', () => {
     })
 
     it('shows error toast when load fails', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
       mockChordSvc.search.mockRejectedValue(new Error('network'))
-      await comp.ngOnInit()
-      expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+      try {
+        await comp.ngOnInit()
+        expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+      } finally {
+        consoleError.mockRestore()
+      }
     })
   })
 

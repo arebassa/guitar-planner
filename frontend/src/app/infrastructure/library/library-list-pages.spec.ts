@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -123,85 +123,85 @@ const DEGREES: DegreesDrill = {
 }
 
 describe('library list pages', () => {
-  let router: { navigate: jest.Mock<() => Promise<boolean>> }
-  let message: { add: jest.Mock }
-  let confirm: { confirm: jest.Mock }
+  let router: { navigate: Mock<() => Promise<boolean>> }
+  let message: { add: Mock }
+  let confirm: { confirm: Mock }
   let bookService: {
-    getAll: jest.Mock<() => Promise<Book[]>>
-    delete: jest.Mock<() => Promise<{ referencingExercises: number }>>
+    getAll: Mock<() => Promise<Book[]>>
+    delete: Mock<() => Promise<{ referencingExercises: number }>>
   }
-  let categoryService: { getAll: jest.Mock<() => Promise<CategoryTreeNode[]>> }
+  let categoryService: { getAll: Mock<() => Promise<CategoryTreeNode[]>> }
   let scaleService: {
-    getAll: jest.Mock<() => Promise<Scale[]>>
-    delete: jest.Mock<() => Promise<{ affectedExercises: number }>>
+    getAll: Mock<() => Promise<Scale[]>>
+    delete: Mock<() => Promise<{ affectedExercises: number }>>
   }
   let scaleTypeService: {
-    getAll: jest.Mock<() => Promise<ScaleTypeWithCount[]>>
-    delete: jest.Mock<() => Promise<{ affectedScales: number }>>
+    getAll: Mock<() => Promise<ScaleTypeWithCount[]>>
+    delete: Mock<() => Promise<{ affectedScales: number }>>
   }
   let checklistService: {
-    getAll: jest.Mock<() => Promise<ChecklistTemplate[]>>
-    getTags: jest.Mock<() => Promise<string[]>>
-    delete: jest.Mock<() => Promise<void>>
+    getAll: Mock<() => Promise<ChecklistTemplate[]>>
+    getTags: Mock<() => Promise<string[]>>
+    delete: Mock<() => Promise<void>>
   }
   let sweepService: {
-    getAll: jest.Mock<() => Promise<SweepDrill[]>>
-    delete: jest.Mock<() => Promise<{ affectedExercises: number }>>
+    getAll: Mock<() => Promise<SweepDrill[]>>
+    delete: Mock<() => Promise<{ affectedExercises: number }>>
   }
   let fretboardService: {
-    getAll: jest.Mock<() => Promise<FretboardDrill[]>>
-    delete: jest.Mock<() => Promise<{ affectedExercises: number }>>
+    getAll: Mock<() => Promise<FretboardDrill[]>>
+    delete: Mock<() => Promise<{ affectedExercises: number }>>
   }
   let degreesService: {
-    getAll: jest.Mock<() => Promise<DegreesDrill[]>>
-    delete: jest.Mock<() => Promise<{ affectedExercises: number }>>
+    getAll: Mock<() => Promise<DegreesDrill[]>>
+    delete: Mock<() => Promise<{ affectedExercises: number }>>
   }
 
   beforeEach(() => {
-    router = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    message = { add: jest.fn() }
-    confirm = { confirm: jest.fn() }
+    router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    message = { add: vi.fn() }
+    confirm = { confirm: vi.fn() }
     bookService = {
-      getAll: jest.fn<() => Promise<Book[]>>().mockResolvedValue([BOOK]),
-      delete: jest.fn<() => Promise<{ referencingExercises: number }>>().mockResolvedValue({
+      getAll: vi.fn<() => Promise<Book[]>>().mockResolvedValue([BOOK]),
+      delete: vi.fn<() => Promise<{ referencingExercises: number }>>().mockResolvedValue({
         referencingExercises: 0,
       }),
     }
     categoryService = {
-      getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT]),
+      getAll: vi.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT]),
     }
     scaleService = {
-      getAll: jest.fn<() => Promise<Scale[]>>().mockResolvedValue([SCALE]),
-      delete: jest.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
+      getAll: vi.fn<() => Promise<Scale[]>>().mockResolvedValue([SCALE]),
+      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
         affectedExercises: 2,
       }),
     }
     scaleTypeService = {
-      getAll: jest.fn<() => Promise<ScaleTypeWithCount[]>>().mockResolvedValue([SCALE_TYPE]),
-      delete: jest.fn<() => Promise<{ affectedScales: number }>>().mockResolvedValue({
+      getAll: vi.fn<() => Promise<ScaleTypeWithCount[]>>().mockResolvedValue([SCALE_TYPE]),
+      delete: vi.fn<() => Promise<{ affectedScales: number }>>().mockResolvedValue({
         affectedScales: 0,
       }),
     }
     checklistService = {
-      getAll: jest.fn<() => Promise<ChecklistTemplate[]>>().mockResolvedValue([CHECKLIST]),
-      getTags: jest.fn<() => Promise<string[]>>().mockResolvedValue(['warmup', 'hands']),
-      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      getAll: vi.fn<() => Promise<ChecklistTemplate[]>>().mockResolvedValue([CHECKLIST]),
+      getTags: vi.fn<() => Promise<string[]>>().mockResolvedValue(['warmup', 'hands']),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     sweepService = {
-      getAll: jest.fn<() => Promise<SweepDrill[]>>().mockResolvedValue([SWEEP]),
-      delete: jest.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
+      getAll: vi.fn<() => Promise<SweepDrill[]>>().mockResolvedValue([SWEEP]),
+      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
         affectedExercises: 0,
       }),
     }
     fretboardService = {
-      getAll: jest.fn<() => Promise<FretboardDrill[]>>().mockResolvedValue([FRETBOARD]),
-      delete: jest.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
+      getAll: vi.fn<() => Promise<FretboardDrill[]>>().mockResolvedValue([FRETBOARD]),
+      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
         affectedExercises: 1,
       }),
     }
     degreesService = {
-      getAll: jest.fn<() => Promise<DegreesDrill[]>>().mockResolvedValue([DEGREES]),
-      delete: jest.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
+      getAll: vi.fn<() => Promise<DegreesDrill[]>>().mockResolvedValue([DEGREES]),
+      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
         affectedExercises: 0,
       }),
     }
@@ -213,7 +213,7 @@ describe('library list pages', () => {
         { provide: ConfirmationService, useValue: confirm },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn<(key: string) => string>((key) => key) },
+          useValue: { instant: vi.fn<(key: string) => string>((key) => key) },
         },
         { provide: BookService, useValue: bookService },
         { provide: CategoryService, useValue: categoryService },

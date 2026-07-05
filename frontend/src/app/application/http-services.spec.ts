@@ -653,12 +653,12 @@ describe('application HTTP services', () => {
     Object.defineProperty(globalThis, 'fetch', {
       configurable: true,
       writable: true,
-      value: jest.fn(),
+      value: vi.fn(),
     })
-    const fetchMock = jest.spyOn(globalThis, 'fetch')
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
     fetchMock.mockResolvedValue({
       ok: true,
-      json: jest.fn().mockResolvedValue([]),
+      json: vi.fn().mockResolvedValue([]),
     } as never)
     const service = TestBed.inject(ChordFingeringService)
 
@@ -667,7 +667,7 @@ describe('application HTTP services', () => {
 
     fetchMock.mockResolvedValue({
       ok: true,
-      json: jest.fn().mockResolvedValue({ id: 'fingering-1' }),
+      json: vi.fn().mockResolvedValue({ id: 'fingering-1' }),
     } as never)
     await service.create('chord-1', { label: 'Open', fingeringData: { strings: [] } } as never)
     expect(fetchMock).toHaveBeenLastCalledWith(

@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, ActivatedRoute } from '@angular/router'
@@ -21,18 +21,18 @@ const PROGRESSION: ChordProgression = {
 }
 
 function makeRoute(id: string | null) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
+  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) } } }
 }
 
 describe('LibraryChordProgressionFormPageComponent', () => {
   let comp: LibraryChordProgressionFormPageComponent
   let mockSvc: {
-    getById: jest.Mock<() => Promise<ChordProgression>>
-    create: jest.Mock<() => Promise<ChordProgression>>
-    update: jest.Mock<() => Promise<ChordProgression>>
+    getById: Mock<() => Promise<ChordProgression>>
+    create: Mock<() => Promise<ChordProgression>>
+    update: Mock<() => Promise<ChordProgression>>
   }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
-  let mockMsgSvc: { add: jest.Mock }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockMsgSvc: { add: Mock }
 
   function setup(routeId: string | null) {
     TestBed.configureTestingModule({
@@ -41,7 +41,7 @@ describe('LibraryChordProgressionFormPageComponent', () => {
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: makeRoute(routeId) },
         { provide: MessageService, useValue: mockMsgSvc },
-        { provide: TranslateService, useValue: { instant: jest.fn((k: string) => k) } },
+        { provide: TranslateService, useValue: { instant: vi.fn((k: string) => k) } },
       ],
     })
     const env = TestBed.inject(EnvironmentInjector)
@@ -50,12 +50,12 @@ describe('LibraryChordProgressionFormPageComponent', () => {
 
   beforeEach(() => {
     mockSvc = {
-      getById: jest.fn<() => Promise<ChordProgression>>().mockResolvedValue(PROGRESSION),
-      create: jest.fn<() => Promise<ChordProgression>>().mockResolvedValue(PROGRESSION),
-      update: jest.fn<() => Promise<ChordProgression>>().mockResolvedValue(PROGRESSION),
+      getById: vi.fn<() => Promise<ChordProgression>>().mockResolvedValue(PROGRESSION),
+      create: vi.fn<() => Promise<ChordProgression>>().mockResolvedValue(PROGRESSION),
+      update: vi.fn<() => Promise<ChordProgression>>().mockResolvedValue(PROGRESSION),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    mockMsgSvc = { add: jest.fn() }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockMsgSvc = { add: vi.fn() }
   })
 
   describe('ngOnInit — create mode (no id)', () => {

@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -44,55 +44,58 @@ const template = (overrides: Partial<PracticeTemplate> = {}): PracticeTemplate =
   ...overrides,
 })
 
+const localDate = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate(),
+  ).padStart(2, '0')}`
+
 describe('CalendarPageComponent', () => {
   let comp: CalendarPageComponent
   let practiceSvc: {
-    getByDate: jest.Mock<(date: string) => Promise<Practice[]>>
-    getUnscheduled: jest.Mock<() => Promise<Practice[]>>
-    getLabels: jest.Mock<() => Promise<string[]>>
-    generate: jest.Mock<(templateId: string, count: number) => Promise<Practice[]>>
-    start: jest.Mock<(id: string) => Promise<Practice>>
-    regenerate: jest.Mock<(id: string) => Promise<Practice>>
-    discard: jest.Mock<(id: string) => Promise<void>>
-    schedule: jest.Mock<
-      (id: string, date: string | null, label: string | null) => Promise<Practice>
-    >
+    getByDate: Mock<(date: string) => Promise<Practice[]>>
+    getUnscheduled: Mock<() => Promise<Practice[]>>
+    getLabels: Mock<() => Promise<string[]>>
+    generate: Mock<(templateId: string, count: number) => Promise<Practice[]>>
+    start: Mock<(id: string) => Promise<Practice>>
+    regenerate: Mock<(id: string) => Promise<Practice>>
+    discard: Mock<(id: string) => Promise<void>>
+    schedule: Mock<(id: string, date: string | null, label: string | null) => Promise<Practice>>
   }
-  let templateSvc: { getAll: jest.Mock<() => Promise<PracticeTemplate[]>> }
-  let router: { navigate: jest.Mock<() => Promise<boolean>> }
-  let message: { add: jest.Mock }
-  let confirmation: { confirm: jest.Mock }
-  let panel: { show: jest.Mock; hide: jest.Mock }
+  let templateSvc: { getAll: Mock<() => Promise<PracticeTemplate[]>> }
+  let router: { navigate: Mock<() => Promise<boolean>> }
+  let message: { add: Mock }
+  let confirmation: { confirm: Mock }
+  let panel: { show: Mock; hide: Mock }
 
   beforeEach(() => {
     practiceSvc = {
-      getByDate: jest.fn<(date: string) => Promise<Practice[]>>().mockResolvedValue([]),
-      getUnscheduled: jest
+      getByDate: vi.fn<(date: string) => Promise<Practice[]>>().mockResolvedValue([]),
+      getUnscheduled: vi
         .fn<() => Promise<Practice[]>>()
         .mockResolvedValue([
           practice({ id: 'paused', state: 'paused' }),
           practice({ id: 'unscheduled', templateId: null }),
         ]),
-      getLabels: jest.fn<() => Promise<string[]>>().mockResolvedValue(['morning']),
-      generate: jest
+      getLabels: vi.fn<() => Promise<string[]>>().mockResolvedValue(['morning']),
+      generate: vi
         .fn<(templateId: string, count: number) => Promise<Practice[]>>()
         .mockResolvedValue([practice({ id: 'generated' })]),
-      start: jest
+      start: vi
         .fn<(id: string) => Promise<Practice>>()
         .mockResolvedValue(practice({ id: 'started' })),
-      regenerate: jest.fn<(id: string) => Promise<Practice>>().mockResolvedValue(practice()),
-      discard: jest.fn<(id: string) => Promise<void>>().mockResolvedValue(undefined),
-      schedule: jest
+      regenerate: vi.fn<(id: string) => Promise<Practice>>().mockResolvedValue(practice()),
+      discard: vi.fn<(id: string) => Promise<void>>().mockResolvedValue(undefined),
+      schedule: vi
         .fn<(id: string, date: string | null, label: string | null) => Promise<Practice>>()
         .mockResolvedValue(practice()),
     }
     templateSvc = {
-      getAll: jest.fn<() => Promise<PracticeTemplate[]>>().mockResolvedValue([template()]),
+      getAll: vi.fn<() => Promise<PracticeTemplate[]>>().mockResolvedValue([template()]),
     }
-    router = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    message = { add: jest.fn() }
-    confirmation = { confirm: jest.fn() }
-    panel = { show: jest.fn(), hide: jest.fn() }
+    router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    message = { add: vi.fn() }
+    confirmation = { confirm: vi.fn() }
+    panel = { show: vi.fn(), hide: vi.fn() }
 
     TestBed.configureTestingModule({
       providers: [
@@ -103,7 +106,7 @@ describe('CalendarPageComponent', () => {
         { provide: ConfirmationService, useValue: confirmation },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn<(key: string) => string>((key) => key) },
+          useValue: { instant: vi.fn<(key: string) => string>((key) => key) },
         },
       ],
     })
@@ -150,17 +153,17 @@ describe('CalendarPageComponent', () => {
 
   it('moves the current period with prev and next', () => {
     comp.prev()
-    expect(comp.currentDate().toISOString().slice(0, 10)).toBe('2026-06-01')
+    expect(localDate(comp.currentDate())).toBe('2026-06-01')
 
     comp.next()
-    expect(comp.currentDate().toISOString().slice(0, 10)).toBe('2026-07-01')
+    expect(localDate(comp.currentDate())).toBe('2026-07-01')
 
     comp.setView('week')
     comp.currentDate.set(new Date(2026, 6, 5))
     comp.prev()
-    expect(comp.currentDate().toISOString().slice(0, 10)).toBe('2026-06-28')
+    expect(localDate(comp.currentDate())).toBe('2026-06-28')
     comp.next()
-    expect(comp.currentDate().toISOString().slice(0, 10)).toBe('2026-07-05')
+    expect(localDate(comp.currentDate())).toBe('2026-07-05')
   })
 
   it('opens single date generation only on empty day cells', () => {
@@ -189,7 +192,7 @@ describe('CalendarPageComponent', () => {
     expect(comp.panelMode()).toBe('info')
     expect(panel.show).toHaveBeenCalled()
 
-    comp.onPracticeChipClick(item, { stopPropagation: jest.fn() } as never)
+    comp.onPracticeChipClick(item, { stopPropagation: vi.fn() } as never)
     expect(comp.panelMode()).toBe('actions')
   })
 

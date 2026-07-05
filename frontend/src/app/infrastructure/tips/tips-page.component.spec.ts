@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock, type Mocked } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -31,19 +31,19 @@ const TIP_2: Tip = {
 
 describe('TipsPageComponent', () => {
   let comp: TipsPageComponent
-  let mockSvc: jest.Mocked<TipService>
-  let mockRouter: { navigate: jest.Mock }
+  let mockSvc: Mocked<TipService>
+  let mockRouter: { navigate: Mock }
 
   beforeEach(() => {
     mockSvc = {
-      getAll: jest.fn<() => Promise<Tip[]>>().mockResolvedValue([TIP_1, TIP_2]),
-      getNext: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn<() => Promise<Tip>>().mockResolvedValue(TIP_1),
-      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-    } as unknown as jest.Mocked<TipService>
+      getAll: vi.fn<() => Promise<Tip[]>>().mockResolvedValue([TIP_1, TIP_2]),
+      getNext: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn<() => Promise<Tip>>().mockResolvedValue(TIP_1),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    } as unknown as Mocked<TipService>
 
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
 
     TestBed.configureTestingModule({
       providers: [

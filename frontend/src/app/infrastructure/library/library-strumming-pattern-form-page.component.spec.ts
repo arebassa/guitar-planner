@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, ActivatedRoute } from '@angular/router'
@@ -22,19 +22,19 @@ const PATTERN: StrummingPattern = {
 }
 
 function makeRoute(id: string | null, viewOnly = false) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) }, data: { viewOnly } } }
+  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) }, data: { viewOnly } } }
 }
 
 describe('LibraryStrummingPatternFormPageComponent', () => {
   let comp: LibraryStrummingPatternFormPageComponent
   let mockSvc: {
-    getAll: jest.Mock<() => Promise<StrummingPattern[]>>
-    getById: jest.Mock<() => Promise<StrummingPattern>>
-    create: jest.Mock<() => Promise<StrummingPattern>>
-    update: jest.Mock<() => Promise<StrummingPattern>>
+    getAll: Mock<() => Promise<StrummingPattern[]>>
+    getById: Mock<() => Promise<StrummingPattern>>
+    create: Mock<() => Promise<StrummingPattern>>
+    update: Mock<() => Promise<StrummingPattern>>
   }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
-  let mockMsgSvc: { add: jest.Mock }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockMsgSvc: { add: Mock }
 
   function setup(routeId: string | null) {
     TestBed.configureTestingModule({
@@ -45,7 +45,7 @@ describe('LibraryStrummingPatternFormPageComponent', () => {
         { provide: MessageService, useValue: mockMsgSvc },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn<(k: string) => string>((k) => k) },
+          useValue: { instant: vi.fn<(k: string) => string>((k) => k) },
         },
       ],
     })
@@ -55,13 +55,13 @@ describe('LibraryStrummingPatternFormPageComponent', () => {
 
   beforeEach(() => {
     mockSvc = {
-      getAll: jest.fn(),
-      getById: jest.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
-      create: jest.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
-      update: jest.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
+      getAll: vi.fn(),
+      getById: vi.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
+      create: vi.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
+      update: vi.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    mockMsgSvc = { add: jest.fn() }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockMsgSvc = { add: vi.fn() }
   })
 
   describe('ngOnInit — create mode (no id)', () => {

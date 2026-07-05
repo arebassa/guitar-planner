@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import {
   ChangeDetectorRef,
   ElementRef,
@@ -56,7 +56,7 @@ import { SettingsPageComponent } from './settings/settings-page.component'
 type ComponentCtor = new () => unknown
 
 const asyncMock = (value: unknown) =>
-  jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(value)
+  vi.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(value)
 
 const serviceMock = {
   get: asyncMock({ keybindings: null }),
@@ -107,21 +107,21 @@ describe('infrastructure component smoke coverage', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              paramMap: { get: jest.fn().mockReturnValue(null) },
-              queryParamMap: { get: jest.fn().mockReturnValue(null) },
+              paramMap: { get: vi.fn().mockReturnValue(null) },
+              queryParamMap: { get: vi.fn().mockReturnValue(null) },
               data: {},
             },
           },
         },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn<(key: string) => string>((key) => key) },
+          useValue: { instant: vi.fn<(key: string) => string>((key) => key) },
         },
-        { provide: MessageService, useValue: { add: jest.fn() } },
-        { provide: ConfirmationService, useValue: { confirm: jest.fn() } },
+        { provide: MessageService, useValue: { add: vi.fn() } },
+        { provide: ConfirmationService, useValue: { confirm: vi.fn() } },
         {
           provide: ChangeDetectorRef,
-          useValue: { markForCheck: jest.fn(), detectChanges: jest.fn() },
+          useValue: { markForCheck: vi.fn(), detectChanges: vi.fn() },
         },
         { provide: ElementRef, useValue: new ElementRef(document.createElement('div')) },
         { provide: PracticeService, useValue: serviceMock },
@@ -140,10 +140,10 @@ describe('infrastructure component smoke coverage', () => {
         { provide: BookService, useValue: serviceMock },
         { provide: CategoryService, useValue: serviceMock },
         { provide: CatalogService, useValue: serviceMock },
-        { provide: CountdownTimerService, useValue: { start: jest.fn(), stop: jest.fn() } },
+        { provide: CountdownTimerService, useValue: { start: vi.fn(), stop: vi.fn() } },
         {
           provide: MetronomeService,
-          useValue: { start: jest.fn(), pause: jest.fn(), resume: jest.fn(), stop: jest.fn() },
+          useValue: { start: vi.fn(), pause: vi.fn(), resume: vi.fn(), stop: vi.fn() },
         },
       ],
     })

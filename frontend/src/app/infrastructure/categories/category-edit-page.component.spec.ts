@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, ActivatedRoute } from '@angular/router'
@@ -21,16 +21,16 @@ const CAT_NODE: CategoryTreeNode = {
 const UPDATED: Category = { ...CAT_NODE }
 
 function makeRoute(id: string) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
+  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) } } }
 }
 
 describe('CategoryEditPageComponent', () => {
   let comp: CategoryEditPageComponent
   let mockSvc: {
-    getAll: jest.Mock<() => Promise<CategoryTreeNode[]>>
-    update: jest.Mock<() => Promise<Category>>
+    getAll: Mock<() => Promise<CategoryTreeNode[]>>
+    update: Mock<() => Promise<Category>>
   }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
 
   function setup(routeId: string) {
     TestBed.configureTestingModule({
@@ -46,10 +46,10 @@ describe('CategoryEditPageComponent', () => {
 
   beforeEach(() => {
     mockSvc = {
-      getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT_NODE]),
-      update: jest.fn<() => Promise<Category>>().mockResolvedValue(UPDATED),
+      getAll: vi.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT_NODE]),
+      update: vi.fn<() => Promise<Category>>().mockResolvedValue(UPDATED),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
   })
 
   describe('ngOnInit', () => {

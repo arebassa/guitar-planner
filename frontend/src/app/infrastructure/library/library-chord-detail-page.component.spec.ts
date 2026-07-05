@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, ActivatedRoute } from '@angular/router'
@@ -33,39 +33,39 @@ const FINGERING: ChordFingering = {
 }
 
 function makeRoute(id: string) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
+  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) } } }
 }
 
 describe('LibraryChordDetailPageComponent', () => {
   let comp: LibraryChordDetailPageComponent
   let mockChordSvc: {
-    getById: jest.Mock<() => Promise<Chord>>
-    delete: jest.Mock<() => Promise<void>>
+    getById: Mock<() => Promise<Chord>>
+    delete: Mock<() => Promise<void>>
   }
   let mockFingeringSvc: {
-    getAll: jest.Mock<() => Promise<ChordFingering[]>>
-    create: jest.Mock<() => Promise<ChordFingering>>
-    update: jest.Mock<() => Promise<ChordFingering>>
-    delete: jest.Mock<() => Promise<void>>
+    getAll: Mock<() => Promise<ChordFingering[]>>
+    create: Mock<() => Promise<ChordFingering>>
+    update: Mock<() => Promise<ChordFingering>>
+    delete: Mock<() => Promise<void>>
   }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
-  let mockConfirmSvc: { confirm: jest.Mock }
-  let mockMsgSvc: { add: jest.Mock }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockConfirmSvc: { confirm: Mock }
+  let mockMsgSvc: { add: Mock }
 
   beforeEach(() => {
     mockChordSvc = {
-      getById: jest.fn<() => Promise<Chord>>().mockResolvedValue(CHORD),
-      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      getById: vi.fn<() => Promise<Chord>>().mockResolvedValue(CHORD),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     mockFingeringSvc = {
-      getAll: jest.fn<() => Promise<ChordFingering[]>>().mockResolvedValue([FINGERING]),
-      create: jest.fn<() => Promise<ChordFingering>>().mockResolvedValue(FINGERING),
-      update: jest.fn<() => Promise<ChordFingering>>().mockResolvedValue(FINGERING),
-      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      getAll: vi.fn<() => Promise<ChordFingering[]>>().mockResolvedValue([FINGERING]),
+      create: vi.fn<() => Promise<ChordFingering>>().mockResolvedValue(FINGERING),
+      update: vi.fn<() => Promise<ChordFingering>>().mockResolvedValue(FINGERING),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    mockConfirmSvc = { confirm: jest.fn() }
-    mockMsgSvc = { add: jest.fn() }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockConfirmSvc = { confirm: vi.fn() }
+    mockMsgSvc = { add: vi.fn() }
 
     TestBed.configureTestingModule({
       providers: [
@@ -77,7 +77,7 @@ describe('LibraryChordDetailPageComponent', () => {
         { provide: MessageService, useValue: mockMsgSvc },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn<(k: string) => string>((k) => k) },
+          useValue: { instant: vi.fn<(k: string) => string>((k) => k) },
         },
       ],
     })
@@ -96,9 +96,14 @@ describe('LibraryChordDetailPageComponent', () => {
     })
 
     it('sets loadError on failure', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
       mockChordSvc.getById.mockRejectedValue(new Error('not found'))
-      await comp.ngOnInit()
-      expect(comp.loadError()).toBe(true)
+      try {
+        await comp.ngOnInit()
+        expect(comp.loadError()).toBe(true)
+      } finally {
+        consoleError.mockRestore()
+      }
     })
   })
 

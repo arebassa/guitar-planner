@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -23,19 +23,19 @@ const TPL: PracticeTemplate = {
 describe('TemplatesPageComponent', () => {
   let comp: TemplatesPageComponent
   let mockSvc: {
-    getAll: jest.Mock
-    duplicate: jest.Mock
-    archive: jest.Mock
+    getAll: Mock
+    duplicate: Mock
+    archive: Mock
   }
-  let mockRouter: { navigate: jest.Mock }
+  let mockRouter: { navigate: Mock }
 
   beforeEach(() => {
     mockSvc = {
-      getAll: jest.fn<() => Promise<PracticeTemplate[]>>().mockResolvedValue([TPL]),
-      duplicate: jest.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
-      archive: jest.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
+      getAll: vi.fn<() => Promise<PracticeTemplate[]>>().mockResolvedValue([TPL]),
+      duplicate: vi.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
+      archive: vi.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
 
     TestBed.configureTestingModule({
       providers: [
