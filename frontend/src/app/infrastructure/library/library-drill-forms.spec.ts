@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { TranslateService } from '@ngx-translate/core'
@@ -67,16 +67,16 @@ const DEGREES: DegreesDrill = {
 }
 
 describe('library drill form components', () => {
-  let scaleService: { getAll: jest.Mock<() => Promise<Scale[]>> }
+  let scaleService: { getAll: Mock<() => Promise<Scale[]>> }
 
   beforeEach(() => {
-    scaleService = { getAll: jest.fn<() => Promise<Scale[]>>().mockResolvedValue([SCALE]) }
+    scaleService = { getAll: vi.fn<() => Promise<Scale[]>>().mockResolvedValue([SCALE]) }
     TestBed.configureTestingModule({
       providers: [
         { provide: ScaleService, useValue: scaleService },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn<(key: string) => string>((key) => key) },
+          useValue: { instant: vi.fn<(key: string) => string>((key) => key) },
         },
       ],
     })

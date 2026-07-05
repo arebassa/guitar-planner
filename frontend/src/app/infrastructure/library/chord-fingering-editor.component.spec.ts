@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { FormGroup } from '@angular/forms'
@@ -92,12 +92,12 @@ describe('ChordFingeringEditorComponent', () => {
 
     form = makeForm()
     component.form = form
-    jest.spyOn(component as any, 'renderDiagram').mockImplementation(() => undefined)
+    vi.spyOn(component as any, 'renderDiagram').mockImplementation(() => undefined)
     component.ngOnInit()
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     TestBed.resetTestingModule()
   })
 

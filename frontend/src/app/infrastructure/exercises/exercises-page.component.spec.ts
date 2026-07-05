@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -58,27 +58,27 @@ const CAT_NODE: CategoryTreeNode = {
 describe('ExercisesPageComponent', () => {
   let comp: ExercisesPageComponent
   let mockExSvc: {
-    getAll: jest.Mock<() => Promise<Exercise[]>>
-    archive: jest.Mock<() => Promise<Exercise>>
-    duplicate: jest.Mock<() => Promise<Exercise>>
+    getAll: Mock<() => Promise<Exercise[]>>
+    archive: Mock<() => Promise<Exercise>>
+    duplicate: Mock<() => Promise<Exercise>>
   }
-  let mockCatSvc: { getAll: jest.Mock<() => Promise<CategoryTreeNode[]>> }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
-  let mockMessage: { add: jest.Mock }
-  let mockTranslate: { instant: jest.Mock<(k: string) => string> }
+  let mockCatSvc: { getAll: Mock<() => Promise<CategoryTreeNode[]>> }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockMessage: { add: Mock }
+  let mockTranslate: { instant: Mock<(k: string) => string> }
 
   beforeEach(() => {
     mockExSvc = {
-      getAll: jest.fn<() => Promise<Exercise[]>>().mockResolvedValue([EX]),
-      archive: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
-      duplicate: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
+      getAll: vi.fn<() => Promise<Exercise[]>>().mockResolvedValue([EX]),
+      archive: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
+      duplicate: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
     }
     mockCatSvc = {
-      getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT_NODE]),
+      getAll: vi.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT_NODE]),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    mockMessage = { add: jest.fn() }
-    mockTranslate = { instant: jest.fn<(k: string) => string>((k) => k) }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockMessage = { add: vi.fn() }
+    mockTranslate = { instant: vi.fn<(k: string) => string>((k) => k) }
 
     TestBed.configureTestingModule({
       providers: [

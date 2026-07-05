@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { ActivatedRoute, Router } from '@angular/router'
@@ -198,7 +198,7 @@ const VARIATION: Variation = {
 }
 
 function makeRoute(id: string | null = null) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
+  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) } } }
 }
 
 function nextTick(): Promise<void> {
@@ -215,89 +215,89 @@ function fillBaseForm(comp: {
 
 describe('typed exercise forms', () => {
   let exerciseService: {
-    create: jest.Mock<() => Promise<Exercise>>
-    update: jest.Mock<() => Promise<Exercise>>
-    getOne: jest.Mock<() => Promise<Exercise>>
+    create: Mock<() => Promise<Exercise>>
+    update: Mock<() => Promise<Exercise>>
+    getOne: Mock<() => Promise<Exercise>>
   }
-  let attachmentService: { upload: jest.Mock<() => Promise<void>> }
-  let bookRefService: { create: jest.Mock<() => Promise<void>> }
+  let attachmentService: { upload: Mock<() => Promise<void>> }
+  let bookRefService: { create: Mock<() => Promise<void>> }
   let variationService: {
-    getAll: jest.Mock<() => Promise<Variation[]>>
-    create: jest.Mock<() => Promise<Variation>>
-    update: jest.Mock<() => Promise<Variation>>
-    archive: jest.Mock<() => Promise<Variation>>
+    getAll: Mock<() => Promise<Variation[]>>
+    create: Mock<() => Promise<Variation>>
+    update: Mock<() => Promise<Variation>>
+    archive: Mock<() => Promise<Variation>>
   }
   let scaleService: {
-    getAll: jest.Mock<() => Promise<Scale[]>>
-    getById: jest.Mock<() => Promise<Scale>>
+    getAll: Mock<() => Promise<Scale[]>>
+    getById: Mock<() => Promise<Scale>>
   }
-  let degreesDrillService: { getAll: jest.Mock<() => Promise<DegreesDrill[]>> }
+  let degreesDrillService: { getAll: Mock<() => Promise<DegreesDrill[]>> }
   let strummingPatternService: {
-    getAll: jest.Mock<() => Promise<StrummingPattern[]>>
-    getById: jest.Mock<() => Promise<StrummingPattern>>
-    create: jest.Mock<() => Promise<StrummingPattern>>
+    getAll: Mock<() => Promise<StrummingPattern[]>>
+    getById: Mock<() => Promise<StrummingPattern>>
+    create: Mock<() => Promise<StrummingPattern>>
   }
   let chordService: {
-    search: jest.Mock<() => Promise<Chord[]>>
+    search: Mock<() => Promise<Chord[]>>
   }
   let chordProgressionService: {
-    getAll: jest.Mock<() => Promise<ChordProgression[]>>
-    create: jest.Mock<() => Promise<ChordProgression>>
+    getAll: Mock<() => Promise<ChordProgression[]>>
+    create: Mock<() => Promise<ChordProgression>>
   }
-  let sweepDrillService: { getAll: jest.Mock<() => Promise<SweepDrill[]>> }
-  let fretboardDrillService: { getAll: jest.Mock<() => Promise<FretboardDrill[]>> }
-  let router: { navigate: jest.Mock<() => Promise<boolean>> }
-  let messageService: { add: jest.Mock }
-  let confirmationService: { confirm: jest.Mock }
+  let sweepDrillService: { getAll: Mock<() => Promise<SweepDrill[]>> }
+  let fretboardDrillService: { getAll: Mock<() => Promise<FretboardDrill[]>> }
+  let router: { navigate: Mock<() => Promise<boolean>> }
+  let messageService: { add: Mock }
+  let confirmationService: { confirm: Mock }
 
   beforeEach(() => {
     exerciseService = {
-      create: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
-      update: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
-      getOne: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
+      create: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
+      update: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
+      getOne: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
     }
-    attachmentService = { upload: jest.fn<() => Promise<void>>().mockResolvedValue(undefined) }
-    bookRefService = { create: jest.fn<() => Promise<void>>().mockResolvedValue(undefined) }
+    attachmentService = { upload: vi.fn<() => Promise<void>>().mockResolvedValue(undefined) }
+    bookRefService = { create: vi.fn<() => Promise<void>>().mockResolvedValue(undefined) }
     variationService = {
-      getAll: jest.fn<() => Promise<Variation[]>>().mockResolvedValue([VARIATION]),
-      create: jest.fn<() => Promise<Variation>>().mockResolvedValue(VARIATION),
-      update: jest.fn<() => Promise<Variation>>().mockResolvedValue(VARIATION),
-      archive: jest.fn<() => Promise<Variation>>().mockResolvedValue(VARIATION),
+      getAll: vi.fn<() => Promise<Variation[]>>().mockResolvedValue([VARIATION]),
+      create: vi.fn<() => Promise<Variation>>().mockResolvedValue(VARIATION),
+      update: vi.fn<() => Promise<Variation>>().mockResolvedValue(VARIATION),
+      archive: vi.fn<() => Promise<Variation>>().mockResolvedValue(VARIATION),
     }
     scaleService = {
-      getAll: jest.fn<() => Promise<Scale[]>>().mockResolvedValue([SCALE]),
-      getById: jest.fn<() => Promise<Scale>>().mockResolvedValue(SCALE),
+      getAll: vi.fn<() => Promise<Scale[]>>().mockResolvedValue([SCALE]),
+      getById: vi.fn<() => Promise<Scale>>().mockResolvedValue(SCALE),
     }
     degreesDrillService = {
-      getAll: jest.fn<() => Promise<DegreesDrill[]>>().mockResolvedValue([DRILL]),
+      getAll: vi.fn<() => Promise<DegreesDrill[]>>().mockResolvedValue([DRILL]),
     }
     strummingPatternService = {
-      getAll: jest.fn<() => Promise<StrummingPattern[]>>().mockResolvedValue([PATTERN]),
-      getById: jest.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
-      create: jest.fn<() => Promise<StrummingPattern>>().mockResolvedValue({
+      getAll: vi.fn<() => Promise<StrummingPattern[]>>().mockResolvedValue([PATTERN]),
+      getById: vi.fn<() => Promise<StrummingPattern>>().mockResolvedValue(PATTERN),
+      create: vi.fn<() => Promise<StrummingPattern>>().mockResolvedValue({
         ...PATTERN,
         id: 'pattern-created',
       }),
     }
     chordService = {
-      search: jest.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD_A, CHORD_B]),
+      search: vi.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD_A, CHORD_B]),
     }
     chordProgressionService = {
-      getAll: jest.fn<() => Promise<ChordProgression[]>>().mockResolvedValue([PROGRESSION]),
-      create: jest.fn<() => Promise<ChordProgression>>().mockResolvedValue({
+      getAll: vi.fn<() => Promise<ChordProgression[]>>().mockResolvedValue([PROGRESSION]),
+      create: vi.fn<() => Promise<ChordProgression>>().mockResolvedValue({
         ...PROGRESSION,
         id: 'progression-created',
       }),
     }
     sweepDrillService = {
-      getAll: jest.fn<() => Promise<SweepDrill[]>>().mockResolvedValue([SWEEP_DRILL]),
+      getAll: vi.fn<() => Promise<SweepDrill[]>>().mockResolvedValue([SWEEP_DRILL]),
     }
     fretboardDrillService = {
-      getAll: jest.fn<() => Promise<FretboardDrill[]>>().mockResolvedValue([FRETBOARD_DRILL]),
+      getAll: vi.fn<() => Promise<FretboardDrill[]>>().mockResolvedValue([FRETBOARD_DRILL]),
     }
-    router = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    messageService = { add: jest.fn() }
-    confirmationService = { confirm: jest.fn() }
+    router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    messageService = { add: vi.fn() }
+    confirmationService = { confirm: vi.fn() }
 
     TestBed.configureTestingModule({
       providers: [
@@ -318,7 +318,7 @@ describe('typed exercise forms', () => {
         { provide: ConfirmationService, useValue: confirmationService },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn<(key: string) => string>((key) => key) },
+          useValue: { instant: vi.fn<(key: string) => string>((key) => key) },
         },
       ],
     })

@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -24,27 +24,27 @@ const PATTERN: StrummingPattern = {
 describe('LibraryStrummingPatternsPageComponent', () => {
   let comp: LibraryStrummingPatternsPageComponent
   let mockSvc: {
-    getAll: jest.Mock<() => Promise<StrummingPattern[]>>
-    delete: jest.Mock<() => Promise<void>>
-    create: jest.Mock<() => Promise<StrummingPattern>>
+    getAll: Mock<() => Promise<StrummingPattern[]>>
+    delete: Mock<() => Promise<void>>
+    create: Mock<() => Promise<StrummingPattern>>
   }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
-  let mockConfirmSvc: { confirm: jest.Mock }
-  let mockMsgSvc: { add: jest.Mock }
-  let mockTranslate: { instant: jest.Mock<(k: string) => string> }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockConfirmSvc: { confirm: Mock }
+  let mockMsgSvc: { add: Mock }
+  let mockTranslate: { instant: Mock<(k: string) => string> }
 
   beforeEach(() => {
     mockSvc = {
-      getAll: jest.fn<() => Promise<StrummingPattern[]>>().mockResolvedValue([PATTERN]),
-      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-      create: jest
+      getAll: vi.fn<() => Promise<StrummingPattern[]>>().mockResolvedValue([PATTERN]),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      create: vi
         .fn<() => Promise<StrummingPattern>>()
         .mockResolvedValue({ ...PATTERN, id: 'sp-2', name: 'Copia de Rock 1' }),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    mockConfirmSvc = { confirm: jest.fn() }
-    mockMsgSvc = { add: jest.fn() }
-    mockTranslate = { instant: jest.fn<(k: string) => string>((k) => k) }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockConfirmSvc = { confirm: vi.fn() }
+    mockMsgSvc = { add: vi.fn() }
+    mockTranslate = { instant: vi.fn<(k: string) => string>((k) => k) }
 
     TestBed.configureTestingModule({
       providers: [

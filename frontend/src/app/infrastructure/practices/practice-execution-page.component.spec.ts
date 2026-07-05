@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { ChangeDetectorRef, EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { ActivatedRoute, Router } from '@angular/router'
@@ -149,33 +149,33 @@ async function nextTick(): Promise<void> {
 describe('PracticeExecutionPageComponent', () => {
   let comp: PracticeExecutionPageComponent
   let practiceSvc: {
-    getById: jest.Mock<() => Promise<Practice>>
-    pause: jest.Mock<() => Promise<void>>
-    resume: jest.Mock<() => Promise<void>>
-    execute: jest.Mock<() => Promise<Practice>>
-    skip: jest.Mock<() => Promise<Practice>>
-    endRest: jest.Mock<() => Promise<void>>
-    complete: jest.Mock<() => Promise<Practice>>
+    getById: Mock<() => Promise<Practice>>
+    pause: Mock<() => Promise<void>>
+    resume: Mock<() => Promise<void>>
+    execute: Mock<() => Promise<Practice>>
+    skip: Mock<() => Promise<Practice>>
+    endRest: Mock<() => Promise<void>>
+    complete: Mock<() => Promise<Practice>>
   }
-  let bookRefSvc: { getByExercise: jest.Mock<() => Promise<BookReference[]>> }
-  let settingsSvc: { get: jest.Mock<() => Promise<Partial<UserSettings>>> }
-  let sweepSvc: { getById: jest.Mock<() => Promise<SweepDrill>> }
-  let degreesSvc: { getById: jest.Mock<() => Promise<DegreesDrill>> }
-  let scaleSvc: { getById: jest.Mock<() => Promise<Scale>> }
-  let strummingSvc: { getById: jest.Mock<() => Promise<StrummingPattern>> }
-  let router: { navigate: jest.Mock<() => Promise<boolean>> }
-  let cdr: { markForCheck: jest.Mock }
+  let bookRefSvc: { getByExercise: Mock<() => Promise<BookReference[]>> }
+  let settingsSvc: { get: Mock<() => Promise<Partial<UserSettings>>> }
+  let sweepSvc: { getById: Mock<() => Promise<SweepDrill>> }
+  let degreesSvc: { getById: Mock<() => Promise<DegreesDrill>> }
+  let scaleSvc: { getById: Mock<() => Promise<Scale>> }
+  let strummingSvc: { getById: Mock<() => Promise<StrummingPattern>> }
+  let router: { navigate: Mock<() => Promise<boolean>> }
+  let cdr: { markForCheck: Mock }
 
   beforeEach(() => {
-    jest.useFakeTimers()
-    jest.setSystemTime(new Date('2026-07-05T10:00:10.000Z'))
-    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-07-05T10:00:10.000Z'))
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     practiceSvc = {
-      getById: jest.fn<() => Promise<Practice>>().mockResolvedValue(practice()),
-      pause: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-      resume: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-      execute: jest
+      getById: vi.fn<() => Promise<Practice>>().mockResolvedValue(practice()),
+      pause: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      resume: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      execute: vi
         .fn<() => Promise<Practice>>()
         .mockResolvedValue(
           practice([
@@ -183,28 +183,28 @@ describe('PracticeExecutionPageComponent', () => {
             planned({ id: 'pe-2', exerciseId: 'exercise-2', state: 'pending', order: 2 }),
           ]),
         ),
-      skip: jest
+      skip: vi
         .fn<() => Promise<Practice>>()
         .mockResolvedValue(practice([planned({ state: 'skipped' })])),
-      endRest: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-      complete: jest.fn<() => Promise<Practice>>().mockResolvedValue(practice()),
+      endRest: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      complete: vi.fn<() => Promise<Practice>>().mockResolvedValue(practice()),
     }
     bookRefSvc = {
-      getByExercise: jest.fn<() => Promise<BookReference[]>>().mockResolvedValue([BOOK_REF]),
+      getByExercise: vi.fn<() => Promise<BookReference[]>>().mockResolvedValue([BOOK_REF]),
     }
     settingsSvc = {
-      get: jest.fn<() => Promise<Partial<UserSettings>>>().mockResolvedValue(SETTINGS),
+      get: vi.fn<() => Promise<Partial<UserSettings>>>().mockResolvedValue(SETTINGS),
     }
-    sweepSvc = { getById: jest.fn<() => Promise<SweepDrill>>().mockResolvedValue(SWEEP_DRILL) }
+    sweepSvc = { getById: vi.fn<() => Promise<SweepDrill>>().mockResolvedValue(SWEEP_DRILL) }
     degreesSvc = {
-      getById: jest.fn<() => Promise<DegreesDrill>>().mockResolvedValue(DEGREES_DRILL),
+      getById: vi.fn<() => Promise<DegreesDrill>>().mockResolvedValue(DEGREES_DRILL),
     }
-    scaleSvc = { getById: jest.fn<() => Promise<Scale>>().mockResolvedValue(SCALE) }
+    scaleSvc = { getById: vi.fn<() => Promise<Scale>>().mockResolvedValue(SCALE) }
     strummingSvc = {
-      getById: jest.fn<() => Promise<StrummingPattern>>().mockResolvedValue(STRUMMING_PATTERN),
+      getById: vi.fn<() => Promise<StrummingPattern>>().mockResolvedValue(STRUMMING_PATTERN),
     }
-    router = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    cdr = { markForCheck: jest.fn() }
+    router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    cdr = { markForCheck: vi.fn() }
 
     TestBed.configureTestingModule({
       providers: [
@@ -227,8 +227,8 @@ describe('PracticeExecutionPageComponent', () => {
 
   afterEach(() => {
     comp.ngOnDestroy()
-    jest.restoreAllMocks()
-    jest.useRealTimers()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
   })
 
   it('loads practice, settings and book references on init', async () => {

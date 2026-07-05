@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -20,12 +20,12 @@ const CREATED_TIP: Tip = {
 
 describe('TipNewPageComponent', () => {
   let comp: TipNewPageComponent
-  let mockSvc: { create: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockSvc: { create: Mock }
+  let mockRouter: { navigate: Mock }
 
   beforeEach(() => {
-    mockSvc = { create: jest.fn<() => Promise<Tip>>().mockResolvedValue(CREATED_TIP) }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockSvc = { create: vi.fn<() => Promise<Tip>>().mockResolvedValue(CREATED_TIP) }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
 
     TestBed.configureTestingModule({
       providers: [

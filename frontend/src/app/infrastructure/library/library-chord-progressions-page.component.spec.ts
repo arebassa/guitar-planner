@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -27,25 +27,25 @@ const CHORD: Chord = { id: 'c1', name: 'C', root: 'C', quality: 'major', difficu
 describe('LibraryChordProgressionsPageComponent', () => {
   let comp: LibraryChordProgressionsPageComponent
   let mockProgressionSvc: {
-    getAll: jest.Mock<() => Promise<ChordProgression[]>>
-    delete: jest.Mock<() => Promise<void>>
+    getAll: Mock<() => Promise<ChordProgression[]>>
+    delete: Mock<() => Promise<void>>
   }
-  let mockChordSvc: { search: jest.Mock<() => Promise<Chord[]>> }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
-  let mockConfirmSvc: { confirm: jest.Mock }
-  let mockMsgSvc: { add: jest.Mock }
+  let mockChordSvc: { search: Mock<() => Promise<Chord[]>> }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockConfirmSvc: { confirm: Mock }
+  let mockMsgSvc: { add: Mock }
 
   beforeEach(() => {
     mockProgressionSvc = {
-      getAll: jest.fn<() => Promise<ChordProgression[]>>().mockResolvedValue([PROGRESSION]),
-      delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      getAll: vi.fn<() => Promise<ChordProgression[]>>().mockResolvedValue([PROGRESSION]),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     mockChordSvc = {
-      search: jest.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD]),
+      search: vi.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD]),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    mockConfirmSvc = { confirm: jest.fn() }
-    mockMsgSvc = { add: jest.fn() }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockConfirmSvc = { confirm: vi.fn() }
+    mockMsgSvc = { add: vi.fn() }
 
     TestBed.configureTestingModule({
       providers: [
@@ -56,7 +56,7 @@ describe('LibraryChordProgressionsPageComponent', () => {
         { provide: MessageService, useValue: mockMsgSvc },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn<(k: string) => string>((k) => k) },
+          useValue: { instant: vi.fn<(k: string) => string>((k) => k) },
         },
       ],
     })

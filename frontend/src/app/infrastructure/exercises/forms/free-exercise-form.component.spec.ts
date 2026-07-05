@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, ActivatedRoute } from '@angular/router'
@@ -44,7 +44,7 @@ const EXERCISE: Exercise = {
 }
 
 function makeRoute(id: string | null) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
+  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) } } }
 }
 
 /** Fills the form with minimum valid values so that form.invalid = false */
@@ -57,29 +57,29 @@ function fillValidForm(comp: FreeExerciseFormComponent): void {
 describe('FreeExerciseFormComponent', () => {
   let comp: FreeExerciseFormComponent
   let mockExerciseSvc: {
-    create: jest.Mock<() => Promise<Exercise>>
-    update: jest.Mock<() => Promise<Exercise>>
-    getOne: jest.Mock<() => Promise<Exercise>>
+    create: Mock<() => Promise<Exercise>>
+    update: Mock<() => Promise<Exercise>>
+    getOne: Mock<() => Promise<Exercise>>
   }
-  let mockVariationSvc: { getAll: jest.Mock<() => Promise<never[]>> }
-  let mockAttachmentSvc: { upload: jest.Mock<() => Promise<void>> }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
-  let mockMsgSvc: { add: jest.Mock }
+  let mockVariationSvc: { getAll: Mock<() => Promise<never[]>> }
+  let mockAttachmentSvc: { upload: Mock<() => Promise<void>> }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockMsgSvc: { add: Mock }
 
   beforeEach(() => {
     mockExerciseSvc = {
-      create: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
-      update: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
-      getOne: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
+      create: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
+      update: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
+      getOne: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EXERCISE),
     }
     mockVariationSvc = {
-      getAll: jest.fn<() => Promise<never[]>>().mockResolvedValue([]),
+      getAll: vi.fn<() => Promise<never[]>>().mockResolvedValue([]),
     }
     mockAttachmentSvc = {
-      upload: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      upload: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    mockMsgSvc = { add: jest.fn() }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockMsgSvc = { add: vi.fn() }
 
     TestBed.configureTestingModule({
       providers: [
@@ -88,11 +88,11 @@ describe('FreeExerciseFormComponent', () => {
         { provide: AttachmentService, useValue: mockAttachmentSvc },
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: makeRoute(null) },
-        { provide: ConfirmationService, useValue: { confirm: jest.fn() } },
+        { provide: ConfirmationService, useValue: { confirm: vi.fn() } },
         { provide: MessageService, useValue: mockMsgSvc },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn<(k: string) => string>((k) => k) },
+          useValue: { instant: vi.fn<(k: string) => string>((k) => k) },
         },
       ],
     })

@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, ActivatedRoute } from '@angular/router'
@@ -19,13 +19,13 @@ const TIP: Tip = {
 }
 
 function makeRoute(id: string) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
+  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) } } }
 }
 
 describe('TipEditPageComponent', () => {
   let comp: TipEditPageComponent
-  let mockSvc: { getAll: jest.Mock; update: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockSvc: { getAll: Mock; update: Mock }
+  let mockRouter: { navigate: Mock }
 
   function setup(routeId: string) {
     TestBed.configureTestingModule({
@@ -41,10 +41,10 @@ describe('TipEditPageComponent', () => {
 
   beforeEach(() => {
     mockSvc = {
-      getAll: jest.fn<() => Promise<Tip[]>>().mockResolvedValue([TIP]),
-      update: jest.fn<() => Promise<Tip>>().mockResolvedValue(TIP),
+      getAll: vi.fn<() => Promise<Tip[]>>().mockResolvedValue([TIP]),
+      update: vi.fn<() => Promise<Tip>>().mockResolvedValue(TIP),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
   })
 
   describe('ngOnInit', () => {

@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { ActivatedRoute } from '@angular/router'
@@ -40,12 +40,12 @@ const EX: Exercise = {
 }
 
 function makeRoute(id: string) {
-  return { snapshot: { paramMap: { get: jest.fn().mockReturnValue(id) } } }
+  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) } } }
 }
 
 describe('ExerciseEditPageComponent', () => {
   let comp: ExerciseEditPageComponent
-  let mockSvc: { getOne: jest.Mock<() => Promise<Exercise>> }
+  let mockSvc: { getOne: Mock<() => Promise<Exercise>> }
 
   function setup(routeId: string) {
     TestBed.configureTestingModule({
@@ -60,7 +60,7 @@ describe('ExerciseEditPageComponent', () => {
 
   beforeEach(() => {
     mockSvc = {
-      getOne: jest.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
+      getOne: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
     }
   })
 

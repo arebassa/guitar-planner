@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals'
+import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
@@ -23,23 +23,23 @@ const CAT: CategoryTreeNode = {
 describe('CategoriesPageComponent', () => {
   let comp: CategoriesPageComponent
   let mockSvc: {
-    getAll: jest.Mock<() => Promise<CategoryTreeNode[]>>
-    archive: jest.Mock<() => Promise<CategoryTreeNode>>
+    getAll: Mock<() => Promise<CategoryTreeNode[]>>
+    archive: Mock<() => Promise<CategoryTreeNode>>
   }
-  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
-  let mockConfirm: { confirm: jest.Mock }
-  let mockMessage: { add: jest.Mock }
-  let mockTranslate: { instant: jest.Mock<(k: string) => string> }
+  let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockConfirm: { confirm: Mock }
+  let mockMessage: { add: Mock }
+  let mockTranslate: { instant: Mock<(k: string) => string> }
 
   beforeEach(() => {
     mockSvc = {
-      getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT]),
-      archive: jest.fn<() => Promise<CategoryTreeNode>>().mockResolvedValue(CAT),
+      getAll: vi.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT]),
+      archive: vi.fn<() => Promise<CategoryTreeNode>>().mockResolvedValue(CAT),
     }
-    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
-    mockConfirm = { confirm: jest.fn() }
-    mockMessage = { add: jest.fn() }
-    mockTranslate = { instant: jest.fn<(k: string) => string>((k) => k) }
+    mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockConfirm = { confirm: vi.fn() }
+    mockMessage = { add: vi.fn() }
+    mockTranslate = { instant: vi.fn<(k: string) => string>((k) => k) }
 
     TestBed.configureTestingModule({
       providers: [
