@@ -10,7 +10,10 @@ const TREE_NODE: CategoryTreeNode = {
   id: 'root-1',
   name: 'Root',
   type: 'exercise',
+  parentId: null,
   archived: false,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
   exerciseCount: 0,
   children: [],
 }
@@ -18,22 +21,27 @@ const TREE_NODE: CategoryTreeNode = {
 const CREATED: Category = {
   id: 'cat-new',
   name: 'New Cat',
-  type: 'technique',
+  type: 'exercise',
   archived: false,
   parentId: null,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
 }
 
 describe('CategoryNewPageComponent', () => {
   let comp: CategoryNewPageComponent
-  let mockSvc: { getAll: jest.Mock; create: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockSvc: {
+    getAll: jest.Mock<() => Promise<CategoryTreeNode[]>>
+    create: jest.Mock<() => Promise<Category>>
+  }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
 
   beforeEach(() => {
     mockSvc = {
       getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([TREE_NODE]),
       create: jest.fn<() => Promise<Category>>().mockResolvedValue(CREATED),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
 
     TestBed.configureTestingModule({
       providers: [
@@ -55,7 +63,7 @@ describe('CategoryNewPageComponent', () => {
   })
 
   describe('onSave', () => {
-    const SAVE_DATA = { name: 'New Cat', type: 'technique' as const, parentId: null }
+    const SAVE_DATA = { name: 'New Cat', type: 'exercise' as const, parentId: null }
 
     it('calls svc.create with the provided data', async () => {
       await comp.onSave(SAVE_DATA)

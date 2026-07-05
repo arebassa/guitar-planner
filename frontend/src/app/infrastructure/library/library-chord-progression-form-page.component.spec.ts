@@ -12,10 +12,12 @@ const PROGRESSION: ChordProgression = {
   id: 'cp-1',
   name: 'I-IV-V',
   chords: [
-    { chordId: 'c1', durationBeats: 4 },
-    { chordId: 'c2', durationBeats: 4 },
+    { chordId: 'c1', fingeringId: null },
+    { chordId: 'c2', fingeringId: null },
   ],
   key: 'C',
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
 }
 
 function makeRoute(id: string | null) {
@@ -24,8 +26,12 @@ function makeRoute(id: string | null) {
 
 describe('LibraryChordProgressionFormPageComponent', () => {
   let comp: LibraryChordProgressionFormPageComponent
-  let mockSvc: { getById: jest.Mock; create: jest.Mock; update: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockSvc: {
+    getById: jest.Mock<() => Promise<ChordProgression>>
+    create: jest.Mock<() => Promise<ChordProgression>>
+    update: jest.Mock<() => Promise<ChordProgression>>
+  }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
   let mockMsgSvc: { add: jest.Mock }
 
   function setup(routeId: string | null) {
@@ -48,7 +54,7 @@ describe('LibraryChordProgressionFormPageComponent', () => {
       create: jest.fn<() => Promise<ChordProgression>>().mockResolvedValue(PROGRESSION),
       update: jest.fn<() => Promise<ChordProgression>>().mockResolvedValue(PROGRESSION),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockMsgSvc = { add: jest.fn() }
   })
 
@@ -102,8 +108,8 @@ describe('LibraryChordProgressionFormPageComponent', () => {
     it('calls service.create when progression is null', async () => {
       comp.form.controls.name.setValue('New Progression')
       comp.form.controls.chords.setValue([
-        { chordId: 'c1', durationBeats: 4 },
-        { chordId: 'c2', durationBeats: 4 },
+        { chordId: 'c1', fingeringId: null },
+        { chordId: 'c2', fingeringId: null },
       ])
       comp.isTouched.set(true)
       await comp.onSave()
@@ -114,8 +120,8 @@ describe('LibraryChordProgressionFormPageComponent', () => {
     it('navigates to /library/chord-progressions after creating', async () => {
       comp.form.controls.name.setValue('New Progression')
       comp.form.controls.chords.setValue([
-        { chordId: 'c1', durationBeats: 4 },
-        { chordId: 'c2', durationBeats: 4 },
+        { chordId: 'c1', fingeringId: null },
+        { chordId: 'c2', fingeringId: null },
       ])
       comp.isTouched.set(true)
       await comp.onSave()
@@ -132,8 +138,8 @@ describe('LibraryChordProgressionFormPageComponent', () => {
       mockSvc.create.mockRejectedValue(new Error('error'))
       comp.form.controls.name.setValue('New Progression')
       comp.form.controls.chords.setValue([
-        { chordId: 'c1', durationBeats: 4 },
-        { chordId: 'c2', durationBeats: 4 },
+        { chordId: 'c1', fingeringId: null },
+        { chordId: 'c2', fingeringId: null },
       ])
       comp.isTouched.set(true)
       await comp.onSave()

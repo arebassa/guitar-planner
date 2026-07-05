@@ -12,28 +12,34 @@ const CAT: CategoryTreeNode = {
   id: 'cat-1',
   name: 'Technique',
   type: 'exercise',
+  parentId: null,
   archived: false,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
   exerciseCount: 0,
   children: [],
 }
 
 describe('CategoriesPageComponent', () => {
   let comp: CategoriesPageComponent
-  let mockSvc: { getAll: jest.Mock; archive: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockSvc: {
+    getAll: jest.Mock<() => Promise<CategoryTreeNode[]>>
+    archive: jest.Mock<() => Promise<CategoryTreeNode>>
+  }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
   let mockConfirm: { confirm: jest.Mock }
   let mockMessage: { add: jest.Mock }
-  let mockTranslate: { instant: jest.Mock }
+  let mockTranslate: { instant: jest.Mock<(k: string) => string> }
 
   beforeEach(() => {
     mockSvc = {
       getAll: jest.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT]),
       archive: jest.fn<() => Promise<CategoryTreeNode>>().mockResolvedValue(CAT),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockConfirm = { confirm: jest.fn() }
     mockMessage = { add: jest.fn() }
-    mockTranslate = { instant: jest.fn((k: string) => k) }
+    mockTranslate = { instant: jest.fn<(k: string) => string>((k) => k) }
 
     TestBed.configureTestingModule({
       providers: [

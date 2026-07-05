@@ -6,7 +6,17 @@ import { TipNewPageComponent } from './tip-new-page.component'
 import { TipService } from '../../application/tip.service'
 import type { Tip } from '../../domain/tip'
 
-const CREATED_TIP: Tip = { id: 't1', content: '<p>Hello</p>', active: true, timesShown: 0 }
+const CREATED_TIP: Tip = {
+  id: 't1',
+  content: '<p>Hello</p>',
+  categoryId: null,
+  weight: 1,
+  timesShown: 0,
+  lastShown: null,
+  active: true,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
+}
 
 describe('TipNewPageComponent', () => {
   let comp: TipNewPageComponent
@@ -15,7 +25,7 @@ describe('TipNewPageComponent', () => {
 
   beforeEach(() => {
     mockSvc = { create: jest.fn<() => Promise<Tip>>().mockResolvedValue(CREATED_TIP) }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
 
     TestBed.configureTestingModule({
       providers: [

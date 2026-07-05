@@ -1,0 +1,269 @@
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest'
+import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { createApp } from '../infrastructure/entrypoints/app.js'
+import { registerChordRoutes } from '../infrastructure/entrypoints/routes/chord.routes.js'
+import { registerChordFingeringRoutes } from '../infrastructure/entrypoints/routes/chord-fingering.routes.js'
+import { DatabaseChordAdapter } from '../infrastructure/adapters/chord/database-chord.adapter.js'
+import { DatabaseChordFingeringAdapter } from '../infrastructure/adapters/chord-fingering/database-chord-fingering.adapter.js'
+import { CreateChord } from '../application/usecases/CreateChord.js'
+import { UpdateChord } from '../application/usecases/UpdateChord.js'
+import { DeleteChord } from '../application/usecases/DeleteChord.js'
+import { GetChords } from '../application/usecases/GetChords.js'
+import { GetChord } from '../application/usecases/GetChord.js'
+import { GetChordTags } from '../application/usecases/GetChordTags.js'
+import { CreateChordFingering } from '../application/usecases/CreateChordFingering.js'
+import { UpdateChordFingering } from '../application/usecases/UpdateChordFingering.js'
+import { DeleteChordFingering } from '../application/usecases/DeleteChordFingering.js'
+import { GetChordFingerings } from '../application/usecases/GetChordFingerings.js'
+
+let prisma: PrismaClient | null = null
+try {
+  prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  })
+  await prisma.$connect()
+} catch {
+  prisma = null
+}
+
+const FINGERING_DATA = {
+  version: 1,
+  startFret: 1,
+  strings: [
+    { type: 'open' },
+    { type: 'fret', fret: 1 },
+    { type: 'fret', fret: 2 },
+    { type: 'fret', fret: 2 },
+    { type: 'open' },
+    { type: 'muted' },
+  ],
+  barre: null,
+}
+
+describe('Chord routes (integration)', () => {
+  if (!prisma) {
+    it.skip('skipped — no database', () => {})
+    return
+  }
+
+  const p = prisma
+
+  beforeAll(async () => {
+    await clean()
+  })
+
+  beforeEach(async () => {
+    await clean()
+  })
+
+  afterAll(async () => {
+    await clean()
+    await p.$disconnect()
+  })
+
+  async function clean() {
+    await p.chordFingering.deleteMany()
+    await p.chord.deleteMany()
+  }
+
+  async function buildApp() {
+    const chordRepo = new DatabaseChordAdapter(p)
+    const fingeringRepo = new DatabaseChordFingeringAdapter(p)
+    const app = await createApp()
+    registerChordRoutes(app, {
+      create: new CreateChord(chordRepo),
+      update: new UpdateChord(chordRepo),
+      delete: new DeleteChord(chordRepo),
+      getAll: new GetChords(chordRepo),
+      getOne: new GetChord(chordRepo),
+      getTags: new GetChordTags(chordRepo),
+    })
+    registerChordFingeringRoutes(app, {
+      getAll: new GetChordFingerings(fingeringRepo),
+      create: new CreateChordFingering(fingeringRepo, chordRepo),
+      update: new UpdateChordFingering(fingeringRepo),
+      delete: new DeleteChordFingering(fingeringRepo),
+    })
+    return app
+  }
+
+  async function createChord(name = 'Am') {
+    return p.chord.create({
+      data: {
+        name,
+        root: name[0] ?? null,
+        quality: name.includes('m') ? 'm' : 'major',
+        difficulty: 2,
+        tags: ['open', 'beginner'],
+      },
+    })
+  }
+
+  it('POST /library/chords creates a chord with normalized name', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/library/chords',
+      payload: {
+        name: '  Am  ',
+        root: 'A',
+        quality: 'm',
+        difficulty: 2,
+        tags: ['open', 'minor'],
+      },
+    })
+
+    expect(res.statusCode).toBe(201)
+    expect(res.json()).toMatchObject({
+      name: 'Am',
+      root: 'A',
+      quality: 'm',
+      difficulty: 2,
+      tags: ['open', 'minor'],
+    })
+  })
+
+  it('POST /library/chords returns 400 when name is blank', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/library/chords',
+      payload: { name: '   ' },
+    })
+
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('GET /library/chords lists, searches, and exposes unique tags', async () => {
+    const app = await buildApp()
+    await createChord('Am')
+    await createChord('C')
+
+    const all = await app.inject({ method: 'GET', url: '/library/chords' })
+    expect(all.statusCode).toBe(200)
+    expect(all.json().map((c: { name: string }) => c.name)).toEqual(['Am', 'C'])
+
+    const filtered = await app.inject({ method: 'GET', url: '/library/chords?q=am' })
+    expect(filtered.json().map((c: { name: string }) => c.name)).toEqual(['Am'])
+
+    const tags = await app.inject({ method: 'GET', url: '/library/chords/tags' })
+    expect(tags.statusCode).toBe(200)
+    expect(tags.json()).toEqual(['beginner', 'open'])
+  })
+
+  it('GET /library/chords/:id returns one chord or 404', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+
+    const res = await app.inject({ method: 'GET', url: `/library/chords/${chord.id}` })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().id).toBe(chord.id)
+
+    const missing = await app.inject({ method: 'GET', url: '/library/chords/missing' })
+    expect(missing.statusCode).toBe(404)
+  })
+
+  it('PUT /library/chords/:id updates a chord and returns 404 for missing ids', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/library/chords/${chord.id}`,
+      payload: { name: 'Am7', quality: 'm7', difficulty: 3, tags: ['jazz'] },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ name: 'Am7', quality: 'm7', difficulty: 3, tags: ['jazz'] })
+
+    const missing = await app.inject({
+      method: 'PUT',
+      url: '/library/chords/missing',
+      payload: { name: 'Nope' },
+    })
+    expect(missing.statusCode).toBe(404)
+  })
+
+  it('DELETE /library/chords/:id removes a chord or returns 404', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+
+    const res = await app.inject({ method: 'DELETE', url: `/library/chords/${chord.id}` })
+    expect(res.statusCode).toBe(204)
+
+    const missing = await app.inject({ method: 'DELETE', url: '/library/chords/missing' })
+    expect(missing.statusCode).toBe(404)
+  })
+
+  it('manages chord fingerings through nested routes', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+
+    const create = await app.inject({
+      method: 'POST',
+      url: `/library/chords/${chord.id}/fingerings`,
+      payload: { label: 'Open shape', fingeringData: FINGERING_DATA },
+    })
+    expect(create.statusCode).toBe(201)
+    expect(create.json()).toMatchObject({
+      chordId: chord.id,
+      label: 'Open shape',
+      fingeringData: FINGERING_DATA,
+    })
+
+    const list = await app.inject({
+      method: 'GET',
+      url: `/library/chords/${chord.id}/fingerings`,
+    })
+    expect(list.statusCode).toBe(200)
+    expect(list.json().map((f: { label: string }) => f.label)).toEqual(['Open shape'])
+
+    const update = await app.inject({
+      method: 'PATCH',
+      url: `/library/chords/${chord.id}/fingerings/${create.json().id}`,
+      payload: { label: 'Updated shape' },
+    })
+    expect(update.statusCode).toBe(200)
+    expect(update.json().label).toBe('Updated shape')
+
+    const remove = await app.inject({
+      method: 'DELETE',
+      url: `/library/chords/${chord.id}/fingerings/${create.json().id}`,
+    })
+    expect(remove.statusCode).toBe(204)
+  })
+
+  it('returns validation errors for invalid fingering operations', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+
+    const missingChord = await app.inject({
+      method: 'POST',
+      url: '/library/chords/missing/fingerings',
+      payload: { label: 'No chord', fingeringData: FINGERING_DATA },
+    })
+    expect(missingChord.statusCode).toBe(404)
+
+    const blankLabel = await app.inject({
+      method: 'POST',
+      url: `/library/chords/${chord.id}/fingerings`,
+      payload: { label: ' ', fingeringData: FINGERING_DATA },
+    })
+    expect(blankLabel.statusCode).toBe(422)
+
+    const updateMissing = await app.inject({
+      method: 'PATCH',
+      url: `/library/chords/${chord.id}/fingerings/missing`,
+      payload: { label: 'Updated' },
+    })
+    expect(updateMissing.statusCode).toBe(404)
+
+    const deleteMissing = await app.inject({
+      method: 'DELETE',
+      url: `/library/chords/${chord.id}/fingerings/missing`,
+    })
+    expect(deleteMissing.statusCode).toBe(404)
+  })
+})

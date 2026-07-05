@@ -16,7 +16,7 @@ const EXERCISE: Exercise = {
   successCriteria: { version: 1, type: 'free', content: null },
   difficulty: 3,
   bpm: null,
-  notes: null,
+  instructions: null,
   manualPriority: null,
   maintenanceFrequency: null,
   fixedDuration: false,
@@ -27,10 +27,12 @@ const EXERCISE: Exercise = {
   favorite: false,
   archived: false,
   temporaryBlockUntil: null,
+  physicalIntensity: 0,
+  isWarmup: false,
   type: 'free',
   payload: { version: 1 },
   url: null,
-  categories: [{ id: 'cat-1', name: 'Technique', type: 'technique' }],
+  categories: [{ id: 'cat-1', name: 'Technique', type: 'exercise' }],
   title: null,
   artistComposer: null,
   section: null,
@@ -54,10 +56,14 @@ function fillValidForm(comp: FreeExerciseFormComponent): void {
 
 describe('FreeExerciseFormComponent', () => {
   let comp: FreeExerciseFormComponent
-  let mockExerciseSvc: { create: jest.Mock; update: jest.Mock; getOne: jest.Mock }
-  let mockVariationSvc: { getAll: jest.Mock }
-  let mockAttachmentSvc: { upload: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockExerciseSvc: {
+    create: jest.Mock<() => Promise<Exercise>>
+    update: jest.Mock<() => Promise<Exercise>>
+    getOne: jest.Mock<() => Promise<Exercise>>
+  }
+  let mockVariationSvc: { getAll: jest.Mock<() => Promise<never[]>> }
+  let mockAttachmentSvc: { upload: jest.Mock<() => Promise<void>> }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
   let mockMsgSvc: { add: jest.Mock }
 
   beforeEach(() => {
@@ -72,7 +78,7 @@ describe('FreeExerciseFormComponent', () => {
     mockAttachmentSvc = {
       upload: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockMsgSvc = { add: jest.fn() }
 
     TestBed.configureTestingModule({
@@ -84,7 +90,10 @@ describe('FreeExerciseFormComponent', () => {
         { provide: ActivatedRoute, useValue: makeRoute(null) },
         { provide: ConfirmationService, useValue: { confirm: jest.fn() } },
         { provide: MessageService, useValue: mockMsgSvc },
-        { provide: TranslateService, useValue: { instant: jest.fn((k: string) => k) } },
+        {
+          provide: TranslateService,
+          useValue: { instant: jest.fn<(k: string) => string>((k) => k) },
+        },
       ],
     })
 

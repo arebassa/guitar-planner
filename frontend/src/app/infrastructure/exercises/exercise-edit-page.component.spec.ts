@@ -12,7 +12,7 @@ const EX: Exercise = {
   successCriteria: null,
   difficulty: 2,
   bpm: null,
-  notes: null,
+  instructions: null,
   manualPriority: null,
   maintenanceFrequency: null,
   fixedDuration: false,
@@ -23,6 +23,8 @@ const EX: Exercise = {
   favorite: false,
   archived: false,
   temporaryBlockUntil: null,
+  physicalIntensity: 0,
+  isWarmup: false,
   type: 'free',
   payload: { version: 1 },
   url: null,
@@ -43,7 +45,7 @@ function makeRoute(id: string) {
 
 describe('ExerciseEditPageComponent', () => {
   let comp: ExerciseEditPageComponent
-  let mockSvc: { getOne: jest.Mock }
+  let mockSvc: { getOne: jest.Mock<() => Promise<Exercise>> }
 
   function setup(routeId: string) {
     TestBed.configureTestingModule({

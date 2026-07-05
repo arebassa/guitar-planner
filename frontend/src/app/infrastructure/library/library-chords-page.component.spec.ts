@@ -29,8 +29,13 @@ const CHORD_C = mkChord({ id: 'c3', name: 'C', root: 'C', quality: 'major', diff
 
 describe('LibraryChordsPageComponent', () => {
   let comp: LibraryChordsPageComponent
-  let mockChordSvc: { search: jest.Mock; create: jest.Mock; delete: jest.Mock; getTags: jest.Mock }
-  let mockRouter: { navigate: jest.Mock }
+  let mockChordSvc: {
+    search: jest.Mock<() => Promise<Chord[]>>
+    create: jest.Mock<() => Promise<Chord>>
+    delete: jest.Mock<() => Promise<void>>
+    getTags: jest.Mock<() => Promise<string[]>>
+  }
+  let mockRouter: { navigate: jest.Mock<() => Promise<boolean>> }
   let mockConfirmSvc: { confirm: jest.Mock }
   let mockMsgSvc: { add: jest.Mock }
 
@@ -41,7 +46,7 @@ describe('LibraryChordsPageComponent', () => {
       delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
       getTags: jest.fn<() => Promise<string[]>>().mockResolvedValue(['open']),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockConfirmSvc = { confirm: jest.fn() }
     mockMsgSvc = { add: jest.fn() }
 
@@ -53,7 +58,9 @@ describe('LibraryChordsPageComponent', () => {
         { provide: MessageService, useValue: mockMsgSvc },
         {
           provide: TranslateService,
-          useValue: { instant: jest.fn((k: string, p?: any) => p?.name ?? k) },
+          useValue: {
+            instant: jest.fn<(k: string, p?: { name?: string }) => string>((k, p) => p?.name ?? k),
+          },
         },
       ],
     })
@@ -98,7 +105,7 @@ describe('LibraryChordsPageComponent', () => {
     })
 
     it('filters by selected root', () => {
-      comp.toggleRoot('A')
+      comp.toggleRootNatural('A')
       expect(comp.filteredChords().map((c) => c.id)).toEqual(['c1'])
     })
 
@@ -118,13 +125,13 @@ describe('LibraryChordsPageComponent', () => {
     })
 
     it('combines multiple filters with AND logic', () => {
-      comp.toggleRoot('A')
+      comp.toggleRootNatural('A')
       comp.toggleQuality('m')
       expect(comp.filteredChords().map((c) => c.id)).toEqual(['c1'])
     })
 
     it('returns empty when no chord matches combined filters', () => {
-      comp.toggleRoot('A')
+      comp.toggleRootNatural('A')
       comp.toggleQuality('major')
       expect(comp.filteredChords().length).toBe(0)
     })
@@ -136,7 +143,7 @@ describe('LibraryChordsPageComponent', () => {
     })
 
     it('resets all filters', () => {
-      comp.toggleRoot('A')
+      comp.toggleRootNatural('A')
       comp.toggleQuality('m')
       comp.searchQuery.set('test')
       comp.clearFilters()
@@ -147,12 +154,18 @@ describe('LibraryChordsPageComponent', () => {
     })
   })
 
-  describe('toggleRoot / toggleQuality / toggleDifficulty / toggleTag', () => {
-    it('toggles root on/off', () => {
-      comp.toggleRoot('C')
+  describe('toggleRootNatural / toggleRootModifier / toggleQuality / toggleDifficulty / toggleTag', () => {
+    it('toggles natural root on/off', () => {
+      comp.toggleRootNatural('C')
       expect(comp.selectedRoots().has('C')).toBe(true)
-      comp.toggleRoot('C')
+      comp.toggleRootNatural('C')
       expect(comp.selectedRoots().has('C')).toBe(false)
+    })
+
+    it('combines natural roots with selected modifiers', () => {
+      comp.toggleRootNatural('C')
+      comp.toggleRootModifier('#')
+      expect(comp.selectedRoots()).toEqual(new Set(['C', 'C#']))
     })
 
     it('toggles quality on/off', () => {

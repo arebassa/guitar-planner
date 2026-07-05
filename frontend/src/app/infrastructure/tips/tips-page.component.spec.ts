@@ -6,8 +6,28 @@ import { TipsPageComponent } from './tips-page.component'
 import { TipService } from '../../application/tip.service'
 import type { Tip } from '../../domain/tip'
 
-const TIP_1: Tip = { id: 't1', content: '<p>Hello</p>', active: true, timesShown: 0 }
-const TIP_2: Tip = { id: 't2', content: '<p>World</p>', active: false, timesShown: 3 }
+const TIP_1: Tip = {
+  id: 't1',
+  content: '<p>Hello</p>',
+  categoryId: null,
+  weight: 1,
+  timesShown: 0,
+  lastShown: null,
+  active: true,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
+}
+const TIP_2: Tip = {
+  id: 't2',
+  content: '<p>World</p>',
+  categoryId: null,
+  weight: 1,
+  timesShown: 3,
+  lastShown: null,
+  active: false,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
+}
 
 describe('TipsPageComponent', () => {
   let comp: TipsPageComponent
@@ -23,7 +43,7 @@ describe('TipsPageComponent', () => {
       delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     } as unknown as jest.Mocked<TipService>
 
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
 
     TestBed.configureTestingModule({
       providers: [
