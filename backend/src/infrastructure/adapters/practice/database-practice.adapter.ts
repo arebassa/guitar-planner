@@ -203,7 +203,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
             state: 'pending',
             inclusionReasonKey: pe.inclusionReasonKey,
             order: pe.order,
-            plannedDurationMinutes: pe.plannedDurationMinutes,
+            plannedDurationSeconds: pe.plannedDurationSeconds,
             snapshotExerciseName: pe.snapshotExerciseName,
             snapshotDifficulty: pe.snapshotDifficulty,
             snapshotBpm: pe.snapshotBpm,
@@ -347,7 +347,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       state: string
       inclusionReasonKey: string
       order: number
-      plannedDurationMinutes: number
+      plannedDurationSeconds: number
       snapshotExerciseName: string
       snapshotDifficulty: number
       snapshotBpm: number | null
@@ -399,7 +399,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           state: pe.state,
           inclusionReasonKey: pe.inclusionReasonKey,
           order: pe.order,
-          plannedDurationMinutes: pe.plannedDurationMinutes,
+          plannedDurationSeconds: pe.plannedDurationSeconds,
           snapshotExerciseName: pe.snapshotExerciseName,
           snapshotDifficulty: pe.snapshotDifficulty,
           snapshotBpm: pe.snapshotBpm,

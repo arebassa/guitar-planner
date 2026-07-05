@@ -604,7 +604,7 @@ interface CalendarDay {
                             @if (pe.snapshotBpm) {
                               , {{ pe.snapshotBpm }} BPM
                             }
-                            — {{ pe.plannedDurationMinutes }} min)
+                            — {{ formatSecs(pe.plannedDurationSeconds) }})
                           </span>
                         </span>
                       </p-tag>
@@ -970,6 +970,12 @@ export class CalendarPageComponent implements OnInit {
     for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7))
     return weeks
   })
+
+  protected formatSecs(secs: number): string {
+    const minutes = Math.floor(secs / 60)
+    const seconds = secs % 60
+    return `${minutes}:${String(seconds).padStart(2, '0')}`
+  }
 
   // Unscheduled stack controls
   generateCount = 1

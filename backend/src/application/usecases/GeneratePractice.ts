@@ -50,13 +50,16 @@ export class GeneratePractice {
           if (pinned.temporaryBlockUntil && pinned.temporaryBlockUntil >= now) continue
 
           if (pinned.physicalIntensity > 0) accumulatedLoad += pinned.physicalIntensity
-          const blockDuration = this.blockDurationMinutes(template.totalDurationMinutes, block)
+          const blockDurationSeconds = this.blockDurationSeconds(
+            template.totalDurationMinutes,
+            block,
+          )
           plannedExercises.push({
             exerciseId: pinned.id,
             variationId: pinned.acceptedVariation?.id ?? null,
             inclusionReasonKey: 'pinned',
             order: 0,
-            plannedDurationMinutes: Math.max(1, Math.round(blockDuration)),
+            plannedDurationSeconds: Math.max(1, blockDurationSeconds),
             snapshotExerciseName: pinned.name,
             snapshotDifficulty: pinned.acceptedVariation?.difficulty ?? pinned.difficulty,
             snapshotBpm: pinned.acceptedVariation?.bpm ?? pinned.bpm,
@@ -124,10 +127,11 @@ export class GeneratePractice {
           if (ex.physicalIntensity > 0) accumulatedLoad += ex.physicalIntensity
         }
 
-        const blockDuration = this.blockDurationMinutes(template.totalDurationMinutes, block)
-        const exerciseDuration = Math.max(1, Math.round(blockDuration / selected.length))
+        const blockDurationSeconds = this.blockDurationSeconds(template.totalDurationMinutes, block)
+        const baseExerciseSeconds = Math.floor(blockDurationSeconds / selected.length)
+        const remainderSeconds = blockDurationSeconds % selected.length
 
-        for (const { result, ex } of selected) {
+        for (const [index, { result, ex }] of selected.entries()) {
           const snapshotPayload = await this.buildSnapshotPayload(ex.type, ex.payload)
 
           plannedExercises.push({
@@ -135,7 +139,10 @@ export class GeneratePractice {
             variationId: ex.acceptedVariation?.id ?? null,
             inclusionReasonKey: result.inclusionReasonKey,
             order: 0, // resolved after full-session sort below
-            plannedDurationMinutes: exerciseDuration,
+            plannedDurationSeconds: Math.max(
+              1,
+              baseExerciseSeconds + (index < remainderSeconds ? 1 : 0),
+            ),
             snapshotExerciseName: ex.name,
             snapshotDifficulty: ex.acceptedVariation?.difficulty ?? ex.difficulty,
             snapshotBpm: ex.acceptedVariation?.bpm ?? ex.bpm,
@@ -183,12 +190,12 @@ export class GeneratePractice {
     return practices
   }
 
-  private blockDurationMinutes(
+  private blockDurationSeconds(
     totalDurationMinutes: number,
     block: { durationMode: string; durationPercent: number | null; durationSeconds: number | null },
   ): number {
-    if (block.durationMode === 'fixed') return (block.durationSeconds ?? 0) / 60
-    return totalDurationMinutes * ((block.durationPercent ?? 0) / 100)
+    if (block.durationMode === 'fixed') return block.durationSeconds ?? 0
+    return Math.round(totalDurationMinutes * 60 * ((block.durationPercent ?? 0) / 100))
   }
 
   /**

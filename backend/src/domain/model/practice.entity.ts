@@ -30,7 +30,7 @@ export interface PlannedExercise {
   readonly state: string
   readonly inclusionReasonKey: string
   readonly order: number
-  readonly plannedDurationMinutes: number
+  readonly plannedDurationSeconds: number
   readonly snapshotExerciseName: string
   readonly snapshotDifficulty: number
   readonly snapshotBpm: number | null

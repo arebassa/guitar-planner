@@ -205,6 +205,26 @@ describe('GeneratePractice', () => {
   const createdArg = (repo: PracticeRepository) =>
     (repo.create as ReturnType<typeof vi.fn>).mock.calls[0][0]
 
+  it('uses exact seconds for fixed-duration blocks', async () => {
+    const fixedTemplate = {
+      ...baseTemplate,
+      blocks: [
+        {
+          ...baseBlock,
+          durationMode: 'fixed' as const,
+          durationPercent: null,
+          durationSeconds: 150,
+        },
+      ],
+    }
+    const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(fixedTemplate) })
+    const practiceRepo = makePracticeRepo()
+
+    await new GeneratePractice(tmplRepo, practiceRepo, makeScoring()).execute('tmpl-1', 1)
+
+    expect(createdArg(practiceRepo).plannedExercises[0].plannedDurationSeconds).toBe(150)
+  })
+
   it('pinned block includes the exercise and bypasses the algorithm', async () => {
     const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
     const practiceRepo = makePracticeRepo({

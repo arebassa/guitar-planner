@@ -153,7 +153,7 @@ CREATE TABLE "PlannedExercise" (
     "state" TEXT NOT NULL,
     "inclusionReasonKey" TEXT NOT NULL,
     "order" INTEGER NOT NULL,
-    "plannedDurationMinutes" INTEGER NOT NULL,
+    "plannedDurationSeconds" INTEGER NOT NULL,
     "snapshotExerciseName" TEXT NOT NULL,
     "snapshotDifficulty" INTEGER NOT NULL,
     "snapshotBpm" INTEGER,

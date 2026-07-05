@@ -175,7 +175,7 @@ describe('Practice routes (integration)', () => {
     expect(pe.snapshotDifficulty).toBe(3)
     expect(pe.snapshotCategoryName).toBe('Técnica')
     expect(pe.inclusionReasonKey).toBeTruthy()
-    expect(pe.plannedDurationMinutes).toBe(60)
+    expect(pe.plannedDurationSeconds).toBe(3600)
   })
 
   it('POST /templates/:id/practices with ?count=2 generates 2 practices', async () => {

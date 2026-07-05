@@ -183,7 +183,7 @@ import type { PracticeHistoryItem } from '../../domain/practice'
                   @if (pe.snapshotVariationName) {
                     · {{ pe.snapshotVariationName }}
                   }
-                  · {{ pe.plannedDurationMinutes }} min
+                  · {{ formatSecs(pe.plannedDurationSeconds) }}
                 </div>
                 @if (pe.state === 'performed' && pe.execution) {
                   <div class="ex-execution">

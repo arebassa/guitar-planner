@@ -1725,13 +1725,12 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly exerciseCountdownSeconds = computed<number>(() =>
     Math.max(
       0,
-      (this.currentExercise()?.plannedDurationMinutes ?? 0) * 60 - this.exerciseElapsedSeconds(),
+      (this.currentExercise()?.plannedDurationSeconds ?? 0) - this.exerciseElapsedSeconds(),
     ),
   )
   readonly exerciseCountdownFormatted = computed(() => formatTime(this.exerciseCountdownSeconds()))
   readonly exerciseTimerExpired = computed<boolean>(
-    () =>
-      this.exerciseElapsedSeconds() >= (this.currentExercise()?.plannedDurationMinutes ?? 0) * 60,
+    () => this.exerciseElapsedSeconds() >= (this.currentExercise()?.plannedDurationSeconds ?? 0),
   )
 
   readonly overallRating = signal(0)

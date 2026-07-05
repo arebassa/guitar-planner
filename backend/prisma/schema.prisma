@@ -192,7 +192,7 @@ model PlannedExercise {
   state                  String // PlannedExerciseState: pending | performed | skipped | not_performed
   inclusionReasonKey     String // CatalogValue key in 'inclusion_reason'
   order                  Int
-  plannedDurationMinutes Int
+  plannedDurationSeconds Int
 
   // Functional snapshot (ADR-0004): source of truth during execution
   snapshotExerciseName        String

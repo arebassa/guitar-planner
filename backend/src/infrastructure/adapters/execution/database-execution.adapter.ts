@@ -204,7 +204,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       state: string
       inclusionReasonKey: string
       order: number
-      plannedDurationMinutes: number
+      plannedDurationSeconds: number
       snapshotExerciseName: string
       snapshotDifficulty: number
       snapshotBpm: number | null
@@ -256,7 +256,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
           state: pe.state,
           inclusionReasonKey: pe.inclusionReasonKey,
           order: pe.order,
-          plannedDurationMinutes: pe.plannedDurationMinutes,
+          plannedDurationSeconds: pe.plannedDurationSeconds,
           snapshotExerciseName: pe.snapshotExerciseName,
           snapshotDifficulty: pe.snapshotDifficulty,
           snapshotBpm: pe.snapshotBpm,
