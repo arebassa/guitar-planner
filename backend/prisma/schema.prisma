@@ -148,7 +148,9 @@ model Block {
   category             Category?        @relation(fields: [categoryId], references: [id])
   exerciseId           String?
   exercise             Exercise?        @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
-  durationPercent      Float
+  durationMode         String           @default("percent") // 'percent' | 'fixed'
+  durationPercent      Float?
+  durationSeconds      Int?
   minExercises         Int
   maxExercises         Int
   inheritSubcategories Boolean          @default(true)

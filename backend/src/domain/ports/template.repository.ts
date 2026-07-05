@@ -1,10 +1,12 @@
-import type { PracticeTemplate, BlockMode } from '../model/template.entity.js'
+import type { PracticeTemplate, BlockDurationMode, BlockMode } from '../model/template.entity.js'
 
 export interface CreateBlockData {
   mode: BlockMode
   categoryId: string | null
   exerciseId: string | null
-  durationPercent: number
+  durationMode: BlockDurationMode
+  durationPercent: number | null
+  durationSeconds: number | null
   minExercises: number
   maxExercises: number
   inheritSubcategories: boolean

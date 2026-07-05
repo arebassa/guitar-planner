@@ -7,14 +7,16 @@ import { MessageService } from 'primeng/api'
 import { TemplateFormPageComponent } from './template-form-page.component'
 import { TemplateService } from '../../application/template.service'
 import { CategoryService } from '../../application/category.service'
-import type { BlockMode } from '../../domain/template'
+import type { BlockDurationMode, BlockMode } from '../../domain/template'
 
 interface TestBlock {
   mode: BlockMode
   categoryId: string
   exerciseId: string | null
   exerciseName: string | null
+  durationMode: BlockDurationMode
   durationPercent: number
+  durationSeconds: number | null
   minExercises: number
   maxExercises: number
   inheritSubcategories: boolean
@@ -27,7 +29,9 @@ function makeBlocks(count: number): TestBlock[] {
     categoryId: 'cat',
     exerciseId: null,
     exerciseName: null,
+    durationMode: 'percent' as BlockDurationMode,
     durationPercent: 0,
+    durationSeconds: null,
     minExercises: 1,
     maxExercises: 5,
     inheritSubcategories: true,
@@ -54,6 +58,7 @@ describe('TemplateFormPageComponent', () => {
     })
     const env = TestBed.inject(EnvironmentInjector)
     comp = runInInjectionContext(env, () => new TemplateFormPageComponent())
+    comp.onTotalDurationChange(60)
   })
 
   const setBlocks = (n: number) => comp.blocks.set(makeBlocks(n) as never)
@@ -125,6 +130,18 @@ describe('TemplateFormPageComponent', () => {
       comp.distributeIncremental()
       expect(comp.distributionError()).toBe('template.distribution.error_step_too_large')
       expect(percents()).toEqual([0, 0, 0, 0])
+    })
+  })
+
+  describe('fixed duration input', () => {
+    it('updates duration when the shared control emits seconds', () => {
+      setBlocks(1)
+      const block = comp.blocks()[0]
+      block.durationMode = 'fixed'
+
+      comp.onDurationChange(block, 60)
+
+      expect(block.durationSeconds).toBe(60)
     })
   })
 

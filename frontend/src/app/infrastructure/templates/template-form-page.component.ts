@@ -14,6 +14,7 @@ import { Message } from 'primeng/message'
 import { Toast } from 'primeng/toast'
 import { MessageService } from 'primeng/api'
 import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
+import { DurationStepperInputComponent } from '../shared/duration-stepper-input.component'
 import {
   ExercisePickerDialogComponent,
   type ExercisePickerResult,
@@ -21,14 +22,16 @@ import {
 import { CategoryService } from '../../application/category.service'
 import { TemplateService, type CreateTemplateInput } from '../../application/template.service'
 import type { CategoryTreeNode } from '../../domain/category'
-import type { BlockInput, BlockMode } from '../../domain/template'
+import type { BlockDurationMode, BlockInput, BlockMode } from '../../domain/template'
 
 interface BlockDraft {
   mode: BlockMode
   categoryId: string
   exerciseId: string | null
   exerciseName: string | null
+  durationMode: BlockDurationMode
   durationPercent: number
+  durationSeconds: number | null
   minExercises: number
   maxExercises: number
   inheritSubcategories: boolean
@@ -52,6 +55,7 @@ interface BlockDraft {
     Message,
     Toast,
     ValidationSummaryComponent,
+    DurationStepperInputComponent,
     ExercisePickerDialogComponent,
   ],
   providers: [MessageService],
@@ -151,6 +155,10 @@ interface BlockDraft {
         font-size: 0.82rem;
         color: var(--text-secondary);
       }
+      .derived-total-hint {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+      }
       .distribution-error {
         color: var(--danger);
         font-size: 0.82rem;
@@ -197,6 +205,12 @@ interface BlockDraft {
       .block-category-select {
         flex: 1;
         min-width: 160px;
+      }
+      .duration-mode-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
       }
       .block-num {
         display: flex;
@@ -367,12 +381,19 @@ interface BlockDraft {
           <div class="field">
             <label for="field-tpl-duration">{{ 'template.total_duration' | translate }}</label>
             <p-inputnumber
-              [(ngModel)]="totalDurationMinutes"
+              [ngModel]="totalDurationMinutes"
+              (ngModelChange)="onTotalDurationChange($event)"
               name="totalDurationMinutes"
               inputId="field-tpl-duration"
               [min]="1"
-              required
+              [placeholder]="'template.total_duration_placeholder' | translate"
             />
+            @if (!hasTotalDuration() && derivedTotalSeconds() > 0) {
+              <span class="derived-total-hint">
+                {{ 'template.derived_total' | translate }}:
+                {{ formatDerived(derivedTotalSeconds()) }}
+              </span>
+            }
           </div>
 
           <div class="field field--inline">
@@ -410,16 +431,18 @@ interface BlockDraft {
           <fieldset class="blocks-fieldset">
             <legend>{{ 'template.blocks' | translate }}</legend>
 
-            <div class="percent-status" [class.error]="!percentageOk()">
-              {{ 'template.total_percent' | translate }}: {{ totalPercent() }}%
-              @if (!percentageOk()) {
-                <span class="percent-error-msg">
-                  — {{ 'template.percent_must_be_100' | translate }}</span
-                >
-              }
-            </div>
+            @if (hasTotalDuration() && blocks().length > 0) {
+              <div class="percent-status" [class.error]="!percentageOk()">
+                {{ 'template.total_percent' | translate }}: {{ formatPercent(totalPercent()) }}%
+                @if (!percentageOk()) {
+                  <span class="percent-error-msg">
+                    — {{ 'template.percent_must_be_100' | translate }}</span
+                  >
+                }
+              </div>
+            }
 
-            @if (blocks().length >= 2) {
+            @if (hasTotalDuration() && percentBlocks().length >= 1) {
               <div class="distribution-row">
                 <span class="distribution-label"
                   >{{ 'template.distribution.label' | translate }}:</span
@@ -486,6 +509,7 @@ interface BlockDraft {
                       icon="pi pi-tags"
                       size="small"
                       [text]="block.mode !== 'category'"
+                      [outlined]="block.mode !== 'category'"
                       [severity]="block.mode === 'category' ? 'primary' : 'secondary'"
                       [pTooltip]="'template.block.mode.category' | translate"
                       tooltipPosition="top"
@@ -496,6 +520,7 @@ interface BlockDraft {
                       icon="pi pi-thumbtack"
                       size="small"
                       [text]="block.mode !== 'pinned'"
+                      [outlined]="block.mode !== 'pinned'"
                       [severity]="block.mode === 'pinned' ? 'primary' : 'secondary'"
                       [pTooltip]="'template.block.mode.pinned' | translate"
                       tooltipPosition="top"
@@ -587,17 +612,53 @@ interface BlockDraft {
                     </div>
                   }
 
-                  <div class="block-num">
-                    <label>{{ 'template.block.duration_percent' | translate }}</label>
-                    <p-inputnumber
-                      [ngModel]="block.durationPercent"
-                      (ngModelChange)="onPercentChange(block, $event)"
-                      [name]="'pct_' + block.order"
-                      [min]="1"
-                      [max]="100"
-                      suffix="%"
-                      [inputStyle]="{ width: '72px' }"
+                  <div class="duration-mode-toggle">
+                    <p-button
+                      type="button"
+                      label="%"
+                      size="small"
+                      [severity]="block.durationMode === 'percent' ? 'primary' : 'secondary'"
+                      [outlined]="block.durationMode !== 'percent'"
+                      [disabled]="!hasTotalDuration()"
+                      [pTooltip]="'template.block.duration_mode.percent' | translate"
+                      tooltipPosition="top"
+                      (onClick)="setBlockDurationMode(block, 'percent')"
                     />
+                    <p-button
+                      type="button"
+                      icon="pi pi-clock"
+                      size="small"
+                      [severity]="block.durationMode === 'fixed' ? 'primary' : 'secondary'"
+                      [outlined]="block.durationMode !== 'fixed'"
+                      [pTooltip]="'template.block.duration_mode.fixed' | translate"
+                      tooltipPosition="top"
+                      (onClick)="setBlockDurationMode(block, 'fixed')"
+                    />
+                  </div>
+
+                  <div class="block-num">
+                    @if (block.durationMode === 'percent') {
+                      <label>{{ 'template.block.duration_percent' | translate }}</label>
+                      <p-inputnumber
+                        [ngModel]="block.durationPercent"
+                        (ngModelChange)="onPercentChange(block, $event)"
+                        [name]="'pct_' + block.order"
+                        [min]="0"
+                        [max]="100"
+                        suffix="%"
+                        [inputStyle]="{ width: '72px' }"
+                      />
+                    } @else {
+                      <label>{{ 'template.block.duration_fixed' | translate }}</label>
+                      <app-duration-stepper-input
+                        [seconds]="block.durationSeconds"
+                        (secondsChange)="onDurationChange(block, $event)"
+                        [tooltip]="'template.block.duration_mmss' | translate"
+                        [inputAriaLabel]="'template.block.duration_mmss' | translate"
+                        [decreaseAriaLabel]="'template.block.duration_decrease' | translate"
+                        [increaseAriaLabel]="'template.block.duration_increase' | translate"
+                      />
+                    }
                   </div>
 
                   <p-button
@@ -655,10 +716,11 @@ export class TemplateFormPageComponent implements OnInit {
   readonly loadError = signal(false)
   readonly isEditMode = signal(false)
   readonly templateId = signal<string | null>(null)
+  readonly totalDurationSignal = signal<number | null>(null)
 
   name = ''
   description = ''
-  totalDurationMinutes = 60
+  totalDurationMinutes: number | null = null
   restBetweenExercises = true
   restDurationSeconds = 30
   longRestEveryNExercises: number | null = null
@@ -671,10 +733,35 @@ export class TemplateFormPageComponent implements OnInit {
   readonly showExercisePicker = signal(false)
   private readonly pickingForBlockOrder = signal<number | null>(null)
 
-  readonly totalPercent = computed(() =>
-    this.blocks().reduce((s, b) => s + (b.durationPercent || 0), 0),
+  readonly hasTotalDuration = computed(
+    () => this.totalDurationSignal() !== null && this.totalDurationSignal()! > 0,
   )
+  readonly derivedTotalSeconds = computed(() =>
+    this.blocks()
+      .filter((b) => b.durationMode === 'fixed')
+      .reduce((s, b) => s + (b.durationSeconds || 0), 0),
+  )
+  readonly allBlocksFixed = computed(
+    () => this.blocks().length > 0 && this.blocks().every((b) => b.durationMode === 'fixed'),
+  )
+  readonly totalPercent = computed(() => {
+    const totalSec = (this.totalDurationSignal() || 0) * 60
+    if (!totalSec) return 0
+    return this.blocks().reduce((sum, b) => {
+      if (b.durationMode === 'fixed') return sum + ((b.durationSeconds || 0) / totalSec) * 100
+      return sum + (b.durationPercent || 0)
+    }, 0)
+  })
   readonly percentageOk = computed(() => Math.round(this.totalPercent()) === 100)
+  readonly remainingPercent = computed(() => {
+    const totalSec = (this.totalDurationSignal() || 0) * 60
+    if (!totalSec) return 100
+    const fixedPct = this.blocks()
+      .filter((b) => b.durationMode === 'fixed')
+      .reduce((s, b) => s + ((b.durationSeconds || 0) / totalSec) * 100, 0)
+    return 100 - fixedPct
+  })
+  readonly percentBlocks = computed(() => this.blocks().filter((b) => b.durationMode === 'percent'))
 
   get pendingValidations(): ValidationItem[] {
     const shouldShow = (this.ngForm?.dirty ?? false) || this.blocksDirty() || this.isEditMode()
@@ -685,14 +772,13 @@ export class TemplateFormPageComponent implements OnInit {
         key: 'validation.template.name_required',
         fieldId: 'field-tpl-name',
       })
-    if (this.totalDurationMinutes <= 0)
-      items.push({
-        key: 'validation.template.duration_required',
-        fieldId: 'field-tpl-duration',
-      })
     if (this.blocks().length === 0) items.push({ key: 'validation.template.blocks_required' })
-    if (!this.percentageOk() && this.blocks().length > 0)
+    if (this.hasTotalDuration() && !this.percentageOk() && this.blocks().length > 0)
       items.push({ key: 'validation.template.blocks_sum_100' })
+    if (!this.hasTotalDuration() && this.blocks().length > 0 && !this.allBlocksFixed())
+      items.push({ key: 'validation.template.blocks_fixed_without_total' })
+    if (!this.hasTotalDuration() && this.blocks().length > 0 && this.derivedTotalSeconds() <= 0)
+      items.push({ key: 'validation.template.fixed_duration_required' })
     if (this.blocks().some((b) => b.mode === 'category' && b.minExercises > b.maxExercises))
       items.push({ key: 'validation.template.blocks_minmax' })
     if (this.blocks().some((b) => b.mode === 'category' && !b.categoryId))
@@ -742,6 +828,7 @@ export class TemplateFormPageComponent implements OnInit {
       this.name = t.name
       this.description = t.description ?? ''
       this.totalDurationMinutes = t.totalDurationMinutes
+      this.totalDurationSignal.set(this.totalDurationMinutes)
       this.restBetweenExercises = t.restBetweenExercises
       this.restDurationSeconds = t.restDurationSeconds
       this.longRestEveryNExercises = t.longRestEveryNExercises
@@ -751,7 +838,9 @@ export class TemplateFormPageComponent implements OnInit {
           categoryId: b.categoryId ?? this.flatCategories[0]?.id ?? '',
           exerciseId: b.exerciseId,
           exerciseName: b.exerciseName,
-          durationPercent: b.durationPercent,
+          durationMode: b.durationMode ?? 'percent',
+          durationPercent: b.durationPercent ?? 0,
+          durationSeconds: b.durationSeconds ?? null,
           minExercises: b.minExercises,
           maxExercises: b.maxExercises,
           inheritSubcategories: b.inheritSubcategories,
@@ -774,7 +863,9 @@ export class TemplateFormPageComponent implements OnInit {
         categoryId: this.flatCategories[0]?.id ?? '',
         exerciseId: null,
         exerciseName: null,
+        durationMode: this.hasTotalDuration() ? 'percent' : 'fixed',
         durationPercent: 0,
+        durationSeconds: this.hasTotalDuration() ? null : 120,
         minExercises: 1,
         maxExercises: 5,
         inheritSubcategories: true,
@@ -810,6 +901,68 @@ export class TemplateFormPageComponent implements OnInit {
     block.durationPercent = value ?? 0
     this.blocks.update((arr) => [...arr])
     this.blocksDirty.set(true)
+    this.distributionError.set(null)
+  }
+
+  onTotalDurationChange(value: number | null): void {
+    const previous = this.totalDurationSignal()
+    this.totalDurationMinutes = value
+    this.totalDurationSignal.set(value)
+    this.distributionError.set(null)
+
+    if (!value && previous && previous > 0) {
+      const previousTotalSeconds = previous * 60
+      this.blocks.set(
+        this.blocks().map((b) =>
+          b.durationMode === 'percent'
+            ? {
+                ...b,
+                durationMode: 'fixed',
+                durationSeconds: Math.max(
+                  1,
+                  Math.round((b.durationPercent / 100) * previousTotalSeconds),
+                ),
+                durationPercent: 0,
+              }
+            : b,
+        ),
+      )
+      this.blocksDirty.set(true)
+    }
+  }
+
+  setBlockDurationMode(block: BlockDraft, mode: BlockDurationMode): void {
+    if (block.durationMode === mode || (mode === 'percent' && !this.hasTotalDuration())) return
+    block.durationMode = mode
+    if (mode === 'fixed') {
+      block.durationSeconds = 120
+      block.durationPercent = 0
+    } else {
+      block.durationPercent = 0
+      block.durationSeconds = null
+    }
+    this.markBlocksChanged()
+    this.distributionError.set(null)
+  }
+
+  onDurationChange(block: BlockDraft, seconds: number): void {
+    block.durationSeconds = seconds
+    this.markBlocksChanged()
+    this.distributionError.set(null)
+  }
+
+  formatDerived(seconds: number): string {
+    const hours = Math.floor(seconds / 3600)
+    const minutes = Math.floor((seconds % 3600) / 60)
+    const remainingSeconds = seconds % 60
+    if (hours > 0) {
+      return `${hours}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
+    }
+    return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`
+  }
+
+  formatPercent(value: number): string {
+    return Number.isInteger(value) ? String(value) : value.toFixed(1)
   }
 
   setBlockMode(block: BlockDraft, mode: BlockMode): void {
@@ -834,11 +987,19 @@ export class TemplateFormPageComponent implements OnInit {
   // --- Percentage distribution -------------------------------------------------
 
   distributeUniform(): void {
-    const n = this.blocks().length
+    const percentBlocks = this.percentBlocks()
+    const n = percentBlocks.length
     if (n === 0) return
-    const base = Math.floor(100 / n)
-    const updated = this.blocks().map((b) => ({ ...b, durationPercent: base }))
-    updated[n - 1].durationPercent = 100 - base * (n - 1)
+    const remaining = Math.round(this.remainingPercent())
+    const base = Math.floor(remaining / n)
+    const updated = this.blocks().map((b) => {
+      if (b.durationMode !== 'percent') return b
+      const idx = percentBlocks.indexOf(b)
+      return {
+        ...b,
+        durationPercent: idx === n - 1 ? remaining - base * (n - 1) : base,
+      }
+    })
     this.blocks.set(updated)
     this.blocksDirty.set(true)
     this.distributionError.set(null)
@@ -853,10 +1014,12 @@ export class TemplateFormPageComponent implements OnInit {
   }
 
   private applyRamp(direction: 'asc' | 'desc'): void {
-    const n = this.blocks().length
+    const percentBlocks = this.percentBlocks()
+    const n = percentBlocks.length
     if (n === 0) return
     const step = this.distributionStep
-    const base = Math.floor((100 - (step * n * (n - 1)) / 2) / n)
+    const remaining = Math.round(this.remainingPercent())
+    const base = Math.floor((remaining - (step * n * (n - 1)) / 2) / n)
     if (base < 1) {
       this.distributionError.set('template.distribution.error_step_too_large')
       return
@@ -864,12 +1027,12 @@ export class TemplateFormPageComponent implements OnInit {
     const values = Array.from({ length: n }, (_, i) =>
       direction === 'asc' ? base + step * i : base + step * (n - 1 - i),
     )
-    const remainder = 100 - values.reduce((a, b) => a + b, 0)
+    const remainder = remaining - values.reduce((a, b) => a + b, 0)
     values[n - 1] += remainder
-    const updated = this.blocks().map((b, i) => ({
-      ...b,
-      durationPercent: values[i],
-    }))
+    let percentIndex = 0
+    const updated = this.blocks().map((b) =>
+      b.durationMode === 'percent' ? { ...b, durationPercent: values[percentIndex++] } : b,
+    )
     this.blocks.set(updated)
     this.blocksDirty.set(true)
     this.distributionError.set(null)
@@ -903,9 +1066,10 @@ export class TemplateFormPageComponent implements OnInit {
   isValid(): boolean {
     return (
       this.name.trim().length > 0 &&
-      this.totalDurationMinutes > 0 &&
       this.blocks().length > 0 &&
-      this.percentageOk() &&
+      (this.hasTotalDuration()
+        ? this.percentageOk()
+        : this.allBlocksFixed() && this.derivedTotalSeconds() > 0) &&
       this.blocks().every((b) =>
         b.mode === 'pinned'
           ? b.exerciseId !== null
@@ -923,16 +1087,20 @@ export class TemplateFormPageComponent implements OnInit {
       restBetweenExercises: this.restBetweenExercises,
       restDurationSeconds: this.restDurationSeconds,
       longRestEveryNExercises: this.longRestEveryNExercises,
-      blocks: this.blocks().map((b): BlockInput => ({
-        mode: b.mode,
-        categoryId: b.mode === 'category' ? b.categoryId : null,
-        exerciseId: b.mode === 'pinned' ? b.exerciseId : null,
-        durationPercent: b.durationPercent,
-        minExercises: b.minExercises,
-        maxExercises: b.maxExercises,
-        inheritSubcategories: b.inheritSubcategories,
-        order: b.order,
-      })),
+      blocks: this.blocks().map(
+        (b): BlockInput => ({
+          mode: b.mode,
+          categoryId: b.mode === 'category' ? b.categoryId : null,
+          exerciseId: b.mode === 'pinned' ? b.exerciseId : null,
+          durationMode: b.durationMode,
+          durationPercent: b.durationMode === 'percent' ? b.durationPercent : null,
+          durationSeconds: b.durationMode === 'fixed' ? b.durationSeconds : null,
+          minExercises: b.minExercises,
+          maxExercises: b.maxExercises,
+          inheritSubcategories: b.inheritSubcategories,
+          order: b.order,
+        }),
+      ),
     }
     try {
       const id = this.templateId()

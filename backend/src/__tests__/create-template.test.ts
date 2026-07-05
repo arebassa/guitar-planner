@@ -12,7 +12,9 @@ const baseBlock = {
   categoryName: 'Técnica',
   exerciseId: null,
   exerciseName: null,
+  durationMode: 'percent' as const,
   durationPercent: 100,
+  durationSeconds: null,
   minExercises: 2,
   maxExercises: 5,
   inheritSubcategories: true,
@@ -77,6 +79,40 @@ describe('CreateTemplate', () => {
         ],
       }),
     ).rejects.toMatchObject({ status: 422, message: /sum to 100/ })
+  })
+
+  it('accepts fixed-duration blocks without an explicit total and derives persisted minutes', async () => {
+    const repo = makeRepo()
+    const uc = new CreateTemplate(repo)
+
+    await uc.execute({
+      name: 'Rutina fija',
+      totalDurationMinutes: null,
+      blocks: [
+        {
+          categoryId: 'cat-1',
+          durationMode: 'fixed',
+          durationPercent: null,
+          durationSeconds: 150,
+          minExercises: 1,
+          maxExercises: 1,
+          order: 1,
+        },
+      ],
+    })
+
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        totalDurationMinutes: 3,
+        blocks: [
+          expect.objectContaining({
+            durationMode: 'fixed',
+            durationPercent: null,
+            durationSeconds: 150,
+          }),
+        ],
+      }),
+    )
   })
 
   it('throws 422 when no blocks provided', async () => {

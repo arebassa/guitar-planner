@@ -6,7 +6,7 @@ import type { PracticeTemplate, BlockWarning, BlockInput } from '../domain/templ
 export interface CreateTemplateInput {
   name: string
   description?: string | null
-  totalDurationMinutes: number
+  totalDurationMinutes: number | null
   restBetweenExercises?: boolean
   restDurationSeconds?: number
   longRestEveryNExercises?: number | null

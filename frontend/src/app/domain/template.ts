@@ -1,4 +1,5 @@
 export type BlockMode = 'category' | 'pinned'
+export type BlockDurationMode = 'percent' | 'fixed'
 
 export interface Block {
   id: string
@@ -8,7 +9,9 @@ export interface Block {
   categoryName: string | null
   exerciseId: string | null
   exerciseName: string | null
-  durationPercent: number
+  durationMode: BlockDurationMode
+  durationPercent: number | null
+  durationSeconds: number | null
   minExercises: number
   maxExercises: number
   inheritSubcategories: boolean
@@ -52,7 +55,9 @@ export interface BlockInput {
   mode: BlockMode
   categoryId: string | null
   exerciseId: string | null
-  durationPercent: number
+  durationMode: BlockDurationMode
+  durationPercent: number | null
+  durationSeconds: number | null
   minExercises: number
   maxExercises: number
   inheritSubcategories: boolean

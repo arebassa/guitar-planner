@@ -470,6 +470,8 @@
     "name": "Nombre",
     "description": "Descripción",
     "total_duration": "Duración total (min)",
+    "total_duration_placeholder": "Opcional",
+    "derived_total": "Total derivado",
     "minutes": "min",
     "rest_between": "Descanso entre ejercicios",
     "rest_duration": "Duración del descanso (seg)",
@@ -500,6 +502,12 @@
     "block": {
       "category": "Categoría",
       "duration_percent": "Duración (%)",
+      "duration_fixed": "Duración",
+      "duration_minutes": "Minutos",
+      "duration_seconds": "Segundos",
+      "duration_mmss": "Duración en formato MM:SS",
+      "duration_decrease": "Reducir duración",
+      "duration_increase": "Aumentar duración",
       "min": "Mín. ejercicios",
       "max": "Máx. ejercicios",
       "inherit_subcategories": "Incluir subcategorías",
@@ -512,6 +520,10 @@
       "mode": {
         "category": "Por categoría",
         "pinned": "Ejercicio fijado"
+      },
+      "duration_mode": {
+        "percent": "Porcentaje",
+        "fixed": "Duración fija"
       }
     },
     "warning": {
@@ -1378,6 +1390,8 @@
       "duration_required": "La duración total es obligatoria",
       "blocks_required": "Añade al menos un bloque",
       "blocks_sum_100": "Los porcentajes de los bloques deben sumar exactamente 100%",
+      "blocks_fixed_without_total": "Sin duración total, todos los bloques deben tener duración fija",
+      "fixed_duration_required": "Añade una duración fija a los bloques",
       "blocks_minmax": "En cada bloque, el mínimo no puede superar el máximo",
       "block_category_required": "Cada bloque por categoría necesita una categoría",
       "block_exercise_required": "Cada bloque de ejercicio fijado necesita un ejercicio"

@@ -150,7 +150,13 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
             <span class="block-category">{{
               (b.mode === 'pinned' ? b.exerciseName : b.categoryName) ?? ''
             }}</span>
-            <span class="block-pct">{{ b.durationPercent }}%</span>
+            <span class="block-pct">
+              @if (b.durationMode === 'fixed') {
+                {{ formatDuration(b.durationSeconds ?? 0) }}
+              } @else {
+                {{ b.durationPercent }}%
+              }
+            </span>
             @if (b.mode === 'pinned') {
               <p-tag severity="info" [value]="'template.block.mode.pinned' | translate" />
             } @else {
@@ -211,5 +217,11 @@ export class TemplateDetailComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.warnings.set(await this.templateSvc.getBlockWarnings(this.template.id))
+  }
+
+  formatDuration(seconds: number): string {
+    const minutes = Math.floor(seconds / 60)
+    const remainingSeconds = seconds % 60
+    return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`
   }
 }

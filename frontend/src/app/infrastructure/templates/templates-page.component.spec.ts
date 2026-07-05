@@ -35,7 +35,7 @@ describe('TemplatesPageComponent', () => {
       duplicate: jest.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
       archive: jest.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
     }
-    mockRouter = { navigate: jest.fn().mockResolvedValue(true) }
+    mockRouter = { navigate: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) }
 
     TestBed.configureTestingModule({
       providers: [

@@ -50,7 +50,7 @@ export class GeneratePractice {
           if (pinned.temporaryBlockUntil && pinned.temporaryBlockUntil >= now) continue
 
           if (pinned.physicalIntensity > 0) accumulatedLoad += pinned.physicalIntensity
-          const blockDuration = template.totalDurationMinutes * (block.durationPercent / 100)
+          const blockDuration = this.blockDurationMinutes(template.totalDurationMinutes, block)
           plannedExercises.push({
             exerciseId: pinned.id,
             variationId: pinned.acceptedVariation?.id ?? null,
@@ -124,7 +124,7 @@ export class GeneratePractice {
           if (ex.physicalIntensity > 0) accumulatedLoad += ex.physicalIntensity
         }
 
-        const blockDuration = template.totalDurationMinutes * (block.durationPercent / 100)
+        const blockDuration = this.blockDurationMinutes(template.totalDurationMinutes, block)
         const exerciseDuration = Math.max(1, Math.round(blockDuration / selected.length))
 
         for (const { result, ex } of selected) {
@@ -181,6 +181,14 @@ export class GeneratePractice {
     }
 
     return practices
+  }
+
+  private blockDurationMinutes(
+    totalDurationMinutes: number,
+    block: { durationMode: string; durationPercent: number | null; durationSeconds: number | null },
+  ): number {
+    if (block.durationMode === 'fixed') return (block.durationSeconds ?? 0) / 60
+    return totalDurationMinutes * ((block.durationPercent ?? 0) / 100)
   }
 
   /**
