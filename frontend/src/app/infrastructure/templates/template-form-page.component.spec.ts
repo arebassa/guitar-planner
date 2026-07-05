@@ -132,13 +132,15 @@ describe('TemplateFormPageComponent', () => {
     it('reorders blocks and re-indexes the order field', () => {
       setBlocks(3)
       comp.blocks()[0].durationPercent = 10
+      comp.blocks()[1].durationPercent = 20
       comp.blocks()[2].durationPercent = 30
       comp.onDrop({ previousIndex: 0, currentIndex: 2 } as never)
       const b = comp.blocks()
       expect(b.map((x) => x.order)).toEqual([1, 2, 3])
       // first block (was durationPercent 10) is now last
+      expect(b[0].durationPercent).toBe(20)
+      expect(b[1].durationPercent).toBe(30)
       expect(b[2].durationPercent).toBe(10)
-      expect(b[0].durationPercent).toBe(30)
     })
   })
 })
