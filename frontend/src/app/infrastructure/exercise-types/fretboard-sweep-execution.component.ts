@@ -16,15 +16,10 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { ProgressBar } from 'primeng/progressbar'
 import { ToggleSwitch } from 'primeng/toggleswitch'
-import { Tag } from 'primeng/tag'
 import { Tooltip } from 'primeng/tooltip'
 import { FretboardSvgComponent, type FretboardPosition } from '../shared/fretboard-svg.component'
-import { CriterionCounterComponent } from '../shared/criterion-counter.component'
-import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.component'
-import { CriterionFreeComponent } from '../shared/criterion-free.component'
 import { CountdownTimerService } from '../shared/countdown-timer.service'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
-import type { SuccessCriterionPayload } from '../../domain/practice'
 import type { SweepDrill } from '../../domain/sweep-drill'
 import type { ChromaticNote } from '../../domain/fretboard-drill'
 
@@ -77,12 +72,8 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
     Button,
     ProgressBar,
     ToggleSwitch,
-    Tag,
     Tooltip,
     FretboardSvgComponent,
-    CriterionCounterComponent,
-    CriterionConsecutiveComponent,
-    CriterionFreeComponent,
   ],
   providers: [CountdownTimerService],
   styles: [
@@ -224,22 +215,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         height: 2px !important;
         margin: 0 16px;
       }
-      .criterion-section {
-        padding: 12px 16px;
-        flex-shrink: 0;
-      }
-      .criterion-text-only {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-      }
-      .bpm-value {
-        font-weight: 700;
-        color: var(--primary-color);
-        font-family: var(--font-mono, monospace);
-      }
       .siguiente-section {
         padding: 12px 16px;
         display: flex;
@@ -286,23 +261,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         color: var(--text-color);
         font-family: var(--font-mono, monospace);
       }
-      .auto-result {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-      }
-      .criterion-panel {
-        padding: 12px 16px;
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-      }
-      .rating-actions {
-        display: flex;
-        gap: 12px;
-        justify-content: center;
-      }
       .mt-4 {
         margin-top: 16px;
       }
@@ -312,9 +270,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
       @media (max-width: 479px) {
         .note-name {
           font-size: 80px;
-        }
-        .rating-actions {
-          flex-direction: column;
         }
         .exec-header {
           padding: 8px 12px;
@@ -417,31 +372,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
             <p-progressbar [value]="progressPct()" [showValue]="false" styleClass="progress-bar" />
           }
 
-          <div class="criterion-section">
-            @if (successCriterion.type === 'repetitions') {
-              <app-criterion-counter
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="criterionCount.set($event)"
-                (reachedChange)="criterionReached.set($event)"
-              />
-            } @else if (successCriterion.type === 'consecutive_repetitions') {
-              <app-criterion-consecutive
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="criterionCount.set($event)"
-                (reachedChange)="criterionReached.set($event)"
-              />
-            } @else if (successCriterion.type === 'free') {
-              <app-criterion-free [criterion]="successCriterion" />
-            } @else if (successCriterion.type === 'bpm_target') {
-              <div class="criterion-text-only">
-                <span>{{ 'fretboard_sweep.execution.bpm_reference' | translate }}</span>
-                <span class="bpm-value">{{ successCriterion.bpm }} bpm</span>
-              </div>
-            }
-          </div>
-
           <div class="siguiente-section">
             <p-button
               severity="secondary"
@@ -475,73 +405,13 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
               }}</span>
               <span class="summary-value">{{ notesShown() }}</span>
             </div>
-            @if (successCriterion.type === 'repetitions') {
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'fretboard_sweep.execution.summary.correct' | translate
-                }}</span>
-                <span class="summary-value">{{ criterionCount() }}</span>
-              </div>
-            }
-            @if (successCriterion.type === 'consecutive_repetitions') {
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'fretboard_sweep.execution.summary.best_streak' | translate
-                }}</span>
-                <span class="summary-value">{{ criterionCount() }}</span>
-              </div>
-            }
           </div>
-
-          @if (
-            successCriterion.type === 'repetitions' ||
-            successCriterion.type === 'consecutive_repetitions'
-          ) {
-            <div class="auto-result">
-              <p-tag
-                [severity]="criterionReached() ? 'success' : 'danger'"
-                [value]="
-                  (criterionReached()
-                    ? 'fretboard_sweep.execution.criterion_met'
-                    : 'fretboard_sweep.execution.criterion_not_met'
-                  ) | translate
-                "
-              />
-              <p-button
-                severity="primary"
-                styleClass="w-full mt-4"
-                [label]="'fretboard_sweep.execution.back_to_practice' | translate"
-                (onClick)="emitResult(criterionReached())"
-              />
-            </div>
-          }
-
-          @if (successCriterion.type === 'free' || successCriterion.type === 'bpm_target') {
-            <div class="criterion-panel">
-              @if (successCriterion.type === 'free') {
-                <app-criterion-free [criterion]="successCriterion" />
-              } @else {
-                <div class="criterion-text-only">
-                  <span>{{ 'fretboard_sweep.execution.bpm_reference' | translate }}</span>
-                  <span class="bpm-value">{{ successCriterion.bpm }} bpm</span>
-                </div>
-              }
-            </div>
-            <div class="rating-actions">
-              <p-button
-                severity="danger"
-                icon="pi pi-times"
-                [label]="'fretboard_sweep.execution.not_met' | translate"
-                (onClick)="emitResult(false)"
-              />
-              <p-button
-                severity="success"
-                icon="pi pi-check"
-                [label]="'fretboard_sweep.execution.met' | translate"
-                (onClick)="emitResult(true)"
-              />
-            </div>
-          }
+          <p-button
+            severity="primary"
+            styleClass="w-full mt-4"
+            [label]="'fretboard_sweep.execution.back_to_practice' | translate"
+            (onClick)="emitCompleted()"
+          />
         </div>
       }
     </div>
@@ -550,10 +420,9 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
 export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: FretboardSweepPayloadV1
   @Input({ required: true }) drill!: SweepDrill
-  @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() keybindings: ExecutionKeybindings | null = null
   @Input() finishRequest = 0
-  @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
+  @Output() readonly completed = new EventEmitter<void>()
 
   private readonly countdownTimerService = inject(CountdownTimerService)
   private readonly t = inject(TranslateService)
@@ -575,9 +444,6 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnCh
   )
 
   readonly countdownRemaining = signal(0)
-
-  readonly criterionCount = signal(0)
-  readonly criterionReached = signal(false)
 
   readonly progressPct = computed(() => {
     const total = this.drill.noteCount
@@ -628,9 +494,7 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnCh
     this.countdownTimerService.stop()
     this.notesShown.update((n) => n + 1)
     if (this.isFinished()) {
-      this.criterionResult.emit({
-        met: this.successCriterion.type === 'free' ? true : this.criterionReached(),
-      })
+      this.completed.emit()
       return
     }
     this.noteIndex.update((n) => n + 1)
@@ -643,13 +507,11 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnCh
   finishEarly(): void {
     this.countdownTimerService.stop()
     this.notesShown.update((n) => n + 1)
-    this.criterionResult.emit({
-      met: this.successCriterion.type === 'free' ? true : this.criterionReached(),
-    })
+    this.completed.emit()
   }
 
-  emitResult(met: boolean): void {
-    this.criterionResult.emit({ met })
+  emitCompleted(): void {
+    this.completed.emit()
   }
 
   timerDescription(): string {

@@ -17,7 +17,6 @@ import { Skeleton } from 'primeng/skeleton'
 import { Message } from 'primeng/message'
 import { Dialog } from 'primeng/dialog'
 import { InputNumber } from 'primeng/inputnumber'
-import { Checkbox } from 'primeng/checkbox'
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
@@ -26,7 +25,7 @@ import { StrummingPatternDiagramComponent } from '../shared/strumming-pattern-di
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
-import type { Practice, PlannedExercise, SuccessCriterionPayload } from '../../domain/practice'
+import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
 import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-execution.component'
 import { FretboardSweepExecutionComponent } from '../exercise-types/fretboard-sweep-execution.component'
@@ -40,7 +39,6 @@ import { DegreesDrillService } from '../../application/degrees-drill.service'
 import type { DegreesDrill } from '../../domain/degrees-drill'
 import { SweepDrillService } from '../../application/sweep-drill.service'
 import type { SweepDrill } from '../../domain/sweep-drill'
-import { CriteriaListExecutionComponent } from '../shared/criteria-list-execution.component'
 import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator'
 import { ExerciseExecutionShellComponent } from '../shared/exercise-execution-shell.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
@@ -59,7 +57,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     Message,
     Dialog,
     InputNumber,
-    Checkbox,
     ScalesExecutionComponent,
     StrummingPatternDiagramComponent,
     FretboardNotesExecutionComponent,
@@ -68,7 +65,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     ChordProgressionExecutionComponent,
     DegreeChangesExecutionComponent,
     SightReadingExecutionComponent,
-    CriteriaListExecutionComponent,
     ExerciseExecutionShellComponent,
     RichTextEditorComponent,
   ],
@@ -270,149 +266,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-      }
-
-      .criterion-title {
-        font-size: var(--text-lg);
-        font-weight: 500;
-        color: var(--text-color);
-        margin: 0;
-      }
-
-      .criterion-free {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-
-      .criterion-free__content {
-        font-size: var(--text-base);
-        color: var(--text-color);
-        line-height: 1.5;
-      }
-
-      .criterion-free__check {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-        font-size: var(--text-base);
-      }
-
-      .criterion-bpm {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .criterion-bpm__label {
-        font-size: var(--text-base);
-        font-weight: 500;
-        color: var(--text-color);
-        margin: 0;
-      }
-
-      .criterion-bpm__result {
-        font-size: var(--text-sm);
-        font-weight: 600;
-        margin: 0;
-      }
-
-      .criterion-bpm__result--met {
-        color: var(--success-color);
-      }
-
-      .criterion-bpm__result--not-met {
-        color: var(--danger-color);
-      }
-
-      .criterion-counter {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-        padding: 8px 0;
-        transition: background 0.3s ease;
-        border-radius: 8px;
-      }
-
-      .criterion-counter--reached {
-        background: color-mix(in srgb, var(--success-color) 10%, transparent);
-      }
-
-      .criterion-counter__target {
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-        margin: 0;
-      }
-
-      .criterion-ring {
-        position: relative;
-        width: 120px;
-        height: 120px;
-      }
-
-      .criterion-ring__svg {
-        width: 120px;
-        height: 120px;
-        transform: rotate(-90deg);
-      }
-
-      .criterion-ring__track {
-        fill: none;
-        stroke: var(--surface-border);
-        stroke-width: 8;
-      }
-
-      .criterion-ring__fill {
-        fill: none;
-        stroke: var(--primary-color);
-        stroke-width: 8;
-        stroke-linecap: round;
-        stroke-dasharray: 339.3;
-        transition:
-          stroke-dashoffset 0.4s ease,
-          stroke 0.3s ease;
-      }
-
-      .criterion-ring__fill--reached {
-        stroke: var(--success-color);
-      }
-
-      .criterion-ring__content {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 2px;
-        line-height: 1;
-      }
-
-      .criterion-ring__fraction {
-        font-size: calc(var(--text-2xl) * 0.9);
-        font-weight: 700;
-        color: var(--text-color);
-        font-variant-numeric: tabular-nums;
-        transition: color 0.3s ease;
-      }
-
-      .criterion-ring--reached .criterion-ring__fraction {
-        color: var(--success-color);
-      }
-
-      .criterion-counter__reached-msg {
-        font-size: var(--text-sm);
-        font-weight: 600;
-        color: var(--success-color);
-        margin: 0;
-      }
-
-      .criterion-counter__buttons {
-        display: flex;
-        gap: 12px;
       }
 
       .exercise-card__form {
@@ -763,7 +616,13 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               [categoryName]="currentExercise()!.snapshotCategoryName"
               [timeRemaining]="exerciseCountdownFormatted()"
               [timerExpired]="exerciseTimerExpired()"
-              [instructionsHtml]="currentExercise()!.exerciseNotes"
+              [instructionsHtml]="currentExerciseInstructions()"
+              [successCriterion]="currentExercise()!.snapshotSuccessCriteria"
+              [actualBpm]="actualBpm()"
+              [keybindings]="keybindings()"
+              (criteriaMetChange)="criteriaMet.set($event)"
+              (repCountChange)="repCount.set($event)"
+              (checklistResult)="onChecklistResult($event)"
               (done)="onDoneClicked()"
               (skip)="skipExercise()"
             >
@@ -780,7 +639,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                     @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
                       <app-fretboard-notes-execution
                         [payload]="$any(currentExercise()!.snapshotPayload)"
-                        [successCriteria]="currentExercise()!.snapshotSuccessCriteria"
                         [finishRequest]="finishRequest()"
                         (completed)="onFretboardCompleted($event)"
                       />
@@ -793,12 +651,9 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                         <app-fretboard-sweep-execution
                           [payload]="$any(currentExercise()!.snapshotPayload)"
                           [drill]="drill"
-                          [successCriterion]="
-                            currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
-                          "
                           [keybindings]="keybindings()"
                           [finishRequest]="finishRequest()"
-                          (criterionResult)="onSweepCompleted($event)"
+                          (completed)="onTypedExerciseCompleted()"
                         />
                       } @else {
                         <p>{{ 'common.loading' | translate }}</p>
@@ -806,28 +661,22 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                     } @else if (currentExercise()!.snapshotExerciseType === 'chord_changes') {
                       <app-chord-changes-execution
                         [payload]="$any(currentExercise()!.snapshotPayload)"
-                        [successCriterion]="
-                          currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
-                        "
                         [bpm]="
                           currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
                         "
                         [keybindings]="keybindings()"
                         [finishRequest]="finishRequest()"
-                        (criterionResult)="onSweepCompleted($event)"
+                        (completed)="onTypedExerciseCompleted()"
                       />
                     } @else if (currentExercise()!.snapshotExerciseType === 'chord_progression') {
                       <app-chord-progression-execution
                         [payload]="$any(currentExercise()!.snapshotPayload)"
-                        [successCriterion]="
-                          currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
-                        "
                         [bpm]="
                           currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
                         "
                         [keybindings]="keybindings()"
                         [finishRequest]="finishRequest()"
-                        (criterionResult)="onSweepCompleted($event)"
+                        (completed)="onTypedExerciseCompleted()"
                       />
                     } @else if (currentExercise()!.snapshotExerciseType === 'degree_changes') {
                       @if (degreesDrillError()) {
@@ -842,12 +691,9 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                             currentExercise()!.snapshotVariationBpm ??
                             currentExercise()!.snapshotBpm
                           "
-                          [successCriterion]="
-                            currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
-                          "
                           [keybindings]="keybindings()"
                           [finishRequest]="finishRequest()"
-                          (criterionResult)="onSweepCompleted($event)"
+                          (completed)="onTypedExerciseCompleted()"
                         />
                       } @else {
                         <p>{{ 'common.loading' | translate }}</p>
@@ -865,11 +711,8 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                             currentExercise()!.snapshotVariationBpm ??
                             currentExercise()!.snapshotBpm
                           "
-                          [successCriterion]="
-                            currentExercise()!.snapshotSuccessCriteria ?? defaultCriterion
-                          "
                           [finishRequest]="finishRequest()"
-                          (criterionResult)="onSweepCompleted($event)"
+                          (completed)="onTypedExerciseCompleted()"
                         />
                       } @else {
                         <p>{{ 'common.loading' | translate }}</p>
@@ -938,192 +781,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                         [pattern]="strummingPattern()!"
                         [showLegend]="true"
                       />
-                    </div>
-                  }
-
-                  @if (currentExercise()!.snapshotSuccessCriteria) {
-                    <div class="exercise-card__criterion">
-                      <h3 class="criterion-title">{{ 'execution.criterion.title' | translate }}</h3>
-
-                      @switch (currentExercise()!.snapshotSuccessCriteria!.type) {
-                        @case ('free') {
-                          <div class="criterion-free">
-                            @if (currentExercise()!.snapshotSuccessCriteria!.content) {
-                              <div
-                                class="criterion-free__content"
-                                [innerHTML]="currentExercise()!.snapshotSuccessCriteria!.content"
-                              ></div>
-                            }
-                            <label class="criterion-free__check">
-                              <p-checkbox
-                                [(ngModel)]="criteriaMetBool"
-                                [binary]="true"
-                                inputId="criterion-free-check"
-                              />
-                              <span>{{ 'execution.criterion.free.met' | translate }}</span>
-                            </label>
-                          </div>
-                        }
-                        @case ('bpm_target') {
-                          <div class="criterion-bpm">
-                            <p class="criterion-bpm__label">
-                              {{
-                                'execution.criterion.bpm_target.label'
-                                  | translate
-                                    : { bpm: currentExercise()!.snapshotSuccessCriteria!.bpm }
-                              }}
-                            </p>
-                            @if (actualBpm() !== null) {
-                              <p
-                                class="criterion-bpm__result"
-                                [class.criterion-bpm__result--met]="
-                                  actualBpm()! >= currentExercise()!.snapshotSuccessCriteria!.bpm!
-                                "
-                                [class.criterion-bpm__result--not-met]="
-                                  actualBpm()! < currentExercise()!.snapshotSuccessCriteria!.bpm!
-                                "
-                              >
-                                @if (
-                                  actualBpm()! >= currentExercise()!.snapshotSuccessCriteria!.bpm!
-                                ) {
-                                  {{ 'execution.criterion.bpm_target.met' | translate }}
-                                } @else {
-                                  {{ 'execution.criterion.bpm_target.not_met' | translate }}
-                                }
-                              </p>
-                            }
-                          </div>
-                        }
-                        @case ('repetitions') {
-                          <div
-                            class="criterion-counter"
-                            [class.criterion-counter--reached]="criterionReached()"
-                          >
-                            <p class="criterion-counter__target">
-                              {{
-                                'execution.criterion.repetitions.target'
-                                  | translate
-                                    : { count: currentExercise()!.snapshotSuccessCriteria!.count }
-                              }}
-                            </p>
-                            <div
-                              class="criterion-ring"
-                              [class.criterion-ring--reached]="criterionReached()"
-                            >
-                              <svg class="criterion-ring__svg" viewBox="0 0 120 120">
-                                <circle class="criterion-ring__track" cx="60" cy="60" r="54" />
-                                <circle
-                                  class="criterion-ring__fill"
-                                  cx="60"
-                                  cy="60"
-                                  r="54"
-                                  [style.stroke-dashoffset]="criterionRingOffset()"
-                                  [class.criterion-ring__fill--reached]="criterionReached()"
-                                />
-                              </svg>
-                              <div class="criterion-ring__content">
-                                <span class="criterion-ring__fraction"
-                                  >{{ repCount() }}/{{
-                                    currentExercise()!.snapshotSuccessCriteria!.count
-                                  }}</span
-                                >
-                              </div>
-                            </div>
-                            @if (criterionReached()) {
-                              <p class="criterion-counter__reached-msg">
-                                {{ 'execution.criterion.repetitions.reached' | translate }}
-                              </p>
-                            }
-                            <div class="criterion-counter__buttons">
-                              <p-button
-                                icon="pi pi-refresh"
-                                [rounded]="true"
-                                severity="secondary"
-                                [ariaLabel]="keybindingLabel('reset')"
-                                (onClick)="resetRep()"
-                              />
-                              <p-button
-                                icon="pi pi-plus"
-                                [rounded]="true"
-                                severity="primary"
-                                [ariaLabel]="keybindingLabel('increment')"
-                                (onClick)="incrementRep()"
-                              />
-                            </div>
-                          </div>
-                        }
-                        @case ('consecutive_repetitions') {
-                          <div
-                            class="criterion-counter criterion-counter--consecutive"
-                            [class.criterion-counter--reached]="criterionReached()"
-                          >
-                            <p class="criterion-counter__target">
-                              {{
-                                'execution.criterion.consecutive.target'
-                                  | translate
-                                    : { count: currentExercise()!.snapshotSuccessCriteria!.count }
-                              }}
-                            </p>
-                            <div
-                              class="criterion-ring"
-                              [class.criterion-ring--reached]="criterionReached()"
-                            >
-                              <svg class="criterion-ring__svg" viewBox="0 0 120 120">
-                                <circle class="criterion-ring__track" cx="60" cy="60" r="54" />
-                                <circle
-                                  class="criterion-ring__fill"
-                                  cx="60"
-                                  cy="60"
-                                  r="54"
-                                  [style.stroke-dashoffset]="criterionRingOffset()"
-                                  [class.criterion-ring__fill--reached]="criterionReached()"
-                                />
-                              </svg>
-                              <div class="criterion-ring__content">
-                                <span class="criterion-ring__fraction"
-                                  >{{ repCount() }}/{{
-                                    currentExercise()!.snapshotSuccessCriteria!.count
-                                  }}</span
-                                >
-                              </div>
-                            </div>
-                            @if (criterionReached()) {
-                              <p class="criterion-counter__reached-msg">
-                                {{ 'execution.criterion.consecutive.reached' | translate }}
-                              </p>
-                            }
-                            <div class="criterion-counter__buttons">
-                              <p-button
-                                [label]="'execution.criterion.consecutive.fail' | translate"
-                                [rounded]="true"
-                                severity="danger"
-                                [ariaLabel]="keybindingLabel('fail')"
-                                (onClick)="failRep()"
-                              />
-                              <p-button
-                                icon="pi pi-refresh"
-                                [rounded]="true"
-                                severity="secondary"
-                                [ariaLabel]="keybindingLabel('reset')"
-                                (onClick)="resetRep()"
-                              />
-                              <p-button
-                                icon="pi pi-plus"
-                                [rounded]="true"
-                                severity="primary"
-                                [ariaLabel]="keybindingLabel('increment')"
-                                (onClick)="incrementRep()"
-                              />
-                            </div>
-                          </div>
-                        }
-                        @case ('checklist') {
-                          <app-criteria-list-execution
-                            [items]="currentExercise()!.snapshotSuccessCriteria!.items!"
-                            (result)="onChecklistResult($event)"
-                          />
-                        }
-                      }
                     </div>
                   }
 
@@ -1326,7 +983,6 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly srScaleError = signal(false)
   readonly strummingPattern = signal<StrummingPattern | null>(null)
   private loadedStrummingKey: string | null = null
-  readonly defaultCriterion: SuccessCriterionPayload = { version: 1, type: 'free' }
   private loadedSweepDrillId: string | null = null
   private loadedDegreesDrillId: string | null = null
   private loadedSrScaleId: string | null = null
@@ -1432,10 +1088,9 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly criterionReached = computed<boolean>(() => {
     return this.orchestrator.criterionReached(this.currentExercise(), this.repCount())
   })
-  readonly criterionRingOffset = computed<number>(() => {
-    return this.orchestrator.criterionRingOffset(this.currentExercise(), this.repCount())
+  readonly currentExerciseInstructions = computed<string | null>(() => {
+    return this.currentExercise()?.exerciseInstructions ?? null
   })
-
   readonly exerciseElapsedSeconds = signal(0)
   readonly exerciseCountdownSeconds = computed<number>(() =>
     this.orchestrator.exerciseCountdownSeconds(
@@ -1462,13 +1117,6 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   })
 
   readonly pendingCount = computed<number>(() => this.orchestrator.pendingCount(this.practice()))
-
-  get criteriaMetBool(): boolean {
-    return this.criteriaMet() === true
-  }
-  set criteriaMetBool(v: boolean) {
-    this.criteriaMet.set(v)
-  }
 
   get actualBpmValue(): number | null {
     return this.actualBpm()
@@ -1579,18 +1227,6 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.practice.update((p) => (p ? { ...p, state: 'in_progress' } : p))
   }
 
-  incrementRep(): void {
-    this.repCount.update((n) => n + 1)
-  }
-
-  resetRep(): void {
-    this.repCount.set(0)
-  }
-
-  failRep(): void {
-    this.repCount.set(0)
-  }
-
   async registerExecution(): Promise<void> {
     const pe = this.currentExercise()
     if (!pe) return
@@ -1652,13 +1288,11 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     return `[${this.keybindings()[action]}]`
   }
 
-  onFretboardCompleted(met: boolean | null): void {
-    this.criteriaMet.set(met)
+  onFretboardCompleted(_met: boolean | null): void {
     this.fretboardCompleted.set(true)
   }
 
-  onSweepCompleted(result: { met: boolean }): void {
-    this.criteriaMet.set(result.met)
+  onTypedExerciseCompleted(): void {
     this.fretboardCompleted.set(true)
   }
 
@@ -1806,19 +1440,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       return e.key.toLowerCase() === key.toLowerCase()
     }
 
-    if (matchKey(kb.increment)) {
-      e.preventDefault()
-      this.incrementRep()
-      this.cdr.markForCheck()
-    } else if (matchKey(kb.reset)) {
-      e.preventDefault()
-      this.resetRep()
-      this.cdr.markForCheck()
-    } else if (matchKey(kb.fail)) {
-      e.preventDefault()
-      this.failRep()
-      this.cdr.markForCheck()
-    } else if (matchKey(kb.register)) {
+    if (matchKey(kb.register)) {
       e.preventDefault()
       void this.registerExecution()
     } else if (matchKey(kb.skip)) {

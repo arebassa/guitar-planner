@@ -31,7 +31,6 @@ import {
   type NoteRangeEntry,
 } from '../../domain/sight-reading'
 import type { Scale, ScaleDisplayMode } from '../../domain/scale'
-import type { SuccessCriterionPayload } from '../../domain/practice'
 
 // Standard EADGBE tuning — open pitch (chromatic index, octave) per string number.
 const OPEN: Record<number, { idx: number; oct: number }> = {
@@ -228,19 +227,6 @@ function toVexKey(pitch: string): string {
         font-weight: 600;
         color: var(--text-color);
       }
-      .criterion-panel {
-        padding: 12px 16px;
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        font-size: var(--text-sm);
-        color: var(--text-color);
-      }
-      .rating-actions {
-        display: flex;
-        gap: 12px;
-        justify-content: center;
-      }
       .w-full {
         width: 100%;
       }
@@ -248,9 +234,6 @@ function toVexKey(pitch: string): string {
         .reading-header {
           flex-direction: column;
           align-items: flex-start;
-        }
-        .rating-actions {
-          flex-direction: column;
         }
       }
     `,
@@ -396,10 +379,9 @@ function toVexKey(pitch: string): string {
 export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: SightReadingPayload
   @Input({ required: true }) scale!: Scale
-  @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() bpm: number | null = null
   @Input() finishRequest = 0
-  @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
+  @Output() readonly completed = new EventEmitter<void>()
 
   @ViewChild('staffContainer') private staffContainer?: ElementRef<HTMLDivElement>
 
@@ -489,8 +471,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
 
   private onComplete(): void {
     this.currentNoteIndex.set(this.generatedSequence().length)
-    // Reading finished — hand off to the shared rating screen in the parent.
-    this.criterionResult.emit({ met: true })
+    this.completed.emit()
   }
 
   togglePause(): void {
@@ -505,7 +486,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
 
   finishReading(): void {
     this.metronome.stop()
-    this.criterionResult.emit({ met: true })
+    this.completed.emit()
   }
 
   // ── Sequence generation ──────────────────────────────────────────────

@@ -282,7 +282,13 @@ type ExDef = {
   difficulty: number
   bpm?: number
   successCriterionText?: string
-  successCriterionType?: 'free' | 'repetitions' | 'consecutive_repetitions' | 'checklist'
+  successCriterionType?:
+    | 'free'
+    | 'bpm_target'
+    | 'repetitions'
+    | 'consecutive_repetitions'
+    | 'checklist'
+  successCriterionBpm?: number
   successCriterionCount?: number
   successCriterionItems?: string[]
   categoryKeys: string[]
@@ -302,6 +308,70 @@ type ExDef = {
   physicalIntensity?: number
   isWarmup?: boolean
   instructions?: string
+}
+
+type SeedSuccessCriteria =
+  | { version: 1; type: 'free'; content: string }
+  | { version: 1; type: 'bpm_target'; bpm: number }
+  | { version: 1; type: 'repetitions' | 'consecutive_repetitions'; count: number }
+  | { version: 1; type: 'checklist'; items: string[] }
+
+type SeedExerciseType = NonNullable<ExDef['type']> | 'scales' | 'sight_reading' | 'repertoire'
+
+function buildSeedSuccessCriteria(ex: ExDef): SeedSuccessCriteria {
+  if (ex.successCriterionType === 'bpm_target') {
+    return { version: 1, type: 'bpm_target', bpm: ex.successCriterionBpm ?? ex.bpm ?? 80 }
+  }
+
+  if (
+    (ex.successCriterionType === 'repetitions' ||
+      ex.successCriterionType === 'consecutive_repetitions') &&
+    ex.successCriterionCount != null
+  ) {
+    return { version: 1, type: ex.successCriterionType, count: ex.successCriterionCount }
+  }
+
+  if (ex.successCriterionType === 'checklist' && ex.successCriterionItems?.length) {
+    return { version: 1, type: 'checklist', items: ex.successCriterionItems }
+  }
+
+  return {
+    version: 1,
+    type: 'free',
+    content: ex.successCriterionText ?? `Completa "${ex.name}" manteniendo control y limpieza.`,
+  }
+}
+
+function defaultExerciseInstructions(ex: {
+  name: string
+  type?: SeedExerciseType
+  bpm?: number
+}): string {
+  const tempo = ex.bpm ? ` Usa el metrónomo a ${ex.bpm} bpm como punto de partida.` : ''
+
+  switch (ex.type ?? 'free') {
+    case 'strumming':
+      return `<p>Trabaja el patrón de rasgueo manteniendo la mano derecha en movimiento continuo.${tempo} Cuenta en voz alta y prioriza el pulso antes que la velocidad.</p>`
+    case 'fretboard_notes':
+      return '<p>Identifica cada nota antes de responder. Mantén la vista en el mástil, evita adivinar y busca precisión estable antes de subir la velocidad.</p>'
+    case 'fretboard_sweep':
+      return '<p>Recorre el mástil localizando la nota objetivo en cada cuerda. Di el nombre de la nota en voz alta y confirma la posición antes de avanzar.</p>'
+    case 'chord_changes':
+      return `<p>Prepara la forma del siguiente acorde antes del cambio.${tempo} Mantén el ritmo aunque algún acorde no salga perfecto y revisa después los dedos que llegan tarde.</p>`
+    case 'chord_progression':
+      return `<p>Toca la progresión completa sin detenerte entre acordes.${tempo} Escucha la continuidad armónica y mantén el patrón de acompañamiento regular.</p>`
+    case 'degree_changes':
+      return `<p>Lee el grado, construye el acorde correspondiente y tócalo sin perder el pulso.${tempo} Nombra la función armónica antes de cambiar.</p>`
+    case 'scales':
+      return `<p>Toca la escala con digitación estable, sonido uniforme y alternancia limpia.${tempo} Vigila los cambios de cuerda y vuelve lento si aparece tensión.</p>`
+    case 'sight_reading':
+      return `<p>Observa la tonalidad y la posición antes de empezar. Cuando arranque el ejercicio, sigue leyendo hacia delante y evita parar aunque haya errores.</p>`
+    case 'repertoire':
+      return '<p>Toca la pieza o fragmento de principio a fin. Marca después los compases inseguros para trabajarlos por separado.</p>'
+    case 'free':
+    default:
+      return `<p>Trabaja "${ex.name}" con atención al sonido, postura relajada y tempo estable.${tempo} Detente si aparece tensión y repite en bloques cortos.</p>`
+  }
 }
 
 const exerciseDefs: ExDef[] = [
@@ -447,7 +517,8 @@ const exerciseDefs: ExDef[] = [
     name: 'Rasgueo básico D-DU-UDU',
     difficulty: 1,
     bpm: 80,
-    successCriterionText: 'Ritmo constante sin parar a 120 bpm',
+    successCriterionType: 'bpm_target' as const,
+    successCriterionBpm: 120,
     categoryKeys: ['rasgueo'],
     type: 'strumming' as const,
     strummingPayload: {
@@ -598,7 +669,8 @@ const exerciseDefs: ExDef[] = [
     name: 'Cambios G-C-D-Em (pop en Sol)',
     difficulty: 2,
     bpm: 80,
-    successCriterionText: '4 cambios por compás sin pausas a 100 bpm',
+    successCriterionType: 'consecutive_repetitions' as const,
+    successCriterionCount: 8,
     categoryKeys: ['acordes_abiertos'],
     type: 'chord_changes' as const,
     physicalIntensity: 2,
@@ -642,7 +714,12 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Progresión I-IV-V-I en mayor',
     difficulty: 2,
-    successCriterionText: 'Encadenar la progresión en Do, Sol y Re sin pausas entre acordes',
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Mantiene el patrón de rasgueo durante toda la progresión',
+      'No hay pausas entre el V y el I final',
+      'Cada acorde conserva su función armónica reconocible',
+    ],
     categoryKeys: ['acordes'],
     type: 'chord_progression' as const,
     physicalIntensity: 2,
@@ -685,7 +762,12 @@ const exerciseDefs: ExDef[] = [
   {
     name: 'Sweep de mástil — notas naturales',
     difficulty: 2,
-    successCriterionText: 'Localizar cada nota en todas las cuerdas sin dudar',
+    successCriterionType: 'checklist' as const,
+    successCriterionItems: [
+      'Localiza la nota en las 6 cuerdas',
+      'Nombra la nota antes de tocarla',
+      'No repite cuerda por duda o corrección',
+    ],
     categoryKeys: ['teoria'],
     type: 'fretboard_sweep' as const,
     physicalIntensity: 1,
@@ -705,7 +787,8 @@ const exerciseDefs: ExDef[] = [
     name: 'Cambios de grado — Do mayor I IV V',
     difficulty: 2,
     bpm: 80,
-    successCriterionText: 'Nombrar el acorde de cada grado sin dudar',
+    successCriterionType: 'bpm_target' as const,
+    successCriterionBpm: 90,
     categoryKeys: ['acordes'],
     type: 'degree_changes' as const,
     physicalIntensity: 0,
@@ -732,6 +815,93 @@ const exerciseDefs: ExDef[] = [
     categoryKeys: ['fingerstyle', 'coordinacion'],
   },
 ]
+
+const extraSeedExerciseDefaults = [
+  {
+    name: 'Escala Do Mayor — posición 1',
+    type: 'scales' as const,
+    bpm: 80,
+    successCriteria: {
+      version: 1 as const,
+      type: 'repetitions' as const,
+      count: 3,
+    },
+  },
+  {
+    name: 'Pentatónica La menor — posición 1',
+    type: 'scales' as const,
+    bpm: 90,
+    successCriteria: {
+      version: 1 as const,
+      type: 'bpm_target' as const,
+      bpm: 120,
+    },
+  },
+  {
+    name: 'Lectura a primera vista — Do mayor pos. 1',
+    type: 'sight_reading' as const,
+    bpm: 70,
+    successCriteria: {
+      version: 1 as const,
+      type: 'consecutive_repetitions' as const,
+      count: 4,
+    },
+  },
+  {
+    name: 'Repertorio — pieza de ejemplo',
+    type: 'repertoire' as const,
+    successCriteria: {
+      version: 1 as const,
+      type: 'free' as const,
+      content: 'Toca la pieza de principio a fin, sin parar',
+    },
+  },
+]
+
+async function backfillSeedExerciseExecutionFields(): Promise<void> {
+  const defaults = [
+    ...exerciseDefs.map((ex) => {
+      const type = ex.type ?? 'free'
+      return {
+        name: ex.name,
+        instructions: ex.instructions ?? defaultExerciseInstructions({ ...ex, type }),
+        successCriteria: buildSeedSuccessCriteria(ex),
+      }
+    }),
+    ...extraSeedExerciseDefaults.map((ex) => ({
+      name: ex.name,
+      instructions: defaultExerciseInstructions(ex),
+      successCriteria: ex.successCriteria,
+    })),
+  ]
+
+  let updated = 0
+  for (const ex of defaults) {
+    const current = await prisma.exercise.findFirst({
+      where: { name: ex.name },
+      select: { id: true, instructions: true, successCriteria: true },
+    })
+    if (!current) continue
+
+    const data: { instructions?: string; successCriteria?: typeof ex.successCriteria } = {}
+    if (!current.instructions || current.instructions.trim().length === 0) {
+      data.instructions = ex.instructions
+    }
+    data.successCriteria = ex.successCriteria
+    if (Object.keys(data).length === 0) continue
+
+    await prisma.exercise.update({ where: { id: current.id }, data })
+    await prisma.plannedExercise.updateMany({
+      where: { exerciseId: current.id, execution: null },
+      data: { snapshotSuccessCriteria: ex.successCriteria as object },
+    })
+    updated += 1
+  }
+
+  if (updated > 0) {
+    console.log(`✓ ${updated} seed exercises backfilled with execution fields`)
+  }
+}
 
 // ─── Chords ────────────────────────────────────────────────────────────────────
 
@@ -1557,6 +1727,7 @@ async function main() {
   // 2–5. Domain data — skip entirely if already seeded
   const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
   if (alreadySeeded) {
+    await backfillSeedExerciseExecutionFields()
     await ensureOneOfEachTemplateUsesFixedDurations()
     console.log('✓ Domain data already seeded — skipping')
     return
@@ -1656,14 +1827,7 @@ async function main() {
     } else if (exType === 'degree_changes' && seedDegreesDrillId) {
       payload = { version: 1, degreesDrillId: seedDegreesDrillId }
     }
-    const successCriteria =
-      (ex.successCriterionType === 'repetitions' ||
-        ex.successCriterionType === 'consecutive_repetitions') &&
-      ex.successCriterionCount != null
-        ? { version: 1, type: ex.successCriterionType, count: ex.successCriterionCount }
-        : ex.successCriterionType === 'checklist' && ex.successCriterionItems?.length
-          ? { version: 1, type: 'checklist', items: ex.successCriterionItems }
-          : { version: 1, type: 'free', content: ex.successCriterionText ?? null }
+    const successCriteria = buildSeedSuccessCriteria(ex)
     await prisma.exercise.create({
       data: {
         name: ex.name,
@@ -1671,7 +1835,7 @@ async function main() {
         bpm: ex.bpm ?? null,
         physicalIntensity: ex.physicalIntensity ?? 3,
         isWarmup: ex.isWarmup ?? false,
-        instructions: ex.instructions ?? null,
+        instructions: ex.instructions ?? defaultExerciseInstructions({ ...ex, type: exType }),
         successCriteria,
         type: exType,
         payload,
@@ -1694,9 +1858,14 @@ async function main() {
         isWarmup: false,
         successCriteria: {
           version: 1,
-          type: 'free',
-          content: 'Limpia a 120 bpm con metrónomo, ascendente y descendente',
+          type: 'repetitions',
+          count: 3,
         },
+        instructions: defaultExerciseInstructions({
+          name: 'Escala Do Mayor — posición 1',
+          type: 'scales',
+          bpm: 80,
+        }),
         type: 'scales',
         payload: {
           version: 1,
@@ -1719,9 +1888,14 @@ async function main() {
         isWarmup: false,
         successCriteria: {
           version: 1,
-          type: 'free',
-          content: 'Limpia a 120 bpm ascendente y descendente, reconociendo las notas raíz',
+          type: 'bpm_target',
+          bpm: 120,
         },
+        instructions: defaultExerciseInstructions({
+          name: 'Pentatónica La menor — posición 1',
+          type: 'scales',
+          bpm: 90,
+        }),
         type: 'scales',
         payload: {
           version: 1,
@@ -1747,9 +1921,14 @@ async function main() {
         isWarmup: false,
         successCriteria: {
           version: 1,
-          type: 'free',
-          content: 'Lee y toca sin parar, siguiendo el cursor al tempo del metrónomo',
+          type: 'consecutive_repetitions',
+          count: 4,
         },
+        instructions: defaultExerciseInstructions({
+          name: 'Lectura a primera vista — Do mayor pos. 1',
+          type: 'sight_reading',
+          bpm: 70,
+        }),
         type: 'sight_reading',
         payload: {
           version: 1,
@@ -1783,6 +1962,10 @@ async function main() {
           type: 'free',
           content: 'Toca la pieza de principio a fin, sin parar',
         },
+        instructions: defaultExerciseInstructions({
+          name: 'Repertorio — pieza de ejemplo',
+          type: 'repertoire',
+        }),
         type: 'repertoire',
         payload: { version: 1 },
         categories: { create: [{ categoryId: repertoireCategoryId }] },

@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
 import { provideTranslateService } from '@ngx-translate/core'
 import { ExerciseExecutionShellComponent } from './exercise-execution-shell.component'
+import { CriterionFreeComponent } from './criterion-free.component'
+import type { SuccessCriterionPayload } from '../../domain/practice'
 
 @Component({
   standalone: true,
@@ -16,8 +18,10 @@ import { ExerciseExecutionShellComponent } from './exercise-execution-shell.comp
       categoryName="Technique"
       timeRemaining="01:30"
       instructionsHtml="<p>Keep relaxed.</p>"
+      [successCriterion]="successCriterion"
       (done)="markDone()"
       (skip)="markSkipped()"
+      (criteriaMetChange)="criteriaMet = $event"
     >
       <div exercise-content>central exercise</div>
       <div exercise-feedback>feedback form</div>
@@ -27,6 +31,12 @@ import { ExerciseExecutionShellComponent } from './exercise-execution-shell.comp
 class HostComponent {
   doneCount = 0
   skipCount = 0
+  criteriaMet: boolean | null = null
+  successCriterion: SuccessCriterionPayload = {
+    version: 1,
+    type: 'free',
+    content: '<p>Clean sound without tension.</p>',
+  }
 
   markDone(): void {
     this.doneCount += 1
@@ -56,6 +66,7 @@ describe('ExerciseExecutionShellComponent', () => {
     expect(text).toContain('exercise.type_free')
     expect(text).toContain('01:30')
     expect(text).toContain('Keep relaxed.')
+    expect(text).toContain('Clean sound without tension.')
     expect(text).toContain('central exercise')
     expect(text).toContain('feedback form')
   })
@@ -68,5 +79,13 @@ describe('ExerciseExecutionShellComponent', () => {
 
     expect(fixture.componentInstance.doneCount).toBe(1)
     expect(fixture.componentInstance.skipCount).toBe(1)
+  })
+
+  it('emits criteria state from the shared criteria block', () => {
+    const criterion = fixture.debugElement.query(By.directive(CriterionFreeComponent))
+
+    criterion.componentInstance.criteriaMetChange.emit(true)
+
+    expect(fixture.componentInstance.criteriaMet).toBe(true)
   })
 })

@@ -14,14 +14,10 @@ import {
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Tag } from 'primeng/tag'
 import { Tooltip } from 'primeng/tooltip'
 import { Select } from 'primeng/select'
 import { ProgressSpinner } from 'primeng/progressspinner'
 import { StrummingPatternDiagramComponent } from '../shared/strumming-pattern-diagram.component'
-import { CriterionCounterComponent } from '../shared/criterion-counter.component'
-import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.component'
-import { CriterionFreeComponent } from '../shared/criterion-free.component'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 import {
@@ -30,7 +26,6 @@ import {
   resolveDegree,
   AVAILABLE_KEYS,
 } from '../exercises/forms/degree-resolver.utils'
-import type { SuccessCriterionPayload } from '../../domain/practice'
 import type { ExecutionKeybindings } from '../../domain/user-settings'
 
 interface DegreeEntry {
@@ -54,14 +49,10 @@ interface DegreeEntry {
     FormsModule,
     TranslatePipe,
     Button,
-    Tag,
     Tooltip,
     Select,
     ProgressSpinner,
     StrummingPatternDiagramComponent,
-    CriterionCounterComponent,
-    CriterionConsecutiveComponent,
-    CriterionFreeComponent,
   ],
   styles: [
     `
@@ -220,22 +211,6 @@ interface DegreeEntry {
         font-size: var(--text-sm);
         color: var(--text-color-secondary);
       }
-      .criterion-section {
-        padding: 12px 16px;
-        flex-shrink: 0;
-      }
-      .criterion-text-only {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-      }
-      .bpm-value {
-        font-weight: 700;
-        color: var(--primary-color);
-        font-family: var(--font-mono, monospace);
-      }
       .rating-screen {
         display: flex;
         flex-direction: column;
@@ -268,23 +243,6 @@ interface DegreeEntry {
         color: var(--text-color);
         font-family: var(--font-mono, monospace);
       }
-      .auto-result {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-      }
-      .criterion-panel {
-        padding: 12px 16px;
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-      }
-      .rating-actions {
-        display: flex;
-        gap: 12px;
-        justify-content: center;
-      }
       .mt-4 {
         margin-top: 16px;
       }
@@ -300,9 +258,6 @@ interface DegreeEntry {
         }
         .header-key {
           width: 90px;
-        }
-        .rating-actions {
-          flex-direction: column;
         }
         .exec-header {
           padding: 8px 12px;
@@ -398,31 +353,6 @@ interface DegreeEntry {
               <app-strumming-pattern-diagram [pattern]="sp" />
             </div>
           }
-
-          <div class="criterion-section">
-            @if (successCriterion.type === 'repetitions') {
-              <app-criterion-counter
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="criterionCount.set($event)"
-                (reachedChange)="criterionReached.set($event)"
-              />
-            } @else if (successCriterion.type === 'consecutive_repetitions') {
-              <app-criterion-consecutive
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="criterionCount.set($event)"
-                (reachedChange)="criterionReached.set($event)"
-              />
-            } @else if (successCriterion.type === 'free') {
-              <app-criterion-free [criterion]="successCriterion" />
-            } @else if (successCriterion.type === 'bpm_target') {
-              <div class="criterion-text-only">
-                <span>{{ 'chord_progression.execution.bpm_reference' | translate }}</span>
-                <span class="bpm-value">{{ successCriterion.bpm }} bpm</span>
-              </div>
-            }
-          </div>
         </div>
       } @else if (phase() === 'rating') {
         <div class="rating-screen">
@@ -433,73 +363,13 @@ interface DegreeEntry {
               }}</span>
               <span class="summary-value">{{ loopsCompleted() }}</span>
             </div>
-            @if (successCriterion.type === 'repetitions') {
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'chord_progression.execution.summary.correct' | translate
-                }}</span>
-                <span class="summary-value">{{ criterionCount() }}</span>
-              </div>
-            }
-            @if (successCriterion.type === 'consecutive_repetitions') {
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'chord_progression.execution.summary.best_streak' | translate
-                }}</span>
-                <span class="summary-value">{{ criterionCount() }}</span>
-              </div>
-            }
           </div>
-
-          @if (
-            successCriterion.type === 'repetitions' ||
-            successCriterion.type === 'consecutive_repetitions'
-          ) {
-            <div class="auto-result">
-              <p-tag
-                [severity]="criterionReached() ? 'success' : 'danger'"
-                [value]="
-                  (criterionReached()
-                    ? 'chord_progression.execution.criterion_met'
-                    : 'chord_progression.execution.criterion_not_met'
-                  ) | translate
-                "
-              />
-              <p-button
-                severity="primary"
-                styleClass="w-full mt-4"
-                [label]="'chord_progression.execution.back_to_practice' | translate"
-                (onClick)="emitResult(criterionReached())"
-              />
-            </div>
-          }
-
-          @if (successCriterion.type === 'free' || successCriterion.type === 'bpm_target') {
-            <div class="criterion-panel">
-              @if (successCriterion.type === 'free') {
-                <app-criterion-free [criterion]="successCriterion" />
-              } @else {
-                <div class="criterion-text-only">
-                  <span>{{ 'chord_progression.execution.bpm_reference' | translate }}</span>
-                  <span class="bpm-value">{{ successCriterion.bpm }} bpm</span>
-                </div>
-              }
-            </div>
-            <div class="rating-actions">
-              <p-button
-                severity="danger"
-                icon="pi pi-times"
-                [label]="'chord_progression.execution.not_met' | translate"
-                (onClick)="emitResult(false)"
-              />
-              <p-button
-                severity="success"
-                icon="pi pi-check"
-                [label]="'chord_progression.execution.met' | translate"
-                (onClick)="emitResult(true)"
-              />
-            </div>
-          }
+          <p-button
+            severity="primary"
+            styleClass="w-full mt-4"
+            [label]="'chord_progression.execution.back_to_practice' | translate"
+            (onClick)="emitCompleted()"
+          />
         </div>
       }
     </div>
@@ -507,11 +377,10 @@ interface DegreeEntry {
 })
 export class ChordProgressionExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: Record<string, unknown>
-  @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
   @Input() finishRequest = 0
-  @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
+  @Output() readonly completed = new EventEmitter<void>()
 
   private readonly strummingSvc = inject(StrummingPatternService)
 
@@ -527,8 +396,6 @@ export class ChordProgressionExecutionComponent implements OnInit, OnDestroy, On
 
   readonly cursorIndex = signal(0)
   readonly beat = signal(0)
-  readonly criterionCount = signal(0)
-  readonly criterionReached = signal(false)
   readonly loopsCompleted = signal(0)
 
   private timerRef: ReturnType<typeof setInterval> | null = null
@@ -618,13 +485,11 @@ export class ChordProgressionExecutionComponent implements OnInit, OnDestroy, On
 
   finishEarly(): void {
     this.stopTimer()
-    this.criterionResult.emit({
-      met: this.successCriterion.type === 'free' ? true : this.criterionReached(),
-    })
+    this.completed.emit()
   }
 
-  emitResult(met: boolean): void {
-    this.criterionResult.emit({ met })
+  emitCompleted(): void {
+    this.completed.emit()
   }
 
   ngOnDestroy(): void {

@@ -65,14 +65,6 @@ interface Position {
 type ExecutionPhase = 'answering' | 'feedback' | 'results'
 type AnswerFeedback = 'correct' | 'wrong' | null
 
-interface SuccessCriteriaPayload {
-  type: 'free' | 'bpm_target' | 'repetitions' | 'consecutive_repetitions' | 'checklist'
-  count?: number
-  bpm?: number
-  content?: string | null
-  items?: string[]
-}
-
 @Component({
   selector: 'app-fretboard-notes-execution',
   standalone: true,
@@ -204,29 +196,6 @@ interface SuccessCriteriaPayload {
       .result-value {
         font-weight: 700;
       }
-      .criteria-section {
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        padding: 16px;
-        background: var(--surface-ground);
-      }
-      .criteria-met {
-        color: var(--green-500);
-        font-weight: 700;
-      }
-      .criteria-not-met {
-        color: var(--red-400);
-        font-weight: 700;
-      }
-      .free-criteria-html {
-        font-size: 0.9rem;
-        color: var(--text-color-secondary);
-        margin: 8px 0 12px;
-      }
-      .free-criteria-actions {
-        display: flex;
-        gap: 8px;
-      }
     `,
   ],
   template: `
@@ -257,51 +226,10 @@ interface SuccessCriteriaPayload {
           </div>
         </div>
 
-        <!-- Success criterion evaluation -->
-        @if (successCriteria) {
-          <div class="criteria-section">
-            @if (successCriteria.type === 'free') {
-              <p class="free-criteria-html" [innerHTML]="successCriteria.content ?? ''"></p>
-              <p style="font-size: 0.85rem; color: var(--text-color-secondary); margin: 0 0 12px">
-                {{ 'exercise.fretboard_notes.execution.criteria_confirm' | translate }}
-              </p>
-              <div class="free-criteria-actions">
-                <p-button
-                  [label]="'exercise.fretboard_notes.execution.yes' | translate"
-                  severity="success"
-                  (onClick)="finishWithCriteria(true)"
-                />
-                <p-button
-                  [outlined]="true"
-                  [label]="'exercise.fretboard_notes.execution.no' | translate"
-                  severity="secondary"
-                  (onClick)="finishWithCriteria(false)"
-                />
-              </div>
-            } @else if (autoEvaluatedCriteriaMet() !== null) {
-              @if (autoEvaluatedCriteriaMet()) {
-                <span class="criteria-met">
-                  ✓ {{ 'exercise.fretboard_notes.execution.criteria_met' | translate }}
-                </span>
-              } @else {
-                <span class="criteria-not-met">
-                  ✗ {{ 'exercise.fretboard_notes.execution.criteria_not_met' | translate }}
-                </span>
-              }
-              <div style="margin-top: 16px">
-                <p-button
-                  [label]="'exercise.fretboard_notes.execution.back_to_practice' | translate"
-                  (onClick)="finishWithCriteria(autoEvaluatedCriteriaMet())"
-                />
-              </div>
-            }
-          </div>
-        } @else {
-          <p-button
-            [label]="'exercise.fretboard_notes.execution.back_to_practice' | translate"
-            (onClick)="finishWithCriteria(null)"
-          />
-        }
+        <p-button
+          [label]="'exercise.fretboard_notes.execution.back_to_practice' | translate"
+          (onClick)="finishWithCriteria(null)"
+        />
       </div>
     } @else {
       <!-- Counters -->
@@ -401,7 +329,6 @@ interface SuccessCriteriaPayload {
 })
 export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: FretboardPayloadV1
-  @Input() successCriteria: SuccessCriteriaPayload | null = null
   @Input() finishRequest = 0
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
@@ -443,19 +370,6 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
   readonly countdownPct = computed(() => {
     if (this.countdownTotal <= 0) return 100
     return Math.round((this.countdownRemaining() / this.countdownTotal) * 100)
-  })
-
-  readonly autoEvaluatedCriteriaMet = computed<boolean | null>(() => {
-    const c = this.successCriteria
-    if (!c) return null
-    if (c.type === 'repetitions' && c.count !== undefined) {
-      return this.correctCount() >= c.count
-    }
-    if (c.type === 'consecutive_repetitions' && c.count !== undefined) {
-      return this.longestStreak() >= c.count
-    }
-    if (c.type === 'bpm_target') return null
-    return null
   })
 
   readonly answerButtons = computed<string[]>(() => {
@@ -594,10 +508,6 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
   }
 
   private finishFromShell(): void {
-    if (this.phase() === 'results') {
-      this.finishWithCriteria(this.autoEvaluatedCriteriaMet())
-      return
-    }
     this.finishWithCriteria(null)
   }
 

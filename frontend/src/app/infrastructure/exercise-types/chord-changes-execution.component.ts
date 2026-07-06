@@ -13,17 +13,12 @@ import {
 } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Tag } from 'primeng/tag'
 import { Tooltip } from 'primeng/tooltip'
 import { ProgressSpinner } from 'primeng/progressspinner'
 import { ChordDiagramComponent } from '../library/chord-diagram.component'
-import { CriterionCounterComponent } from '../shared/criterion-counter.component'
-import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.component'
-import { CriterionFreeComponent } from '../shared/criterion-free.component'
 import { ChordService } from '../../application/chord.service'
 import { ChordFingeringService } from '../../application/chord-fingering.service'
 import type { ChordFingeringData } from '../../domain/chord-fingering'
-import type { SuccessCriterionPayload } from '../../domain/practice'
 import type { ExecutionKeybindings } from '../../domain/user-settings'
 
 interface ChordRef {
@@ -47,17 +42,7 @@ interface ResolvedChord {
 @Component({
   selector: 'app-chord-changes-execution',
   standalone: true,
-  imports: [
-    TranslatePipe,
-    Button,
-    Tag,
-    Tooltip,
-    ProgressSpinner,
-    ChordDiagramComponent,
-    CriterionCounterComponent,
-    CriterionConsecutiveComponent,
-    CriterionFreeComponent,
-  ],
+  imports: [TranslatePipe, Button, Tooltip, ProgressSpinner, ChordDiagramComponent],
   styles: [
     `
       .cc-execution {
@@ -185,22 +170,6 @@ interface ResolvedChord {
         border-color: var(--primary-color);
         font-weight: 700;
       }
-      .criterion-section {
-        padding: 12px 16px;
-        flex-shrink: 0;
-      }
-      .criterion-text-only {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-      }
-      .bpm-value {
-        font-weight: 700;
-        color: var(--primary-color);
-        font-family: var(--font-mono, monospace);
-      }
       .rating-screen {
         display: flex;
         flex-direction: column;
@@ -233,23 +202,6 @@ interface ResolvedChord {
         color: var(--text-color);
         font-family: var(--font-mono, monospace);
       }
-      .auto-result {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-      }
-      .criterion-panel {
-        padding: 12px 16px;
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-      }
-      .rating-actions {
-        display: flex;
-        gap: 12px;
-        justify-content: center;
-      }
       .mt-4 {
         margin-top: 16px;
       }
@@ -259,9 +211,6 @@ interface ResolvedChord {
       @media (max-width: 479px) {
         .chord-name {
           font-size: 64px;
-        }
-        .rating-actions {
-          flex-direction: column;
         }
         .exec-header {
           padding: 8px 12px;
@@ -343,31 +292,6 @@ interface ResolvedChord {
               }}</span>
             }
           </div>
-
-          <div class="criterion-section">
-            @if (successCriterion.type === 'repetitions') {
-              <app-criterion-counter
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="criterionCount.set($event)"
-                (reachedChange)="criterionReached.set($event)"
-              />
-            } @else if (successCriterion.type === 'consecutive_repetitions') {
-              <app-criterion-consecutive
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="criterionCount.set($event)"
-                (reachedChange)="criterionReached.set($event)"
-              />
-            } @else if (successCriterion.type === 'free') {
-              <app-criterion-free [criterion]="successCriterion" />
-            } @else if (successCriterion.type === 'bpm_target') {
-              <div class="criterion-text-only">
-                <span>{{ 'chord_changes.execution.bpm_reference' | translate }}</span>
-                <span class="bpm-value">{{ successCriterion.bpm }} bpm</span>
-              </div>
-            }
-          </div>
         </div>
       } @else if (phase() === 'rating') {
         <div class="rating-screen">
@@ -378,73 +302,13 @@ interface ResolvedChord {
               }}</span>
               <span class="summary-value">{{ loopsCompleted() }}</span>
             </div>
-            @if (successCriterion.type === 'repetitions') {
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'chord_changes.execution.summary.correct' | translate
-                }}</span>
-                <span class="summary-value">{{ criterionCount() }}</span>
-              </div>
-            }
-            @if (successCriterion.type === 'consecutive_repetitions') {
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'chord_changes.execution.summary.best_streak' | translate
-                }}</span>
-                <span class="summary-value">{{ criterionCount() }}</span>
-              </div>
-            }
           </div>
-
-          @if (
-            successCriterion.type === 'repetitions' ||
-            successCriterion.type === 'consecutive_repetitions'
-          ) {
-            <div class="auto-result">
-              <p-tag
-                [severity]="criterionReached() ? 'success' : 'danger'"
-                [value]="
-                  (criterionReached()
-                    ? 'chord_changes.execution.criterion_met'
-                    : 'chord_changes.execution.criterion_not_met'
-                  ) | translate
-                "
-              />
-              <p-button
-                severity="primary"
-                styleClass="w-full mt-4"
-                [label]="'chord_changes.execution.back_to_practice' | translate"
-                (onClick)="emitResult(criterionReached())"
-              />
-            </div>
-          }
-
-          @if (successCriterion.type === 'free' || successCriterion.type === 'bpm_target') {
-            <div class="criterion-panel">
-              @if (successCriterion.type === 'free') {
-                <app-criterion-free [criterion]="successCriterion" />
-              } @else {
-                <div class="criterion-text-only">
-                  <span>{{ 'chord_changes.execution.bpm_reference' | translate }}</span>
-                  <span class="bpm-value">{{ successCriterion.bpm }} bpm</span>
-                </div>
-              }
-            </div>
-            <div class="rating-actions">
-              <p-button
-                severity="danger"
-                icon="pi pi-times"
-                [label]="'chord_changes.execution.not_met' | translate"
-                (onClick)="emitResult(false)"
-              />
-              <p-button
-                severity="success"
-                icon="pi pi-check"
-                [label]="'chord_changes.execution.met' | translate"
-                (onClick)="emitResult(true)"
-              />
-            </div>
-          }
+          <p-button
+            severity="primary"
+            styleClass="w-full mt-4"
+            [label]="'chord_changes.execution.back_to_practice' | translate"
+            (onClick)="emitCompleted()"
+          />
         </div>
       }
     </div>
@@ -452,11 +316,10 @@ interface ResolvedChord {
 })
 export class ChordChangesExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: Record<string, unknown>
-  @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
   @Input() finishRequest = 0
-  @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
+  @Output() readonly completed = new EventEmitter<void>()
 
   private readonly chordService = inject(ChordService)
   private readonly fingeringService = inject(ChordFingeringService)
@@ -477,8 +340,6 @@ export class ChordChangesExecutionComponent implements OnInit, OnDestroy, OnChan
 
   readonly cursorIndex = signal(0)
   readonly beat = signal(0)
-  readonly criterionCount = signal(0)
-  readonly criterionReached = signal(false)
   readonly loopsCompleted = signal(0)
 
   private timerRef: ReturnType<typeof setInterval> | null = null
@@ -612,13 +473,11 @@ export class ChordChangesExecutionComponent implements OnInit, OnDestroy, OnChan
 
   finishEarly(): void {
     this.stopTimer()
-    this.criterionResult.emit({
-      met: this.successCriterion.type === 'free' ? true : this.criterionReached(),
-    })
+    this.completed.emit()
   }
 
-  emitResult(met: boolean): void {
-    this.criterionResult.emit({ met })
+  emitCompleted(): void {
+    this.completed.emit()
   }
 
   ngOnDestroy(): void {
