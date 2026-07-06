@@ -13,7 +13,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { AutoComplete, type AutoCompleteCompleteEvent } from 'primeng/autocomplete'
 import { Button } from 'primeng/button'
 import { Card } from 'primeng/card'
-import { Editor } from 'primeng/editor'
 import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { MessageService } from 'primeng/api'
@@ -23,6 +22,7 @@ import { Tooltip } from 'primeng/tooltip'
 import { take } from 'rxjs/operators'
 import { ChecklistTemplateService } from '../../application/checklist-template.service'
 import { CriteriaListFieldComponent } from '../shared/criteria-list-field.component'
+import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 import {
   ValidationSummaryComponent,
   type ValidationItem,
@@ -49,13 +49,13 @@ const itemsNotEmpty: ValidatorFn = (control) => {
     AutoComplete,
     Button,
     Card,
-    Editor,
     InputText,
     Message,
     Skeleton,
     Toast,
     Tooltip,
     CriteriaListFieldComponent,
+    RichTextEditorComponent,
     ValidationSummaryComponent,
   ],
   styles: [
@@ -200,52 +200,11 @@ const itemsNotEmpty: ValidatorFn = (control) => {
                 {{ 'library.checklist_template.field.description' | translate
                 }}<span class="optional-label"> ({{ 'form.optional' | translate }})</span>
               </label>
-              <p-editor
+              <app-rich-text-editor
                 id="field-description"
                 [formControl]="form.controls.description"
-                [style]="{ height: '120px' }"
-              >
-                <ng-template #header>
-                  <span class="ql-formats">
-                    <select class="ql-header">
-                      <option value="1"></option>
-                      <option value="2"></option>
-                      <option value="3"></option>
-                      <option selected></option>
-                    </select>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-bold"></button>
-                    <button type="button" class="ql-italic"></button>
-                    <button type="button" class="ql-underline"></button>
-                    <button type="button" class="ql-strike"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-list" value="ordered"></button>
-                    <button type="button" class="ql-list" value="bullet"></button>
-                    <button type="button" class="ql-indent" value="-1"></button>
-                    <button type="button" class="ql-indent" value="+1"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-blockquote"></button>
-                    <button type="button" class="ql-code-block"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <select class="ql-align"></select>
-                  </span>
-                  <span class="ql-formats">
-                    <select class="ql-color"></select>
-                    <select class="ql-background"></select>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-link"></button>
-                    <button type="button" class="ql-image"></button>
-                  </span>
-                  <span class="ql-formats">
-                    <button type="button" class="ql-clean"></button>
-                  </span>
-                </ng-template>
-              </p-editor>
+                height="120px"
+              />
             </div>
 
             <!-- Tags -->

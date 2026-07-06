@@ -2,20 +2,18 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { InputText } from 'primeng/inputtext'
-import { Message } from 'primeng/message'
-import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Tag } from 'primeng/tag'
 import { ConfirmationService, MessageService } from 'primeng/api'
+import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 
 @Component({
   selector: 'app-library-strumming-patterns-page',
   standalone: true,
-  imports: [TranslatePipe, Button, InputText, Message, Skeleton, Toast, ConfirmDialog, Tag],
+  imports: [TranslatePipe, Button, Toast, ConfirmDialog, Tag, LibraryIndexShellComponent],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
@@ -289,14 +287,26 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
     <p-toast />
     <p-confirmdialog />
 
-    <div class="page-layout">
-      <aside class="filter-panel">
-        <div class="filter-section">
-          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
-            {{ 'library.strumming_pattern.filter.clear' | translate }}
-          </button>
-        </div>
-
+    <app-library-index-shell
+      titleKey="library.strumming_pattern.title"
+      subtitleKey="library.strumming_pattern.subtitle"
+      searchPlaceholderKey="library.strumming_pattern.search_placeholder"
+      emptyKey="library.strumming_pattern.empty"
+      emptyFilteredKey="library.strumming_pattern.empty_filtered"
+      clearFiltersKey="library.strumming_pattern.filter.clear"
+      newLabelKey="library.strumming_pattern.new"
+      [viewMode]="viewMode()"
+      [loading]="loading()"
+      [hasItems]="filteredPatterns().length > 0"
+      [hasActiveFilters]="hasActiveFilters()"
+      [searchQuery]="searchQuery()"
+      skeletonHeight="48px"
+      (viewModeChange)="viewMode.set($event)"
+      (searchQueryChange)="searchQuery.set($event)"
+      (clearFilters)="clearFilters()"
+      (create)="router.navigate(['/library/strumming-patterns/new'])"
+    >
+      <div filters>
         <div class="filter-section">
           <span class="filter-section-title">{{
             'library.strumming_pattern.filter.time_signature' | translate
@@ -350,66 +360,10 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
             }
           </div>
         </div>
-      </aside>
+      </div>
 
-      <div class="main-area">
-        <div class="page-header">
-          <div class="header-text">
-            <h1 class="page-title">{{ 'library.strumming_pattern.title' | translate }}</h1>
-            <p class="page-subtitle">{{ 'library.strumming_pattern.subtitle' | translate }}</p>
-          </div>
-          <div class="header-actions">
-            @if (viewMode() === 'list') {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-th-large"
-                [ariaLabel]="'library.view_grid' | translate"
-                (onClick)="viewMode.set('grid')"
-              />
-            } @else {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-list"
-                [ariaLabel]="'library.view_list' | translate"
-                (onClick)="viewMode.set('list')"
-              />
-            }
-            <p-button
-              icon="pi pi-plus"
-              [label]="'library.strumming_pattern.new' | translate"
-              (onClick)="router.navigate(['/library/strumming-patterns/new'])"
-            />
-          </div>
-        </div>
-
-        <div class="search-bar">
-          <input
-            pInputText
-            class="search-input"
-            [placeholder]="'library.strumming_pattern.search_placeholder' | translate"
-            [value]="searchQuery()"
-            (input)="searchQuery.set($any($event.target).value)"
-          />
-        </div>
-
-        @if (loading()) {
-          <div class="skeleton-list">
-            <p-skeleton height="48px" styleClass="w-full" />
-            <p-skeleton height="48px" styleClass="w-full" />
-            <p-skeleton height="48px" styleClass="w-full" />
-          </div>
-        } @else if (filteredPatterns().length === 0) {
-          @if (hasActiveFilters() || searchQuery()) {
-            <p-message
-              severity="info"
-              [text]="'library.strumming_pattern.empty_filtered' | translate"
-            />
-          } @else {
-            <p-message severity="info" [text]="'library.strumming_pattern.empty' | translate" />
-          }
-        } @else if (viewMode() === 'list') {
+      <ng-container index-content>
+        @if (viewMode() === 'list') {
           <div class="card-list">
             @for (pattern of filteredPatterns(); track pattern.id) {
               <div class="pattern-card">
@@ -501,8 +455,8 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
             }
           </div>
         }
-      </div>
-    </div>
+      </ng-container>
+    </app-library-index-shell>
   `,
 })
 export class LibraryStrummingPatternsPageComponent implements OnInit {

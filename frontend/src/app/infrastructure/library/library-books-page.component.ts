@@ -1,14 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
-import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Message } from 'primeng/message'
-import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { InputText } from 'primeng/inputtext'
 import { ConfirmationService, MessageService } from 'primeng/api'
+import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { BookService } from '../../application/book.service'
 import { CategoryService } from '../../application/category.service'
 import { CategoryFilterNodeComponent } from '../exercises/category-filter-node.component'
@@ -19,15 +16,12 @@ import type { CategoryTreeNode } from '../../domain/category'
   selector: 'app-library-books-page',
   standalone: true,
   imports: [
-    FormsModule,
     TranslatePipe,
     Button,
-    Message,
-    Skeleton,
     Toast,
     ConfirmDialog,
-    InputText,
     CategoryFilterNodeComponent,
+    LibraryIndexShellComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -222,6 +216,45 @@ import type { CategoryTreeNode } from '../../domain/category'
         gap: 2px;
         flex-shrink: 0;
       }
+      .book-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 12px;
+      }
+      .book-grid-card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px 16px 8px;
+        min-height: 180px;
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius);
+        background: var(--surface-card);
+        cursor: pointer;
+        transition: border-color 0.15s;
+      }
+      .book-grid-card:hover {
+        border-color: var(--primary-color);
+      }
+      .book-grid-card__title {
+        font-size: var(--text-base);
+        font-weight: 700;
+        color: var(--primary-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .book-grid-card__meta {
+        font-size: var(--text-xs);
+        color: var(--text-color-secondary);
+      }
+      .book-grid-card__actions {
+        display: flex;
+        gap: 2px;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--surface-border);
+      }
 
       @media (max-width: 767px) {
         .books-layout {
@@ -249,14 +282,26 @@ import type { CategoryTreeNode } from '../../domain/category'
     <p-toast />
     <p-confirmdialog />
 
-    <div class="books-layout">
-      <aside class="filter-panel">
-        <div class="filter-section">
-          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
-            {{ 'library.book.filter.clear' | translate }}
-          </button>
-        </div>
-
+    <app-library-index-shell
+      titleKey="library.book.title"
+      subtitleKey="library.book.subtitle"
+      searchPlaceholderKey="library.book.search_placeholder"
+      emptyKey="library.book.empty"
+      emptyFilteredKey="library.book.empty"
+      clearFiltersKey="library.book.filter.clear"
+      newLabelKey="library.book.new"
+      [viewMode]="viewMode()"
+      [loading]="loading()"
+      [hasItems]="books().length > 0"
+      [hasActiveFilters]="hasActiveFilters()"
+      [searchQuery]="searchQuery()"
+      skeletonHeight="80px"
+      (viewModeChange)="viewMode.set($event)"
+      (searchQueryChange)="onSearch($event)"
+      (clearFilters)="clearFilters()"
+      (create)="router.navigate(['/library/books/new'])"
+    >
+      <div filters>
         <div class="filter-section">
           <span class="filter-section-title">
             {{ 'library.book.filter.categories' | translate }}
@@ -274,86 +319,88 @@ import type { CategoryTreeNode } from '../../domain/category'
             }
           </div>
         </div>
-      </aside>
+      </div>
 
-      <div class="main-area">
-        <div class="page-header">
-          <div class="header-text">
-            <h1 class="page-title">{{ 'library.book.title' | translate }}</h1>
-            <p class="page-subtitle">{{ 'library.book.subtitle' | translate }}</p>
-          </div>
-          <p-button
-            icon="pi pi-plus"
-            [label]="'library.book.new' | translate"
-            (onClick)="router.navigate(['/library/books/new'])"
-          />
-        </div>
-
-        <div class="page-content">
-          <input
-            pInputText
-            class="search-input"
-            [placeholder]="'library.book.search_placeholder' | translate"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="onSearch($event)"
-          />
-
-          @if (loading()) {
-            @for (_ of [1, 2, 3, 4]; track $index) {
-              <p-skeleton height="80px" styleClass="w-full" />
-            }
-          } @else if (books().length === 0) {
-            <p-message severity="info" [text]="'library.book.empty' | translate" />
-          } @else {
-            <div class="book-list">
-              @for (book of books(); track book.id) {
-                <div class="book-card" (click)="viewDetail(book)">
-                  @if (book.coverUrl) {
-                    <img class="book-cover" [src]="book.coverUrl" [alt]="book.title" />
-                  } @else {
-                    <div class="book-cover-placeholder">
-                      <i class="pi pi-book"></i>
+      <ng-container index-content>
+        @if (viewMode() === 'list') {
+          <div class="book-list">
+            @for (book of books(); track book.id) {
+              <div class="book-card" (click)="viewDetail(book)">
+                @if (book.coverUrl) {
+                  <img class="book-cover" [src]="book.coverUrl" [alt]="book.title" />
+                } @else {
+                  <div class="book-cover-placeholder">
+                    <i class="pi pi-book"></i>
+                  </div>
+                }
+                <div class="book-info">
+                  <span class="book-title">{{ book.title }}</span>
+                  @if (book.author || book.year) {
+                    <span class="book-meta">{{ bookMeta(book) }}</span>
+                  }
+                  @if (book.publisher) {
+                    <span class="book-meta">{{ book.publisher }}</span>
+                  }
+                  @if (bookCategoryNames(book).length > 0) {
+                    <div class="book-categories">
+                      @for (name of bookCategoryNames(book); track name) {
+                        <span class="category-chip">{{ name }}</span>
+                      }
                     </div>
                   }
-                  <div class="book-info">
-                    <span class="book-title">{{ book.title }}</span>
-                    @if (book.author || book.year) {
-                      <span class="book-meta">{{ bookMeta(book) }}</span>
-                    }
-                    @if (book.publisher) {
-                      <span class="book-meta">{{ book.publisher }}</span>
-                    }
-                    @if (bookCategoryNames(book).length > 0) {
-                      <div class="book-categories">
-                        @for (name of bookCategoryNames(book); track name) {
-                          <span class="category-chip">{{ name }}</span>
-                        }
-                      </div>
-                    }
-                  </div>
-                  <div class="book-actions" (click)="$event.stopPropagation()">
-                    <p-button
-                      [text]="true"
-                      severity="secondary"
-                      icon="pi pi-pencil"
-                      [ariaLabel]="'action.edit' | translate"
-                      (onClick)="router.navigate(['/library/books', book.id, 'edit'])"
-                    />
-                    <p-button
-                      [text]="true"
-                      severity="danger"
-                      icon="pi pi-trash"
-                      [ariaLabel]="'action.delete' | translate"
-                      (onClick)="confirmDelete(book)"
-                    />
-                  </div>
                 </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
-    </div>
+                <div class="book-actions" (click)="$event.stopPropagation()">
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'action.edit' | translate"
+                    (onClick)="router.navigate(['/library/books', book.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="danger"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'action.delete' | translate"
+                    (onClick)="confirmDelete(book)"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="book-grid">
+            @for (book of books(); track book.id) {
+              <div class="book-grid-card" (click)="viewDetail(book)">
+                <span class="book-grid-card__title">{{ book.title }}</span>
+                @if (book.author || book.year) {
+                  <span class="book-grid-card__meta">{{ bookMeta(book) }}</span>
+                }
+                @if (book.publisher) {
+                  <span class="book-grid-card__meta">{{ book.publisher }}</span>
+                }
+                <div class="book-grid-card__actions" (click)="$event.stopPropagation()">
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-pencil"
+                    [ariaLabel]="'action.edit' | translate"
+                    (onClick)="router.navigate(['/library/books', book.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="danger"
+                    icon="pi pi-trash"
+                    [ariaLabel]="'action.delete' | translate"
+                    (onClick)="confirmDelete(book)"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </ng-container>
+    </app-library-index-shell>
   `,
 })
 export class LibraryBooksPageComponent implements OnInit {
@@ -367,6 +414,7 @@ export class LibraryBooksPageComponent implements OnInit {
   readonly books = signal<Book[]>([])
   readonly loading = signal(false)
   readonly searchQuery = signal('')
+  readonly viewMode = signal<'list' | 'grid'>('list')
   readonly categoryTree = signal<CategoryTreeNode[]>([])
   readonly selectedCategoryId = signal<string | null>(null)
   readonly categoryExpanded = signal<Set<string>>(new Set())

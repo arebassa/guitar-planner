@@ -4,12 +4,10 @@ import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { InputText } from 'primeng/inputtext'
-import { Message } from 'primeng/message'
-import { Skeleton } from 'primeng/skeleton'
 import { Tag } from 'primeng/tag'
 import { Toast } from 'primeng/toast'
 import { ConfirmationService, MessageService } from 'primeng/api'
+import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { ChecklistTemplateService } from '../../application/checklist-template.service'
 import type { ChecklistTemplate } from '../../domain/checklist-template'
 
@@ -21,11 +19,9 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
     TranslatePipe,
     Button,
     ConfirmDialog,
-    InputText,
-    Message,
-    Skeleton,
     Tag,
     Toast,
+    LibraryIndexShellComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -347,14 +343,27 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
     <p-toast />
     <p-confirmdialog />
 
-    <div class="page-layout">
-      <aside class="filter-panel">
-        <div class="filter-section">
-          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
-            {{ 'library.checklist_template.filter.clear' | translate }}
-          </button>
-        </div>
-
+    <app-library-index-shell
+      titleKey="library.checklist_template.title"
+      subtitleKey="library.checklist_template.subtitle"
+      searchPlaceholderKey="library.checklist_template.search_placeholder"
+      emptyKey="library.checklist_template.empty"
+      emptyFilteredKey="library.checklist_template.empty_filtered"
+      clearFiltersKey="library.checklist_template.filter.clear"
+      newLabelKey="library.checklist_template.new"
+      viewGridAriaLabelKey="library.checklist_template.view_grid"
+      viewListAriaLabelKey="library.checklist_template.view_list"
+      [viewMode]="viewMode()"
+      [loading]="loading()"
+      [hasItems]="filteredTemplates().length > 0"
+      [hasActiveFilters]="hasActiveFilters()"
+      [searchQuery]="searchQuery()"
+      (viewModeChange)="viewMode.set($event)"
+      (searchQueryChange)="searchQuery.set($event)"
+      (clearFilters)="clearFilters()"
+      (create)="router.navigate(['/library/checklist-templates/new'])"
+    >
+      <div filters>
         @if (allTags().length > 0) {
           <div class="filter-section">
             <span class="filter-section-title">
@@ -374,64 +383,10 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
             </div>
           </div>
         }
-      </aside>
+      </div>
 
-      <div class="main-area">
-        <div class="page-header">
-          <div class="header-text">
-            <h1 class="page-title">{{ 'library.checklist_template.title' | translate }}</h1>
-            <p class="page-subtitle">{{ 'library.checklist_template.subtitle' | translate }}</p>
-          </div>
-          <div class="header-actions">
-            @if (viewMode() === 'list') {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-th-large"
-                [ariaLabel]="'library.checklist_template.view_grid' | translate"
-                (onClick)="viewMode.set('grid')"
-              />
-            } @else {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-list"
-                [ariaLabel]="'library.checklist_template.view_list' | translate"
-                (onClick)="viewMode.set('list')"
-              />
-            }
-            <p-button
-              icon="pi pi-plus"
-              [label]="'library.checklist_template.new' | translate"
-              (onClick)="router.navigate(['/library/checklist-templates/new'])"
-            />
-          </div>
-        </div>
-
-        <div class="search-bar">
-          <input
-            pInputText
-            class="search-input"
-            [placeholder]="'library.checklist_template.search_placeholder' | translate"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
-          />
-        </div>
-
-        @if (loading()) {
-          @for (_ of [1, 2, 3, 4, 5]; track $index) {
-            <p-skeleton height="60px" styleClass="w-full" />
-          }
-        } @else if (filteredTemplates().length === 0) {
-          <p-message
-            severity="info"
-            [text]="
-              allTemplates().length === 0
-                ? ('library.checklist_template.empty' | translate)
-                : ('library.checklist_template.empty_filtered' | translate)
-            "
-          />
-        } @else if (viewMode() === 'list') {
+      <ng-container index-content>
+        @if (viewMode() === 'list') {
           <div class="template-list">
             @for (template of filteredTemplates(); track template.id) {
               <div class="template-row">
@@ -521,8 +476,8 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
             }
           </div>
         }
-      </div>
-    </div>
+      </ng-container>
+    </app-library-index-shell>
   `,
 })
 export class LibraryChecklistTemplatesPageComponent implements OnInit {

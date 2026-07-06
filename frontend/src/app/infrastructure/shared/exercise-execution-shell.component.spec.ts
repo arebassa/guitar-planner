@@ -1,0 +1,72 @@
+import { Component } from '@angular/core'
+import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
+import { provideTranslateService } from '@ngx-translate/core'
+import { ExerciseExecutionShellComponent } from './exercise-execution-shell.component'
+
+@Component({
+  standalone: true,
+  imports: [ExerciseExecutionShellComponent],
+  template: `
+    <app-exercise-execution-shell
+      title="Chromatic"
+      exerciseType="free"
+      [difficulty]="2"
+      [bpm]="80"
+      categoryName="Technique"
+      timeRemaining="01:30"
+      instructionsHtml="<p>Keep relaxed.</p>"
+      (done)="markDone()"
+      (skip)="markSkipped()"
+    >
+      <div exercise-content>central exercise</div>
+      <div exercise-feedback>feedback form</div>
+    </app-exercise-execution-shell>
+  `,
+})
+class HostComponent {
+  doneCount = 0
+  skipCount = 0
+
+  markDone(): void {
+    this.doneCount += 1
+  }
+
+  markSkipped(): void {
+    this.skipCount += 1
+  }
+}
+
+describe('ExerciseExecutionShellComponent', () => {
+  let fixture: ComponentFixture<HostComponent>
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [provideTranslateService({ lang: 'es' })],
+    }).compileComponents()
+
+    fixture = TestBed.createComponent(HostComponent)
+    fixture.detectChanges()
+  })
+
+  it('renders the common execution structure and projected exercise content', () => {
+    const text = fixture.nativeElement.textContent
+    expect(text).toContain('Chromatic')
+    expect(text).toContain('exercise.type_free')
+    expect(text).toContain('01:30')
+    expect(text).toContain('Keep relaxed.')
+    expect(text).toContain('central exercise')
+    expect(text).toContain('feedback form')
+  })
+
+  it('emits done and skip actions from the shared footer', () => {
+    const buttons = fixture.debugElement.queryAll(By.css('button'))
+
+    buttons[0].nativeElement.click()
+    buttons[1].nativeElement.click()
+
+    expect(fixture.componentInstance.doneCount).toBe(1)
+    expect(fixture.componentInstance.skipCount).toBe(1)
+  })
+})

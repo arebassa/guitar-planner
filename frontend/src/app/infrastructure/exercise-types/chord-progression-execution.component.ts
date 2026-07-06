@@ -3,8 +3,10 @@ import {
   Input,
   Output,
   EventEmitter,
+  OnChanges,
   OnInit,
   OnDestroy,
+  SimpleChanges,
   computed,
   inject,
   signal,
@@ -503,11 +505,12 @@ interface DegreeEntry {
     </div>
   `,
 })
-export class ChordProgressionExecutionComponent implements OnInit, OnDestroy {
+export class ChordProgressionExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() finishRequest = 0
   @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
 
   private readonly strummingSvc = inject(StrummingPatternService)
@@ -515,6 +518,12 @@ export class ChordProgressionExecutionComponent implements OnInit, OnDestroy {
   readonly phase = signal<'loading' | 'preparation' | 'executing' | 'rating'>('loading')
   readonly strummingPattern = signal<StrummingPattern | null>(null)
   readonly selectedKey = signal<string>('C')
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const finishChange = changes['finishRequest']
+    if (!finishChange || finishChange.firstChange || this.phase() !== 'executing') return
+    this.finishEarly()
+  }
 
   readonly cursorIndex = signal(0)
   readonly beat = signal(0)

@@ -3,8 +3,10 @@ import {
   Input,
   Output,
   EventEmitter,
+  OnChanges,
   OnInit,
   OnDestroy,
+  SimpleChanges,
   computed,
   inject,
   signal,
@@ -545,11 +547,12 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
     </div>
   `,
 })
-export class FretboardSweepExecutionComponent implements OnInit, OnDestroy {
+export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: FretboardSweepPayloadV1
   @Input({ required: true }) drill!: SweepDrill
   @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() finishRequest = 0
   @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
 
   private readonly countdownTimerService = inject(CountdownTimerService)
@@ -557,6 +560,12 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy {
 
   readonly phase = signal<'preparation' | 'executing' | 'rating'>('preparation')
   readonly showFretboard = signal(false)
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const finishChange = changes['finishRequest']
+    if (!finishChange || finishChange.firstChange || this.phase() !== 'executing') return
+    this.finishEarly()
+  }
 
   readonly noteQueue = signal<ChromaticNote[]>([])
   readonly noteIndex = signal(0)

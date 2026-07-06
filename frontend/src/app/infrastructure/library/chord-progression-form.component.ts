@@ -11,6 +11,10 @@ import type { Chord } from '../../domain/chord'
 import type { ChordRef } from '../../domain/chord-progression'
 import { createChordProgressionFormControls } from './chord-progression-form.utils'
 import { ChordFingeringPickerComponent } from './chord-fingering-picker.component'
+import {
+  OrderedChipListComponent,
+  type OrderedChipItem,
+} from '../shared/ordered-chip-list.component'
 
 @Component({
   selector: 'app-chord-progression-form',
@@ -23,6 +27,7 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
     AutoComplete,
     DragDropModule,
     ChordFingeringPickerComponent,
+    OrderedChipListComponent,
   ],
   styles: [
     `
@@ -40,71 +45,6 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         font-size: 0.875rem;
         font-weight: 500;
         color: var(--text-color-secondary);
-      }
-      /* ── Palette (drag source) ── */
-      .chord-palette {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 6px;
-        padding: 10px 12px;
-        background: color-mix(in srgb, var(--primary-color) 5%, var(--surface-card));
-        border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
-        border-radius: 6px;
-        min-height: 44px;
-      }
-      /* Each chip: drag handle on the left label + × button on the right */
-      .chord-chip {
-        display: flex;
-        align-items: stretch;
-        background: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card));
-        border: 1px solid var(--primary-color);
-        border-radius: 20px;
-        overflow: hidden;
-      }
-      .chord-chip-handle {
-        display: flex;
-        align-items: center;
-        padding: 5px 6px 5px 12px;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--primary-color);
-        cursor: grab;
-        user-select: none;
-      }
-      .chord-chip-handle:active {
-        cursor: grabbing;
-      }
-      .chord-chip-remove {
-        width: 26px;
-        border: none;
-        border-left: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
-        background: transparent;
-        color: var(--primary-color);
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        opacity: 0.65;
-        transition:
-          background 0.15s,
-          opacity 0.15s;
-        flex-shrink: 0;
-      }
-      .chord-chip-remove:hover {
-        opacity: 1;
-        background: color-mix(in srgb, var(--primary-color) 20%, transparent);
-      }
-      .chord-pill-preview {
-        padding: 5px 12px;
-        background: var(--surface-card);
-        border: 1px solid var(--primary-color);
-        border-radius: 20px;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--primary-color);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
       }
       /* ── Progression grid (drag target + reorder) ── */
       .progression-label {
@@ -258,35 +198,12 @@ import { ChordFingeringPickerComponent } from './chord-fingering-picker.componen
         </p-autocomplete>
 
         @if (paletteChords.length > 0) {
-          <!-- Palette: CDK-draggable chips, each with a × removal button -->
-          <div
-            #paletteList="cdkDropList"
-            cdkDropList
-            cdkDropListSortingDisabled
-            [cdkDropListConnectedTo]="[progressionList]"
-            [cdkDropListData]="paletteChords"
-            [cdkDropListEnterPredicate]="rejectAll"
-            class="chord-palette"
-          >
-            @for (chord of paletteChords; track chord.id) {
-              <div cdkDrag [cdkDragData]="chord" class="chord-chip">
-                <span cdkDragHandle class="chord-chip-handle">
-                  {{ chord.name }}
-                </span>
-                <button
-                  type="button"
-                  class="chord-chip-remove"
-                  (click)="removeChord(chord)"
-                  [attr.aria-label]="'action.remove' | translate"
-                >
-                  <i class="pi pi-times" style="font-size:9px"></i>
-                </button>
-                <ng-template cdkDragPreview>
-                  <div class="chord-pill-preview">{{ chord.name }}</div>
-                </ng-template>
-              </div>
-            }
-          </div>
+          <app-ordered-chip-list
+            [items]="paletteItems"
+            [connectedTo]="[progressionList]"
+            [removeAriaLabel]="'action.remove' | translate"
+            (remove)="removeChord($event.data)"
+          />
 
           <p class="progression-label">
             {{ 'library.chord_progression.progression_label' | translate }}
@@ -353,6 +270,14 @@ export class ChordProgressionFormComponent implements OnInit {
   orderedChords: ChordRef[] = []
   /** Bound to the single-mode autocomplete; cleared after each selection. */
   searchQuery: Chord | null = null
+
+  get paletteItems(): OrderedChipItem<Chord>[] {
+    return this.paletteChords.map((chord) => ({
+      id: chord.id,
+      label: chord.name,
+      data: chord,
+    }))
+  }
 
   ngOnInit(): void {
     const existing = this.ctrl('chords').value
@@ -447,7 +372,4 @@ export class ChordProgressionFormComponent implements OnInit {
   chordNameById(id: string): string {
     return this.chordNameCache.get(id) ?? id
   }
-
-  /** Prevents progression cards from being dropped back onto the palette. */
-  readonly rejectAll = () => false
 }

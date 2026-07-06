@@ -1,10 +1,12 @@
 import {
   Component,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   Output,
   EventEmitter,
+  SimpleChanges,
   inject,
   signal,
   computed,
@@ -397,9 +399,10 @@ interface SuccessCriteriaPayload {
     }
   `,
 })
-export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
+export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: FretboardPayloadV1
   @Input() successCriteria: SuccessCriteriaPayload | null = null
+  @Input() finishRequest = 0
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly countdownTimer = inject(CountdownTimerService)
@@ -418,6 +421,12 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
   private metronomeRef: ReturnType<typeof setInterval> | null = null
   private advanceTimeoutRef: ReturnType<typeof setTimeout> | null = null
   private countdownTotal = 0
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const finishChange = changes['finishRequest']
+    if (!finishChange || finishChange.firstChange) return
+    this.finishFromShell()
+  }
 
   readonly accuracyPct = computed(() => {
     const total = this.correctCount() + this.wrongCount()
@@ -582,6 +591,14 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy {
 
   finishWithCriteria(met: boolean | null): void {
     this.completed.emit(met)
+  }
+
+  private finishFromShell(): void {
+    if (this.phase() === 'results') {
+      this.finishWithCriteria(this.autoEvaluatedCriteriaMet())
+      return
+    }
+    this.finishWithCriteria(null)
   }
 
   private pickNextPosition(): void {
