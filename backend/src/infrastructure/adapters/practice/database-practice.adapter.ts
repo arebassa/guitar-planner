@@ -394,7 +394,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           id: pe.id,
           practiceId: pe.practiceId,
           exerciseId: pe.exerciseId,
-          exerciseNotes: pe.exercise?.instructions ?? null,
+          exerciseInstructions: pe.exercise?.instructions ?? null,
           variationId: pe.variationId,
           state: pe.state,
           inclusionReasonKey: pe.inclusionReasonKey,

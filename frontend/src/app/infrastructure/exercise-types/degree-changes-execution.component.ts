@@ -14,17 +14,12 @@ import {
 } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Tag } from 'primeng/tag'
 import { Tooltip } from 'primeng/tooltip'
 import { Skeleton } from 'primeng/skeleton'
 import { Message } from 'primeng/message'
-import { CriterionCounterComponent } from '../shared/criterion-counter.component'
-import { CriterionConsecutiveComponent } from '../shared/criterion-consecutive.component'
-import { CriterionFreeComponent } from '../shared/criterion-free.component'
 import { ScaleService } from '../../application/scale.service'
 import { deriveScaleDegrees, type Scale, type DegreeInfo } from '../../domain/scale'
 import type { DegreesDrill, DegreeChangesPayloadV1 } from '../../domain/degrees-drill'
-import type { SuccessCriterionPayload } from '../../domain/practice'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 
 const CHROMATIC = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
@@ -50,17 +45,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
 @Component({
   selector: 'app-degree-changes-execution',
   standalone: true,
-  imports: [
-    TranslatePipe,
-    Button,
-    Tag,
-    Tooltip,
-    Skeleton,
-    Message,
-    CriterionCounterComponent,
-    CriterionConsecutiveComponent,
-    CriterionFreeComponent,
-  ],
+  imports: [TranslatePipe, Button, Tooltip, Skeleton, Message],
   styles: [
     `
       .degree-changes-execution {
@@ -159,22 +144,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         flex-shrink: 0;
         flex-wrap: wrap;
       }
-      .criterion-section {
-        padding: 12px 16px;
-        flex-shrink: 0;
-      }
-      .criterion-text-only {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-      }
-      .bpm-value {
-        font-weight: 700;
-        color: var(--primary-color);
-        font-family: var(--font-mono, monospace);
-      }
       .rating-screen {
         display: flex;
         flex-direction: column;
@@ -207,23 +176,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         color: var(--text-color);
         font-family: var(--font-mono, monospace);
       }
-      .auto-result {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-      }
-      .criterion-panel {
-        padding: 12px 16px;
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-      }
-      .rating-actions {
-        display: flex;
-        gap: 12px;
-        justify-content: center;
-      }
       .mt-4 {
         margin-top: 16px;
       }
@@ -237,9 +189,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         }
         .chord-slot__roman {
           font-size: 1.2rem;
-        }
-        .rating-actions {
-          flex-direction: column;
         }
         .exec-header {
           padding: 8px 12px;
@@ -311,31 +260,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
               />
             }
           </div>
-
-          <div class="criterion-section">
-            @if (successCriterion.type === 'repetitions') {
-              <app-criterion-counter
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="criterionCount.set($event)"
-                (reachedChange)="criterionReached.set($event)"
-              />
-            } @else if (successCriterion.type === 'consecutive_repetitions') {
-              <app-criterion-consecutive
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="criterionCount.set($event)"
-                (reachedChange)="criterionReached.set($event)"
-              />
-            } @else if (successCriterion.type === 'free') {
-              <app-criterion-free [criterion]="successCriterion" />
-            } @else if (successCriterion.type === 'bpm_target') {
-              <div class="criterion-text-only">
-                <span>{{ 'degree_changes.execution.bpm_reference' | translate }}</span>
-                <span class="bpm-value">{{ successCriterion.bpm }} bpm</span>
-              </div>
-            }
-          </div>
         </div>
       } @else if (phase() === 'rating') {
         <div class="rating-screen">
@@ -352,73 +276,13 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
               }}</span>
               <span class="summary-value">{{ sequencesShown() }}</span>
             </div>
-            @if (successCriterion.type === 'repetitions') {
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'degree_changes.execution.summary.correct' | translate
-                }}</span>
-                <span class="summary-value">{{ criterionCount() }}</span>
-              </div>
-            }
-            @if (successCriterion.type === 'consecutive_repetitions') {
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'degree_changes.execution.summary.best_streak' | translate
-                }}</span>
-                <span class="summary-value">{{ criterionCount() }}</span>
-              </div>
-            }
           </div>
-
-          @if (
-            successCriterion.type === 'repetitions' ||
-            successCriterion.type === 'consecutive_repetitions'
-          ) {
-            <div class="auto-result">
-              <p-tag
-                [severity]="criterionReached() ? 'success' : 'danger'"
-                [value]="
-                  (criterionReached()
-                    ? 'degree_changes.execution.criterion_met'
-                    : 'degree_changes.execution.criterion_not_met'
-                  ) | translate
-                "
-              />
-              <p-button
-                severity="primary"
-                styleClass="w-full mt-4"
-                [label]="'degree_changes.execution.back_to_practice' | translate"
-                (onClick)="emitResult(criterionReached())"
-              />
-            </div>
-          }
-
-          @if (successCriterion.type === 'free' || successCriterion.type === 'bpm_target') {
-            <div class="criterion-panel">
-              @if (successCriterion.type === 'free') {
-                <app-criterion-free [criterion]="successCriterion" />
-              } @else {
-                <div class="criterion-text-only">
-                  <span>{{ 'degree_changes.execution.bpm_reference' | translate }}</span>
-                  <span class="bpm-value">{{ successCriterion.bpm }} bpm</span>
-                </div>
-              }
-            </div>
-            <div class="rating-actions">
-              <p-button
-                severity="danger"
-                icon="pi pi-times"
-                [label]="'degree_changes.execution.not_met' | translate"
-                (onClick)="emitResult(false)"
-              />
-              <p-button
-                severity="success"
-                icon="pi pi-check"
-                [label]="'degree_changes.execution.met' | translate"
-                (onClick)="emitResult(true)"
-              />
-            </div>
-          }
+          <p-button
+            severity="primary"
+            styleClass="w-full mt-4"
+            [label]="'degree_changes.execution.back_to_practice' | translate"
+            (onClick)="emitCompleted()"
+          />
         </div>
       }
     </div>
@@ -428,10 +292,9 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
   @Input({ required: true }) payload!: DegreeChangesPayloadV1
   @Input({ required: true }) drill!: DegreesDrill
   @Input() bpm: number | null = null
-  @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() keybindings: ExecutionKeybindings | null = null
   @Input() finishRequest = 0
-  @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
+  @Output() readonly completed = new EventEmitter<void>()
 
   private readonly scaleService = inject(ScaleService)
   private readonly el = inject(ElementRef)
@@ -453,9 +316,6 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
 
   readonly chordsShown = signal(0)
   readonly sequencesShown = signal(0)
-
-  readonly criterionCount = signal(0)
-  readonly criterionReached = signal(false)
 
   readonly availableDegreeInfos = computed<DegreeInfo[]>(() => {
     const s = this.scale()
@@ -562,13 +422,11 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
   finishEarly(): void {
     this.stopBpmTimer()
     this.chordsShown.update((n) => n + 1)
-    this.criterionResult.emit({
-      met: this.successCriterion.type === 'free' ? true : this.criterionReached(),
-    })
+    this.completed.emit()
   }
 
-  emitResult(met: boolean): void {
-    this.criterionResult.emit({ met })
+  emitCompleted(): void {
+    this.completed.emit()
   }
 
   private readonly onKeydown = (e: KeyboardEvent): void => {

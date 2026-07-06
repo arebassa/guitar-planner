@@ -62,12 +62,6 @@ export class PracticeExecutionOrchestrator {
     return repCount >= criterion.count
   }
 
-  criterionRingOffset(current: PlannedExercise | null, repCount: number): number {
-    const goal = current?.snapshotSuccessCriteria?.count ?? 0
-    if (goal === 0) return PRACTICE_EXECUTION_RING_CIRCUMFERENCE
-    return PRACTICE_EXECUTION_RING_CIRCUMFERENCE * (1 - Math.min(1, repCount / goal))
-  }
-
   exerciseCountdownSeconds(current: PlannedExercise | null, elapsedSeconds: number): number {
     return Math.max(0, (current?.plannedDurationSeconds ?? 0) - elapsedSeconds)
   }
@@ -80,7 +74,6 @@ export class PracticeExecutionOrchestrator {
     plannedExercise: PlannedExercise,
     draft: Pick<PracticeExecutionDraft, 'actualBpm' | 'criteriaMet' | 'repCount'>,
   ): boolean | null {
-    if (this.usesExplicitCriteria(plannedExercise)) return draft.criteriaMet
     const criterion = plannedExercise.snapshotSuccessCriteria
     if (!criterion) return null
     switch (criterion.type) {
@@ -108,16 +101,5 @@ export class PracticeExecutionOrchestrator {
       showRatingRequired: false,
       fretboardCompleted: false,
     }
-  }
-
-  private usesExplicitCriteria(plannedExercise: PlannedExercise): boolean {
-    return (
-      plannedExercise.snapshotExerciseType === 'fretboard_notes' ||
-      plannedExercise.snapshotExerciseType === 'fretboard_sweep' ||
-      plannedExercise.snapshotExerciseType === 'chord_changes' ||
-      plannedExercise.snapshotExerciseType === 'chord_progression' ||
-      plannedExercise.snapshotExerciseType === 'degree_changes' ||
-      plannedExercise.snapshotExerciseType === 'sight_reading'
-    )
   }
 }

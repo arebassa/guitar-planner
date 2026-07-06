@@ -5,7 +5,7 @@ const planned = (overrides: Partial<PlannedExercise> = {}): PlannedExercise => (
   id: 'pe-1',
   practiceId: 'practice-1',
   exerciseId: 'exercise-1',
-  exerciseNotes: null,
+  exerciseInstructions: null,
   variationId: null,
   state: 'pending',
   inclusionReasonKey: 'manual',

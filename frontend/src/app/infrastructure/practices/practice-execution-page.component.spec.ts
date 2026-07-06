@@ -22,7 +22,7 @@ const PLANNED_BASE: PlannedExercise = {
   id: 'pe-1',
   practiceId: 'practice-1',
   exerciseId: 'exercise-1',
-  exerciseNotes: null,
+  exerciseInstructions: null,
   variationId: null,
   state: 'pending',
   inclusionReasonKey: 'manual',
@@ -268,8 +268,7 @@ describe('PracticeExecutionPageComponent', () => {
     )
 
     comp.exerciseElapsedSeconds.set(30)
-    comp.incrementRep()
-    comp.incrementRep()
+    comp.repCount.set(2)
 
     expect(comp.doneCount()).toBe(1)
     expect(comp.totalCount()).toBe(3)
@@ -278,6 +277,18 @@ describe('PracticeExecutionPageComponent', () => {
     expect(comp.nextExercise()?.id).toBe('next')
     expect(comp.exerciseCountdownSeconds()).toBe(90)
     expect(comp.criterionReached()).toBe(true)
+  })
+
+  it('exposes exercise instructions to the shared execution shell', () => {
+    comp.practice.set(
+      practice([
+        planned({
+          exerciseInstructions: '<p>Keep the wrist relaxed.</p>',
+        }),
+      ]),
+    )
+
+    expect(comp.currentExerciseInstructions()).toBe('<p>Keep the wrist relaxed.</p>')
   })
 
   it('pauses and resumes the practice state', async () => {
@@ -351,7 +362,7 @@ describe('PracticeExecutionPageComponent', () => {
     )
   })
 
-  it('uses explicit criteria for typed execution components', async () => {
+  it('keeps criteria resolution in the shared shell for typed execution components', async () => {
     comp.practice.set(
       practice([
         planned({
@@ -368,9 +379,8 @@ describe('PracticeExecutionPageComponent', () => {
     expect(practiceSvc.execute).toHaveBeenCalledWith(
       'practice-1',
       'pe-1',
-      expect.objectContaining({ criteriaMet: false }),
+      expect.objectContaining({ criteriaMet: null }),
     )
-    expect(comp.fretboardCompleted()).toBe(false)
   })
 
   it('asks interactive exercise components to finish before registering them', async () => {
@@ -388,14 +398,14 @@ describe('PracticeExecutionPageComponent', () => {
     expect(comp.finishRequest()).toBe(1)
     expect(practiceSvc.execute).not.toHaveBeenCalled()
 
-    comp.onSweepCompleted({ met: true })
+    comp.onTypedExerciseCompleted()
     comp.rating.set(4)
     await comp.onDoneClicked()
 
     expect(practiceSvc.execute).toHaveBeenCalledWith(
       'practice-1',
       'pe-1',
-      expect.objectContaining({ rating: 4, criteriaMet: true }),
+      expect.objectContaining({ rating: 4, criteriaMet: null }),
     )
   })
 
