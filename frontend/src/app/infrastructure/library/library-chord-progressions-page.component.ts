@@ -3,13 +3,11 @@ import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { InputText } from 'primeng/inputtext'
-import { Message } from 'primeng/message'
-import { Skeleton } from 'primeng/skeleton'
 import { Tag } from 'primeng/tag'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
+import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { ChordProgressionService } from '../../application/chord-progression.service'
 import { ChordService } from '../../application/chord.service'
 import type { ChordProgression } from '../../domain/chord-progression'
@@ -30,12 +28,10 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
     FormsModule,
     TranslatePipe,
     Button,
-    InputText,
-    Message,
-    Skeleton,
     Tag,
     Toast,
     ConfirmDialog,
+    LibraryIndexShellComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -258,14 +254,25 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
     <p-toast />
     <p-confirmdialog />
 
-    <div class="page-layout">
-      <aside class="filter-panel">
-        <div class="filter-section">
-          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
-            {{ 'library.chord_progression.filter.clear' | translate }}
-          </button>
-        </div>
-
+    <app-library-index-shell
+      titleKey="library.chord_progression.title"
+      subtitleKey="library.chord_progression.subtitle"
+      searchPlaceholderKey="library.chord_progression.search_placeholder"
+      emptyKey="library.chord_progression.empty"
+      emptyFilteredKey="library.chord_progression.empty_filtered"
+      clearFiltersKey="library.chord_progression.filter.clear"
+      newLabelKey="library.chord_progression.new"
+      [viewMode]="viewMode()"
+      [loading]="loading()"
+      [hasItems]="filteredProgressions().length > 0"
+      [hasActiveFilters]="hasActiveFilters()"
+      [searchQuery]="searchQuery()"
+      (viewModeChange)="viewMode.set($event)"
+      (searchQueryChange)="searchQuery.set($event)"
+      (clearFilters)="clearFilters()"
+      (create)="router.navigate(['/library/chord-progressions/new'])"
+    >
+      <div filters>
         <div class="filter-section">
           <span class="filter-section-title">
             {{ 'library.chord_progression.filter.length' | translate }}
@@ -283,64 +290,10 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
             }
           </div>
         </div>
-      </aside>
+      </div>
 
-      <div class="main-area">
-        <div class="page-header">
-          <div class="header-text">
-            <h1 class="page-title">{{ 'library.chord_progression.title' | translate }}</h1>
-            <p class="page-subtitle">{{ 'library.chord_progression.subtitle' | translate }}</p>
-          </div>
-          <div class="header-actions">
-            @if (viewMode() === 'list') {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-th-large"
-                [ariaLabel]="'library.view_grid' | translate"
-                (onClick)="viewMode.set('grid')"
-              />
-            } @else {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-list"
-                [ariaLabel]="'library.view_list' | translate"
-                (onClick)="viewMode.set('list')"
-              />
-            }
-            <p-button
-              icon="pi pi-plus"
-              [label]="'library.chord_progression.new' | translate"
-              (onClick)="router.navigate(['/library/chord-progressions/new'])"
-            />
-          </div>
-        </div>
-
-        <div class="search-bar">
-          <input
-            pInputText
-            class="search-input"
-            [placeholder]="'library.chord_progression.search_placeholder' | translate"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
-          />
-        </div>
-
-        @if (loading()) {
-          @for (_ of [1, 2, 3]; track $index) {
-            <p-skeleton height="60px" styleClass="w-full" />
-          }
-        } @else if (filteredProgressions().length === 0) {
-          <p-message
-            severity="info"
-            [text]="
-              allProgressions().length === 0
-                ? ('library.chord_progression.empty' | translate)
-                : ('library.chord_progression.empty_filtered' | translate)
-            "
-          />
-        } @else if (viewMode() === 'list') {
+      <ng-container index-content>
+        @if (viewMode() === 'list') {
           <div class="progression-list">
             @for (prog of filteredProgressions(); track prog.id) {
               <div class="progression-card">
@@ -402,8 +355,8 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
             }
           </div>
         }
-      </div>
-    </div>
+      </ng-container>
+    </app-library-index-shell>
   `,
 })
 export class LibraryChordProgressionsPageComponent implements OnInit {

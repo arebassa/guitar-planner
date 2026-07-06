@@ -249,8 +249,8 @@ describe('LibraryChordsPageComponent', () => {
   })
 
   describe('viewMode', () => {
-    it('starts in table mode', () => {
-      expect(comp.viewMode()).toBe('table')
+    it('starts in list mode', () => {
+      expect(comp.viewMode()).toBe('list')
     })
 
     it('switches to grid mode', () => {

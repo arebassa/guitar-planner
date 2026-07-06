@@ -14,7 +14,6 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion'
 import { DatePicker } from 'primeng/datepicker'
-import { Editor } from 'primeng/editor'
 import { FloatLabel } from 'primeng/floatlabel'
 import { InputNumber } from 'primeng/inputnumber'
 import { BpmInputComponent } from '../../shared/bpm-input.component'
@@ -31,6 +30,7 @@ import { ExerciseBooksSectionComponent } from '../exercise-books-section.compone
 import type { Exercise } from '../../../domain/exercise'
 import { SuccessCriterionFieldComponent } from './success-criterion-field.component'
 import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
+import { RichTextEditorComponent } from '../../shared/rich-text-editor.component'
 
 @Component({
   selector: 'app-exercise-form-base-fields',
@@ -45,7 +45,6 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
     TreeSelect,
     InputNumber,
     BpmInputComponent,
-    Editor,
     Accordion,
     AccordionPanel,
     AccordionHeader,
@@ -56,6 +55,7 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
     ExerciseAttachmentPanelComponent,
     ExerciseBooksSectionComponent,
     SuccessCriterionFieldComponent,
+    RichTextEditorComponent,
   ],
   styles: [
     `
@@ -154,52 +154,11 @@ import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
         <!-- Instrucciones -->
         <div class="field">
           <label for="field-instructions">{{ 'exercise.field.instructions' | translate }}</label>
-          <p-editor
+          <app-rich-text-editor
             id="field-instructions"
             [formControl]="ctrl('instructions')"
-            [style]="{ height: '180px' }"
-          >
-            <ng-template #header>
-              <span class="ql-formats">
-                <select class="ql-header">
-                  <option value="1"></option>
-                  <option value="2"></option>
-                  <option value="3"></option>
-                  <option selected></option>
-                </select>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-bold"></button>
-                <button type="button" class="ql-italic"></button>
-                <button type="button" class="ql-underline"></button>
-                <button type="button" class="ql-strike"></button>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-list" value="ordered"></button>
-                <button type="button" class="ql-list" value="bullet"></button>
-                <button type="button" class="ql-indent" value="-1"></button>
-                <button type="button" class="ql-indent" value="+1"></button>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-blockquote"></button>
-                <button type="button" class="ql-code-block"></button>
-              </span>
-              <span class="ql-formats">
-                <select class="ql-align"></select>
-              </span>
-              <span class="ql-formats">
-                <select class="ql-color"></select>
-                <select class="ql-background"></select>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-link"></button>
-                <button type="button" class="ql-image"></button>
-              </span>
-              <span class="ql-formats">
-                <button type="button" class="ql-clean"></button>
-              </span>
-            </ng-template>
-          </p-editor>
+            height="180px"
+          />
         </div>
 
         <!-- Opciones avanzadas -->

@@ -3,8 +3,10 @@ import {
   Input,
   Output,
   EventEmitter,
+  OnChanges,
   OnInit,
   OnDestroy,
+  SimpleChanges,
   computed,
   inject,
   signal,
@@ -448,11 +450,12 @@ interface ResolvedChord {
     </div>
   `,
 })
-export class ChordChangesExecutionComponent implements OnInit, OnDestroy {
+export class ChordChangesExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() finishRequest = 0
   @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
 
   private readonly chordService = inject(ChordService)
@@ -460,6 +463,12 @@ export class ChordChangesExecutionComponent implements OnInit, OnDestroy {
 
   readonly phase = signal<'loading' | 'preparation' | 'executing' | 'rating'>('loading')
   readonly loadError = signal(false)
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const finishChange = changes['finishRequest']
+    if (!finishChange || finishChange.firstChange || this.phase() !== 'executing') return
+    this.finishEarly()
+  }
 
   private readonly chordNames = signal<Map<string, string>>(new Map())
   private readonly fingeringData = signal<Map<string, ChordFingeringData>>(new Map())

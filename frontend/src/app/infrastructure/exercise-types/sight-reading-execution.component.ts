@@ -3,9 +3,11 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   Output,
+  SimpleChanges,
   ViewChild,
   computed,
   inject,
@@ -391,11 +393,12 @@ function toVexKey(pitch: string): string {
     </div>
   `,
 })
-export class SightReadingExecutionComponent implements OnInit, OnDestroy {
+export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: SightReadingPayload
   @Input({ required: true }) scale!: Scale
   @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() bpm: number | null = null
+  @Input() finishRequest = 0
   @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
 
   @ViewChild('staffContainer') private staffContainer?: ElementRef<HTMLDivElement>
@@ -434,6 +437,12 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy {
 
   get effectiveBpm(): number {
     return this.bpm && this.bpm > 0 ? this.bpm : 60
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const finishChange = changes['finishRequest']
+    if (!finishChange || finishChange.firstChange || this.phase() !== 'reading') return
+    this.finishReading()
   }
 
   ngOnInit(): void {

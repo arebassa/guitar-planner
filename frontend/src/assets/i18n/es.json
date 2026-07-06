@@ -958,6 +958,9 @@
       "name_required": "El nombre es obligatorio",
       "intervals_min": "Se necesitan al menos 2 intervalos",
       "filter_type": "Tipo de escala",
+      "filter": {
+        "clear": "Limpiar filtros"
+      },
       "empty_filtered": "No hay tipos de escala que coincidan con los filtros.",
       "notes_label": "notas"
     },

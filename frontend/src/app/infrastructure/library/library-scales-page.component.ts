@@ -1,15 +1,13 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core'
-import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { InputText } from 'primeng/inputtext'
-import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Tag } from 'primeng/tag'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
+import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { ScaleService } from '../../application/scale.service'
 import { ScaleTypeService } from '../../application/scale-type.service'
 import type { Scale, ScaleTypeWithCount } from '../../domain/scale'
@@ -18,17 +16,7 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
 @Component({
   selector: 'app-library-scales-page',
   standalone: true,
-  imports: [
-    FormsModule,
-    TranslatePipe,
-    Button,
-    InputText,
-    Message,
-    Skeleton,
-    Tag,
-    Toast,
-    ConfirmDialog,
-  ],
+  imports: [TranslatePipe, Button, Skeleton, Tag, Toast, ConfirmDialog, LibraryIndexShellComponent],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
@@ -250,15 +238,26 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
     <p-toast />
     <p-confirmdialog />
 
-    <div class="page-layout">
-      <!-- Filter panel -->
-      <aside class="filter-panel">
-        <div class="filter-section">
-          <button class="clear-btn" [class.active]="hasFilters()" (click)="clearFilters()">
-            {{ 'library.scale.clear_filters' | translate }}
-          </button>
-        </div>
-
+    <app-library-index-shell
+      titleKey="library.scale.title"
+      subtitleKey="library.scale.subtitle"
+      searchPlaceholderKey="library.scale.search_placeholder"
+      emptyKey="library.scale.empty"
+      emptyFilteredKey="library.scale.empty_filtered"
+      clearFiltersKey="library.scale.clear_filters"
+      newLabelKey="library.scale.new"
+      [viewMode]="viewMode()"
+      [loading]="loading()"
+      [hasItems]="scales().length > 0"
+      [hasActiveFilters]="hasFilters()"
+      [searchQuery]="searchQuery"
+      skeletonHeight="44px"
+      (viewModeChange)="viewMode.set($event)"
+      (searchQueryChange)="onSearch($event)"
+      (clearFilters)="clearFilters()"
+      (create)="router.navigate(['/library/scales/new'])"
+    >
+      <div filters>
         <div class="filter-section">
           <span class="filter-section-title">{{ 'library.scale.filter_root' | translate }}</span>
           <div class="chip-group">
@@ -294,65 +293,10 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
             </div>
           }
         </div>
-      </aside>
+      </div>
 
-      <!-- Main area -->
-      <div class="main-area">
-        <div class="page-header">
-          <div class="header-text">
-            <h1 class="page-title">{{ 'library.scale.title' | translate }}</h1>
-            <p class="page-subtitle">{{ 'library.scale.subtitle' | translate }}</p>
-          </div>
-          <div class="header-actions">
-            @if (viewMode() === 'list') {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-th-large"
-                [ariaLabel]="'library.view_grid' | translate"
-                (onClick)="viewMode.set('grid')"
-              />
-            } @else {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-list"
-                [ariaLabel]="'library.view_list' | translate"
-                (onClick)="viewMode.set('list')"
-              />
-            }
-            <p-button
-              icon="pi pi-plus"
-              [label]="'library.scale.new' | translate"
-              (onClick)="router.navigate(['/library/scales/new'])"
-            />
-          </div>
-        </div>
-
-        <div class="search-bar">
-          <input
-            pInputText
-            class="search-input"
-            [placeholder]="'library.scale.search_placeholder' | translate"
-            [(ngModel)]="searchQuery"
-            (input)="load()"
-          />
-        </div>
-
-        @if (loading()) {
-          @for (_ of [1, 2, 3, 4, 5]; track $index) {
-            <p-skeleton height="44px" styleClass="w-full" />
-          }
-        } @else if (scales().length === 0) {
-          <p-message
-            severity="info"
-            [text]="
-              hasFilters()
-                ? ('library.scale.empty_filtered' | translate)
-                : ('library.scale.empty' | translate)
-            "
-          />
-        } @else if (viewMode() === 'list') {
+      <ng-container index-content>
+        @if (viewMode() === 'list') {
           <div class="scale-list">
             @for (scale of scales(); track scale.id) {
               <div class="scale-row">
@@ -428,8 +372,8 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
             }
           </div>
         }
-      </div>
-    </div>
+      </ng-container>
+    </app-library-index-shell>
   `,
 })
 export class LibraryScalesPageComponent implements OnInit {
@@ -484,6 +428,11 @@ export class LibraryScalesPageComponent implements OnInit {
     this.selectedRoots.set(new Set())
     this.selectedTypeIds.set(new Set())
     this.searchQuery = ''
+    void this.load()
+  }
+
+  onSearch(value: string): void {
+    this.searchQuery = value
     void this.load()
   }
 

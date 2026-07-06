@@ -1,12 +1,10 @@
 import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core'
 import { FormsModule, NgForm } from '@angular/forms'
 import { Router, ActivatedRoute } from '@angular/router'
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop'
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop'
 import { TranslateService, TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { InputNumber } from 'primeng/inputnumber'
-import { Editor } from 'primeng/editor'
-import { Select } from 'primeng/select'
 import { Checkbox } from 'primeng/checkbox'
 import { Button } from 'primeng/button'
 import { Tooltip } from 'primeng/tooltip'
@@ -14,49 +12,38 @@ import { Message } from 'primeng/message'
 import { Toast } from 'primeng/toast'
 import { MessageService } from 'primeng/api'
 import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
-import { DurationStepperInputComponent } from '../shared/duration-stepper-input.component'
 import {
   ExercisePickerDialogComponent,
   type ExercisePickerResult,
 } from '../shared/exercise-picker-dialog.component'
+import {
+  PracticeTemplateBlockEditorComponent,
+  type TemplateBlockDraft,
+  type TemplateBlockOption,
+} from './practice-template-block-editor.component'
 import { CategoryService } from '../../application/category.service'
 import { TemplateService, type CreateTemplateInput } from '../../application/template.service'
 import type { CategoryTreeNode } from '../../domain/category'
 import type { BlockDurationMode, BlockInput, BlockMode } from '../../domain/template'
-
-interface BlockDraft {
-  mode: BlockMode
-  categoryId: string
-  exerciseId: string | null
-  exerciseName: string | null
-  durationMode: BlockDurationMode
-  durationPercent: number
-  durationSeconds: number | null
-  minExercises: number
-  maxExercises: number
-  inheritSubcategories: boolean
-  order: number
-}
+import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 
 @Component({
   selector: 'app-template-form-page',
   standalone: true,
   imports: [
     FormsModule,
-    DragDropModule,
     TranslatePipe,
     InputText,
     InputNumber,
-    Select,
     Checkbox,
     Button,
-    Editor,
     Tooltip,
     Message,
     Toast,
     ValidationSummaryComponent,
-    DurationStepperInputComponent,
     ExercisePickerDialogComponent,
+    PracticeTemplateBlockEditorComponent,
+    RichTextEditorComponent,
   ],
   providers: [MessageService],
   styles: [
@@ -106,166 +93,9 @@ interface BlockDraft {
         gap: 8px;
         padding: 8px 0;
       }
-      .blocks-fieldset {
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 14px 16px;
-        margin: 8px 0 4px 0;
-      }
-      .blocks-fieldset legend {
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: var(--text-secondary);
-        padding: 0 6px;
-      }
-      .percent-status {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 0.88rem;
-        color: var(--text-secondary);
-        margin-bottom: 12px;
-        font-family: var(--font-mono);
-      }
-      .percent-status.error {
-        color: var(--danger);
-      }
-      .percent-error-msg {
-        font-family: inherit;
-        font-size: 0.82rem;
-      }
-      .distribution-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-bottom: 12px;
-      }
-      .distribution-label {
-        font-size: 0.82rem;
-        color: var(--text-secondary);
-      }
-      .distribution-step {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-left: auto;
-      }
-      .distribution-step label {
-        font-size: 0.82rem;
-        color: var(--text-secondary);
-      }
       .derived-total-hint {
         color: var(--text-secondary);
         font-size: 0.85rem;
-      }
-      .distribution-error {
-        color: var(--danger);
-        font-size: 0.82rem;
-        margin: -6px 0 12px 0;
-      }
-      .block-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .block-row {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 8px 12px;
-        background: var(--surface-card);
-      }
-      .block-drag-handle {
-        cursor: grab;
-        color: var(--text-secondary);
-        display: flex;
-        align-items: center;
-        flex-shrink: 0;
-      }
-      .block-drag-handle:active {
-        cursor: grabbing;
-      }
-      .block-mode-toggle {
-        display: flex;
-        gap: 2px;
-        flex-shrink: 0;
-      }
-      .block-main {
-        flex: 1;
-        min-width: 200px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-      .block-category-select {
-        flex: 1;
-        min-width: 160px;
-      }
-      .duration-mode-toggle {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        flex-shrink: 0;
-      }
-      .block-num {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .block-num label {
-        font-size: 11px;
-        color: var(--text-secondary);
-      }
-      .block-inherit {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-      }
-      .pinned-exercise-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 8px;
-        background: color-mix(in srgb, var(--primary-color) 12%, transparent);
-        border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
-        border-radius: 4px;
-        font-size: 13px;
-        color: var(--primary-color);
-        max-width: 220px;
-      }
-      .pinned-exercise-chip__name {
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .pinned-exercise-placeholder {
-        font-size: 13px;
-        color: var(--text-secondary);
-        font-style: italic;
-      }
-      .add-block-row {
-        margin-top: 12px;
-      }
-      .cdk-drag-preview {
-        background: var(--surface-card);
-        border: 1px solid var(--primary-color);
-        border-radius: 6px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-      }
-      .cdk-drag-placeholder {
-        opacity: 0.4;
-      }
-      .cdk-drag-animating {
-        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
-      }
-      .block-list.cdk-drop-list-dragging .block-row:not(.cdk-drag-placeholder) {
-        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
       }
       @media (max-width: 767px) {
         .page-content {
@@ -273,9 +103,6 @@ interface BlockDraft {
         }
         .sticky-header__bar {
           padding: 12px 16px;
-        }
-        .block-row {
-          align-items: stretch;
         }
       }
     `,
@@ -335,47 +162,7 @@ interface BlockDraft {
 
           <div class="field">
             <label>{{ 'template.description' | translate }}</label>
-            <p-editor [(ngModel)]="description" name="description" [style]="{ height: '110px' }">
-              <ng-template #header>
-                <span class="ql-formats">
-                  <button type="button" class="ql-bold"></button>
-                  <button type="button" class="ql-italic"></button>
-                  <button type="button" class="ql-underline"></button>
-                  <button type="button" class="ql-strike"></button>
-                </span>
-                <span class="ql-formats">
-                  <select class="ql-color"></select>
-                  <select class="ql-background"></select>
-                </span>
-                <span class="ql-formats">
-                  <select class="ql-header">
-                    <option value="1"></option>
-                    <option value="2"></option>
-                    <option value="3"></option>
-                    <option selected></option>
-                  </select>
-                </span>
-                <span class="ql-formats">
-                  <button type="button" class="ql-list" value="ordered"></button>
-                  <button type="button" class="ql-list" value="bullet"></button>
-                  <button type="button" class="ql-indent" value="-1"></button>
-                  <button type="button" class="ql-indent" value="+1"></button>
-                </span>
-                <span class="ql-formats">
-                  <button type="button" class="ql-blockquote"></button>
-                  <button type="button" class="ql-code-block"></button>
-                </span>
-                <span class="ql-formats">
-                  <select class="ql-align"></select>
-                </span>
-                <span class="ql-formats">
-                  <button type="button" class="ql-link"></button>
-                </span>
-                <span class="ql-formats">
-                  <button type="button" class="ql-clean"></button>
-                </span>
-              </ng-template>
-            </p-editor>
+            <app-rich-text-editor [(ngModel)]="description" name="description" height="110px" />
           </div>
 
           <div class="field">
@@ -428,266 +215,29 @@ interface BlockDraft {
             </div>
           }
 
-          <fieldset class="blocks-fieldset">
-            <legend>{{ 'template.blocks' | translate }}</legend>
-
-            @if (hasTotalDuration() && blocks().length > 0) {
-              <div class="percent-status" [class.error]="!percentageOk()">
-                {{ 'template.total_percent' | translate }}: {{ formatPercent(totalPercent()) }}%
-                @if (!percentageOk()) {
-                  <span class="percent-error-msg">
-                    — {{ 'template.percent_must_be_100' | translate }}</span
-                  >
-                }
-              </div>
-            }
-
-            @if (hasTotalDuration() && percentBlocks().length >= 1) {
-              <div class="distribution-row">
-                <span class="distribution-label"
-                  >{{ 'template.distribution.label' | translate }}:</span
-                >
-                <p-button
-                  type="button"
-                  size="small"
-                  severity="secondary"
-                  [outlined]="true"
-                  [label]="'template.distribution.uniform' | translate"
-                  (onClick)="distributeUniform()"
-                />
-                <p-button
-                  type="button"
-                  size="small"
-                  severity="secondary"
-                  [outlined]="true"
-                  icon="pi pi-arrow-up"
-                  [label]="'template.distribution.incremental' | translate"
-                  (onClick)="distributeIncremental()"
-                />
-                <p-button
-                  type="button"
-                  size="small"
-                  severity="secondary"
-                  [outlined]="true"
-                  icon="pi pi-arrow-down"
-                  [label]="'template.distribution.decremental' | translate"
-                  (onClick)="distributeDecremental()"
-                />
-                <span class="distribution-step">
-                  <label for="dist-step">{{ 'template.distribution.step' | translate }}</label>
-                  <p-inputnumber
-                    [(ngModel)]="distributionStep"
-                    name="distributionStep"
-                    inputId="dist-step"
-                    [min]="1"
-                    suffix="%"
-                    [inputStyle]="{ width: '70px' }"
-                  />
-                </span>
-              </div>
-              @if (distributionError()) {
-                <div class="distribution-error">
-                  {{ distributionError()! | translate }}
-                </div>
-              }
-            }
-
-            <div class="block-list" cdkDropList (cdkDropListDropped)="onDrop($event)">
-              @for (block of blocks(); track block.order) {
-                <div class="block-row" cdkDrag>
-                  <div
-                    class="block-drag-handle"
-                    cdkDragHandle
-                    [attr.aria-label]="'template.block.reorder' | translate"
-                  >
-                    <i class="pi pi-bars"></i>
-                  </div>
-
-                  <div class="block-mode-toggle">
-                    <p-button
-                      type="button"
-                      icon="pi pi-tags"
-                      size="small"
-                      [text]="block.mode !== 'category'"
-                      [outlined]="block.mode !== 'category'"
-                      [severity]="block.mode === 'category' ? 'primary' : 'secondary'"
-                      [pTooltip]="'template.block.mode.category' | translate"
-                      tooltipPosition="top"
-                      (onClick)="setBlockMode(block, 'category')"
-                    />
-                    <p-button
-                      type="button"
-                      icon="pi pi-thumbtack"
-                      size="small"
-                      [text]="block.mode !== 'pinned'"
-                      [outlined]="block.mode !== 'pinned'"
-                      [severity]="block.mode === 'pinned' ? 'primary' : 'secondary'"
-                      [pTooltip]="'template.block.mode.pinned' | translate"
-                      tooltipPosition="top"
-                      (onClick)="setBlockMode(block, 'pinned')"
-                    />
-                  </div>
-
-                  @if (block.mode === 'category') {
-                    <div class="block-main">
-                      <p-select
-                        class="block-category-select"
-                        [(ngModel)]="block.categoryId"
-                        [name]="'catId_' + block.order"
-                        [options]="categoryOptions"
-                        optionValue="value"
-                        optionLabel="label"
-                        [style]="{ width: '100%' }"
-                        (ngModelChange)="markBlocksChanged()"
-                      />
-                      <div class="block-num">
-                        <label>{{ 'template.block.min' | translate }}</label>
-                        <p-inputnumber
-                          [(ngModel)]="block.minExercises"
-                          [name]="'min_' + block.order"
-                          [min]="1"
-                          [inputStyle]="{ width: '56px' }"
-                          (ngModelChange)="markBlocksChanged()"
-                        />
-                      </div>
-                      <div class="block-num">
-                        <label>{{ 'template.block.max' | translate }}</label>
-                        <p-inputnumber
-                          [(ngModel)]="block.maxExercises"
-                          [name]="'max_' + block.order"
-                          [min]="1"
-                          [inputStyle]="{ width: '56px' }"
-                          (ngModelChange)="markBlocksChanged()"
-                        />
-                      </div>
-                      <div class="block-inherit">
-                        <p-checkbox
-                          [(ngModel)]="block.inheritSubcategories"
-                          [name]="'inherit_' + block.order"
-                          [binary]="true"
-                          [inputId]="'inherit_' + block.order"
-                          (ngModelChange)="markBlocksChanged()"
-                        />
-                        <label
-                          [for]="'inherit_' + block.order"
-                          style="cursor:pointer;font-size:12px;color:var(--text-secondary)"
-                          [pTooltip]="'template.block.inherit_subcategories' | translate"
-                          tooltipPosition="top"
-                        >
-                          {{ 'template.block.inherit_short' | translate }}
-                        </label>
-                      </div>
-                    </div>
-                  } @else {
-                    <div class="block-main">
-                      @if (block.exerciseId) {
-                        <span class="pinned-exercise-chip">
-                          <span class="pinned-exercise-chip__name">{{ block.exerciseName }}</span>
-                          <p-button
-                            type="button"
-                            [text]="true"
-                            icon="pi pi-times"
-                            size="small"
-                            severity="secondary"
-                            [ariaLabel]="'action.clear' | translate"
-                            (onClick)="clearPinnedExercise(block)"
-                          />
-                        </span>
-                      } @else {
-                        <span class="pinned-exercise-placeholder">{{
-                          'template.block.no_exercise_selected' | translate
-                        }}</span>
-                      }
-                      <p-button
-                        type="button"
-                        [label]="
-                          (block.exerciseId ? 'action.change' : 'template.block.select_exercise')
-                            | translate
-                        "
-                        severity="secondary"
-                        [outlined]="true"
-                        size="small"
-                        (onClick)="openExercisePicker(block.order)"
-                      />
-                    </div>
-                  }
-
-                  <div class="duration-mode-toggle">
-                    <p-button
-                      type="button"
-                      label="%"
-                      size="small"
-                      [severity]="block.durationMode === 'percent' ? 'primary' : 'secondary'"
-                      [outlined]="block.durationMode !== 'percent'"
-                      [disabled]="!hasTotalDuration()"
-                      [pTooltip]="'template.block.duration_mode.percent' | translate"
-                      tooltipPosition="top"
-                      (onClick)="setBlockDurationMode(block, 'percent')"
-                    />
-                    <p-button
-                      type="button"
-                      icon="pi pi-clock"
-                      size="small"
-                      [severity]="block.durationMode === 'fixed' ? 'primary' : 'secondary'"
-                      [outlined]="block.durationMode !== 'fixed'"
-                      [pTooltip]="'template.block.duration_mode.fixed' | translate"
-                      tooltipPosition="top"
-                      (onClick)="setBlockDurationMode(block, 'fixed')"
-                    />
-                  </div>
-
-                  <div class="block-num">
-                    @if (block.durationMode === 'percent') {
-                      <label>{{ 'template.block.duration_percent' | translate }}</label>
-                      <p-inputnumber
-                        [ngModel]="block.durationPercent"
-                        (ngModelChange)="onPercentChange(block, $event)"
-                        [name]="'pct_' + block.order"
-                        [min]="0"
-                        [max]="100"
-                        suffix="%"
-                        [inputStyle]="{ width: '72px' }"
-                      />
-                    } @else {
-                      <label>{{ 'template.block.duration_fixed' | translate }}</label>
-                      <app-duration-stepper-input
-                        [seconds]="block.durationSeconds"
-                        (secondsChange)="onDurationChange(block, $event)"
-                        [tooltip]="'template.block.duration_mmss' | translate"
-                        [inputAriaLabel]="'template.block.duration_mmss' | translate"
-                        [decreaseAriaLabel]="'template.block.duration_decrease' | translate"
-                        [increaseAriaLabel]="'template.block.duration_increase' | translate"
-                      />
-                    }
-                  </div>
-
-                  <p-button
-                    type="button"
-                    icon="pi pi-times"
-                    severity="secondary"
-                    [text]="true"
-                    size="small"
-                    [ariaLabel]="'template.block.remove' | translate"
-                    [pTooltip]="'template.block.remove' | translate"
-                    tooltipPosition="top"
-                    (onClick)="removeBlock(block.order)"
-                  />
-                </div>
-              }
-            </div>
-
-            <div class="add-block-row">
-              <p-button
-                type="button"
-                [label]="'template.add_block' | translate"
-                icon="pi pi-plus"
-                severity="secondary"
-                [outlined]="true"
-                size="small"
-                (onClick)="addBlock()"
-              />
-            </div>
-          </fieldset>
+          <app-practice-template-block-editor
+            [blocks]="blocks()"
+            [categoryOptions]="categoryOptions"
+            [hasTotalDuration]="hasTotalDuration()"
+            [percentageOk]="percentageOk()"
+            [formattedTotalPercent]="formatPercent(totalPercent())"
+            [percentBlockCount]="percentBlocks().length"
+            [(distributionStep)]="distributionStep"
+            [distributionError]="distributionError()"
+            (distributeUniform)="distributeUniform()"
+            (distributeIncremental)="distributeIncremental()"
+            (distributeDecremental)="distributeDecremental()"
+            (blockDropped)="onDrop($event)"
+            (blockModeChange)="setBlockMode($event.block, $event.mode)"
+            (blockDurationModeChange)="setBlockDurationMode($event.block, $event.mode)"
+            (durationPercentChange)="onPercentChange($event.block, $event.value)"
+            (durationSecondsChange)="onDurationChange($event.block, $event.seconds)"
+            (blocksChanged)="markBlocksChanged()"
+            (clearPinnedExercise)="clearPinnedExercise($event)"
+            (openExercisePicker)="openExercisePicker($event)"
+            (removeBlock)="removeBlock($event)"
+            (addBlock)="addBlock()"
+          />
         </form>
       </div>
     }
@@ -710,7 +260,7 @@ export class TemplateFormPageComponent implements OnInit {
   private _initialized = false
 
   flatCategories: CategoryTreeNode[] = []
-  categoryOptions: { value: string; label: string }[] = []
+  categoryOptions: TemplateBlockOption[] = []
 
   readonly loading = signal(false)
   readonly loadError = signal(false)
@@ -727,7 +277,7 @@ export class TemplateFormPageComponent implements OnInit {
 
   distributionStep = 5
 
-  readonly blocks = signal<BlockDraft[]>([])
+  readonly blocks = signal<TemplateBlockDraft[]>([])
   readonly blocksDirty = signal(false)
   readonly distributionError = signal<string | null>(null)
   readonly showExercisePicker = signal(false)
@@ -883,7 +433,7 @@ export class TemplateFormPageComponent implements OnInit {
     this.distributionError.set(null)
   }
 
-  onDrop(event: CdkDragDrop<BlockDraft[]>): void {
+  onDrop(event: CdkDragDrop<TemplateBlockDraft[]>): void {
     const updated = [...this.blocks()]
     moveItemInArray(updated, event.previousIndex, event.currentIndex)
     this.blocks.set(updated.map((b, i) => ({ ...b, order: i + 1 })))
@@ -897,7 +447,7 @@ export class TemplateFormPageComponent implements OnInit {
     this.blocksDirty.set(true)
   }
 
-  onPercentChange(block: BlockDraft, value: number | null): void {
+  onPercentChange(block: TemplateBlockDraft, value: number | null): void {
     block.durationPercent = value ?? 0
     this.blocks.update((arr) => [...arr])
     this.blocksDirty.set(true)
@@ -931,7 +481,7 @@ export class TemplateFormPageComponent implements OnInit {
     }
   }
 
-  setBlockDurationMode(block: BlockDraft, mode: BlockDurationMode): void {
+  setBlockDurationMode(block: TemplateBlockDraft, mode: BlockDurationMode): void {
     if (block.durationMode === mode || (mode === 'percent' && !this.hasTotalDuration())) return
     block.durationMode = mode
     if (mode === 'fixed') {
@@ -945,7 +495,7 @@ export class TemplateFormPageComponent implements OnInit {
     this.distributionError.set(null)
   }
 
-  onDurationChange(block: BlockDraft, seconds: number): void {
+  onDurationChange(block: TemplateBlockDraft, seconds: number): void {
     block.durationSeconds = seconds
     this.markBlocksChanged()
     this.distributionError.set(null)
@@ -965,13 +515,13 @@ export class TemplateFormPageComponent implements OnInit {
     return Number.isInteger(value) ? String(value) : value.toFixed(1)
   }
 
-  setBlockMode(block: BlockDraft, mode: BlockMode): void {
+  setBlockMode(block: TemplateBlockDraft, mode: BlockMode): void {
     if (block.mode === mode) return
     block.mode = mode
     this.onBlockModeChange(block)
   }
 
-  onBlockModeChange(block: BlockDraft): void {
+  onBlockModeChange(block: TemplateBlockDraft): void {
     if (block.mode === 'pinned') {
       block.exerciseId = null
       block.exerciseName = null
@@ -1055,7 +605,7 @@ export class TemplateFormPageComponent implements OnInit {
     }
   }
 
-  clearPinnedExercise(block: BlockDraft): void {
+  clearPinnedExercise(block: TemplateBlockDraft): void {
     block.exerciseId = null
     block.exerciseName = null
     this.markBlocksChanged()

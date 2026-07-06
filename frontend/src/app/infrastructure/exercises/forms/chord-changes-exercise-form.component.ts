@@ -21,12 +21,13 @@ import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Toast } from 'primeng/toast'
 import { Skeleton } from 'primeng/skeleton'
 import { AutoComplete } from 'primeng/autocomplete'
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop'
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import {
   ValidationSummaryComponent,
   ValidationItem,
 } from '../../shared/validation-summary.component'
+import { OrderedListComponent, type OrderedListItem } from '../../shared/ordered-list.component'
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { ChordProgressionFormComponent } from '../../library/chord-progression-form.component'
 import { ChordFingeringPickerComponent } from '../../library/chord-fingering-picker.component'
@@ -74,8 +75,8 @@ interface ChordRef {
     Toast,
     Skeleton,
     AutoComplete,
-    DragDropModule,
     ValidationSummaryComponent,
+    OrderedListComponent,
     ExerciseFormBaseFieldsComponent,
     ChordProgressionFormComponent,
     ChordFingeringPickerComponent,
@@ -188,63 +189,6 @@ interface ChordRef {
         flex: 1;
         font-size: 14px;
         color: var(--text-color);
-      }
-      .chord-drag-list {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .chord-drag-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 4px 8px;
-        background: var(--surface-hover);
-        border: 1px solid transparent;
-        border-radius: 4px;
-        transition: border-color 0.15s;
-      }
-      .chord-drag-item:hover {
-        border-color: var(--surface-border);
-      }
-      .chord-drag-handle {
-        cursor: grab;
-        color: var(--text-color-secondary);
-        display: flex;
-        align-items: center;
-        flex-shrink: 0;
-      }
-      .chord-drag-handle:active {
-        cursor: grabbing;
-      }
-      .chord-drag-name {
-        flex: 1;
-        font-size: 14px;
-        color: var(--text-color);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .cdk-drag-preview {
-        background: var(--surface-card);
-        border: 1px solid var(--primary-color);
-        border-radius: 4px;
-        padding: 4px 8px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-      }
-      .cdk-drag-placeholder {
-        background: var(--surface-border);
-        border-radius: 4px;
-        opacity: 0.4;
-      }
-      .cdk-drag-animating {
-        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
-      }
-      .chord-drag-list.cdk-drop-list-dragging .chord-drag-item:not(.cdk-drag-placeholder) {
-        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
       }
       @media (max-width: 767px) {
         .page-content {
@@ -456,20 +400,10 @@ interface ChordRef {
                 <label for="field-sequence">{{
                   'exercise.chord_changes.sequence' | translate
                 }}</label>
-                <div
-                  cdkDropList
-                  (cdkDropListDropped)="onSequenceDrop($event)"
-                  class="chord-drag-list"
-                >
-                  @for (chord of fixedSequence(); track chord.id) {
-                    <div cdkDrag class="chord-drag-item">
-                      <span class="chord-drag-handle" cdkDragHandle>
-                        <i class="pi pi-bars"></i>
-                      </span>
-                      <span class="chord-drag-name">{{ chord.name }}</span>
-                    </div>
-                  }
-                </div>
+                <app-ordered-list
+                  [items]="fixedSequenceItems()"
+                  (dropped)="onSequenceDrop($event)"
+                />
               </div>
             }
 
@@ -645,6 +579,9 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   readonly chordSearchResults = signal<Chord[]>([])
   readonly selectedChords = signal<ChordRef[]>([])
   readonly fixedSequence = signal<Chord[]>([])
+  readonly fixedSequenceItems = computed<OrderedListItem[]>(() =>
+    this.fixedSequence().map((chord) => ({ id: chord.id, label: chord.name })),
+  )
   readonly sourceProgressionId = signal<string | null>(null)
   readonly savingAsProgression = signal(false)
   readonly loadingFromProgression = signal(false)
@@ -804,7 +741,7 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     this.form.controls.chordCount.setValue(this.selectedChords().length)
   }
 
-  onSequenceDrop(event: CdkDragDrop<Chord[]>): void {
+  onSequenceDrop(event: CdkDragDrop<OrderedListItem[]>): void {
     const seq = [...this.fixedSequence()]
     moveItemInArray(seq, event.previousIndex, event.currentIndex)
     this.fixedSequence.set(seq)

@@ -7,11 +7,11 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
-import { Editor } from 'primeng/editor'
 import { InputNumber } from 'primeng/inputnumber'
 import { Select } from 'primeng/select'
 import { BpmInputComponent } from '../../shared/bpm-input.component'
 import { CriteriaListFieldComponent } from '../../shared/criteria-list-field.component'
+import { RichTextEditorComponent } from '../../shared/rich-text-editor.component'
 import type { CriterionType, SuccessCriterion } from '../../../domain/success-criterion'
 
 function editorValue(html: string | null): string | null {
@@ -36,8 +36,8 @@ function editorValue(html: string | null): string | null {
     Select,
     InputNumber,
     BpmInputComponent,
-    Editor,
     CriteriaListFieldComponent,
+    RichTextEditorComponent,
   ],
   styles: [
     `
@@ -120,52 +120,11 @@ function editorValue(html: string | null): string | null {
 
     @switch (selectedType()) {
       @case ('free') {
-        <p-editor
+        <app-rich-text-editor
           id="field-criterion-editor"
           [formControl]="editorControl"
-          [style]="{ height: '100px' }"
-        >
-          <ng-template #header>
-            <span class="ql-formats">
-              <select class="ql-header">
-                <option value="1"></option>
-                <option value="2"></option>
-                <option value="3"></option>
-                <option selected></option>
-              </select>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-bold"></button>
-              <button type="button" class="ql-italic"></button>
-              <button type="button" class="ql-underline"></button>
-              <button type="button" class="ql-strike"></button>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-list" value="ordered"></button>
-              <button type="button" class="ql-list" value="bullet"></button>
-              <button type="button" class="ql-indent" value="-1"></button>
-              <button type="button" class="ql-indent" value="+1"></button>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-blockquote"></button>
-              <button type="button" class="ql-code-block"></button>
-            </span>
-            <span class="ql-formats">
-              <select class="ql-align"></select>
-            </span>
-            <span class="ql-formats">
-              <select class="ql-color"></select>
-              <select class="ql-background"></select>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-link"></button>
-              <button type="button" class="ql-image"></button>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-clean"></button>
-            </span>
-          </ng-template>
-        </p-editor>
+          height="100px"
+        />
       }
       @case ('bpm_target') {
         <p class="criterion-hint">

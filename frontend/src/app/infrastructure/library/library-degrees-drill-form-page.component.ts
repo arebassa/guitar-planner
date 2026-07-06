@@ -1,11 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
 import { Router, ActivatedRoute } from '@angular/router'
-import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
-import { Skeleton } from 'primeng/skeleton'
-import { Message } from 'primeng/message'
+import { TranslateService } from '@ngx-translate/core'
 import { Toast } from 'primeng/toast'
 import { MessageService } from 'primeng/api'
+import {
+  FormPageShellComponent,
+  FormPageShellContentDirective,
+} from '../shared/form-page-shell.component'
 import {
   DegreesDrillFormComponent,
   type DegreesDrillFormValue,
@@ -16,86 +17,35 @@ import type { DegreesDrill } from '../../domain/degrees-drill'
 @Component({
   selector: 'app-library-degrees-drill-form-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Skeleton, Message, Toast, DegreesDrillFormComponent],
-  providers: [MessageService],
-  styles: [
-    `
-      .sticky-header {
-        position: sticky;
-        top: var(--topnav-height, 56px);
-        z-index: 99;
-        background: var(--surface-card);
-        border-bottom: 1px solid var(--surface-border);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      }
-      .sticky-header__bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 24px;
-        gap: 16px;
-      }
-      .page-title {
-        margin: 0;
-        font-size: var(--text-lg);
-        font-weight: 700;
-        flex: 1;
-      }
-      .page-content {
-        max-width: 640px;
-        margin: 0 auto;
-        padding: 0 0 48px;
-      }
-      .mb-4 {
-        margin-bottom: 16px;
-      }
-      @media (max-width: 767px) {
-        .page-content {
-          padding: 0 0 32px;
-        }
-      }
-    `,
+  imports: [
+    Toast,
+    FormPageShellComponent,
+    FormPageShellContentDirective,
+    DegreesDrillFormComponent,
   ],
+  providers: [MessageService],
   template: `
     <p-toast />
 
-    <div class="sticky-header">
-      <div class="sticky-header__bar">
-        <p-button
-          [text]="true"
-          icon="pi pi-arrow-left"
-          [ariaLabel]="'action.back' | translate"
-          (onClick)="navigateBack()"
-        />
-        <h1 class="page-title">
-          {{
-            (drillId() ? 'library.degrees_drill.edit_title' : 'library.degrees_drill.new_title')
-              | translate
-          }}
-        </h1>
-      </div>
-    </div>
-
-    @if (loading()) {
-      <div class="page-content">
-        <p-skeleton height="56px" styleClass="mb-4" />
-        <p-skeleton height="160px" styleClass="mb-4" />
-        <p-skeleton height="120px" />
-      </div>
-    } @else if (loadError()) {
-      <div class="page-content">
-        <p-message severity="error" [text]="'library.degrees_drill.load_error' | translate" />
-      </div>
-    } @else {
-      <div class="page-content">
+    <app-form-page-shell
+      [titleKey]="
+        drillId() ? 'library.degrees_drill.edit_title' : 'library.degrees_drill.new_title'
+      "
+      [loading]="loading()"
+      [loadError]="loadError()"
+      loadErrorKey="library.degrees_drill.load_error"
+      largeSkeletonHeight="160px"
+      (back)="navigateBack()"
+    >
+      <ng-template formPageShellContent>
         <app-degrees-drill-form
           [initialValue]="drill()"
           [saving]="saving()"
           (formSaved)="onSaved($event)"
           (cancelled)="navigateBack()"
         />
-      </div>
-    }
+      </ng-template>
+    </app-form-page-shell>
   `,
 })
 export class LibraryDegreesDrillFormPageComponent implements OnInit {

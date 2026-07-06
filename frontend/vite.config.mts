@@ -11,6 +11,13 @@ export default defineConfig(({ mode }) => ({
       '@domain': fileURLToPath(new URL('./src/app/domain', import.meta.url)),
       '@application': fileURLToPath(new URL('./src/app/application', import.meta.url)),
       '@infrastructure': fileURLToPath(new URL('./src/app/infrastructure', import.meta.url)),
+      ...(mode === 'test'
+        ? {
+            'primeng/editor': fileURLToPath(
+              new URL('./src/testing/primeng-editor.mock.ts', import.meta.url),
+            ),
+          }
+        : {}),
     },
   },
   test: {

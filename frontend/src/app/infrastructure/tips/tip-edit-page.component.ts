@@ -3,15 +3,15 @@ import { FormsModule } from '@angular/forms'
 import { Router, ActivatedRoute } from '@angular/router'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Editor } from 'primeng/editor'
 import { Message } from 'primeng/message'
 import { TipService } from '../../application/tip.service'
 import type { Tip } from '../../domain/tip'
+import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 
 @Component({
   selector: 'app-tip-edit-page',
   standalone: true,
-  imports: [TranslatePipe, FormsModule, Button, Editor, Message],
+  imports: [TranslatePipe, FormsModule, Button, RichTextEditorComponent, Message],
   template: `
     <div class="page-content">
       <div class="section-header">
@@ -32,24 +32,7 @@ import type { Tip } from '../../domain/tip'
         <div class="card">
           <div class="field">
             <label>{{ 'tip.content' | translate }}</label>
-            <p-editor [(ngModel)]="content" name="content" [style]="{ height: '200px' }">
-              <ng-template #header>
-                <span class="ql-formats">
-                  <button type="button" class="ql-bold"></button>
-                  <button type="button" class="ql-italic"></button>
-                  <button type="button" class="ql-underline"></button>
-                  <button type="button" class="ql-strike"></button>
-                </span>
-                <span class="ql-formats">
-                  <button type="button" class="ql-list" value="ordered"></button>
-                  <button type="button" class="ql-list" value="bullet"></button>
-                </span>
-                <span class="ql-formats">
-                  <button type="button" class="ql-link"></button>
-                  <button type="button" class="ql-clean"></button>
-                </span>
-              </ng-template>
-            </p-editor>
+            <app-rich-text-editor [(ngModel)]="content" name="content" height="200px" />
           </div>
           <div style="display:flex;gap:10px;margin-top:14px">
             <p-button [label]="'tip.save' | translate" (onClick)="save()" [disabled]="isEmpty()" />

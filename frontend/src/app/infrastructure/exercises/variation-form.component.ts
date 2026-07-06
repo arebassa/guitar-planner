@@ -4,9 +4,9 @@ import { TranslateService, TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { InputNumber } from 'primeng/inputnumber'
 import { Button } from 'primeng/button'
-import { Editor } from 'primeng/editor'
 import { Tooltip } from 'primeng/tooltip'
 import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
+import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 import type { CreateVariationInput, Variation } from '../../domain/variation'
 
 @Component({
@@ -18,9 +18,9 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
     InputText,
     InputNumber,
     Button,
-    Editor,
     Tooltip,
     ValidationSummaryComponent,
+    RichTextEditorComponent,
   ],
   styles: [
     `
@@ -59,47 +59,7 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
       </div>
       <div class="field">
         <label>{{ 'variation.description' | translate }}</label>
-        <p-editor [(ngModel)]="description" name="description" [style]="{ height: '110px' }">
-          <ng-template #header>
-            <span class="ql-formats">
-              <button type="button" class="ql-bold"></button>
-              <button type="button" class="ql-italic"></button>
-              <button type="button" class="ql-underline"></button>
-              <button type="button" class="ql-strike"></button>
-            </span>
-            <span class="ql-formats">
-              <select class="ql-color"></select>
-              <select class="ql-background"></select>
-            </span>
-            <span class="ql-formats">
-              <select class="ql-header">
-                <option value="1"></option>
-                <option value="2"></option>
-                <option value="3"></option>
-                <option selected></option>
-              </select>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-list" value="ordered"></button>
-              <button type="button" class="ql-list" value="bullet"></button>
-              <button type="button" class="ql-indent" value="-1"></button>
-              <button type="button" class="ql-indent" value="+1"></button>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-blockquote"></button>
-              <button type="button" class="ql-code-block"></button>
-            </span>
-            <span class="ql-formats">
-              <select class="ql-align"></select>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-link"></button>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-clean"></button>
-            </span>
-          </ng-template>
-        </p-editor>
+        <app-rich-text-editor [(ngModel)]="description" name="description" height="110px" />
       </div>
       <div class="row2">
         <div class="field">
@@ -143,47 +103,7 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
       </div>
       <div class="field">
         <label>{{ 'variation.notes' | translate }}</label>
-        <p-editor [(ngModel)]="notes" name="notes" [style]="{ height: '110px' }">
-          <ng-template #header>
-            <span class="ql-formats">
-              <button type="button" class="ql-bold"></button>
-              <button type="button" class="ql-italic"></button>
-              <button type="button" class="ql-underline"></button>
-              <button type="button" class="ql-strike"></button>
-            </span>
-            <span class="ql-formats">
-              <select class="ql-color"></select>
-              <select class="ql-background"></select>
-            </span>
-            <span class="ql-formats">
-              <select class="ql-header">
-                <option value="1"></option>
-                <option value="2"></option>
-                <option value="3"></option>
-                <option selected></option>
-              </select>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-list" value="ordered"></button>
-              <button type="button" class="ql-list" value="bullet"></button>
-              <button type="button" class="ql-indent" value="-1"></button>
-              <button type="button" class="ql-indent" value="+1"></button>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-blockquote"></button>
-              <button type="button" class="ql-code-block"></button>
-            </span>
-            <span class="ql-formats">
-              <select class="ql-align"></select>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-link"></button>
-            </span>
-            <span class="ql-formats">
-              <button type="button" class="ql-clean"></button>
-            </span>
-          </ng-template>
-        </p-editor>
+        <app-rich-text-editor [(ngModel)]="notes" name="notes" height="110px" />
       </div>
       <app-validation-summary [items]="pendingValidations" />
       <div class="form-actions">

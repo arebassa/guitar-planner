@@ -3,14 +3,12 @@ import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { InputText } from 'primeng/inputtext'
-import { Message } from 'primeng/message'
-import { Skeleton } from 'primeng/skeleton'
 
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { Tooltip } from 'primeng/tooltip'
+import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { ScaleTypeService } from '../../application/scale-type.service'
 import type { ScaleTypeWithCount } from '../../domain/scale'
 import { INTERVAL_LABELS } from '../../domain/scale'
@@ -22,12 +20,10 @@ import { INTERVAL_LABELS } from '../../domain/scale'
     FormsModule,
     TranslatePipe,
     Button,
-    InputText,
-    Message,
-    Skeleton,
     Toast,
     ConfirmDialog,
     Tooltip,
+    LibraryIndexShellComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -189,63 +185,27 @@ import { INTERVAL_LABELS } from '../../domain/scale'
     <p-toast />
     <p-confirmdialog />
 
-    <div class="page-layout">
-      <div class="main-area">
-        <div class="page-header">
-          <div class="header-text">
-            <h1 class="page-title">{{ 'library.scale_type.title' | translate }}</h1>
-            <p class="page-subtitle">{{ 'library.scale_type.subtitle' | translate }}</p>
-          </div>
-          <div class="header-actions">
-            @if (viewMode() === 'list') {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-th-large"
-                [ariaLabel]="'library.view_grid' | translate"
-                (onClick)="viewMode.set('grid')"
-              />
-            } @else {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-list"
-                [ariaLabel]="'library.view_list' | translate"
-                (onClick)="viewMode.set('list')"
-              />
-            }
-            <p-button
-              icon="pi pi-plus"
-              [label]="'library.scale_type.new' | translate"
-              (onClick)="router.navigate(['/library/scale-types/new'])"
-            />
-          </div>
-        </div>
-
-        <div class="search-bar">
-          <input
-            pInputText
-            class="search-input"
-            [placeholder]="'library.scale_type.search_placeholder' | translate"
-            [(ngModel)]="searchQuery"
-            (input)="load()"
-          />
-        </div>
-
-        @if (loading()) {
-          @for (_ of [1, 2, 3, 4, 5]; track $index) {
-            <p-skeleton height="52px" styleClass="w-full" />
-          }
-        } @else if (scaleTypes().length === 0) {
-          <p-message
-            severity="info"
-            [text]="
-              searchQuery
-                ? ('library.scale_type.empty_filtered' | translate)
-                : ('library.scale_type.empty' | translate)
-            "
-          />
-        } @else if (viewMode() === 'list') {
+    <app-library-index-shell
+      titleKey="library.scale_type.title"
+      subtitleKey="library.scale_type.subtitle"
+      searchPlaceholderKey="library.scale_type.search_placeholder"
+      emptyKey="library.scale_type.empty"
+      emptyFilteredKey="library.scale_type.empty_filtered"
+      clearFiltersKey="library.scale_type.filter.clear"
+      newLabelKey="library.scale_type.new"
+      [viewMode]="viewMode()"
+      [loading]="loading()"
+      [hasItems]="scaleTypes().length > 0"
+      [hasActiveFilters]="searchQuery.length > 0"
+      [searchQuery]="searchQuery"
+      skeletonHeight="52px"
+      (viewModeChange)="viewMode.set($event)"
+      (searchQueryChange)="onSearch($event)"
+      (clearFilters)="clearFilters()"
+      (create)="router.navigate(['/library/scale-types/new'])"
+    >
+      <ng-container index-content>
+        @if (viewMode() === 'list') {
           <div class="type-list">
             @for (st of scaleTypes(); track st.id) {
               <div class="type-row">
@@ -322,8 +282,8 @@ import { INTERVAL_LABELS } from '../../domain/scale'
             }
           </div>
         }
-      </div>
-    </div>
+      </ng-container>
+    </app-library-index-shell>
   `,
 })
 export class LibraryScaleTypesPageComponent implements OnInit {
@@ -340,6 +300,16 @@ export class LibraryScaleTypesPageComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.load()
+  }
+
+  onSearch(value: string): void {
+    this.searchQuery = value
+    void this.load()
+  }
+
+  clearFilters(): void {
+    this.searchQuery = ''
+    void this.load()
   }
 
   intervalLabels(intervals: number[]): string[] {

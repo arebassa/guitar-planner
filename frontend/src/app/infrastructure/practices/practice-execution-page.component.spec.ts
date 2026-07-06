@@ -373,6 +373,32 @@ describe('PracticeExecutionPageComponent', () => {
     expect(comp.fretboardCompleted()).toBe(false)
   })
 
+  it('asks interactive exercise components to finish before registering them', async () => {
+    comp.practice.set(
+      practice([
+        planned({
+          snapshotExerciseType: 'chord_progression',
+          snapshotSuccessCriteria: null,
+        }),
+      ]),
+    )
+
+    comp.onDoneClicked()
+
+    expect(comp.finishRequest()).toBe(1)
+    expect(practiceSvc.execute).not.toHaveBeenCalled()
+
+    comp.onSweepCompleted({ met: true })
+    comp.rating.set(4)
+    await comp.onDoneClicked()
+
+    expect(practiceSvc.execute).toHaveBeenCalledWith(
+      'practice-1',
+      'pe-1',
+      expect.objectContaining({ rating: 4, criteriaMet: true }),
+    )
+  })
+
   it('skips exercises and can skip active rest', async () => {
     comp.practice.set(practice())
     comp.restCountdown.set(20)

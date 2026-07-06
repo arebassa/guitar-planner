@@ -3,14 +3,12 @@ import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Message } from 'primeng/message'
-import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { InputText } from 'primeng/inputtext'
 import { Checkbox } from 'primeng/checkbox'
 import { Tag } from 'primeng/tag'
 import { ConfirmationService, MessageService } from 'primeng/api'
+import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
 
@@ -46,13 +44,11 @@ const QUALITY_GROUPS = [
     FormsModule,
     TranslatePipe,
     Button,
-    Message,
-    Skeleton,
     Toast,
     ConfirmDialog,
-    InputText,
     Checkbox,
     Tag,
+    LibraryIndexShellComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -421,15 +417,28 @@ const QUALITY_GROUPS = [
     <p-toast />
     <p-confirmdialog />
 
-    <div class="page-layout">
-      <!-- Filter panel -->
-      <aside class="filter-panel">
-        <div class="filter-section">
-          <button class="clear-btn" [class.active]="hasActiveFilters()" (click)="clearFilters()">
-            {{ 'library.chord.filter.clear' | translate }}
-          </button>
-        </div>
-
+    <app-library-index-shell
+      titleKey="library.chord.title"
+      subtitleKey="library.chord.subtitle"
+      searchPlaceholderKey="library.chord.search_placeholder"
+      emptyKey="library.chord.empty"
+      emptyFilteredKey="library.chord.empty_filtered"
+      clearFiltersKey="library.chord.filter.clear"
+      newLabelKey="library.chord.new"
+      viewGridAriaLabelKey="library.chord.view_grid"
+      viewListAriaLabelKey="library.chord.view_table"
+      [viewMode]="viewMode()"
+      [loading]="loading()"
+      [hasItems]="filteredChords().length > 0"
+      [hasActiveFilters]="hasActiveFilters()"
+      [searchQuery]="searchQuery()"
+      skeletonHeight="44px"
+      (viewModeChange)="viewMode.set($event)"
+      (searchQueryChange)="searchQuery.set($event)"
+      (clearFilters)="clearFilters()"
+      (create)="router.navigate(['/library/chords/new'])"
+    >
+      <div filters>
         <!-- Root filter -->
         <div class="filter-section">
           <span class="filter-section-title">{{ 'library.chord.filter.root' | translate }}</span>
@@ -517,67 +526,10 @@ const QUALITY_GROUPS = [
             </div>
           </div>
         }
-      </aside>
+      </div>
 
-      <!-- Main area -->
-      <div class="main-area">
-        <!-- Page header -->
-        <div class="page-header">
-          <div class="header-text">
-            <h1 class="page-title">{{ 'library.chord.title' | translate }}</h1>
-            <p class="page-subtitle">{{ 'library.chord.subtitle' | translate }}</p>
-          </div>
-          <div class="header-actions">
-            @if (viewMode() === 'table') {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-th-large"
-                [ariaLabel]="'library.chord.view_grid' | translate"
-                (onClick)="viewMode.set('grid')"
-              />
-            } @else {
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-list"
-                [ariaLabel]="'library.chord.view_table' | translate"
-                (onClick)="viewMode.set('table')"
-              />
-            }
-            <p-button
-              icon="pi pi-plus"
-              [label]="'library.chord.new' | translate"
-              (onClick)="router.navigate(['/library/chords/new'])"
-            />
-          </div>
-        </div>
-
-        <!-- Search -->
-        <div class="search-bar">
-          <input
-            pInputText
-            class="search-input"
-            [placeholder]="'library.chord.search_placeholder' | translate"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
-          />
-        </div>
-
-        @if (loading()) {
-          @for (_ of [1, 2, 3, 4, 5]; track $index) {
-            <p-skeleton height="44px" styleClass="w-full" />
-          }
-        } @else if (filteredChords().length === 0) {
-          <p-message
-            severity="info"
-            [text]="
-              allChords().length === 0
-                ? ('library.chord.empty' | translate)
-                : ('library.chord.empty_filtered' | translate)
-            "
-          />
-        } @else if (viewMode() === 'table') {
+      <ng-container index-content>
+        @if (viewMode() === 'list') {
           <!-- List mode (card rows) -->
           <div class="chord-list">
             @for (chord of filteredChords(); track chord.id) {
@@ -675,8 +627,8 @@ const QUALITY_GROUPS = [
             }
           </div>
         }
-      </div>
-    </div>
+      </ng-container>
+    </app-library-index-shell>
   `,
 })
 export class LibraryChordsPageComponent implements OnInit {
@@ -700,7 +652,7 @@ export class LibraryChordsPageComponent implements OnInit {
   readonly selectedQualities = signal<Set<string>>(new Set())
   readonly selectedDifficulties = signal<Set<number>>(new Set())
   readonly selectedTags = signal<Set<string>>(new Set())
-  readonly viewMode = signal<'table' | 'grid'>('table')
+  readonly viewMode = signal<'list' | 'grid'>('list')
 
   readonly selectedRoots = computed<Set<string>>(() => {
     const naturals = this.selectedRootNaturals()

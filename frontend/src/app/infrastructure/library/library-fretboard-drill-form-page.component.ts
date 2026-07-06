@@ -5,6 +5,10 @@ import { Button } from 'primeng/button'
 import { Card } from 'primeng/card'
 import { Toast } from 'primeng/toast'
 import { MessageService } from 'primeng/api'
+import {
+  FormPageShellComponent,
+  FormPageShellContentDirective,
+} from '../shared/form-page-shell.component'
 import { FretboardDrillService } from '../../application/fretboard-drill.service'
 import {
   FretboardDrillFormComponent,
@@ -15,72 +19,39 @@ import type { FretboardDrill } from '../../domain/fretboard-drill'
 @Component({
   selector: 'app-library-fretboard-drill-form-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Card, Toast, FretboardDrillFormComponent],
-  providers: [MessageService],
-  styles: [
-    `
-      .sticky-header {
-        position: sticky;
-        top: var(--topnav-height, 56px);
-        z-index: 99;
-        background: var(--surface-card);
-        border-bottom: 1px solid var(--surface-border);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      }
-      .sticky-header__bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 24px;
-        gap: 16px;
-      }
-      .sticky-header__bar h1 {
-        margin: 0;
-        font-size: 1.2rem;
-        font-weight: 700;
-        flex: 1;
-      }
-      .page-content {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        padding: 24px;
-      }
-      @media (max-width: 767px) {
-        .page-content {
-          padding: 16px;
-        }
-      }
-    `,
+  imports: [
+    TranslatePipe,
+    Button,
+    Card,
+    Toast,
+    FormPageShellComponent,
+    FormPageShellContentDirective,
+    FretboardDrillFormComponent,
   ],
+  providers: [MessageService],
   template: `
     <p-toast />
 
-    <div class="sticky-header">
-      <div class="sticky-header__bar">
-        <p-button [text]="true" icon="pi pi-arrow-left" (onClick)="navigateBack()" />
-        <h1>
-          @if (isEditMode()) {
-            {{ drill()?.name }}
-          } @else {
-            {{ 'library.fretboard_drill.new' | translate }}
-          }
-        </h1>
-        <p-button
-          [label]="'action.save' | translate"
-          [disabled]="!formValue()"
-          (onClick)="onSave()"
-        />
-      </div>
-    </div>
+    <app-form-page-shell
+      titleKey="library.fretboard_drill.new"
+      [titleText]="isEditMode() ? (drill()?.name ?? '') : null"
+      [loading]="!loaded()"
+      contentWidth="fluid"
+      (back)="navigateBack()"
+    >
+      <p-button
+        header-actions
+        [label]="'action.save' | translate"
+        [disabled]="!formValue()"
+        (onClick)="onSave()"
+      />
 
-    <div class="page-content">
-      <p-card>
-        @if (loaded()) {
+      <ng-template formPageShellContent>
+        <p-card>
           <app-fretboard-drill-form [drill]="drill()" (formChange)="onFormChange($event)" />
-        }
-      </p-card>
-    </div>
+        </p-card>
+      </ng-template>
+    </app-form-page-shell>
   `,
 })
 export class LibraryFretboardDrillFormPageComponent implements OnInit {

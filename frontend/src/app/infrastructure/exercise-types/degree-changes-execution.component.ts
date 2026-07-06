@@ -3,9 +3,11 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   Output,
+  SimpleChanges,
   computed,
   inject,
   signal,
@@ -422,12 +424,13 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
     </div>
   `,
 })
-export class DegreeChangesExecutionComponent implements OnInit, OnDestroy {
+export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnChanges {
   @Input({ required: true }) payload!: DegreeChangesPayloadV1
   @Input({ required: true }) drill!: DegreesDrill
   @Input() bpm: number | null = null
   @Input({ required: true }) successCriterion!: SuccessCriterionPayload
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() finishRequest = 0
   @Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
 
   private readonly scaleService = inject(ScaleService)
@@ -435,6 +438,12 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy {
 
   readonly scale = signal<Scale | null>(null)
   readonly scaleLoading = signal(true)
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const finishChange = changes['finishRequest']
+    if (!finishChange || finishChange.firstChange || this.phase() !== 'executing') return
+    this.finishEarly()
+  }
 
   readonly phase = signal<'executing' | 'rating'>('executing')
 
