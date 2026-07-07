@@ -128,6 +128,7 @@ describe('library list pages', () => {
   let confirm: { confirm: Mock }
   let bookService: {
     getAll: Mock<() => Promise<Book[]>>
+    create: Mock<() => Promise<Book>>
     delete: Mock<() => Promise<{ referencingExercises: number }>>
   }
   let categoryService: { getAll: Mock<() => Promise<CategoryTreeNode[]>> }
@@ -142,6 +143,7 @@ describe('library list pages', () => {
   let checklistService: {
     getAll: Mock<() => Promise<ChecklistTemplate[]>>
     getTags: Mock<() => Promise<string[]>>
+    create: Mock<() => Promise<ChecklistTemplate>>
     delete: Mock<() => Promise<void>>
   }
   let sweepService: {
@@ -163,6 +165,7 @@ describe('library list pages', () => {
     confirm = { confirm: vi.fn() }
     bookService = {
       getAll: vi.fn<() => Promise<Book[]>>().mockResolvedValue([BOOK]),
+      create: vi.fn<() => Promise<Book>>().mockResolvedValue({ ...BOOK, id: 'book-copy' }),
       delete: vi.fn<() => Promise<{ referencingExercises: number }>>().mockResolvedValue({
         referencingExercises: 0,
       }),
@@ -185,6 +188,9 @@ describe('library list pages', () => {
     checklistService = {
       getAll: vi.fn<() => Promise<ChecklistTemplate[]>>().mockResolvedValue([CHECKLIST]),
       getTags: vi.fn<() => Promise<string[]>>().mockResolvedValue(['warmup', 'hands']),
+      create: vi
+        .fn<() => Promise<ChecklistTemplate>>()
+        .mockResolvedValue({ ...CHECKLIST, id: 'check-copy' }),
       delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     sweepService = {
@@ -269,6 +275,20 @@ describe('library list pages', () => {
     expect(bookService.getAll).toHaveBeenCalled()
   })
 
+  it('duplicates books and opens the copy for editing', async () => {
+    const comp = createComponent(LibraryBooksPageComponent)
+
+    await comp.duplicateBook(BOOK)
+
+    expect(bookService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'library.book.duplicate_prefix Modern Method',
+        categoryIds: ['cat-1'],
+      }),
+    )
+    expect(router.navigate).toHaveBeenCalledWith(['/library/books', 'book-copy', 'edit'])
+  })
+
   it('loads scales and sends selected filters to the service', async () => {
     const comp = createComponent(LibraryScalesPageComponent)
 
@@ -335,6 +355,26 @@ describe('library list pages', () => {
 
     expect(checklistService.delete).toHaveBeenCalledWith('check-1')
     expect(checklistService.getAll).toHaveBeenCalled()
+  })
+
+  it('views and duplicates checklist templates', async () => {
+    const comp = createComponent(LibraryChecklistTemplatesPageComponent)
+
+    comp.viewTemplate(CHECKLIST)
+    await comp.duplicateTemplate(CHECKLIST)
+
+    expect(router.navigate).toHaveBeenCalledWith(['/library/checklist-templates', 'check-1'])
+    expect(checklistService.create).toHaveBeenCalledWith({
+      name: 'library.checklist_template.duplicate_prefix Warmup checklist',
+      description: '<p>Hands</p>',
+      tags: ['warmup', 'hands'],
+      items: ['Tune', 'Stretch'],
+    })
+    expect(router.navigate).toHaveBeenCalledWith([
+      '/library/checklist-templates',
+      'check-copy',
+      'edit',
+    ])
   })
 
   it('loads and filters sweep drills by timer mode', async () => {

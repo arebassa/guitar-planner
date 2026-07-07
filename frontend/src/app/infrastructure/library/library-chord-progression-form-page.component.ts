@@ -76,15 +76,19 @@ import type { ChordProgression } from '../../domain/chord-progression'
         <h1>
           @if (isEditMode()) {
             {{ progression()?.name }}
+          } @else if (viewOnly()) {
+            {{ 'library.chord_progression.view_title' | translate }}
           } @else {
             {{ 'library.chord_progression.new' | translate }}
           }
         </h1>
-        <p-button
-          [label]="'action.save' | translate"
-          [disabled]="form.invalid || !isTouched()"
-          (onClick)="onSave()"
-        />
+        @if (!viewOnly()) {
+          <p-button
+            [label]="'action.save' | translate"
+            [disabled]="form.invalid || !isTouched()"
+            (onClick)="onSave()"
+          />
+        }
       </div>
       <app-validation-summary [items]="pendingValidations()" />
     </div>
@@ -109,6 +113,7 @@ export class LibraryChordProgressionFormPageComponent implements OnInit {
   readonly isEditMode = computed(() => this.progression() !== null)
   readonly isTouched = signal(false)
   readonly loaded = signal(false)
+  readonly viewOnly = signal(false)
 
   readonly form = new FormGroup({ ...createChordProgressionFormControls() })
   private readonly formStatus = toSignal(this.form.statusChanges, {
@@ -135,6 +140,7 @@ export class LibraryChordProgressionFormPageComponent implements OnInit {
   })
 
   async ngOnInit(): Promise<void> {
+    this.viewOnly.set(!!this.route.snapshot.data['viewOnly'])
     const id = this.route.snapshot.paramMap.get('id')
     if (id) {
       try {
@@ -145,6 +151,7 @@ export class LibraryChordProgressionFormPageComponent implements OnInit {
           chords: p.chords,
           key: p.key,
         })
+        if (this.viewOnly()) this.form.disable({ emitEvent: false })
       } catch {
         this.messageService.add({
           severity: 'error',
@@ -157,6 +164,7 @@ export class LibraryChordProgressionFormPageComponent implements OnInit {
   }
 
   async onSave(): Promise<void> {
+    if (this.viewOnly()) return
     this.isTouched.set(true)
     if (this.form.invalid) return
     const payload = extractChordProgressionPayload(this.form)

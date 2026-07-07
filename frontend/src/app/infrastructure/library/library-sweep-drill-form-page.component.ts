@@ -20,7 +20,13 @@ import type { SweepDrill } from '../../domain/sweep-drill'
     <p-toast />
 
     <app-form-page-shell
-      [titleKey]="drillId() ? 'library.sweep_drill.edit_title' : 'library.sweep_drill.new_title'"
+      [titleKey]="
+        viewOnly()
+          ? 'library.sweep_drill.view_title'
+          : drillId()
+            ? 'library.sweep_drill.edit_title'
+            : 'library.sweep_drill.new_title'
+      "
       [loading]="loading()"
       largeSkeletonHeight="120px"
       (back)="navigateBack()"
@@ -29,6 +35,7 @@ import type { SweepDrill } from '../../domain/sweep-drill'
         <app-sweep-drill-form
           [initialValue]="drill()"
           [saving]="saving()"
+          [readOnly]="viewOnly()"
           (formSaved)="onSaved($event)"
           (cancelled)="navigateBack()"
         />
@@ -47,8 +54,10 @@ export class LibrarySweepDrillFormPageComponent implements OnInit {
   readonly drill = signal<SweepDrill | null>(null)
   readonly saving = signal(false)
   readonly loading = signal(false)
+  readonly viewOnly = signal(false)
 
   async ngOnInit(): Promise<void> {
+    this.viewOnly.set(!!this.route.snapshot.data['viewOnly'])
     const id = this.route.snapshot.paramMap.get('id')
     if (!id) return
     this.loading.set(true)
@@ -69,6 +78,7 @@ export class LibrarySweepDrillFormPageComponent implements OnInit {
   }
 
   async onSaved(value: SweepDrillFormValue): Promise<void> {
+    if (this.viewOnly()) return
     this.saving.set(true)
     try {
       const id = this.drillId()

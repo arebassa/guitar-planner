@@ -18,7 +18,7 @@ import { Editor } from 'primeng/editor'
     <p-editor
       [(ngModel)]="value"
       [style]="{ height }"
-      [readonly]="disabled"
+      [readonly]="disabled || readonly"
       (ngModelChange)="onValueChange($event)"
       (onBlur)="onTouched()"
     >
@@ -67,6 +67,7 @@ import { Editor } from 'primeng/editor'
 })
 export class RichTextEditorComponent implements ControlValueAccessor {
   @Input() height = '160px'
+  @Input() readonly = false
 
   value: string | null = null
   disabled = false

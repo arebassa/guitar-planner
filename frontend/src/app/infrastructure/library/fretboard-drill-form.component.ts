@@ -218,6 +218,7 @@ export interface FretboardDrillFormValue {
             severity="secondary"
             [outlined]="true"
             [label]="'library.fretboard_drill.field.natural_only' | translate"
+            [disabled]="readOnly"
             (onClick)="setNaturalNotes()"
           />
           <p-button
@@ -225,6 +226,7 @@ export interface FretboardDrillFormValue {
             severity="secondary"
             [outlined]="true"
             [label]="'library.fretboard_drill.field.all_notes' | translate"
+            [disabled]="readOnly"
             (onClick)="setAllNotes()"
           />
         </div>
@@ -243,11 +245,12 @@ export interface FretboardDrillFormValue {
             buttonLayout="horizontal"
             incrementButtonIcon="pi pi-plus"
             decrementButtonIcon="pi pi-minus"
-            [disabled]="infinite()"
+            [disabled]="infinite() || readOnly"
           />
           <p-toggleswitch
             [ngModel]="infinite()"
             [ngModelOptions]="{ standalone: true }"
+            [disabled]="readOnly"
             (onChange)="setInfinite($event.checked)"
             inputId="infinite-toggle"
           />
@@ -268,6 +271,7 @@ export interface FretboardDrillFormValue {
           optionValue="value"
           [ngModel]="timerMode()"
           [ngModelOptions]="{ standalone: true }"
+          [disabled]="readOnly"
           (onChange)="setTimerMode($event.value)"
         />
         @if (timerMode() === 'countdown') {
@@ -315,6 +319,7 @@ export interface FretboardDrillFormValue {
           optionValue="value"
           [ngModel]="answerMode()"
           [ngModelOptions]="{ standalone: true }"
+          [disabled]="readOnly"
           (onChange)="setAnswerMode($event.value)"
         />
         @if (answerMode() === 'multiple_choice') {
@@ -346,6 +351,7 @@ export interface FretboardDrillFormValue {
           optionValue="value"
           [ngModel]="form.value.onWrongAnswer"
           [ngModelOptions]="{ standalone: true }"
+          [disabled]="readOnly"
           (onChange)="form.controls.onWrongAnswer.setValue($event.value)"
         />
       </div>
@@ -354,6 +360,7 @@ export interface FretboardDrillFormValue {
 })
 export class FretboardDrillFormComponent implements OnInit, OnChanges {
   @Input() drill: FretboardDrill | null = null
+  @Input() readOnly = false
   @Output() formChange = new EventEmitter<FretboardDrillFormValue | null>()
 
   readonly allNotes = CHROMATIC_NOTES as unknown as ChromaticNote[]
@@ -405,12 +412,14 @@ export class FretboardDrillFormComponent implements OnInit, OnChanges {
 
   ngOnInit(): void {
     if (this.drill) this.populateFrom(this.drill)
+    if (this.readOnly) this.form.disable({ emitEvent: false })
     this.form.valueChanges.subscribe(() => this.emitChange())
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['drill'] && this.drill) {
       this.populateFrom(this.drill)
+      if (this.readOnly) this.form.disable({ emitEvent: false })
     }
   }
 
@@ -419,6 +428,7 @@ export class FretboardDrillFormComponent implements OnInit, OnChanges {
   }
 
   toggleString(s: number): void {
+    if (this.readOnly) return
     this.selectedStrings.update((arr) =>
       arr.includes(s) ? arr.filter((x) => x !== s) : [...arr, s].sort((a, b) => a - b),
     )
@@ -426,6 +436,7 @@ export class FretboardDrillFormComponent implements OnInit, OnChanges {
   }
 
   toggleNote(note: ChromaticNote): void {
+    if (this.readOnly) return
     this.selectedNotes.update((arr) =>
       arr.includes(note) ? arr.filter((n) => n !== note) : [...arr, note],
     )
@@ -433,16 +444,19 @@ export class FretboardDrillFormComponent implements OnInit, OnChanges {
   }
 
   setNaturalNotes(): void {
+    if (this.readOnly) return
     this.selectedNotes.set([...NATURAL_NOTES])
     this.emitChange()
   }
 
   setAllNotes(): void {
+    if (this.readOnly) return
     this.selectedNotes.set([...CHROMATIC_NOTES] as ChromaticNote[])
     this.emitChange()
   }
 
   setInfinite(val: boolean): void {
+    if (this.readOnly) return
     this.infinite.set(val)
     if (val) {
       this.form.controls.noteCount.setValue(null)
@@ -451,11 +465,13 @@ export class FretboardDrillFormComponent implements OnInit, OnChanges {
   }
 
   setTimerMode(mode: 'free' | 'countdown' | 'metronome'): void {
+    if (this.readOnly) return
     this.timerMode.set(mode)
     this.emitChange()
   }
 
   setAnswerMode(mode: 'pool_only' | 'all_chromatic' | 'multiple_choice'): void {
+    if (this.readOnly) return
     this.answerMode.set(mode)
     this.emitChange()
   }

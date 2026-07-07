@@ -165,9 +165,23 @@ const TIMER_MODES: TimerMode[] = ['countdown', 'free']
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="editDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateDrill(drill)"
                   />
                   <p-button
                     [text]="true"
@@ -194,9 +208,23 @@ const TIMER_MODES: TimerMode[] = ['countdown', 'free']
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="editDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateDrill(drill)"
                   />
                   <p-button
                     [text]="true"
@@ -273,6 +301,32 @@ export class LibrarySweepDrillsPageComponent implements OnInit {
 
   editDrill(drill: SweepDrill): void {
     void this.router.navigate(['/library/sweep-drills', drill.id, 'edit'])
+  }
+
+  viewDrill(drill: SweepDrill): void {
+    void this.router.navigate(['/library/sweep-drills', drill.id])
+  }
+
+  async duplicateDrill(drill: SweepDrill): Promise<void> {
+    try {
+      const copy = await this.sweepDrillService.create({
+        name: `${this.t.instant('library.sweep_drill.duplicate_prefix')} ${drill.name}`,
+        allowedNotes: [...drill.allowedNotes],
+        strings: [...drill.strings],
+        fretFrom: drill.fretFrom,
+        fretTo: drill.fretTo,
+        timer: drill.timer,
+        noteCount: drill.noteCount,
+      })
+      await this.loadData()
+      void this.router.navigate(['/library/sweep-drills', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.sweep_drill.duplicate_error'),
+      })
+    }
   }
 
   confirmDelete(drill: SweepDrill): void {

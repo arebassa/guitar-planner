@@ -182,9 +182,23 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="editDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateDrill(drill)"
                   />
                   <p-button
                     [text]="true"
@@ -210,9 +224,23 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="editDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateDrill(drill)"
                   />
                   <p-button
                     [text]="true"
@@ -289,6 +317,34 @@ export class LibraryFretboardDrillsPageComponent implements OnInit {
 
   editDrill(drill: FretboardDrill): void {
     void this.router.navigate(['/library/fretboard-drills', drill.id, 'edit'])
+  }
+
+  viewDrill(drill: FretboardDrill): void {
+    void this.router.navigate(['/library/fretboard-drills', drill.id])
+  }
+
+  async duplicateDrill(drill: FretboardDrill): Promise<void> {
+    try {
+      const copy = await this.service.create({
+        name: `${this.t.instant('library.fretboard_drill.duplicate_prefix')} ${drill.name}`,
+        fretFrom: drill.fretFrom,
+        fretTo: drill.fretTo,
+        strings: [...drill.strings],
+        allowedNotes: [...drill.allowedNotes],
+        noteCount: drill.noteCount,
+        timer: drill.timer,
+        answerMode: drill.answerMode,
+        onWrongAnswer: drill.onWrongAnswer,
+      })
+      await this.load()
+      void this.router.navigate(['/library/fretboard-drills', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.fretboard_drill.duplicate_error'),
+      })
+    }
   }
 
   confirmDelete(drill: FretboardDrill): void {

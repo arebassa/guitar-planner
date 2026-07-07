@@ -190,6 +190,7 @@ export interface DegreesDrillFormValue {
             filterBy="name"
             [placeholder]="'library.degrees_drill.field.scale_placeholder' | translate"
             [showClear]="true"
+            [disabled]="readOnly"
             styleClass="w-full"
             (onChange)="onScaleChange($event.value)"
           />
@@ -229,6 +230,7 @@ export interface DegreesDrillFormValue {
               severity="secondary"
               [outlined]="true"
               [label]="'library.degrees_drill.field.select_all' | translate"
+              [disabled]="readOnly"
               (onClick)="selectAllDegrees()"
             />
             <p-button
@@ -236,6 +238,7 @@ export interface DegreesDrillFormValue {
               severity="secondary"
               [outlined]="true"
               [label]="'library.degrees_drill.field.select_primary' | translate"
+              [disabled]="readOnly"
               (onClick)="selectPrimaryDegrees()"
             />
           </div>
@@ -278,6 +281,7 @@ export interface DegreesDrillFormValue {
           [ngModel]="advanceMode()"
           [ngModelOptions]="{ standalone: true }"
           [allowEmpty]="false"
+          [disabled]="readOnly"
           (onChange)="setAdvanceMode($event.value)"
         />
 
@@ -307,27 +311,30 @@ export interface DegreesDrillFormValue {
         [visible]="isTouched() && !canSave()"
       />
 
-      <div class="form-actions">
-        <p-button
-          severity="secondary"
-          [label]="'action.cancel' | translate"
-          (onClick)="cancelled.emit()"
-        />
-        <span [pTooltip]="firstValidationMsg()" tooltipPosition="top">
+      @if (!readOnly) {
+        <div class="form-actions">
           <p-button
-            [label]="'action.save' | translate"
-            [loading]="saving"
-            [disabled]="!canSave()"
-            (onClick)="onSave()"
+            severity="secondary"
+            [label]="'action.cancel' | translate"
+            (onClick)="cancelled.emit()"
           />
-        </span>
-      </div>
+          <span [pTooltip]="firstValidationMsg()" tooltipPosition="top">
+            <p-button
+              [label]="'action.save' | translate"
+              [loading]="saving"
+              [disabled]="!canSave()"
+              (onClick)="onSave()"
+            />
+          </span>
+        </div>
+      }
     </div>
   `,
 })
 export class DegreesDrillFormComponent implements OnInit {
   @Input() initialValue: DegreesDrill | null = null
   @Input() saving = false
+  @Input() readOnly = false
   @Output() formSaved = new EventEmitter<DegreesDrillFormValue>()
   @Output() cancelled = new EventEmitter<void>()
 
@@ -414,6 +421,7 @@ export class DegreesDrillFormComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.loadScales()
     if (this.initialValue) this.fillFromDrill(this.initialValue)
+    if (this.readOnly) this.form.disable({ emitEvent: false })
   }
 
   private async loadScales(): Promise<void> {
@@ -441,6 +449,7 @@ export class DegreesDrillFormComponent implements OnInit {
   }
 
   onScaleChange(scaleId: string | null): void {
+    if (this.readOnly) return
     this.selectedScaleId.set(scaleId)
     this.selectedDegrees.set([])
     if (scaleId) this.selectedDegrees.set(this.availableDegrees().map((d) => d.index))
@@ -448,6 +457,7 @@ export class DegreesDrillFormComponent implements OnInit {
   }
 
   toggleDegree(index: number): void {
+    if (this.readOnly) return
     const current = this.selectedDegrees()
     if (current.includes(index)) {
       if (current.length > 1) this.selectedDegrees.set(current.filter((i) => i !== index))
@@ -458,11 +468,13 @@ export class DegreesDrillFormComponent implements OnInit {
   }
 
   selectAllDegrees(): void {
+    if (this.readOnly) return
     this.selectedDegrees.set(this.availableDegrees().map((d) => d.index))
     this.isTouched.set(true)
   }
 
   selectPrimaryDegrees(): void {
+    if (this.readOnly) return
     const majors = this.availableDegrees()
       .filter((d) => d.quality === 'major')
       .map((d) => d.index)
@@ -472,6 +484,7 @@ export class DegreesDrillFormComponent implements OnInit {
   }
 
   setAdvanceMode(mode: AdvanceMode): void {
+    if (this.readOnly) return
     this.advanceMode.set(mode)
     if (mode === 'manual') {
       this.form.controls.beatsPerChord.clearValidators()
@@ -482,6 +495,7 @@ export class DegreesDrillFormComponent implements OnInit {
   }
 
   onSave(): void {
+    if (this.readOnly) return
     this.isTouched.set(true)
     if (!this.canSave()) return
     const raw = this.form.getRawValue()

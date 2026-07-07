@@ -90,6 +90,7 @@ export const routes: Routes = [
         children: [
           { path: '', component: TipsPageComponent },
           { path: 'new', component: TipNewPageComponent },
+          { path: ':id', component: TipEditPageComponent, data: { viewOnly: true } },
           { path: ':id/edit', component: TipEditPageComponent },
         ],
       },
@@ -133,6 +134,11 @@ export const routes: Routes = [
                 component: LibraryChordProgressionFormPageComponent,
               },
               {
+                path: ':id',
+                component: LibraryChordProgressionFormPageComponent,
+                data: { viewOnly: true },
+              },
+              {
                 path: ':id/edit',
                 component: LibraryChordProgressionFormPageComponent,
               },
@@ -156,6 +162,11 @@ export const routes: Routes = [
                 component: LibraryFretboardDrillFormPageComponent,
               },
               {
+                path: ':id',
+                component: LibraryFretboardDrillFormPageComponent,
+                data: { viewOnly: true },
+              },
+              {
                 path: ':id/edit',
                 component: LibraryFretboardDrillFormPageComponent,
               },
@@ -167,6 +178,11 @@ export const routes: Routes = [
               { path: '', component: LibrarySweepDrillsPageComponent },
               { path: 'new', component: LibrarySweepDrillFormPageComponent },
               {
+                path: ':id',
+                component: LibrarySweepDrillFormPageComponent,
+                data: { viewOnly: true },
+              },
+              {
                 path: ':id/edit',
                 component: LibrarySweepDrillFormPageComponent,
               },
@@ -177,6 +193,11 @@ export const routes: Routes = [
             children: [
               { path: '', component: LibraryDegreesDrillsPageComponent },
               { path: 'new', component: LibraryDegreesDrillFormPageComponent },
+              {
+                path: ':id',
+                component: LibraryDegreesDrillFormPageComponent,
+                data: { viewOnly: true },
+              },
               {
                 path: ':id/edit',
                 component: LibraryDegreesDrillFormPageComponent,
@@ -208,6 +229,11 @@ export const routes: Routes = [
             children: [
               { path: '', component: LibraryChecklistTemplatesPageComponent },
               { path: 'new', component: ChecklistTemplateFormPageComponent },
+              {
+                path: ':id',
+                component: ChecklistTemplateFormPageComponent,
+                data: { viewOnly: true },
+              },
               {
                 path: ':id/edit',
                 component: ChecklistTemplateFormPageComponent,

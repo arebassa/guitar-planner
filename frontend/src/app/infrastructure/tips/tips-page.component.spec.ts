@@ -2,6 +2,8 @@ import { vi, type Mock, type Mocked } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
+import { MessageService } from 'primeng/api'
+import { TranslateService } from '@ngx-translate/core'
 import { TipsPageComponent } from './tips-page.component'
 import { TipService } from '../../application/tip.service'
 import type { Tip } from '../../domain/tip'
@@ -38,7 +40,7 @@ describe('TipsPageComponent', () => {
     mockSvc = {
       getAll: vi.fn<() => Promise<Tip[]>>().mockResolvedValue([TIP_1, TIP_2]),
       getNext: vi.fn(),
-      create: vi.fn(),
+      create: vi.fn<() => Promise<Tip>>().mockResolvedValue({ ...TIP_1, id: 't-copy' }),
       update: vi.fn<() => Promise<Tip>>().mockResolvedValue(TIP_1),
       delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     } as unknown as Mocked<TipService>
@@ -49,6 +51,8 @@ describe('TipsPageComponent', () => {
       providers: [
         { provide: TipService, useValue: mockSvc },
         { provide: Router, useValue: mockRouter },
+        { provide: MessageService, useValue: { add: vi.fn() } },
+        { provide: TranslateService, useValue: { instant: vi.fn((key: string) => key) } },
       ],
     })
 
@@ -77,9 +81,29 @@ describe('TipsPageComponent', () => {
   })
 
   describe('editTip', () => {
+    it('navigates to /tips/:id for view mode', () => {
+      comp.viewTip(TIP_1)
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/tips', 't1'])
+    })
+
     it('navigates to /tips/:id/edit', () => {
       comp.editTip(TIP_1)
       expect(mockRouter.navigate).toHaveBeenCalledWith(['/tips', 't1', 'edit'])
+    })
+  })
+
+  describe('duplicateTip', () => {
+    it('creates a copy and opens it for editing', async () => {
+      mockSvc.getAll.mockResolvedValue([TIP_1])
+
+      await comp.duplicateTip(TIP_1)
+
+      expect(mockSvc.create).toHaveBeenCalledWith({
+        content: '<p>Hello</p>',
+        categoryId: null,
+        weight: 1,
+      })
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/tips', 't-copy', 'edit'])
     })
   })
 

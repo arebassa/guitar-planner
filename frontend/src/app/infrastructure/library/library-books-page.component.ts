@@ -353,9 +353,23 @@ import type { CategoryTreeNode } from '../../domain/category'
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewDetail(book)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="router.navigate(['/library/books', book.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateBook(book)"
                   />
                   <p-button
                     [text]="true"
@@ -383,9 +397,23 @@ import type { CategoryTreeNode } from '../../domain/category'
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewDetail(book)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="router.navigate(['/library/books', book.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateBook(book)"
                   />
                   <p-button
                     [text]="true"
@@ -458,6 +486,30 @@ export class LibraryBooksPageComponent implements OnInit {
 
   viewDetail(book: Book): void {
     void this.router.navigate(['/library/books', book.id])
+  }
+
+  async duplicateBook(book: Book): Promise<void> {
+    try {
+      const copy = await this.bookService.create({
+        title: `${this.t.instant('library.book.duplicate_prefix')} ${book.title}`,
+        author: book.author,
+        publisher: book.publisher,
+        year: book.year,
+        edition: book.edition,
+        isbn: book.isbn,
+        url: book.url,
+        notes: book.notes,
+        categoryIds: [...book.categoryIds],
+      })
+      await this.load()
+      void this.router.navigate(['/library/books', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.book.duplicate_error'),
+      })
+    }
   }
 
   confirmDelete(book: Book): void {
