@@ -411,11 +411,25 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewTemplate(template)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="
                       router.navigate(['/library/checklist-templates', template.id, 'edit'])
                     "
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateTemplate(template)"
                   />
                   <p-button
                     [text]="true"
@@ -431,10 +445,7 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         } @else {
           <div class="template-grid">
             @for (template of filteredTemplates(); track template.id) {
-              <div
-                class="template-card"
-                (click)="router.navigate(['/library/checklist-templates', template.id, 'edit'])"
-              >
+              <div class="template-card" (click)="viewTemplate(template)">
                 <div class="template-card__header">
                   <span class="template-card__name">{{ template.name }}</span>
                   <span class="template-card__count">
@@ -458,11 +469,25 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewTemplate(template)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="
                       router.navigate(['/library/checklist-templates', template.id, 'edit'])
                     "
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateTemplate(template)"
                   />
                   <p-button
                     [text]="true"
@@ -529,6 +554,29 @@ export class LibraryChecklistTemplatesPageComponent implements OnInit {
   clearFilters(): void {
     this.searchQuery.set('')
     this.selectedTags.set(new Set())
+  }
+
+  viewTemplate(template: ChecklistTemplate): void {
+    void this.router.navigate(['/library/checklist-templates', template.id])
+  }
+
+  async duplicateTemplate(template: ChecklistTemplate): Promise<void> {
+    try {
+      const copy = await this.service.create({
+        name: `${this.t.instant('library.checklist_template.duplicate_prefix')} ${template.name}`,
+        description: template.description,
+        tags: [...template.tags],
+        items: [...template.items],
+      })
+      await this.loadData()
+      void this.router.navigate(['/library/checklist-templates', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.checklist_template.duplicate_error'),
+      })
+    }
   }
 
   confirmDelete(template: ChecklistTemplate): void {

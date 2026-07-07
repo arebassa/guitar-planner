@@ -33,22 +33,28 @@ import type { FretboardDrill } from '../../domain/fretboard-drill'
     <p-toast />
 
     <app-form-page-shell
-      titleKey="library.fretboard_drill.new"
+      [titleKey]="viewOnly() ? 'library.fretboard_drill.view_title' : 'library.fretboard_drill.new'"
       [titleText]="isEditMode() ? (drill()?.name ?? '') : null"
       [loading]="!loaded()"
       contentWidth="fluid"
       (back)="navigateBack()"
     >
-      <p-button
-        header-actions
-        [label]="'action.save' | translate"
-        [disabled]="!formValue()"
-        (onClick)="onSave()"
-      />
+      @if (!viewOnly()) {
+        <p-button
+          header-actions
+          [label]="'action.save' | translate"
+          [disabled]="!formValue()"
+          (onClick)="onSave()"
+        />
+      }
 
       <ng-template formPageShellContent>
         <p-card>
-          <app-fretboard-drill-form [drill]="drill()" (formChange)="onFormChange($event)" />
+          <app-fretboard-drill-form
+            [drill]="drill()"
+            [readOnly]="viewOnly()"
+            (formChange)="onFormChange($event)"
+          />
         </p-card>
       </ng-template>
     </app-form-page-shell>
@@ -65,8 +71,10 @@ export class LibraryFretboardDrillFormPageComponent implements OnInit {
   readonly isEditMode = computed(() => this.drill() !== null)
   readonly loaded = signal(false)
   readonly formValue = signal<FretboardDrillFormValue | null>(null)
+  readonly viewOnly = signal(false)
 
   async ngOnInit(): Promise<void> {
+    this.viewOnly.set(!!this.route.snapshot.data['viewOnly'])
     const id = this.route.snapshot.paramMap.get('id')
     if (id) {
       try {
@@ -87,6 +95,7 @@ export class LibraryFretboardDrillFormPageComponent implements OnInit {
   }
 
   async onSave(): Promise<void> {
+    if (this.viewOnly()) return
     const value = this.formValue()
     if (!value) return
     try {

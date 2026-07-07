@@ -29,7 +29,11 @@ import type { DegreesDrill } from '../../domain/degrees-drill'
 
     <app-form-page-shell
       [titleKey]="
-        drillId() ? 'library.degrees_drill.edit_title' : 'library.degrees_drill.new_title'
+        viewOnly()
+          ? 'library.degrees_drill.view_title'
+          : drillId()
+            ? 'library.degrees_drill.edit_title'
+            : 'library.degrees_drill.new_title'
       "
       [loading]="loading()"
       [loadError]="loadError()"
@@ -41,6 +45,7 @@ import type { DegreesDrill } from '../../domain/degrees-drill'
         <app-degrees-drill-form
           [initialValue]="drill()"
           [saving]="saving()"
+          [readOnly]="viewOnly()"
           (formSaved)="onSaved($event)"
           (cancelled)="navigateBack()"
         />
@@ -54,6 +59,7 @@ export class LibraryDegreesDrillFormPageComponent implements OnInit {
   readonly saving = signal(false)
   readonly loading = signal(false)
   readonly loadError = signal(false)
+  readonly viewOnly = signal(false)
 
   private readonly degreesDrillService = inject(DegreesDrillService)
   private readonly router = inject(Router)
@@ -62,6 +68,7 @@ export class LibraryDegreesDrillFormPageComponent implements OnInit {
   private readonly t = inject(TranslateService)
 
   async ngOnInit(): Promise<void> {
+    this.viewOnly.set(!!this.route.snapshot.data['viewOnly'])
     const id = this.route.snapshot.paramMap.get('id')
     if (!id) return
     this.loading.set(true)
@@ -76,6 +83,7 @@ export class LibraryDegreesDrillFormPageComponent implements OnInit {
   }
 
   async onSaved(value: DegreesDrillFormValue): Promise<void> {
+    if (this.viewOnly()) return
     this.saving.set(true)
     try {
       const id = this.drillId()

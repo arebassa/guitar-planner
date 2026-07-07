@@ -311,9 +311,23 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
                 <div class="progression-card__actions">
                   <p-button
                     [text]="true"
+                    severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="router.navigate(['/library/chord-progressions', prog.id])"
+                  />
+                  <p-button
+                    [text]="true"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="router.navigate(['/library/chord-progressions', prog.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateProgression(prog)"
                   />
                   <p-button
                     [text]="true"
@@ -339,9 +353,23 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="router.navigate(['/library/chord-progressions', prog.id])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="router.navigate(['/library/chord-progressions', prog.id, 'edit'])"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateProgression(prog)"
                   />
                   <p-button
                     [text]="true"
@@ -408,6 +436,24 @@ export class LibraryChordProgressionsPageComponent implements OnInit {
 
   chordNameById(id: string): string {
     return this.chordNameCache.get(id) ?? id
+  }
+
+  async duplicateProgression(prog: ChordProgression): Promise<void> {
+    try {
+      const copy = await this.chordProgressionService.create({
+        name: `${this.t.instant('library.chord_progression.duplicate_prefix')} ${prog.name}`,
+        chords: prog.chords.map((chord) => ({ ...chord })),
+        key: prog.key,
+      })
+      await this.loadProgressions()
+      void this.router.navigate(['/library/chord-progressions', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.chord_progression.duplicate_error'),
+      })
+    }
   }
 
   confirmDelete(prog: ChordProgression): void {

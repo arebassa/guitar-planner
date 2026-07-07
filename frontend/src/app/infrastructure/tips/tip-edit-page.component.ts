@@ -15,7 +15,7 @@ import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
   template: `
     <div class="page-content">
       <div class="section-header">
-        <h1 class="page-title">{{ 'tip.edit' | translate }}</h1>
+        <h1 class="page-title">{{ (viewOnly() ? 'tip.view' : 'tip.edit') | translate }}</h1>
         <p-button
           [label]="'action.back' | translate"
           severity="secondary"
@@ -32,17 +32,28 @@ import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
         <div class="card">
           <div class="field">
             <label>{{ 'tip.content' | translate }}</label>
-            <app-rich-text-editor [(ngModel)]="content" name="content" height="200px" />
-          </div>
-          <div style="display:flex;gap:10px;margin-top:14px">
-            <p-button [label]="'tip.save' | translate" (onClick)="save()" [disabled]="isEmpty()" />
-            <p-button
-              [label]="'action.cancel' | translate"
-              severity="secondary"
-              [outlined]="true"
-              (onClick)="back()"
+            <app-rich-text-editor
+              [(ngModel)]="content"
+              name="content"
+              height="200px"
+              [readonly]="viewOnly()"
             />
           </div>
+          @if (!viewOnly()) {
+            <div style="display:flex;gap:10px;margin-top:14px">
+              <p-button
+                [label]="'tip.save' | translate"
+                (onClick)="save()"
+                [disabled]="isEmpty()"
+              />
+              <p-button
+                [label]="'action.cancel' | translate"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="back()"
+              />
+            </div>
+          }
         </div>
       }
     </div>
@@ -55,9 +66,11 @@ export class TipEditPageComponent implements OnInit {
 
   readonly loading = signal(true)
   readonly tip = signal<Tip | null>(null)
+  readonly viewOnly = signal(false)
   content = ''
 
   async ngOnInit(): Promise<void> {
+    this.viewOnly.set(!!this.route.snapshot.data['viewOnly'])
     const id = this.route.snapshot.paramMap.get('id') ?? ''
     try {
       const all = await this.svc.getAll()
@@ -75,6 +88,7 @@ export class TipEditPageComponent implements OnInit {
   }
 
   async save(): Promise<void> {
+    if (this.viewOnly()) return
     const t = this.tip()
     if (!t || this.isEmpty()) return
     await this.svc.update(t.id, { content: this.content })

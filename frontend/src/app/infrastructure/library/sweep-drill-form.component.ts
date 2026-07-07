@@ -208,6 +208,7 @@ export interface SweepDrillFormValue {
             severity="secondary"
             [outlined]="true"
             [label]="'library.sweep_drill.field.natural_only' | translate"
+            [disabled]="readOnly"
             (onClick)="setNaturalNotes()"
           />
           <p-button
@@ -215,6 +216,7 @@ export interface SweepDrillFormValue {
             severity="secondary"
             [outlined]="true"
             [label]="'library.sweep_drill.field.all_notes' | translate"
+            [disabled]="readOnly"
             (onClick)="setAllNotes()"
           />
         </div>
@@ -296,6 +298,7 @@ export interface SweepDrillFormValue {
           optionValue="value"
           [ngModel]="timerMode()"
           [ngModelOptions]="{ standalone: true }"
+          [disabled]="readOnly"
           (onChange)="setTimerMode($event.value)"
         />
         @if (timerMode() === 'countdown') {
@@ -329,11 +332,12 @@ export interface SweepDrillFormValue {
             buttonLayout="horizontal"
             incrementButtonIcon="pi pi-plus"
             decrementButtonIcon="pi pi-minus"
-            [disabled]="infinite()"
+            [disabled]="infinite() || readOnly"
           />
           <p-toggleswitch
             [ngModel]="infinite()"
             [ngModelOptions]="{ standalone: true }"
+            [disabled]="readOnly"
             (onChange)="setInfinite($event.checked)"
             inputId="infinite-toggle"
           />
@@ -349,29 +353,32 @@ export interface SweepDrillFormValue {
         [visible]="isTouched() && pendingValidations().length > 0"
       />
 
-      <div class="form-actions">
-        <p-button
-          severity="secondary"
-          [label]="'action.cancel' | translate"
-          (onClick)="cancelled.emit()"
-        />
-        <span [pTooltip]="firstValidationKey() | translate" tooltipPosition="top">
+      @if (!readOnly) {
+        <div class="form-actions">
           <p-button
-            [label]="'action.save' | translate"
-            [loading]="saving"
-            [disabled]="
-              form.invalid || noNotesSelected() || noStringsSelected() || fretRangeInvalid()
-            "
-            (onClick)="onSave()"
+            severity="secondary"
+            [label]="'action.cancel' | translate"
+            (onClick)="cancelled.emit()"
           />
-        </span>
-      </div>
+          <span [pTooltip]="firstValidationKey() | translate" tooltipPosition="top">
+            <p-button
+              [label]="'action.save' | translate"
+              [loading]="saving"
+              [disabled]="
+                form.invalid || noNotesSelected() || noStringsSelected() || fretRangeInvalid()
+              "
+              (onClick)="onSave()"
+            />
+          </span>
+        </div>
+      }
     </div>
   `,
 })
 export class SweepDrillFormComponent implements OnInit {
   @Input() initialValue: SweepDrill | null = null
   @Input() saving = false
+  @Input() readOnly = false
   @Output() formSaved = new EventEmitter<SweepDrillFormValue>()
   @Output() cancelled = new EventEmitter<void>()
 
@@ -465,9 +472,11 @@ export class SweepDrillFormComponent implements OnInit {
       this.applyTimerValidators(v.timer.mode)
       this.applyNoteCountValidators(v.noteCount === null)
     }
+    if (this.readOnly) this.form.disable({ emitEvent: false })
   }
 
   toggleNote(note: ChromaticNote): void {
+    if (this.readOnly) return
     this.selectedNotes.update((arr) =>
       arr.includes(note) ? (arr.length > 1 ? arr.filter((n) => n !== note) : arr) : [...arr, note],
     )
@@ -475,6 +484,7 @@ export class SweepDrillFormComponent implements OnInit {
   }
 
   toggleString(s: number): void {
+    if (this.readOnly) return
     this.selectedStrings.update((arr) =>
       arr.includes(s)
         ? arr.length > 1
@@ -486,21 +496,25 @@ export class SweepDrillFormComponent implements OnInit {
   }
 
   setNaturalNotes(): void {
+    if (this.readOnly) return
     this.selectedNotes.set([...NATURAL_NOTES])
     this.isTouched.set(true)
   }
 
   setAllNotes(): void {
+    if (this.readOnly) return
     this.selectedNotes.set([...CHROMATIC_NOTES] as ChromaticNote[])
     this.isTouched.set(true)
   }
 
   setTimerMode(mode: 'countdown' | 'free'): void {
+    if (this.readOnly) return
     this.timerMode.set(mode)
     this.applyTimerValidators(mode)
   }
 
   setInfinite(checked: boolean): void {
+    if (this.readOnly) return
     this.infinite.set(checked)
     if (checked) {
       this.form.controls.noteCount.setValue(null)
@@ -511,6 +525,7 @@ export class SweepDrillFormComponent implements OnInit {
   }
 
   onSave(): void {
+    if (this.readOnly) return
     this.isTouched.set(true)
     if (
       this.form.invalid ||

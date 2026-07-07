@@ -58,6 +58,7 @@ const MAX_ITEMS = 10
             pInputText
             [id]="'field-criterion-' + i"
             [value]="item"
+            [disabled]="disabled"
             [placeholder]="
               isGhost(i) ? ('exercise.criterion.checklist.add_placeholder' | translate) : ''
             "
@@ -70,6 +71,7 @@ const MAX_ITEMS = 10
               [text]="true"
               severity="danger"
               icon="pi pi-times"
+              [disabled]="disabled"
               [attr.aria-label]="'action.remove' | translate"
               (onClick)="removeItem(i)"
             />
@@ -83,6 +85,7 @@ const MAX_ITEMS = 10
           severity="secondary"
           icon="pi pi-download"
           [label]="'exercise.criterion.checklist.import_template' | translate"
+          [disabled]="disabled"
           (onClick)="showPicker.set(true)"
         />
       }
@@ -101,6 +104,7 @@ export class CriteriaListFieldComponent implements ControlValueAccessor, OnInit 
   readonly items = signal<string[]>([''])
   readonly showPicker = signal(false)
   readonly hasTemplates = signal(false)
+  disabled = false
 
   readonly confirmedCount = computed(() => this.items().length - 1)
 
@@ -132,7 +136,12 @@ export class CriteriaListFieldComponent implements ControlValueAccessor, OnInit 
     this.onTouched = fn
   }
 
+  setDisabledState(disabled: boolean): void {
+    this.disabled = disabled
+  }
+
   updateItem(i: number, value: string): void {
+    if (this.disabled) return
     this.items.update((list) => list.map((v, idx) => (idx === i ? value : v)))
 
     if (this.isGhost(i) && value.length > 0 && this.confirmedCount() < MAX_ITEMS) {
@@ -143,16 +152,19 @@ export class CriteriaListFieldComponent implements ControlValueAccessor, OnInit 
   }
 
   removeItem(i: number): void {
+    if (this.disabled) return
     this.items.update((list) => list.filter((_, idx) => idx !== i))
     this.onChange(this.outputValue())
   }
 
   onTemplateImported(items: string[]): void {
+    if (this.disabled) return
     this.items.set([...items, ''])
     this.onChange(this.outputValue())
   }
 
   onEnterKey(event: Event, i: number): void {
+    if (this.disabled) return
     event.preventDefault()
     const value = (event.target as HTMLInputElement).value.trim()
     if (!value) return

@@ -1,9 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
-import { TranslatePipe } from '@ngx-translate/core'
+import { TranslatePipe, TranslateService } from '@ngx-translate/core'
+import { MessageService } from 'primeng/api'
 import { TableModule } from 'primeng/table'
 import { Button } from 'primeng/button'
+import { Toast } from 'primeng/toast'
 import { ToggleSwitch } from 'primeng/toggleswitch'
 import { TipService } from '../../application/tip.service'
 import type { Tip } from '../../domain/tip'
@@ -11,8 +13,11 @@ import type { Tip } from '../../domain/tip'
 @Component({
   selector: 'app-tips-page',
   standalone: true,
-  imports: [TranslatePipe, FormsModule, TableModule, Button, ToggleSwitch],
+  imports: [TranslatePipe, FormsModule, TableModule, Button, Toast, ToggleSwitch],
+  providers: [MessageService],
   template: `
+    <p-toast />
+
     <div class="page-content">
       <div class="section-header">
         <h1 class="page-title">{{ 'tip.title' | translate }}</h1>
@@ -53,9 +58,23 @@ import type { Tip } from '../../domain/tip'
                 <div style="display:flex;gap:2px;justify-content:flex-end">
                   <p-button
                     [text]="true"
+                    severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewTip(tip)"
+                  />
+                  <p-button
+                    [text]="true"
                     icon="pi pi-pencil"
                     [ariaLabel]="'tip.edit' | translate"
                     (onClick)="editTip(tip)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateTip(tip)"
                   />
                   <p-button
                     [text]="true"
@@ -76,6 +95,8 @@ import type { Tip } from '../../domain/tip'
 export class TipsPageComponent implements OnInit {
   private readonly svc = inject(TipService)
   private readonly router = inject(Router)
+  private readonly messageService = inject(MessageService)
+  private readonly t = inject(TranslateService)
 
   protected readonly tips = signal<Tip[]>([])
   protected readonly loading = signal(true)
@@ -88,8 +109,30 @@ export class TipsPageComponent implements OnInit {
     void this.router.navigate(['/tips', 'new'])
   }
 
+  viewTip(tip: Tip): void {
+    void this.router.navigate(['/tips', tip.id])
+  }
+
   editTip(tip: Tip): void {
     void this.router.navigate(['/tips', tip.id, 'edit'])
+  }
+
+  async duplicateTip(tip: Tip): Promise<void> {
+    try {
+      const copy = await this.svc.create({
+        content: tip.content,
+        categoryId: tip.categoryId,
+        weight: tip.weight,
+      })
+      await this.reload()
+      void this.router.navigate(['/tips', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('tip.duplicate_error'),
+      })
+    }
   }
 
   async toggleActive(tip: Tip): Promise<void> {

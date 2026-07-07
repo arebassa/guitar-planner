@@ -181,9 +181,23 @@ import type { Scale } from '../../domain/scale'
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="editDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateDrill(drill)"
                   />
                   <p-button
                     [text]="true"
@@ -215,9 +229,23 @@ import type { Scale } from '../../domain/scale'
                   <p-button
                     [text]="true"
                     severity="secondary"
+                    icon="pi pi-eye"
+                    [ariaLabel]="'action.view' | translate"
+                    (onClick)="viewDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
                     icon="pi pi-pencil"
                     [ariaLabel]="'action.edit' | translate"
                     (onClick)="editDrill(drill)"
+                  />
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    icon="pi pi-copy"
+                    [ariaLabel]="'action.duplicate' | translate"
+                    (onClick)="duplicateDrill(drill)"
                   />
                   <p-button
                     [text]="true"
@@ -306,6 +334,31 @@ export class LibraryDegreesDrillsPageComponent implements OnInit {
 
   editDrill(drill: DegreesDrill): void {
     this.router.navigate(['/library/degrees-drills', drill.id, 'edit'])
+  }
+
+  viewDrill(drill: DegreesDrill): void {
+    this.router.navigate(['/library/degrees-drills', drill.id])
+  }
+
+  async duplicateDrill(drill: DegreesDrill): Promise<void> {
+    try {
+      const copy = await this.degreesDrillService.create({
+        name: `${this.t.instant('library.degrees_drill.duplicate_prefix')} ${drill.name}`,
+        scaleId: drill.scaleId,
+        selectedDegrees: [...drill.selectedDegrees],
+        sequenceLength: drill.sequenceLength,
+        advanceMode: drill.advanceMode,
+        beatsPerChord: drill.beatsPerChord,
+      })
+      await this.loadData()
+      void this.router.navigate(['/library/degrees-drills', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.degrees_drill.duplicate_error'),
+      })
+    }
   }
 
   confirmDelete(drill: DegreesDrill): void {

@@ -140,20 +140,24 @@ const itemsNotEmpty: ValidatorFn = (control) => {
         />
 
         <h1 class="sticky-header__title">
-          @if (isEditMode()) {
+          @if (viewOnly()) {
+            {{ 'library.checklist_template.view_title' | translate }}
+          } @else if (isEditMode()) {
             {{ 'library.checklist_template.edit_title' | translate }}
           } @else {
             {{ 'library.checklist_template.new_title' | translate }}
           }
         </h1>
 
-        <span [pTooltip]="pendingValidations()[0]?.key || '' | translate" tooltipPosition="top">
-          <p-button
-            [label]="'action.save' | translate"
-            [disabled]="form.invalid"
-            (onClick)="onSave()"
-          />
-        </span>
+        @if (!viewOnly()) {
+          <span [pTooltip]="pendingValidations()[0]?.key || '' | translate" tooltipPosition="top">
+            <p-button
+              [label]="'action.save' | translate"
+              [disabled]="form.invalid"
+              (onClick)="onSave()"
+            />
+          </span>
+        }
       </div>
 
       @if (isTouched() && form.invalid) {
@@ -190,6 +194,7 @@ const itemsNotEmpty: ValidatorFn = (control) => {
                 pInputText
                 id="field-name"
                 [formControl]="form.controls.name"
+                [readonly]="viewOnly()"
                 (blur)="isTouched.set(true)"
               />
             </div>
@@ -220,6 +225,7 @@ const itemsNotEmpty: ValidatorFn = (control) => {
                 [ngModelOptions]="{ standalone: true }"
                 [multiple]="true"
                 [forceSelection]="false"
+                [disabled]="viewOnly()"
                 [suggestions]="tagSuggestions()"
                 (completeMethod)="filterTags($event)"
                 [placeholder]="'library.checklist_template.field.tags_placeholder' | translate"
@@ -251,6 +257,7 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
   readonly loading = signal(false)
   readonly loadError = signal(false)
   readonly isEditMode = signal(false)
+  readonly viewOnly = signal(false)
   readonly templateId = signal<string | null>(null)
   readonly allTags = signal<string[]>([])
   readonly tagSuggestions = signal<string[]>([])
@@ -284,6 +291,7 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
   })
 
   async ngOnInit(): Promise<void> {
+    this.viewOnly.set(!!this.route.snapshot.data['viewOnly'])
     const id = this.route.snapshot.paramMap.get('id')
     if (id) {
       this.templateId.set(id)
@@ -313,6 +321,7 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
         items: [...tpl.items],
       })
       this.tagsBuffer.set([...tpl.tags])
+      if (this.viewOnly()) this.form.disable({ emitEvent: false })
     } catch {
       this.loadError.set(true)
     } finally {
@@ -332,6 +341,7 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
   }
 
   onTagsChange(tags: string[]): void {
+    if (this.viewOnly()) return
     this.tagsBuffer.set(tags)
     this.form.controls.tags.setValue(tags)
   }
@@ -341,6 +351,7 @@ export class ChecklistTemplateFormPageComponent implements OnInit {
   }
 
   async onSave(): Promise<void> {
+    if (this.viewOnly()) return
     if (this.form.invalid) return
     const payload = {
       name: this.form.controls.name.value.trim(),
