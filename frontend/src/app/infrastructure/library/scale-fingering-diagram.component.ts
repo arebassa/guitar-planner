@@ -38,21 +38,33 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
     <g [attr.transform]="'translate(' + PAD_LEFT + ',' + PAD_TOP + ')'">
       <!-- Fret lines -->
       @for (fi of fretIndices; track fi) {
-        <line
-          [attr.x1]="fi * FRET_W"
-          [attr.y1]="0"
-          [attr.x2]="fi * FRET_W"
-          [attr.y2]="(STRINGS - 1) * STRING_H"
-          stroke="var(--surface-border, #334155)"
-          [attr.stroke-width]="fi === 0 ? 3 : 1"
-        />
+        @if (fi === 0 && showsNut) {
+          <line
+            [attr.x1]="fi * FRET_W"
+            [attr.y1]="5"
+            [attr.x2]="fi * FRET_W"
+            [attr.y2]="(STRINGS - 1) * STRING_H - 5"
+            stroke="var(--text-color-secondary, #94a3b8)"
+            stroke-linecap="square"
+            [attr.stroke-width]="11"
+          />
+        } @else {
+          <line
+            [attr.x1]="fi * FRET_W"
+            [attr.y1]="0"
+            [attr.x2]="fi * FRET_W"
+            [attr.y2]="(STRINGS - 1) * STRING_H"
+            stroke="var(--surface-border, #334155)"
+            [attr.stroke-width]="2"
+          />
+        }
       }
       <!-- String lines -->
       @for (si of stringIndices; track si) {
         <line
           [attr.x1]="0"
           [attr.y1]="si * STRING_H"
-          [attr.x2]="fretCount * FRET_W"
+          [attr.x2]="visibleFretCount * FRET_W"
           [attr.y2]="si * STRING_H"
           stroke="var(--text-color-secondary, #94a3b8)"
           stroke-width="1"
@@ -93,7 +105,7 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
           font-size="10"
           fill="var(--text-color-secondary, #94a3b8)"
         >
-          {{ startFret + fi }}
+          {{ visibleStartFret + fi }}
         </text>
       }
       <!-- Active positions -->
@@ -137,8 +149,8 @@ export class ScaleFingeringDiagramComponent implements OnChanges {
   @Input() scaleType: ScaleType | null = null
   @Input() size: 'sm' | 'md' | 'lg' = 'md'
 
-  readonly PAD_LEFT = 24
-  readonly PAD_TOP = 8
+  readonly OPEN_STRING_GAP = 34
+  readonly PAD_TOP = 18
   readonly PAD_BOTTOM = 24
   readonly STRINGS = 6
   readonly DOT_R = 9
@@ -152,19 +164,31 @@ export class ScaleFingeringDiagramComponent implements OnChanges {
   get fretCount(): number {
     return this.fingering?.fretSpan ?? 5
   }
+  get visibleStartFret(): number {
+    return this.startFret === 0 ? 1 : this.startFret
+  }
+  get visibleFretCount(): number {
+    return this.startFret === 0 ? Math.max(1, this.fretCount - 1) : this.fretCount
+  }
+  get PAD_LEFT(): number {
+    return this.startFret === 0 ? this.OPEN_STRING_GAP + this.DOT_R + 10 : 24
+  }
+  get showsNut(): boolean {
+    return this.visibleStartFret === 1
+  }
   get positions(): ScalePosition[] {
     return this.fingering?.positions ?? []
   }
 
   get fretIndices(): number[] {
-    return Array.from({ length: this.fretCount + 1 }, (_, i) => i)
+    return Array.from({ length: this.visibleFretCount + 1 }, (_, i) => i)
   }
   get stringIndices(): number[] {
     return Array.from({ length: this.STRINGS }, (_, i) => i)
   }
 
   get svgWidth(): number {
-    return this.PAD_LEFT + this.fretCount * this.FRET_W + 20
+    return this.PAD_LEFT + this.visibleFretCount * this.FRET_W + 20
   }
   get svgHeight(): number {
     return this.PAD_TOP + (this.STRINGS - 1) * this.STRING_H + this.PAD_BOTTOM
@@ -187,21 +211,25 @@ export class ScaleFingeringDiagramComponent implements OnChanges {
   }
 
   showMarker(fi: number): boolean {
-    const fretNum = this.startFret + fi
+    const fretNum = this.visibleStartFret + fi
     return FRET_MARKERS.has(fretNum)
   }
 
   isDoubleDot(fi: number): boolean {
-    return DOUBLE_DOT_FRETS.has(this.startFret + fi)
+    return DOUBLE_DOT_FRETS.has(this.visibleStartFret + fi)
   }
 
   isVisible(pos: ScalePosition): boolean {
-    const fretOffset = pos.fret - this.startFret
-    return fretOffset >= 0 && fretOffset < this.fretCount
+    if (pos.fret === 0) return this.startFret === 0
+    const fretOffset = pos.fret - this.visibleStartFret
+    return fretOffset >= 0 && fretOffset < this.visibleFretCount
   }
 
   posTransform(pos: ScalePosition): string {
-    const x = (pos.fret - this.startFret) * this.FRET_W + this.FRET_W / 2
+    const x =
+      pos.fret === 0
+        ? -this.OPEN_STRING_GAP
+        : (pos.fret - this.visibleStartFret) * this.FRET_W + this.FRET_W / 2
     const y = (pos.string - 1) * this.STRING_H
     return `translate(${x}, ${y})`
   }
