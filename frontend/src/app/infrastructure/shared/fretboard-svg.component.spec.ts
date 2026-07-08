@@ -52,6 +52,19 @@ describe('FretboardSvgComponent', () => {
     expect(comp.fretIndices().map((i) => comp.visibleFretFrom() + i)[0]).toBe(1)
   })
 
+  it('bounds the neck (fret lines and nut) to the outermost drawn strings, not the SVG canvas', () => {
+    const twoStrings = create(0, 5, [1, 2])
+    expect(twoStrings.neckTopY()).toBe(twoStrings.stringY(1))
+    expect(twoStrings.neckBottomY()).toBe(twoStrings.stringY(2))
+    // Regression: the canvas reserves extra bottom margin for fret-number
+    // labels, so this must not equal the old svgHeight()-derived extent.
+    expect(twoStrings.neckBottomY()).not.toBe(twoStrings.svgHeight() - twoStrings.padV)
+
+    const sixStrings = create(0, 5, [1, 2, 3, 4, 5, 6])
+    expect(sixStrings.neckTopY()).toBe(sixStrings.stringY(1))
+    expect(sixStrings.neckBottomY()).toBe(sixStrings.stringY(6))
+  })
+
   it('renders filled markers by default, and hollow ones when filled is false', () => {
     const comp = create(0, 5)
     expect(comp.isFilled({ string: 1, fret: 3 })).toBe(true)

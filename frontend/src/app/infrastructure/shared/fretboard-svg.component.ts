@@ -111,9 +111,9 @@ const SIZE_PRESETS: Record<
         @if (isNutLine(fi)) {
           <line
             [attr.x1]="fretX(fi)"
-            [attr.y1]="padV + 4"
+            [attr.y1]="neckTopY()"
             [attr.x2]="fretX(fi)"
-            [attr.y2]="svgHeight() - padV - 24"
+            [attr.y2]="neckBottomY()"
             stroke="var(--surface-border)"
             stroke-linecap="square"
             [attr.stroke-width]="11"
@@ -121,9 +121,9 @@ const SIZE_PRESETS: Record<
         } @else {
           <line
             [attr.x1]="fretX(fi)"
-            [attr.y1]="padV"
+            [attr.y1]="neckTopY()"
             [attr.x2]="fretX(fi)"
-            [attr.y2]="svgHeight() - padV"
+            [attr.y2]="neckBottomY()"
             stroke="var(--surface-border)"
             [attr.stroke-width]="1"
           />
@@ -255,6 +255,13 @@ export class FretboardSvgComponent {
   readonly padRight = computed(() => this.preset().padRight)
 
   readonly sortedStrings = computed(() => [...this.strings()].sort((a, b) => a - b))
+  /** Vertical extent of the neck itself — the fret grid and nut end exactly at
+   *  the outermost drawn strings, never at the SVG canvas edge (which reserves
+   *  extra bottom margin for fret-number labels). */
+  readonly neckTopY = computed(() => this.stringY(this.sortedStrings()[0]))
+  readonly neckBottomY = computed(() =>
+    this.stringY(this.sortedStrings()[this.sortedStrings().length - 1]),
+  )
   readonly spaceSpan = computed(() => this.fretTo() - this.visibleFretFrom())
   // One column per fret (visibleFretFrom..fretTo) => spaceSpan + 1 columns.
   readonly fretIndices = computed(() => Array.from({ length: this.spaceSpan() + 1 }, (_, i) => i))
