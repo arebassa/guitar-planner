@@ -3,11 +3,16 @@ import multipart from '@fastify/multipart'
 import staticFiles from '@fastify/static'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
+import { existsSync } from 'fs'
 import { join } from 'path'
 
 export const UPLOADS_ROOT = process.env['UPLOADS_ROOT'] ?? join(process.cwd(), 'uploads')
+export const PUBLIC_ROOT = process.env['PUBLIC_ROOT'] ?? join(process.cwd(), 'public')
 
-export async function createApp(uploadsRoot = UPLOADS_ROOT): Promise<FastifyInstance> {
+export async function createApp(
+  uploadsRoot = UPLOADS_ROOT,
+  publicRoot = PUBLIC_ROOT,
+): Promise<FastifyInstance> {
   const app = Fastify({ logger: false })
 
   await app.register(swagger, {
@@ -34,6 +39,22 @@ export async function createApp(uploadsRoot = UPLOADS_ROOT): Promise<FastifyInst
   })
 
   app.get('/health', async () => ({ status: 'ok' }))
+
+  if (existsSync(publicRoot)) {
+    app.register(staticFiles, {
+      root: publicRoot,
+      prefix: '/',
+      decorateReply: true,
+      wildcard: false,
+    })
+
+    app.setNotFoundHandler(async (request, reply) => {
+      if (request.method !== 'GET' || !request.headers.accept?.includes('text/html')) {
+        return reply.code(404).send({ error: 'Not found' })
+      }
+      return reply.sendFile('index.html', publicRoot)
+    })
+  }
 
   return app
 }
