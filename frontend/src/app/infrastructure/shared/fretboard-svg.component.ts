@@ -95,19 +95,9 @@ const SIZE_PRESETS: Record<
         }
       }
 
-      <!-- String lines -->
-      @for (s of sortedStrings(); track s) {
-        <line
-          [attr.x1]="fretX(0)"
-          [attr.y1]="stringY(s)"
-          [attr.x2]="fretX(spaceSpan() + 1)"
-          [attr.y2]="stringY(s)"
-          stroke="var(--text-color-secondary)"
-          [attr.stroke-width]="stringStrokeWidth"
-        />
-      }
-
-      <!-- Fret lines -->
+      <!-- Fret lines (including the nut) — painted first, underneath the
+           strings, so string lines render as clean unbroken lines instead of
+           being visibly notched at every fret crossing. -->
       @for (fi of fretLineIndices(); track fi) {
         @if (isNutLine(fi)) {
           <line
@@ -129,6 +119,18 @@ const SIZE_PRESETS: Record<
             [attr.stroke-width]="1"
           />
         }
+      }
+
+      <!-- String lines -->
+      @for (s of sortedStrings(); track s) {
+        <line
+          [attr.x1]="fretX(0)"
+          [attr.y1]="stringY(s)"
+          [attr.x2]="fretX(spaceSpan() + 1)"
+          [attr.y2]="stringY(s)"
+          stroke="var(--text-color-secondary)"
+          [attr.stroke-width]="stringStrokeWidth"
+        />
       }
 
       <!-- Fret markers -->
@@ -261,15 +263,19 @@ export class FretboardSvgComponent {
    *  the outermost drawn strings, never at the SVG canvas edge (which reserves
    *  extra bottom margin for fret-number labels). Extended by half the string
    *  stroke width so the nut/fret lines fully cover the strings' own rendered
-   *  thickness instead of stopping at their centreline (which would leave a
-   *  sliver of the string stroke poking out past the nut's edge). */
-  readonly neckTopY = computed(
-    () => this.stringY(this.sortedStrings()[0]) - this.stringStrokeWidth / 2,
+   *  thickness instead of stopping at their centreline, and rounded to whole
+   *  pixels (floor/ceil, so the covered range only ever grows) — fractional
+   *  coordinates make two independently-antialiased shapes blend slightly
+   *  differently at a shared edge, letting a hairline of whatever is
+   *  underneath show through. */
+  readonly neckTopY = computed(() =>
+    Math.floor(this.stringY(this.sortedStrings()[0]) - this.stringStrokeWidth / 2),
   )
-  readonly neckBottomY = computed(
-    () =>
+  readonly neckBottomY = computed(() =>
+    Math.ceil(
       this.stringY(this.sortedStrings()[this.sortedStrings().length - 1]) +
-      this.stringStrokeWidth / 2,
+        this.stringStrokeWidth / 2,
+    ),
   )
   readonly spaceSpan = computed(() => this.fretTo() - this.visibleFretFrom())
   // One column per fret (visibleFretFrom..fretTo) => spaceSpan + 1 columns.
