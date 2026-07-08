@@ -54,15 +54,25 @@ describe('FretboardSvgComponent', () => {
 
   it('bounds the neck (fret lines and nut) to the outermost drawn strings, not the SVG canvas', () => {
     const twoStrings = create(0, 5, [1, 2])
-    expect(twoStrings.neckTopY()).toBe(twoStrings.stringY(1))
-    expect(twoStrings.neckBottomY()).toBe(twoStrings.stringY(2))
+    const halfStroke = twoStrings.stringStrokeWidth / 2
+    expect(twoStrings.neckTopY()).toBe(twoStrings.stringY(1) - halfStroke)
+    expect(twoStrings.neckBottomY()).toBe(twoStrings.stringY(2) + halfStroke)
     // Regression: the canvas reserves extra bottom margin for fret-number
     // labels, so this must not equal the old svgHeight()-derived extent.
     expect(twoStrings.neckBottomY()).not.toBe(twoStrings.svgHeight() - twoStrings.padV)
 
     const sixStrings = create(0, 5, [1, 2, 3, 4, 5, 6])
-    expect(sixStrings.neckTopY()).toBe(sixStrings.stringY(1))
-    expect(sixStrings.neckBottomY()).toBe(sixStrings.stringY(6))
+    expect(sixStrings.neckTopY()).toBe(sixStrings.stringY(1) - halfStroke)
+    expect(sixStrings.neckBottomY()).toBe(sixStrings.stringY(6) + halfStroke)
+  })
+
+  it("fully covers the outermost strings' own rendered stroke thickness — no sliver poking past the nut", () => {
+    const comp = create(0, 5, [1, 2])
+    // The string's stroke is centred on stringY(), extending half its width in
+    // each direction. The nut must reach at least that far, or a sliver of the
+    // string's stroke would render outside the nut's edge.
+    expect(comp.neckTopY()).toBeLessThanOrEqual(comp.stringY(1) - comp.stringStrokeWidth / 2)
+    expect(comp.neckBottomY()).toBeGreaterThanOrEqual(comp.stringY(2) + comp.stringStrokeWidth / 2)
   })
 
   it('renders filled markers by default, and hollow ones when filled is false', () => {
