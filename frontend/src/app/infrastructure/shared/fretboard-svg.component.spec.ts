@@ -58,12 +58,22 @@ describe('FretboardSvgComponent', () => {
     expect(comp.isFilled({ string: 1, fret: 3, filled: false })).toBe(false)
   })
 
-  it('centres single-dot fret markers on the drawn strings, not the SVG canvas', () => {
-    const comp = create(0, 5)
-    const s = comp.sortedStrings()
-    const expectedCenter = (comp.stringY(s[0]) + comp.stringY(s[s.length - 1])) / 2
-    expect(comp.fretMarkerCenterY()).toBe(expectedCenter)
-    expect(comp.fretMarkerCenterY()).not.toBe(comp.svgHeight() / 2)
+  it('anchors single-dot fret markers to the physical strings 3-4 midpoint, not whatever strings are shown', () => {
+    // Asymmetric subset (missing 5, 6): extremes (1, 4) midpoint diverges from
+    // the fixed physical pair (3, 4) midpoint, so this actually distinguishes
+    // "midpoint of whatever's shown" from "midpoint of the real 3-4 strings".
+    const comp = create(0, 5, [1, 2, 3, 4])
+    const extremesMidpoint = (comp.stringY(1) + comp.stringY(4)) / 2
+    expect(comp.pairMidY(3, 4)).toBe((comp.stringY(3) + comp.stringY(4)) / 2)
+    expect(comp.pairMidY(3, 4)).not.toBe(extremesMidpoint)
+  })
+
+  it('omits the single-dot fret marker entirely when string 4 is not configured, even if string 3 is shown', () => {
+    // Matches the reported bug: a drill on strings [1, 2, 3] ("cuerdas agudas")
+    // has no string 4, so no single-dot fret marker should be drawn at all —
+    // not repositioned against strings 1-3.
+    const comp = create(0, 5, [1, 2, 3])
+    expect(comp.hasStringPair(3, 4)).toBe(false)
   })
 
   it('splits the fret-12 double dot between strings 5-4 and 3-2 using real string positions', () => {
