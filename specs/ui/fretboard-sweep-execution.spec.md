@@ -68,6 +68,10 @@ currentNotePositions = computed<Array<{ string: number; fret: number }>>(() =>
     ? findNotePositions(currentNote()!, drill.strings, drill.fretFrom, drill.fretTo)
     : [],
 )
+// FretboardMarker[] para app-fretboard-svg — sin shape/label (nunca revela nada
+// que el drill no muestre ya como texto); fret 0 se posiciona en el hueco de
+// cuerda al aire automáticamente (ADR-0041), sin distinción de relleno
+markers = computed<FretboardMarker[]>(() => currentNotePositions())
 
 // Keybinding hint
 nextKeyLabel = computed(
@@ -222,7 +226,7 @@ div.sweep-execution
             [fretFrom]: drill.fretFrom
             [fretTo]: drill.fretTo
             [strings]: drill.strings
-            [highlightedPositions]: currentNotePositions()
+            [markers]: markers()
 
   ── FASE: rating ──────────────────────────────────────────────────
   @if phase() === 'rating'
@@ -275,17 +279,27 @@ div.sweep-execution
 
 ## Shared component: `app-fretboard-svg`
 
-Componente extraído de `fretboard-notes-execution` como parte del refactor prerequisito. Render SVG del mástil con posiciones destacadas.
+Componente compartido usado por `fretboard_notes`, `fretboard_sweep` y los diagramas de digitación de escala (`ScaleFingeringDiagramComponent`). Render SVG del mástil con marcadores de nota. Ver ADR-0041.
 
 ```ts
 // frontend/src/app/infrastructure/shared/fretboard-svg.component.ts
+export interface FretboardMarker {
+  string: number
+  fret: number
+  shape?: 'circle' | 'square' // default 'circle'
+  filled?: boolean // default true
+  label?: string // solo se pinta si filled !== false
+  color?: string // default 'var(--primary-color)'
+}
+
 @Component({ selector: 'app-fretboard-svg' })
 export class FretboardSvgComponent {
   @Input({ required: true }) fretFrom!: number
   @Input({ required: true }) fretTo!: number
   @Input({ required: true }) strings!: number[] // 1–6 (1 = más aguda)
-  @Input() highlightedPositions: Array<{ string: number; fret: number }> = []
-  @Input() highlightColor: string = 'var(--primary-color)'
+  @Input() markers: FretboardMarker[] = []
+  @Input() size: 'sm' | 'md' | 'lg' = 'md' // controla fretSpacing/stringSpacing/radio del marcador/hueco de cuerda al aire
+  @Input() showStringNames: boolean = true
 }
 ```
 
@@ -293,13 +307,13 @@ Renderiza:
 
 - Líneas horizontales por cada cuerda en `strings`
 - Líneas verticales por cada traste en `[fretFrom, fretTo]`
-- Marcadores de posición (puntos en trastes 3, 5, 7, 9; doble en 12)
+- Marcadores de posición del diapasón (puntos en trastes 3, 5, 7, 9; doble en 12)
 - Números de traste en la parte inferior
-- Nombres de cuerda (e B G D A E) a la izquierda
-- Círculo `●` en cada posición de `highlightedPositions`, coloreado con `highlightColor`
-- Círculo vacío `○` para cuerdas al aire (fret 0) también en `highlightedPositions`
+- Nombres de cuerda (e B G D A E) a la izquierda (si `showStringNames`)
+- Un marcador por cada elemento de `markers`: círculo o cuadrado (`shape`), relleno u hueco (`filled`), con `color` propio y `label` opcional (solo si `filled !== false`)
+- **Cuerdas al aire (`fret === 0`)**: cualquier marcador con `fret === 0` se posiciona automáticamente en un hueco reservado a la izquierda del traste 1, fuera de la rejilla — igual que la cejuela solo se dibuja cuando `fretFrom === 0`. Esto es incondicional, no depende de ningún input (ADR-0041). En `fretboard_sweep`, las notas al aire se muestran rellenas igual que las pisadas — la posición ya las distingue, así que no hace falta también un estilo hueco.
 
-> **Extracción del refactor**: `app-fretboard-svg` reemplaza el SVG inline de `fretboard-notes-execution` sin cambios de comportamiento. El refactor ocurre antes de implementar `fretboard_sweep`.
+> **Historia**: extraído originalmente de `fretboard-notes-execution` antes de implementar `fretboard_sweep`; el input `highlightedPositions`/`highlightColor`/`openStringAsRing` se sustituyó por `markers`/`size` al unificar el renderizado de notas (incluyendo los diagramas de escala) en ADR-0041.
 
 ## Interactions
 

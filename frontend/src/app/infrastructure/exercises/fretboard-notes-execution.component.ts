@@ -15,7 +15,7 @@ import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { ProgressBar } from 'primeng/progressbar'
-import { FretboardSvgComponent, type FretboardPosition } from '../shared/fretboard-svg.component'
+import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import { CountdownTimerService } from '../shared/countdown-timer.service'
 
 // Standard EADGBE tuning: open note index for each string (1=E4, 2=B3, 3=G3, 4=D3, 5=A2, 6=E2)
@@ -284,10 +284,8 @@ type AnswerFeedback = 'correct' | 'wrong' | null
           [fretFrom]="payload.fretFrom"
           [fretTo]="payload.fretTo"
           [strings]="payload.strings"
-          [highlightedPositions]="highlightPositions()"
-          [highlightColor]="dotFill()"
+          [markers]="markers()"
           [showStringNames]="false"
-          [openStringAsRing]="false"
         />
       </div>
 
@@ -381,16 +379,16 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
     return this.payload.allowedNotes
   })
 
-  readonly dotFill = computed(() => {
+  readonly dotColor = computed(() => {
     const fb = this.feedback()
     if (fb === 'correct') return 'var(--green-500)'
     if (fb === 'wrong') return 'var(--red-400)'
     return 'var(--primary-color)'
   })
 
-  readonly highlightPositions = computed<FretboardPosition[]>(() => {
+  readonly markers = computed<FretboardMarker[]>(() => {
     const pos = this.currentPosition()
-    return pos ? [{ string: pos.string, fret: pos.fret }] : []
+    return pos ? [{ string: pos.string, fret: pos.fret, color: this.dotColor() }] : []
   })
 
   ngOnInit(): void {
