@@ -81,15 +81,17 @@ div.fretboard-execution
 
     // Diagrama SVG del mástil con la posición resaltada
     div.fretboard-diagram
-      // SVG renderizado por app-fretboard-position-svg
+      // SVG renderizado por app-fretboard-svg (frontend/src/app/infrastructure/shared/fretboard-svg.component.ts)
       // Muestra frets de drill.fretFrom a drill.fretTo
-      // Un punto resaltado en currentPosition().string y currentPosition().fret
-      app-fretboard-position-svg
+      // Un único marcador en currentPosition().string / currentPosition().fret
+      // Si currentPosition().fret === 0 (cuerda al aire), app-fretboard-svg lo coloca
+      // automáticamente en el hueco reservado a la izquierda del traste 1 — no es
+      // configurable ni algo que este componente deba calcular (ADR-0041)
+      app-fretboard-svg
         [fretFrom]="drill.fretFrom"
         [fretTo]="drill.fretTo"
         [strings]="drill.strings"
-        [highlightPosition]="currentPosition()"
-        [answerState]="answerState()"  // 'waiting' | 'correct' | 'wrong' — colorea el punto
+        [markers]="markers()"      // computed: [{ string, fret, color: dotColor() }] — ver más abajo
 
     // Opciones de respuesta
     @if drill.answerMode.mode !== 'pool_only'
@@ -210,6 +212,10 @@ div.fretboard-execution
   - `free` → `false` (el usuario decide en el formulario padre).
 
 - **accuracyPct** (computed): `correctCount() + wrongCount() === 0 ? 0 : Math.round(correctCount() / (correctCount() + wrongCount()) * 100)`.
+
+- **dotColor** (computed): `'correct'` → `var(--green-500)`; `'wrong'` → `var(--red-400)`; en cualquier otro caso → `var(--primary-color)`.
+
+- **markers** (computed, `FretboardMarker[]` — ver `app-fretboard-svg`): `currentPosition()` es `null` → `[]`; si no, un único elemento `{ string: currentPosition().string, fret: currentPosition().fret, color: dotColor() }`. Sin `shape` ni `label` — este ejercicio nunca debe revelar la nota en el propio marcador.
 
 - **emitResult()**: `criterionResult.emit({ met: criterionMet() })`. El formulario padre cierra el panel de ejecución.
 

@@ -1,20 +1,49 @@
 import { Component, computed, input } from '@angular/core'
 
-export interface FretboardPosition {
+export interface FretboardMarker {
   string: number
   fret: number
+  /** Marker outline. 'square' is used for e.g. scale-root notes. Default 'circle'. */
+  shape?: 'circle' | 'square'
+  /** Filled dot vs. hollow ring. Labels only render when filled !== false. Default true. */
+  filled?: boolean
+  label?: string
+  color?: string
 }
 
 const STRING_NAMES: Record<number, string> = { 1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E' }
 const FRET_MARKERS = new Set([3, 5, 7, 9, 15, 17, 19, 21])
 const DOUBLE_DOT_FRETS = new Set([12, 24])
+const DEFAULT_COLOR = 'var(--primary-color)'
+const LABEL_TEXT_COLOR = '#0f172a'
+
+const SIZE_PRESETS: Record<
+  'sm' | 'md' | 'lg',
+  {
+    fretSpacing: number
+    stringSpacing: number
+    dotRadius: number
+    openStringGap: number
+    padRight: number
+  }
+> = {
+  sm: { fretSpacing: 28, stringSpacing: 16, dotRadius: 7, openStringGap: 24, padRight: 20 },
+  md: { fretSpacing: 40, stringSpacing: 22, dotRadius: 9, openStringGap: 34, padRight: 28 },
+  lg: { fretSpacing: 52, stringSpacing: 28, dotRadius: 11, openStringGap: 44, padRight: 36 },
+}
 
 /**
- * Presentational fretboard diagram. Renders string lines, fret lines,
- * position markers, fret numbers, string names, and highlighted note
- * positions (filled dot for a fretted note, empty circle for an open string).
+ * Presentational fretboard diagram. Renders string lines, fret lines, position
+ * markers, fret numbers, string names, and a caller-supplied set of note
+ * markers (`markers`). Open strings (fret 0) are always drawn in a reserved
+ * gutter to the left of the nut, never as a column inside the fret grid —
+ * this is unconditional (an open string is not a fret) and not configurable.
+ * See ADR-0041.
  *
- * Shared component intended for reuse across `fretboard_*` exercise types.
+ * Shared component intended for reuse across every fretboard-based exercise
+ * type and library diagram (fretboard_notes, fretboard_sweep, scale
+ * fingerings). Consumers pass plain marker data; they never touch SVG or
+ * geometry.
  */
 @Component({
   selector: 'app-fretboard-svg',
@@ -81,7 +110,7 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
 
       <!-- Fret markers -->
       @for (fi of fretIndices(); track fi) {
-        @if (isMarkerFret(fretFrom() + fi) && !isDoubleDotFret(fretFrom() + fi)) {
+        @if (isMarkerFret(visibleFretFrom() + fi) && !isDoubleDotFret(visibleFretFrom() + fi)) {
           <circle
             [attr.cx]="fretMidX(fi)"
             [attr.cy]="svgHeight() / 2"
@@ -89,7 +118,7 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
             fill="var(--surface-border)"
           />
         }
-        @if (isDoubleDotFret(fretFrom() + fi)) {
+        @if (isDoubleDotFret(visibleFretFrom() + fi)) {
           <circle
             [attr.cx]="fretMidX(fi)"
             [attr.cy]="svgHeight() / 2 - 10"
@@ -114,25 +143,46 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
           font-size="10"
           fill="var(--text-color-secondary)"
         >
-          {{ fretFrom() + fi }}
+          {{ visibleFretFrom() + fi }}
         </text>
       }
 
-      <!-- Highlighted positions -->
-      @for (pos of highlightedPositions(); track pos.string + '-' + pos.fret) {
-        <circle
-          [attr.cx]="posX(pos)"
-          [attr.cy]="stringY(pos.string)"
-          r="11"
-          [attr.fill]="isOpenRing(pos) ? 'transparent' : highlightColor()"
-          [attr.stroke]="isOpenRing(pos) ? highlightColor() : 'var(--surface-card)'"
-          stroke-width="2"
-        />
+      <!-- Note markers -->
+      @for (m of markers(); track m.string + '-' + m.fret) {
+        <g [attr.transform]="'translate(' + markerX(m) + ',' + stringY(m.string) + ')'">
+          @if (m.shape === 'square') {
+            <rect
+              [attr.x]="-dotRadius()"
+              [attr.y]="-dotRadius()"
+              [attr.width]="dotRadius() * 2"
+              [attr.height]="dotRadius() * 2"
+              rx="3"
+              [attr.fill]="isFilled(m) ? markerColor(m) : 'transparent'"
+              [attr.stroke]="isFilled(m) ? 'none' : markerColor(m)"
+              stroke-width="2"
+            />
+          } @else {
+            <circle
+              [attr.r]="dotRadius()"
+              [attr.fill]="isFilled(m) ? markerColor(m) : 'transparent'"
+              [attr.stroke]="isFilled(m) ? 'none' : markerColor(m)"
+              stroke-width="2"
+            />
+          }
+          @if (isFilled(m) && m.label) {
+            <text
+              y="1"
+              text-anchor="middle"
+              dominant-baseline="middle"
+              font-size="9"
+              font-weight="600"
+              [attr.fill]="labelTextColor"
+            >
+              {{ m.label }}
+            </text>
+          }
+        </g>
       }
-
-      <!-- Overlay slot: consumers project richer markers positioned via the
-           public geometry methods (fretX/fretMidX/stringY) of this component. -->
-      <ng-content />
     </svg>
   `,
 })
@@ -140,42 +190,53 @@ export class FretboardSvgComponent {
   readonly fretFrom = input.required<number>()
   readonly fretTo = input.required<number>()
   readonly strings = input.required<number[]>()
-  readonly highlightedPositions = input<FretboardPosition[]>([])
-  readonly highlightColor = input<string>('var(--primary-color)')
+  readonly markers = input<FretboardMarker[]>([])
   /** Show string-name labels (e B G D A E) on the left. */
   readonly showStringNames = input<boolean>(true)
-  /** Render open strings (fret 0) as a hollow ring instead of a filled dot. */
-  readonly openStringAsRing = input<boolean>(true)
-  /** Horizontal spacing between fret lines (px). */
-  readonly fretSpacing = input<number>(50)
-  /** Vertical spacing between string lines (px). */
-  readonly stringSpacing = input<number>(28)
-  /** Left padding (px). Consumers that render markers left of the nut (e.g. open
-   *  strings) widen this to reserve room. */
-  readonly padH = input<number>(40)
+  /** Overall scale of the diagram — controls fret/string spacing, marker radius, and
+   *  open-string gutter width. */
+  readonly size = input<'sm' | 'md' | 'lg'>('md')
   /**
    * Force the thick nut on/off at the left edge. When `null`, the nut is drawn
-   * automatically whenever the window starts at the open position (fret 0).
+   * automatically whenever the fret grid starts at fret 1 (i.e. `fretFrom` is 0 or 1).
    */
   readonly showNut = input<boolean | null>(null)
 
   readonly padV = 20
+  readonly labelTextColor = LABEL_TEXT_COLOR
+
+  readonly preset = computed(() => SIZE_PRESETS[this.size()])
+  readonly fretSpacing = computed(() => this.preset().fretSpacing)
+  readonly stringSpacing = computed(() => this.preset().stringSpacing)
+  readonly dotRadius = computed(() => this.preset().dotRadius)
+  readonly openStringGap = computed(() => this.preset().openStringGap)
+
+  /** An open string (fret 0) is only representable when the range includes it. */
+  readonly hasOpenGutter = computed(() => this.fretFrom() === 0)
+  /** The fret grid itself never has a "fret 0" column — open strings live in the gutter. */
+  readonly visibleFretFrom = computed(() => (this.hasOpenGutter() ? 1 : this.fretFrom()))
+  readonly padLeft = computed(() =>
+    this.hasOpenGutter() ? this.openStringGap() + this.dotRadius() + 10 : this.preset().padRight,
+  )
+  readonly padRight = computed(() => this.preset().padRight)
 
   readonly sortedStrings = computed(() => [...this.strings()].sort((a, b) => a - b))
-  readonly spaceSpan = computed(() => this.fretTo() - this.fretFrom())
-  // One column per fret (fretFrom..fretTo) => spaceSpan + 1 columns.
+  readonly spaceSpan = computed(() => this.fretTo() - this.visibleFretFrom())
+  // One column per fret (visibleFretFrom..fretTo) => spaceSpan + 1 columns.
   readonly fretIndices = computed(() => Array.from({ length: this.spaceSpan() + 1 }, (_, i) => i))
   // Vertical fret lines bound every column => one more line than columns.
   readonly fretLineIndices = computed(() =>
     Array.from({ length: this.spaceSpan() + 2 }, (_, i) => i),
   )
-  readonly svgWidth = computed(() => this.padH() * 2 + (this.spaceSpan() + 1) * this.fretSpacing())
+  readonly svgWidth = computed(
+    () => this.padLeft() + this.padRight() + (this.spaceSpan() + 1) * this.fretSpacing(),
+  )
   readonly svgHeight = computed(
     () => this.padV * 2 + this.stringSpacing() * (this.strings().length - 1) + 20,
   )
 
   fretX(fretIndex: number): number {
-    return this.padH() + fretIndex * this.fretSpacing()
+    return this.padLeft() + fretIndex * this.fretSpacing()
   }
 
   fretMidX(fretIndex: number): number {
@@ -189,15 +250,22 @@ export class FretboardSvgComponent {
 
   isNutLine(fretLineIndex: number): boolean {
     if (fretLineIndex !== 0) return false
-    return this.showNut() ?? this.fretFrom() === 0
+    return this.showNut() ?? this.visibleFretFrom() === 1
   }
 
-  posX(pos: FretboardPosition): number {
-    return this.fretMidX(pos.fret - this.fretFrom())
+  /** X coordinate of a marker. Open strings sit in the gutter to the left of the
+   *  nut; fretted notes are centred in their grid cell. */
+  markerX(m: FretboardMarker): number {
+    if (m.fret === 0) return this.fretX(0) - this.openStringGap()
+    return this.fretMidX(m.fret - this.visibleFretFrom())
   }
 
-  isOpenRing(pos: FretboardPosition): boolean {
-    return this.openStringAsRing() && pos.fret === 0
+  isFilled(m: FretboardMarker): boolean {
+    return m.filled !== false
+  }
+
+  markerColor(m: FretboardMarker): string {
+    return m.color ?? DEFAULT_COLOR
   }
 
   isMarkerFret(fret: number): boolean {

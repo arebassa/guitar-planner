@@ -17,7 +17,7 @@ import { Button } from 'primeng/button'
 import { ProgressBar } from 'primeng/progressbar'
 import { ToggleSwitch } from 'primeng/toggleswitch'
 import { Tooltip } from 'primeng/tooltip'
-import { FretboardSvgComponent, type FretboardPosition } from '../shared/fretboard-svg.component'
+import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import { CountdownTimerService } from '../shared/countdown-timer.service'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { SweepDrill } from '../../domain/sweep-drill'
@@ -42,8 +42,8 @@ function findNotePositions(
   strings: number[],
   fretFrom: number,
   fretTo: number,
-): FretboardPosition[] {
-  const result: FretboardPosition[] = []
+): FretboardMarker[] {
+  const result: FretboardMarker[] = []
   for (const s of strings) {
     for (let f = fretFrom; f <= fretTo; f++) {
       if (noteAtPosition(s, f) === note) result.push({ string: s, fret: f })
@@ -389,7 +389,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
                 [fretFrom]="drill.fretFrom"
                 [fretTo]="drill.fretTo"
                 [strings]="drill.strings"
-                [highlightedPositions]="currentNotePositions()"
+                [markers]="markers()"
               />
             </div>
           }
@@ -461,7 +461,7 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnCh
     return Math.round((this.countdownRemaining() / timer.seconds) * 100)
   })
 
-  readonly currentNotePositions = computed<FretboardPosition[]>(() => {
+  readonly markers = computed<FretboardMarker[]>(() => {
     const note = this.currentNote()
     if (!note) return []
     return findNotePositions(note, this.drill.strings, this.drill.fretFrom, this.drill.fretTo)

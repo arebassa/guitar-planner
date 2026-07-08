@@ -1,5 +1,4 @@
 import { ScaleFingeringDiagramComponent } from './scale-fingering-diagram.component'
-import { FretboardSvgComponent } from '../shared/fretboard-svg.component'
 import type { ScaleFingering } from '../../domain/scale'
 
 const OPEN_FINGERING: ScaleFingering = {
@@ -29,45 +28,57 @@ const CLOSED_FINGERING: ScaleFingering = {
   ],
 }
 
-// Minimal stub of the shared neck exposing the geometry methods the overlay uses.
-function fakeNeck(fretFrom: number, fretSpacing: number) {
-  const padH = 24
-  return {
-    fretX: (i: number) => padH + i * fretSpacing,
-    fretMidX: (i: number) => padH + i * fretSpacing + fretSpacing / 2,
-  } as unknown as FretboardSvgComponent
-}
-
 describe('ScaleFingeringDiagramComponent', () => {
-  it('renders open strings outside the fretboard instead of as a fret zero column', () => {
+  it('delegates the fret 0 (open string) range to the shared FretboardSvgComponent unchanged', () => {
     const comp = new ScaleFingeringDiagramComponent()
     comp.fingering = OPEN_FINGERING
 
-    expect(comp.visibleStartFret).toBe(1)
-    expect(comp.visibleFretCount).toBe(4)
+    // startFret/fretTo are passed straight through as fretFrom/fretTo — the
+    // shared component owns the fret-0-becomes-a-gutter logic (ADR-0041).
+    expect(comp.startFret).toBe(0)
     expect(comp.fretTo).toBe(4)
-    expect(comp.showsNut).toBe(true)
     expect(comp.isVisible({ string: 1, fret: 0, isRoot: false })).toBe(true)
-
-    const neck = fakeNeck(comp.visibleStartFret, comp.FRET_W)
-    // Open string sits one gap left of the nut (fretX(0) - OPEN_STRING_GAP = 24 - 34).
-    expect(comp.dotX({ string: 1, fret: 0, isRoot: false }, neck)).toBe(-10)
-    // Fret 1 is centred in the first cell (fretMidX(0) = 24 + 40/2).
-    expect(comp.dotX({ string: 2, fret: 1, isRoot: true }, neck)).toBe(44)
   })
 
   it('keeps closed positions anchored to their configured start fret', () => {
     const comp = new ScaleFingeringDiagramComponent()
     comp.fingering = CLOSED_FINGERING
 
-    expect(comp.visibleStartFret).toBe(5)
-    expect(comp.visibleFretCount).toBe(5)
+    expect(comp.startFret).toBe(5)
     expect(comp.fretTo).toBe(9)
-    expect(comp.showsNut).toBe(false)
     expect(comp.isVisible({ string: 1, fret: 0, isRoot: false })).toBe(false)
+  })
 
-    const neck = fakeNeck(comp.visibleStartFret, comp.FRET_W)
-    // Fret 5 is the first visible cell (fretMidX(0) = 24 + 40/2).
-    expect(comp.dotX({ string: 1, fret: 5, isRoot: true }, neck)).toBe(44)
+  it('builds one marker per visible position, with root positions styled as filled squares', () => {
+    const comp = new ScaleFingeringDiagramComponent()
+    comp.fingering = OPEN_FINGERING
+    comp.displayMode = 'note'
+
+    const markers = comp.markers
+    expect(markers).toHaveLength(3)
+
+    const root = markers.find((m) => m.string === 2)
+    expect(root).toMatchObject({ string: 2, fret: 1, shape: 'square', label: 'C' })
+
+    const openString = markers.find((m) => m.string === 1)
+    expect(openString).toMatchObject({ string: 1, fret: 0, shape: 'circle' })
+  })
+
+  it('omits labels in "empty" display mode', () => {
+    const comp = new ScaleFingeringDiagramComponent()
+    comp.fingering = OPEN_FINGERING
+    comp.displayMode = 'empty'
+
+    expect(comp.markers.every((m) => m.label === undefined)).toBe(true)
+  })
+
+  it('drops positions outside the visible fret window', () => {
+    const comp = new ScaleFingeringDiagramComponent()
+    comp.fingering = CLOSED_FINGERING
+
+    // fret 0 is never visible once startFret > 0, even though it's still absent
+    // from CLOSED_FINGERING.positions — this guards the filter itself, not the data.
+    expect(comp.isVisible({ string: 1, fret: 0, isRoot: false })).toBe(false)
+    expect(comp.markers).toHaveLength(2)
   })
 })
