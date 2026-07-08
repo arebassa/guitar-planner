@@ -74,12 +74,16 @@ import type { Scale, ScaleFingering, ScaleDisplayMode, ScaleDirection } from '..
         gap: 20px;
       }
       .fingering-block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
       }
       .fingering-title {
         font-size: 0.85rem;
         font-weight: 600;
         color: var(--text-color-secondary);
         margin-bottom: 6px;
+        text-align: center;
       }
       .loading {
         color: var(--text-color-secondary);

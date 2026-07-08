@@ -169,6 +169,10 @@ _Avoid_: Note quiz, fretboard quiz, note trainer.
 An ExerciseType for practicing reading and playing musical notes in staff notation, constrained to a specific Scale position on the fretboard. References a `Scale` and a `ScaleFingering` (both mandatory) from the library. At execution time generates a melodic sequence using only the notes of the selected `ScaleFingering` that fall within the active `NoteRange`; renders it as a scrolling staff (pentagrama) via VexFlow with a cursor advancing note by note at the configured BPM. A fretboard diagram (reuses `scale-fingering-diagram` component) can be shown or hidden at any time during execution. The user reads the staff and plays; success is evaluated manually at session end. See ADR-0036.
 _Avoid_: Music reading, note reading, staff exercise.
 
+**ScaleFingering**:
+A named fretboard shape for a Scale, made of the physical positions the player uses to play that scale. It may include fretted notes and open strings; an open string belongs to the fingering but is not a fret.
+_Avoid_: Scale diagram, scale pattern, fret 0.
+
 **NoteRange** (within `sight_reading`):
 A named filter defining a pitch window within a `Sight Reading` Exercise. Fields: `name` (optional — defaults to `{from}–{to}` display), `from` (lowest written pitch, e.g. `C4`), `to` (highest written pitch, e.g. `E4`). When the active NoteRange is applied, only notes from the `ScaleFingering` whose written pitch falls within `[from, to]` are eligible for generation. An Exercise may define multiple NoteRanges; the user selects the active one on the preparation screen before execution. The first NoteRange in the list is the default when `showPreparationScreen` is `false`.
 _Avoid_: Pitch range, note window, difficulty level.

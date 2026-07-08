@@ -57,14 +57,26 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
 
       <!-- Fret lines -->
       @for (fi of fretLineIndices(); track fi) {
-        <line
-          [attr.x1]="fretX(fi)"
-          [attr.y1]="padV"
-          [attr.x2]="fretX(fi)"
-          [attr.y2]="svgHeight() - padV"
-          stroke="var(--surface-border)"
-          [attr.stroke-width]="fretFrom() === 0 && fi === 0 ? 3 : 1"
-        />
+        @if (isNutLine(fi)) {
+          <line
+            [attr.x1]="fretX(fi)"
+            [attr.y1]="padV + 4"
+            [attr.x2]="fretX(fi)"
+            [attr.y2]="svgHeight() - padV - 24"
+            stroke="var(--surface-border)"
+            stroke-linecap="square"
+            [attr.stroke-width]="11"
+          />
+        } @else {
+          <line
+            [attr.x1]="fretX(fi)"
+            [attr.y1]="padV"
+            [attr.x2]="fretX(fi)"
+            [attr.y2]="svgHeight() - padV"
+            stroke="var(--surface-border)"
+            [attr.stroke-width]="1"
+          />
+        }
       }
 
       <!-- Fret markers -->
@@ -117,6 +129,10 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
           stroke-width="2"
         />
       }
+
+      <!-- Overlay slot: consumers project richer markers positioned via the
+           public geometry methods (fretX/fretMidX/stringY) of this component. -->
+      <ng-content />
     </svg>
   `,
 })
@@ -130,11 +146,20 @@ export class FretboardSvgComponent {
   readonly showStringNames = input<boolean>(true)
   /** Render open strings (fret 0) as a hollow ring instead of a filled dot. */
   readonly openStringAsRing = input<boolean>(true)
+  /** Horizontal spacing between fret lines (px). */
+  readonly fretSpacing = input<number>(50)
+  /** Vertical spacing between string lines (px). */
+  readonly stringSpacing = input<number>(28)
+  /** Left padding (px). Consumers that render markers left of the nut (e.g. open
+   *  strings) widen this to reserve room. */
+  readonly padH = input<number>(40)
+  /**
+   * Force the thick nut on/off at the left edge. When `null`, the nut is drawn
+   * automatically whenever the window starts at the open position (fret 0).
+   */
+  readonly showNut = input<boolean | null>(null)
 
-  readonly padH = 40
   readonly padV = 20
-  readonly fretSpacing = 50
-  readonly stringSpacing = 28
 
   readonly sortedStrings = computed(() => [...this.strings()].sort((a, b) => a - b))
   readonly spaceSpan = computed(() => this.fretTo() - this.fretFrom())
@@ -144,22 +169,27 @@ export class FretboardSvgComponent {
   readonly fretLineIndices = computed(() =>
     Array.from({ length: this.spaceSpan() + 2 }, (_, i) => i),
   )
-  readonly svgWidth = computed(() => this.padH * 2 + (this.spaceSpan() + 1) * this.fretSpacing)
+  readonly svgWidth = computed(() => this.padH() * 2 + (this.spaceSpan() + 1) * this.fretSpacing())
   readonly svgHeight = computed(
-    () => this.padV * 2 + this.stringSpacing * (this.strings().length - 1) + 20,
+    () => this.padV * 2 + this.stringSpacing() * (this.strings().length - 1) + 20,
   )
 
   fretX(fretIndex: number): number {
-    return this.padH + fretIndex * this.fretSpacing
+    return this.padH() + fretIndex * this.fretSpacing()
   }
 
   fretMidX(fretIndex: number): number {
-    return this.fretX(fretIndex) + this.fretSpacing / 2
+    return this.fretX(fretIndex) + this.fretSpacing() / 2
   }
 
   stringY(stringNum: number): number {
     const idx = this.sortedStrings().indexOf(stringNum)
-    return this.padV + idx * this.stringSpacing
+    return this.padV + idx * this.stringSpacing()
+  }
+
+  isNutLine(fretLineIndex: number): boolean {
+    if (fretLineIndex !== 0) return false
+    return this.showNut() ?? this.fretFrom() === 0
   }
 
   posX(pos: FretboardPosition): number {
