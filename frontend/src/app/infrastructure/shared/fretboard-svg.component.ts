@@ -23,13 +23,35 @@ const SIZE_PRESETS: Record<
     fretSpacing: number
     stringSpacing: number
     dotRadius: number
+    fretMarkerRadius: number
     openStringGap: number
     padRight: number
   }
 > = {
-  sm: { fretSpacing: 28, stringSpacing: 16, dotRadius: 7, openStringGap: 24, padRight: 20 },
-  md: { fretSpacing: 40, stringSpacing: 22, dotRadius: 9, openStringGap: 34, padRight: 28 },
-  lg: { fretSpacing: 52, stringSpacing: 28, dotRadius: 11, openStringGap: 44, padRight: 36 },
+  sm: {
+    fretSpacing: 28,
+    stringSpacing: 16,
+    dotRadius: 7,
+    fretMarkerRadius: 3,
+    openStringGap: 24,
+    padRight: 20,
+  },
+  md: {
+    fretSpacing: 40,
+    stringSpacing: 22,
+    dotRadius: 9,
+    fretMarkerRadius: 4,
+    openStringGap: 34,
+    padRight: 28,
+  },
+  lg: {
+    fretSpacing: 52,
+    stringSpacing: 28,
+    dotRadius: 11,
+    fretMarkerRadius: 5,
+    openStringGap: 44,
+    padRight: 36,
+  },
 }
 
 /**
@@ -113,24 +135,31 @@ const SIZE_PRESETS: Record<
         @if (isMarkerFret(visibleFretFrom() + fi) && !isDoubleDotFret(visibleFretFrom() + fi)) {
           <circle
             [attr.cx]="fretMidX(fi)"
-            [attr.cy]="svgHeight() / 2"
-            r="4"
-            fill="var(--surface-border)"
+            [attr.cy]="fretMarkerCenterY()"
+            [attr.r]="fretMarkerRadius()"
+            fill="var(--text-color)"
+            fill-opacity="0.4"
           />
         }
         @if (isDoubleDotFret(visibleFretFrom() + fi)) {
-          <circle
-            [attr.cx]="fretMidX(fi)"
-            [attr.cy]="svgHeight() / 2 - 10"
-            r="4"
-            fill="var(--surface-border)"
-          />
-          <circle
-            [attr.cx]="fretMidX(fi)"
-            [attr.cy]="svgHeight() / 2 + 10"
-            r="4"
-            fill="var(--surface-border)"
-          />
+          @if (hasStringPair(5, 4)) {
+            <circle
+              [attr.cx]="fretMidX(fi)"
+              [attr.cy]="pairMidY(5, 4)"
+              [attr.r]="fretMarkerRadius()"
+              fill="var(--text-color)"
+              fill-opacity="0.4"
+            />
+          }
+          @if (hasStringPair(3, 2)) {
+            <circle
+              [attr.cx]="fretMidX(fi)"
+              [attr.cy]="pairMidY(3, 2)"
+              [attr.r]="fretMarkerRadius()"
+              fill="var(--text-color)"
+              fill-opacity="0.4"
+            />
+          }
         }
       }
 
@@ -209,7 +238,15 @@ export class FretboardSvgComponent {
   readonly fretSpacing = computed(() => this.preset().fretSpacing)
   readonly stringSpacing = computed(() => this.preset().stringSpacing)
   readonly dotRadius = computed(() => this.preset().dotRadius)
+  readonly fretMarkerRadius = computed(() => this.preset().fretMarkerRadius)
   readonly openStringGap = computed(() => this.preset().openStringGap)
+  /** Vertical centre of the drawn strings — the midpoint between the topmost and
+   *  bottommost string lines, not of the SVG canvas (which reserves bottom margin
+   *  for fret numbers). */
+  readonly fretMarkerCenterY = computed(() => {
+    const s = this.sortedStrings()
+    return (this.stringY(s[0]) + this.stringY(s[s.length - 1])) / 2
+  })
 
   /** An open string (fret 0) is only representable when the range includes it. */
   readonly hasOpenGutter = computed(() => this.fretFrom() === 0)
@@ -274,6 +311,16 @@ export class FretboardSvgComponent {
 
   isDoubleDotFret(fret: number): boolean {
     return DOUBLE_DOT_FRETS.has(fret)
+  }
+
+  /** Whether both strings of a double-dot pair are actually drawn. A double-dot
+   *  marker between two strings that aren't shown is simply omitted. */
+  hasStringPair(a: number, b: number): boolean {
+    return this.strings().includes(a) && this.strings().includes(b)
+  }
+
+  pairMidY(a: number, b: number): number {
+    return (this.stringY(a) + this.stringY(b)) / 2
   }
 
   stringName(stringNum: number): string {

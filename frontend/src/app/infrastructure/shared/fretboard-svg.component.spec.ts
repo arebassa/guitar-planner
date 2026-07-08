@@ -57,4 +57,44 @@ describe('FretboardSvgComponent', () => {
     expect(comp.isFilled({ string: 1, fret: 3 })).toBe(true)
     expect(comp.isFilled({ string: 1, fret: 3, filled: false })).toBe(false)
   })
+
+  it('centres single-dot fret markers on the drawn strings, not the SVG canvas', () => {
+    const comp = create(0, 5)
+    const s = comp.sortedStrings()
+    const expectedCenter = (comp.stringY(s[0]) + comp.stringY(s[s.length - 1])) / 2
+    expect(comp.fretMarkerCenterY()).toBe(expectedCenter)
+    expect(comp.fretMarkerCenterY()).not.toBe(comp.svgHeight() / 2)
+  })
+
+  it('splits the fret-12 double dot between strings 5-4 and 3-2 using real string positions', () => {
+    const comp = create(0, 5)
+    expect(comp.pairMidY(5, 4)).toBe((comp.stringY(5) + comp.stringY(4)) / 2)
+    expect(comp.pairMidY(3, 2)).toBe((comp.stringY(3) + comp.stringY(2)) / 2)
+  })
+
+  it('omits a double-dot pair when one of its strings is not configured', () => {
+    const comp = create(0, 5, [1, 2, 3])
+    expect(comp.hasStringPair(3, 2)).toBe(true)
+    expect(comp.hasStringPair(5, 4)).toBe(false)
+  })
+
+  it('scales the fret marker radius with size', () => {
+    const sm = TestBed.createComponent(FretboardSvgComponent)
+    sm.componentRef.setInput('fretFrom', 0)
+    sm.componentRef.setInput('fretTo', 5)
+    sm.componentRef.setInput('strings', [1, 2, 3, 4, 5, 6])
+    sm.componentRef.setInput('size', 'sm')
+    sm.detectChanges()
+
+    const lg = TestBed.createComponent(FretboardSvgComponent)
+    lg.componentRef.setInput('fretFrom', 0)
+    lg.componentRef.setInput('fretTo', 5)
+    lg.componentRef.setInput('strings', [1, 2, 3, 4, 5, 6])
+    lg.componentRef.setInput('size', 'lg')
+    lg.detectChanges()
+
+    expect(sm.componentInstance.fretMarkerRadius()).toBeLessThan(
+      lg.componentInstance.fretMarkerRadius(),
+    )
+  })
 })
