@@ -16,6 +16,7 @@ const FRET_MARKERS = new Set([3, 5, 7, 9, 15, 17, 19, 21])
 const DOUBLE_DOT_FRETS = new Set([12, 24])
 const DEFAULT_COLOR = 'var(--primary-color)'
 const LABEL_TEXT_COLOR = '#0f172a'
+const STRING_STROKE_WIDTH = 1.5
 
 const SIZE_PRESETS: Record<
   'sm' | 'md' | 'lg',
@@ -102,7 +103,7 @@ const SIZE_PRESETS: Record<
           [attr.x2]="fretX(spaceSpan() + 1)"
           [attr.y2]="stringY(s)"
           stroke="var(--text-color-secondary)"
-          stroke-width="1.5"
+          [attr.stroke-width]="stringStrokeWidth"
         />
       }
 
@@ -255,12 +256,20 @@ export class FretboardSvgComponent {
   readonly padRight = computed(() => this.preset().padRight)
 
   readonly sortedStrings = computed(() => [...this.strings()].sort((a, b) => a - b))
+  readonly stringStrokeWidth = STRING_STROKE_WIDTH
   /** Vertical extent of the neck itself — the fret grid and nut end exactly at
    *  the outermost drawn strings, never at the SVG canvas edge (which reserves
-   *  extra bottom margin for fret-number labels). */
-  readonly neckTopY = computed(() => this.stringY(this.sortedStrings()[0]))
-  readonly neckBottomY = computed(() =>
-    this.stringY(this.sortedStrings()[this.sortedStrings().length - 1]),
+   *  extra bottom margin for fret-number labels). Extended by half the string
+   *  stroke width so the nut/fret lines fully cover the strings' own rendered
+   *  thickness instead of stopping at their centreline (which would leave a
+   *  sliver of the string stroke poking out past the nut's edge). */
+  readonly neckTopY = computed(
+    () => this.stringY(this.sortedStrings()[0]) - this.stringStrokeWidth / 2,
+  )
+  readonly neckBottomY = computed(
+    () =>
+      this.stringY(this.sortedStrings()[this.sortedStrings().length - 1]) +
+      this.stringStrokeWidth / 2,
   )
   readonly spaceSpan = computed(() => this.fretTo() - this.visibleFretFrom())
   // One column per fret (visibleFretFrom..fretTo) => spaceSpan + 1 columns.
