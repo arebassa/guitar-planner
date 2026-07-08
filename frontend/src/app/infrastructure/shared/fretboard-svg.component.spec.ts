@@ -55,15 +55,21 @@ describe('FretboardSvgComponent', () => {
   it('bounds the neck (fret lines and nut) to the outermost drawn strings, not the SVG canvas', () => {
     const twoStrings = create(0, 5, [1, 2])
     const halfStroke = twoStrings.stringStrokeWidth / 2
-    expect(twoStrings.neckTopY()).toBe(twoStrings.stringY(1) - halfStroke)
-    expect(twoStrings.neckBottomY()).toBe(twoStrings.stringY(2) + halfStroke)
+    expect(twoStrings.neckTopY()).toBe(Math.floor(twoStrings.stringY(1) - halfStroke))
+    expect(twoStrings.neckBottomY()).toBe(Math.ceil(twoStrings.stringY(2) + halfStroke))
     // Regression: the canvas reserves extra bottom margin for fret-number
     // labels, so this must not equal the old svgHeight()-derived extent.
     expect(twoStrings.neckBottomY()).not.toBe(twoStrings.svgHeight() - twoStrings.padV)
 
     const sixStrings = create(0, 5, [1, 2, 3, 4, 5, 6])
-    expect(sixStrings.neckTopY()).toBe(sixStrings.stringY(1) - halfStroke)
-    expect(sixStrings.neckBottomY()).toBe(sixStrings.stringY(6) + halfStroke)
+    expect(sixStrings.neckTopY()).toBe(Math.floor(sixStrings.stringY(1) - halfStroke))
+    expect(sixStrings.neckBottomY()).toBe(Math.ceil(sixStrings.stringY(6) + halfStroke))
+  })
+
+  it('rounds the neck bounds to whole pixels to avoid antialiasing seams between independently-rendered shapes', () => {
+    const comp = create(0, 5, [1, 2])
+    expect(Number.isInteger(comp.neckTopY())).toBe(true)
+    expect(Number.isInteger(comp.neckBottomY())).toBe(true)
   })
 
   it("fully covers the outermost strings' own rendered stroke thickness — no sliver poking past the nut", () => {
@@ -129,5 +135,19 @@ describe('FretboardSvgComponent', () => {
     expect(sm.componentInstance.fretMarkerRadius()).toBeLessThan(
       lg.componentInstance.fretMarkerRadius(),
     )
+  })
+
+  it('paints fret lines (and the nut) before string lines, so strings render as unbroken lines on top', () => {
+    create(0, 5, [1, 2])
+    const lines = Array.from(fixture.nativeElement.querySelectorAll('line')) as SVGLineElement[]
+    const fretLineIndices = lines
+      .map((l, i) => (l.getAttribute('stroke') === 'var(--surface-border)' ? i : -1))
+      .filter((i) => i >= 0)
+    const stringLineIndices = lines
+      .map((l, i) => (l.getAttribute('stroke') === 'var(--text-color-secondary)' ? i : -1))
+      .filter((i) => i >= 0)
+    expect(fretLineIndices.length).toBeGreaterThan(0)
+    expect(stringLineIndices.length).toBeGreaterThan(0)
+    expect(Math.max(...fretLineIndices)).toBeLessThan(Math.min(...stringLineIndices))
   })
 })
