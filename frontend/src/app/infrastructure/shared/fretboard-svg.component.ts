@@ -132,10 +132,14 @@ const SIZE_PRESETS: Record<
 
       <!-- Fret markers -->
       @for (fi of fretIndices(); track fi) {
-        @if (isMarkerFret(visibleFretFrom() + fi) && !isDoubleDotFret(visibleFretFrom() + fi)) {
+        @if (
+          isMarkerFret(visibleFretFrom() + fi) &&
+          !isDoubleDotFret(visibleFretFrom() + fi) &&
+          hasStringPair(3, 4)
+        ) {
           <circle
             [attr.cx]="fretMidX(fi)"
-            [attr.cy]="fretMarkerCenterY()"
+            [attr.cy]="pairMidY(3, 4)"
             [attr.r]="fretMarkerRadius()"
             fill="var(--text-color)"
             fill-opacity="0.4"
@@ -240,13 +244,6 @@ export class FretboardSvgComponent {
   readonly dotRadius = computed(() => this.preset().dotRadius)
   readonly fretMarkerRadius = computed(() => this.preset().fretMarkerRadius)
   readonly openStringGap = computed(() => this.preset().openStringGap)
-  /** Vertical centre of the drawn strings — the midpoint between the topmost and
-   *  bottommost string lines, not of the SVG canvas (which reserves bottom margin
-   *  for fret numbers). */
-  readonly fretMarkerCenterY = computed(() => {
-    const s = this.sortedStrings()
-    return (this.stringY(s[0]) + this.stringY(s[s.length - 1])) / 2
-  })
 
   /** An open string (fret 0) is only representable when the range includes it. */
   readonly hasOpenGutter = computed(() => this.fretFrom() === 0)
@@ -313,8 +310,11 @@ export class FretboardSvgComponent {
     return DOUBLE_DOT_FRETS.has(fret)
   }
 
-  /** Whether both strings of a double-dot pair are actually drawn. A double-dot
-   *  marker between two strings that aren't shown is simply omitted. */
+  /** Whether both strings of a fret-marker pair are actually drawn. Fret markers
+   *  are anchored to fixed physical string pairs (3-4 for single dots, 5-4 and
+   *  3-2 for the double dot) regardless of which strings this diagram happens to
+   *  show — a marker whose pair isn't fully drawn is simply omitted, never
+   *  repositioned against whatever strings are visible. */
   hasStringPair(a: number, b: number): boolean {
     return this.strings().includes(a) && this.strings().includes(b)
   }
