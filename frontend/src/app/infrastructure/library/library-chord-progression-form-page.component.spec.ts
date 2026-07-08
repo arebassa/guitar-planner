@@ -21,7 +21,9 @@ const PROGRESSION: ChordProgression = {
 }
 
 function makeRoute(id: string | null) {
-  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) } } }
+  return {
+    snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) }, data: { viewOnly: false } },
+  }
 }
 
 describe('LibraryChordProgressionFormPageComponent', () => {
