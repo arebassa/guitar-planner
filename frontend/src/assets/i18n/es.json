@@ -1246,6 +1246,11 @@
     "confirm": "Confirmar",
     "clear": "Limpiar"
   },
+  "free": {
+    "execution": {
+      "finish": "Terminar"
+    }
+  },
   "degree_changes": {
     "execution": {
       "finish": "Terminar",
