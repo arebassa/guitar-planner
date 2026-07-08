@@ -80,6 +80,17 @@ docker compose -f docker-compose.prod.yml up -d backend
 
 Re-run the `migrate` service after pulling changes that add a new Prisma migration.
 
+To load the initial catalog values, reference library data (chords, scales, strumming
+patterns, checklist templates) and sample content, run the `seed` service once after the
+first `migrate`:
+
+```bash
+docker compose -f docker-compose.prod.yml run --rm seed
+```
+
+It's safe to re-run: catalog/reference data uses upserts, and the sample domain data
+(categories, exercises, practices) is skipped once it detects it already exists.
+
 ### Deploying on a Raspberry Pi
 
 - **Requires a 64-bit OS** (Raspberry Pi OS 64-bit, or Ubuntu Server arm64). The official
