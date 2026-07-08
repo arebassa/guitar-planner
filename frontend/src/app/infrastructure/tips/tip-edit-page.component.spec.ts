@@ -19,7 +19,9 @@ const TIP: Tip = {
 }
 
 function makeRoute(id: string) {
-  return { snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) } } }
+  return {
+    snapshot: { paramMap: { get: vi.fn().mockReturnValue(id) }, data: { viewOnly: false } },
+  }
 }
 
 describe('TipEditPageComponent', () => {
