@@ -115,7 +115,7 @@ const SIZE_PRESETS: Record<
             [attr.x2]="fretX(fi)"
             [attr.y2]="neckBottomY()"
             stroke="var(--surface-border)"
-            stroke-linecap="square"
+            stroke-linecap="butt"
             [attr.stroke-width]="11"
           />
         } @else {
