@@ -1,0 +1,56 @@
+services:
+  backend:
+    build:
+      context: .
+      target: runtime
+    image: guitar-planner:latest
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    env_file: .env.production
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads_data:/app/uploads
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://localhost:3000/health', r => process.exit(r.statusCode
+          === 200 ? 0 : 1)).on('error', () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  migrate:
+    build:
+      context: .
+      target: backend-builder
+    image: guitar-planner-migrate:latest
+    env_file: .env.production
+    working_dir: /app/backend
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles:
+      - migrate
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: .env.production
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db_data:
+  uploads_data:

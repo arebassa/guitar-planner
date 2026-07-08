@@ -27,6 +27,7 @@ docker compose up
 ```
 
 The app is available at:
+
 - Frontend: http://localhost:4200
 - Backend API: http://localhost:3000
 - Health check: http://localhost:3000/health
@@ -61,7 +62,43 @@ docker compose exec frontend npm install <package>
 
 ## Production build
 
+Production is a single image: the root `Dockerfile` compiles the backend, builds the Angular
+app, and copies only the compiled output (`dist/`, production `node_modules`, and the Angular
+`browser/` bundle) into a lean `node:24-alpine` runtime stage. No devDependencies, no source
+maps, no Angular CLI, no test tooling — one Fastify process serves the REST API, the uploaded
+files, and the Angular static assets (with an SPA fallback to `index.html`).
+
+Deploy it with `docker-compose.prod.yml`, which adds Postgres and a one-off `migrate` service:
+
 ```bash
-docker build -t guitar-planner .
-docker run --rm guitar-planner
+cp .env.production.example .env.production   # edit POSTGRES_PASSWORD before going further
+docker compose -f docker-compose.prod.yml build
+docker compose -f docker-compose.prod.yml up -d db
+docker compose -f docker-compose.prod.yml run --rm migrate
+docker compose -f docker-compose.prod.yml up -d backend
 ```
+
+Re-run the `migrate` service after pulling changes that add a new Prisma migration.
+
+### Deploying on a Raspberry Pi
+
+- **Requires a 64-bit OS** (Raspberry Pi OS 64-bit, or Ubuntu Server arm64). The official
+  `node:24` images (Alpine, slim, and Debian variants) are **not published for `linux/arm/v7`
+  at all** — only `amd64` and `arm64` — so a 32-bit OS can't run this image regardless of
+  Prisma. Check with `uname -m` on the Pi — `aarch64` is 64-bit, `armv7l` is not. Boards from
+  the Pi 3B onward (including the Pi 3B+) have 64-bit-capable chips even when running a 32-bit
+  OS by default, so this usually means reinstalling the OS rather than a hardware limitation —
+  back up anything else running on the SD card (e.g. an existing reverse proxy config) first.
+- On boards with 1 GB of RAM (e.g. the Pi 3B+), building on-device is likely to be slow or OOM
+  during the Angular build step. Cross-build on a faster machine instead:
+
+  ```bash
+  docker buildx build --platform linux/arm64 -t guitar-planner:latest --load .
+  docker save guitar-planner:latest | gzip > guitar-planner.tar.gz
+  scp guitar-planner.tar.gz pi@<host>:~
+  ssh pi@<host> 'docker load < guitar-planner.tar.gz'
+  ```
+
+  Then run `docker compose -f docker-compose.prod.yml up -d` on the Pi — Compose will use the
+  already-loaded local image instead of rebuilding it. Do the same for the `migrate` service's
+  `backend-builder` target if you'd rather not run migrations on-device either.
