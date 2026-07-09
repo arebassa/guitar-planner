@@ -138,6 +138,11 @@
       "new_title": "Nuevo ejercicio — Libre",
       "add_variation": "Añadir variación"
     },
+    "repertoire": {
+      "field": {
+        "status": "Estado de trabajo"
+      }
+    },
     "chord_changes": {
       "new_title": "Nuevo ejercicio — Chord Changes",
       "chords": "Acordes",
@@ -1258,6 +1263,11 @@
     }
   },
   "scales": {
+    "execution": {
+      "finish": "Terminar"
+    }
+  },
+  "repertoire": {
     "execution": {
       "finish": "Terminar"
     }
