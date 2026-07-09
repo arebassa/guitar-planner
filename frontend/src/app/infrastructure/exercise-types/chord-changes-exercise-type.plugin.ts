@@ -1,11 +1,13 @@
 import type { ExerciseTypePlugin } from '../../domain/exercise-type'
 import { ChordChangesScreenRendererComponent } from '../exercises/chord-changes-screen-renderer.component'
+import { ChordChangesExecutionComponent } from './chord-changes-execution.component'
 
 export const CHORD_CHANGES_TYPE_ID = 'chord_changes' as const
 
 export class ChordChangesExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = CHORD_CHANGES_TYPE_ID
   readonly screenComponent = ChordChangesScreenRendererComponent
+  readonly executionComponent = ChordChangesExecutionComponent
 
   defaultPayload(): Record<string, unknown> {
     return {

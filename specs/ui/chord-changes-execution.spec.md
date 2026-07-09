@@ -5,26 +5,27 @@
 - **Type**: component (interactive practice execution)
 - **Selector**: `app-chord-changes-execution`
 - **File**: `frontend/src/app/infrastructure/exercise-types/chord-changes-execution.component.ts`
-- **Mounted by**: `practice-execution-page.component` in a `@if (currentExercise()!.snapshotExerciseType === 'chord_changes')` branch (sibling of the `fretboard_sweep` branch). Not registered as a plugin `screenComponent` (that is the static `chord-changes-screen-renderer`).
+- **Mounted by**: resolved dynamically via `ExerciseTypePlugin.executionComponent` (ADR-0042) when `currentExercise()!.snapshotExerciseType === 'chord_changes'`. Also registered as the plugin's `screenComponent` for static rendering (`chord-changes-screen-renderer`) — the two are separate components.
 
 ## Purpose
 
-Drive an interactive chord-changes practice: a tempo-locked cursor advances through the chord sequence (4 beats per chord at the exercise BPM), looping until the user finishes, then collects the success-criterion result.
+Drive an interactive chord-changes practice: a tempo-locked cursor advances through the chord sequence (4 beats per chord at the exercise BPM), looping until the user finishes. Implements `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
 
 ## Design references
 
-- Shell, phases, criterion widgets and rating flow mirror **`fretboard-sweep-execution`** (ADR-0039).
+- Shell and phases mirror **`fretboard-sweep-execution`** (ADR-0039).
 - Chord name/fingering resolution mirrors **`chord-changes-screen-renderer`**.
 - Fixed timing (4 beats/chord, BPM fallback 60, no manual advance, no audio) per **ADR-0039**.
+
+> **Corrección (issue #305)**: la sección "Rating" más abajo (`successCriterion`/`criterionResult`/`emitResult`) describe un diseño que nunca coincidió con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente. La fase `'rating'` real de este componente solo muestra un resumen (`loopsCompleted`) y un botón "Volver a la práctica" que emite `completed`.
 
 ## State
 
 ```ts
 @Input({ required: true }) payload!: Record<string, unknown>          // snapshot chord_changes payload
-@Input({ required: true }) successCriterion!: SuccessCriterionPayload
 @Input() bpm: number | null = null                                    // snapshotVariationBpm ?? snapshotBpm
-@Input() keybindings: ExecutionKeybindings | null = null
-@Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
+@Input() keybindings: ExecutionKeybindings | null = null              // sin usar
+@Output() readonly completed = new EventEmitter<boolean | null>()
 
 private readonly chordService = inject(ChordService)
 private readonly fingeringService = inject(ChordFingeringService)

@@ -3,10 +3,8 @@ import {
   Input,
   Output,
   EventEmitter,
-  OnChanges,
   OnInit,
   OnDestroy,
-  SimpleChanges,
   computed,
   inject,
   signal,
@@ -20,6 +18,7 @@ import { ChordService } from '../../application/chord.service'
 import { ChordFingeringService } from '../../application/chord-fingering.service'
 import type { ChordFingeringData } from '../../domain/chord-fingering'
 import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
 interface ChordRef {
   chordId: string
@@ -314,24 +313,19 @@ interface ResolvedChord {
     </div>
   `,
 })
-export class ChordChangesExecutionComponent implements OnInit, OnDestroy, OnChanges {
+export class ChordChangesExecutionComponent
+  implements ExerciseExecutionComponent, OnInit, OnDestroy
+{
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
-  @Input() finishRequest = 0
-  @Output() readonly completed = new EventEmitter<void>()
+  @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly chordService = inject(ChordService)
   private readonly fingeringService = inject(ChordFingeringService)
 
   readonly phase = signal<'loading' | 'preparation' | 'executing' | 'rating'>('loading')
   readonly loadError = signal(false)
-
-  ngOnChanges(changes: SimpleChanges): void {
-    const finishChange = changes['finishRequest']
-    if (!finishChange || finishChange.firstChange || this.phase() !== 'executing') return
-    this.finishEarly()
-  }
 
   private readonly chordNames = signal<Map<string, string>>(new Map())
   private readonly fingeringData = signal<Map<string, ChordFingeringData>>(new Map())
@@ -473,11 +467,11 @@ export class ChordChangesExecutionComponent implements OnInit, OnDestroy, OnChan
 
   finishEarly(): void {
     this.stopTimer()
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   emitCompleted(): void {
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   ngOnDestroy(): void {
