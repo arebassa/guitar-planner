@@ -2,30 +2,24 @@
 
 ## Metadata
 
-- **Type**: component (panel de ejecución dentro de `practice-execution-page`)
+- **Type**: component (interactive practice execution)
 - **Selector**: `app-sight-reading-execution`
 - **File**: `frontend/src/app/infrastructure/exercise-types/sight-reading-execution.component.ts`
-- **Usado desde**: `practice-execution-page` cuando el ejercicio activo tiene `type === 'sight_reading'`
+- **Mounted by**: resolved dynamically via `ExerciseTypePlugin.executionComponent` (ADR-0042) when `currentExercise()!.snapshotExerciseType === 'sight_reading'`.
 
 ## Purpose
 
-Componente de ejecución del tipo `sight_reading`. Presenta una secuencia melódica generada en el mástil sobre un pentagrama VexFlow con cursor avanzando al tempo del metrónomo; el usuario lee y toca. El mástil (ScaleFingering) puede mostrarse u ocultarse en cualquier momento. Al terminar, el usuario valora la sesión manualmente.
+Componente de ejecución del tipo `sight_reading`. Presenta una secuencia melódica generada en el mástil sobre un pentagrama VexFlow con cursor avanzando al tempo del metrónomo; el usuario lee y toca. El mástil (ScaleFingering) puede mostrarse u ocultarse en cualquier momento. Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
+
+> **Corrección (issue #308)**: el componente ya no recibe un `Scale` pre-cargado por el padre — es autosuficiente: carga su propia `Scale` desde `payload.scaleId` vía `ScaleService` inyectado, con su propio estado `scale`/`scaleError`. Tampoco recibe `finishRequest`/`successCriterion`/`criterionResult`: posee su propio disparador de fin, honestamente etiquetado — el icono de stop-circle con tooltip `sight_reading.execution.finish_early` en la cabecera de lectura (`finishReading()`) — y emite `completed` (`boolean | null`) directamente. Este era precisamente el caso que originó la inconsistencia del "Hecho": antes, el botón genérico "Hecho" del shell disparaba `finishRequest`, que este componente escuchaba vía `ngOnChanges` para terminar la lectura sin enviar realmente la valoración — dos clics con el mismo botón, dos significados distintos. Ahora "Hecho" solo aparece tras terminar, y solo sirve para enviar. El resto del spec (`successCriterion`, fase `'rating'`, `criterionResult`, `emitResult`) describe un diseño que nunca coincidió del todo con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente.
 
 ## Inputs / Outputs
 
 ```ts
-@Input() payload: SightReadingPayload
-@Input() scale: ScaleWithFingerings      // cargado por el padre a partir de payload.scaleId
-@Input() successCriterion: SuccessCriterion
-@Output() criterionResult = new EventEmitter<{ met: boolean }>()
-
-interface ScaleWithFingerings {
-  id: string
-  name: string                           // "{root} {scaleTypeName}"
-  root: string
-  scaleTypeIntervals: number[]           // semitone offsets [0, 2, 4, 5, 7, 9, 11] etc.
-  fingerings: Array<{ id: string; label: string; positions: ScaleFingeringPosition[] }>
-}
+@Input({ required: true }) payload!: Record<string, unknown>   // SightReadingPayload, cast via typedPayload getter
+@Input() bpm: number | null = null
+@Input() keybindings: ExecutionKeybindings | null = null       // unused
+@Output() readonly completed = new EventEmitter<boolean | null>()
 
 interface NoteEvent {
   pitch: string | null                   // written pitch e.g. 'E4' — null = rest
@@ -37,8 +31,12 @@ interface NoteEvent {
 ## State (interno)
 
 ```ts
+// Self-loaded Scale
+scale      = signal<Scale | null>(null)
+scaleError = signal(false)
+
 // Fase de la pantalla
-phase = signal<'preparation' | 'reading' | 'rating'>('preparation')
+phase = signal<'preparation' | 'reading'>('preparation')
 // Inicializado en 'reading' directamente si payload.showPreparationScreen === false
 
 // Preparación
@@ -50,22 +48,19 @@ currentNoteIndex = signal(0)   // índice del cursor dentro de generatedSequence
 currentBarDisplay = computed(...)   // bar 1-based del currentNoteIndex: generatedSequence()[currentNoteIndex()]?.barIndex + 1
 isFinished = computed(() => currentNoteIndex() >= generatedSequence().length)
 
-// Metrónomo
-metronomeRunning = signal(false)
-
 // Mástil
 showFretboard = signal(false)
 fretboardDisplayMode = signal<'empty' | 'note' | 'interval' | 'finger'>('note')
-// Inicializado desde scale fingering displayMode del payload si disponible; si no, 'note'
 
 // Pausa
 paused = signal(false)
+emptyRange = signal(false)
 ```
 
 Servicios inyectados:
 
-- `metronomeService = inject(MetronomeService)` — servicio compartido para control de tempo
-- `t = inject(TranslateService)`
+- `scaleService = inject(ScaleService)` — carga la `Scale` referenciada por `payload.scaleId`
+- `metronome = inject(MetronomeService)` — servicio compartido para control de tempo
 
 ```ts
 // MetronomeService public API (shared service, extracted from fretboard-notes pattern)
@@ -89,6 +84,14 @@ class MetronomeService {
 ```
 div.sr-execution
 
+  ── CARGA DE LA ESCALA ──────────────────────────────────────────
+  @if scaleError()
+    div.prep-screen
+      p-message severity="error" [text]: 'sight_reading.execution.scale_load_error' | translate
+
+  ── ESCALA CARGADA ───────────────────────────────────────────────
+  @else if scale(); as scale
+
   ── FASE: preparation ─────────────────────────────────────────
   @if phase() === 'preparation'
 
@@ -99,11 +102,11 @@ div.sr-execution
         span.prep-subtitle
           {{ activeFingering().label }}   // fingering label
           ' · '
-          {{ payload.timeSignature }}
+          {{ typedPayload.timeSignature }}
           ' · '
-          {{ payload.barCount }} i18n: 'sight_reading.execution.bars'
+          {{ typedPayload.barCount }} i18n: 'sight_reading.execution.bars'
           ' · '
-          {{ payload.bpm ?? exerciseBpm }}  'bpm'
+          {{ effectiveBpm }}  'bpm'
 
       // Selector de rango de notas
       div.prep-ranges
@@ -629,6 +632,7 @@ No hay carga asíncrona en este componente — el padre (`practice-execution-pag
 | `sight_reading.execution.finish_early`           | Terminar                                                                      |
 | `sight_reading.execution.go_to_rating`           | Valorar sesión                                                                |
 | `sight_reading.execution.empty_range`            | El rango seleccionado no contiene notas de esta digitación. Elige otro rango. |
+| `sight_reading.execution.scale_load_error`       | Error al cargar la escala                                                     |
 | `sight_reading.execution.summary.bars_completed` | Compases completados                                                          |
 | `sight_reading.execution.summary.range_used`     | Rango practicado                                                              |
 | `sight_reading.execution.met`                    | Lo conseguí                                                                   |

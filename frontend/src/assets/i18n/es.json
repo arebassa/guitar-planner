@@ -1309,6 +1309,7 @@
       "finish_early": "Terminar",
       "go_to_rating": "Valorar sesión",
       "empty_range": "El rango seleccionado no contiene notas de esta digitación. Elige otro rango.",
+      "scale_load_error": "Error al cargar la escala",
       "summary": {
         "bars_completed": "Compases completados",
         "range_used": "Rango practicado"

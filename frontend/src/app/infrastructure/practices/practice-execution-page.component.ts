@@ -27,9 +27,6 @@ import { UserSettingsService } from '../../application/user-settings.service'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
-import { SightReadingExecutionComponent } from '../exercise-types/sight-reading-execution.component'
-import { ScaleService } from '../../application/scale.service'
-import type { Scale } from '../../domain/scale'
 import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator'
 import { ExerciseExecutionShellComponent } from '../shared/exercise-execution-shell.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
@@ -50,7 +47,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     Message,
     Dialog,
     InputNumber,
-    SightReadingExecutionComponent,
     ExerciseExecutionShellComponent,
     RichTextEditorComponent,
   ],
@@ -691,65 +687,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                       <p class="rating-required">{{ execError() }}</p>
                     }
                   }
-                } @else if (currentExercise()!.snapshotExerciseType === 'sight_reading') {
-                  @if (!fretboardCompleted()) {
-                    @if (srScaleError()) {
-                      <p style="color: var(--red-400)">
-                        {{ 'exercise.load_error' | translate }}
-                      </p>
-                    } @else if (srScale(); as srsc) {
-                      <app-sight-reading-execution
-                        [payload]="$any(currentExercise()!.snapshotPayload)"
-                        [scale]="srsc"
-                        [bpm]="
-                          currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
-                        "
-                        [finishRequest]="finishRequest()"
-                        (completed)="onTypedExerciseCompleted()"
-                      />
-                    } @else {
-                      <p>{{ 'common.loading' | translate }}</p>
-                    }
-                  } @else {
-                    <div class="exercise-card__form">
-                      <div class="form-rating-row">
-                        <div class="form-rating">
-                          <label class="form-label">{{
-                            'execution.form.rating' | translate
-                          }}</label>
-                          <div class="star-row">
-                            @for (star of [1, 2, 3, 4, 5]; track star) {
-                              <button
-                                class="star-btn"
-                                [class.star-btn--active]="rating() >= star"
-                                [attr.aria-label]="star.toString()"
-                                (click)="rating.set(star); showRatingRequired.set(false)"
-                              >
-                                ★
-                              </button>
-                            }
-                          </div>
-                          @if (rating() > 0) {
-                            <span class="rating-label">
-                              {{ 'execution.form.rating_labels.' + rating() | translate }}
-                            </span>
-                          }
-                          @if (showRatingRequired()) {
-                            <span class="rating-required">{{
-                              'execution.form.rating_required' | translate
-                            }}</span>
-                          }
-                        </div>
-                      </div>
-                      <div class="form-field">
-                        <label class="form-label">{{ 'execution.form.notes' | translate }}</label>
-                        <app-rich-text-editor [(ngModel)]="execNotesValue" height="120px" />
-                      </div>
-                    </div>
-                    @if (execError()) {
-                      <p class="rating-required">{{ execError() }}</p>
-                    }
-                  }
                 } @else {
                   @if (currentBookRefs().length > 0) {
                     <div class="exercise-card__books">
@@ -935,28 +872,11 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private readonly practiceSvc = inject(PracticeService)
   private readonly bookRefSvc = inject(BookReferenceService)
   private readonly settingsSvc = inject(UserSettingsService)
-  private readonly scaleSvc = inject(ScaleService)
   private readonly cdr = inject(ChangeDetectorRef)
   private readonly exerciseTypeRegistry = inject(ExerciseTypeRegistryService)
   private readonly orchestrator = new PracticeExecutionOrchestrator()
 
-  readonly srScale = signal<Scale | null>(null)
-  readonly srScaleError = signal(false)
-  private loadedSrScaleId: string | null = null
-
   constructor() {
-    // Load the referenced Scale whenever the active exercise is a sight_reading.
-    effect(() => {
-      const pe = this.currentExercise()
-      if (pe?.snapshotExerciseType !== 'sight_reading') return
-      const payload = pe.snapshotPayload as { scaleId?: string } | null
-      const id = payload?.scaleId ?? null
-      if (id && id !== this.loadedSrScaleId) {
-        this.loadedSrScaleId = id
-        void this.loadSrScale(id)
-      }
-    })
-
     // Create/destroy the registry-resolved execution component as the active
     // exercise changes. Runs for any type that has an `executionComponent` on
     // its plugin — no per-type knowledge here. See ADR-0042.
@@ -1270,18 +1190,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     void this.registerExecution()
   }
 
-  private isSelfCompletingExercise(pe: PlannedExercise): boolean {
-    return pe.snapshotExerciseType === 'sight_reading'
-  }
-
-  private async loadSrScale(id: string): Promise<void> {
-    this.srScaleError.set(false)
-    this.srScale.set(null)
-    try {
-      this.srScale.set(await this.scaleSvc.getById(id))
-    } catch {
-      this.srScaleError.set(true)
-    }
+  private isSelfCompletingExercise(_pe: PlannedExercise): boolean {
+    return false
   }
 
   hasTypeContent(_pe: PlannedExercise): boolean {

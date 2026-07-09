@@ -6,10 +6,8 @@ import { PracticeExecutionPageComponent } from './practice-execution-page.compon
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
-import { ScaleService } from '../../application/scale.service'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
-import type { Scale } from '../../domain/scale'
 import type { UserSettings } from '../../domain/user-settings'
 
 const PLANNED_BASE: PlannedExercise = {
@@ -82,23 +80,6 @@ const BOOK_REF: BookReference = {
   updatedAt: '2026-07-05T00:00:00.000Z',
 }
 
-const SCALE: Scale = {
-  id: 'scale-1',
-  root: 'C',
-  scaleTypeId: 'type-1',
-  scaleType: {
-    id: 'type-1',
-    name: 'Major',
-    intervals: [0, 2, 4, 5, 7, 9, 11],
-    createdAt: '2026-07-05T00:00:00.000Z',
-    updatedAt: '2026-07-05T00:00:00.000Z',
-  },
-  name: 'C Major',
-  fingerings: [],
-  createdAt: '2026-07-05T00:00:00.000Z',
-  updatedAt: '2026-07-05T00:00:00.000Z',
-}
-
 async function nextTick(): Promise<void> {
   ;(TestBed as unknown as { flushEffects?: () => void }).flushEffects?.()
   for (let i = 0; i < 5; i++) await Promise.resolve()
@@ -117,7 +98,6 @@ describe('PracticeExecutionPageComponent', () => {
   }
   let bookRefSvc: { getByExercise: Mock<() => Promise<BookReference[]>> }
   let settingsSvc: { get: Mock<() => Promise<Partial<UserSettings>>> }
-  let scaleSvc: { getById: Mock<() => Promise<Scale>> }
   let router: { navigate: Mock<() => Promise<boolean>> }
   let cdr: { markForCheck: Mock }
 
@@ -150,7 +130,6 @@ describe('PracticeExecutionPageComponent', () => {
     settingsSvc = {
       get: vi.fn<() => Promise<Partial<UserSettings>>>().mockResolvedValue(SETTINGS),
     }
-    scaleSvc = { getById: vi.fn<() => Promise<Scale>>().mockResolvedValue(SCALE) }
     router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     cdr = { markForCheck: vi.fn() }
 
@@ -161,7 +140,6 @@ describe('PracticeExecutionPageComponent', () => {
         { provide: PracticeService, useValue: practiceSvc },
         { provide: BookReferenceService, useValue: bookRefSvc },
         { provide: UserSettingsService, useValue: settingsSvc },
-        { provide: ScaleService, useValue: scaleSvc },
         { provide: ChangeDetectorRef, useValue: cdr },
       ],
     })
@@ -229,8 +207,8 @@ describe('PracticeExecutionPageComponent', () => {
     expect(comp.hasDynamicExecutionComponent()).toBe(true)
   })
 
-  it('falls back to the legacy inline path for a not-yet-migrated type', () => {
-    comp.practice.set(practice([planned({ snapshotExerciseType: 'sight_reading' })]))
+  it('has no dynamic execution component for a type unknown to the registry', () => {
+    comp.practice.set(practice([planned({ snapshotExerciseType: 'unregistered_type' })]))
     expect(comp.hasDynamicExecutionComponent()).toBe(false)
   })
 
@@ -340,7 +318,7 @@ describe('PracticeExecutionPageComponent', () => {
     )
   })
 
-  it('asks interactive exercise components to finish before registering them', async () => {
+  it('registers the execution directly on done — every type is now on the dynamic path (ADR-0042)', async () => {
     comp.practice.set(
       practice([
         planned({
@@ -349,14 +327,8 @@ describe('PracticeExecutionPageComponent', () => {
         }),
       ]),
     )
-
-    comp.onDoneClicked()
-
-    expect(comp.finishRequest()).toBe(1)
-    expect(practiceSvc.execute).not.toHaveBeenCalled()
-
-    comp.onTypedExerciseCompleted()
     comp.rating.set(4)
+
     await comp.onDoneClicked()
 
     expect(practiceSvc.execute).toHaveBeenCalledWith(
@@ -392,20 +364,6 @@ describe('PracticeExecutionPageComponent', () => {
       notes: 'good session',
     })
     expect(router.navigate).toHaveBeenCalledWith(['/practices'])
-  })
-
-  it('loads referenced type content from the current exercise payload', async () => {
-    comp.practice.set(
-      practice([
-        planned({
-          snapshotExerciseType: 'sight_reading',
-          snapshotPayload: { version: 1, scaleId: 'scale-1' },
-        }),
-      ]),
-    )
-    await nextTick()
-    expect(scaleSvc.getById).toHaveBeenCalledWith('scale-1')
-    expect(comp.srScale()).toEqual(SCALE)
   })
 
   it('handles execution errors with server messages', async () => {
