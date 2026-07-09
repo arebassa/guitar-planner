@@ -4,20 +4,25 @@
 
 - **Type**: component (panel de ejecución dentro de `practice-execution-page`)
 - **Selector**: `app-fretboard-notes-execution`
-- **File**: `frontend/src/app/infrastructure/exercise-types/fretboard-notes-execution.component.ts`
-- **Usado desde**: `practice-execution-page` cuando el ejercicio activo tiene `typeId === 'fretboard_notes'`
+- **File**: `frontend/src/app/infrastructure/exercises/fretboard-notes-execution.component.ts` (no `exercise-types/` — corregido, era incorrecto)
+- **Usado desde**: `practice-execution-page` cuando el ejercicio activo tiene `typeId === 'fretboard_notes'`, resuelto dinámicamente vía `ExerciseTypePlugin.executionComponent` (ver ADR-0042)
 
 ## Purpose
 
-Componente de ejecución del tipo `fretboard_notes`. Presenta una nota del mástil al azar (mostrando la posición en el SVG del mástil), el usuario responde indicando la nota, el componente evalúa la respuesta en tiempo real y mantiene contadores (`correctCount`, `wrongCount`, `currentStreak`, `longestStreak`). Al finalizar la sesión (por nota count o por decisión del usuario) muestra una pantalla de resumen y auto-evalúa el criterio de éxito.
+Componente de ejecución del tipo `fretboard_notes`. Presenta una nota del mástil al azar (mostrando la posición en el SVG del mástil), el usuario responde indicando la nota, el componente evalúa la respuesta en tiempo real y mantiene contadores (`correctCount`, `wrongCount`, `currentStreak`, `longestStreak`). Al finalizar la sesión (por nota count o por decisión del usuario, vía su propio botón "Terminar") muestra una pantalla de resumen; desde ahí, "Volver a la práctica" emite `completed`, revelando el formulario de Valoración/Notas en la carcasa. Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
+
+> **Corrección (issue #303)**: las secciones siguientes de este spec (State/Template/Interactions) describían una API que nunca existió en el código real (`drill: FretboardDrill`, `successCriterion`, `criterionResult`) — quedaron desactualizadas desde antes de esta migración. El contrato real es el de abajo; para el resto de detalles de implementación, el código fuente es la referencia autoritativa hasta que se reescriba este spec por completo.
 
 ## Inputs / Outputs
 
 ```ts
-@Input() drill: FretboardDrill           // configuración completa del drill
-@Input() successCriterion: SuccessCriterion  // el criterio del ejercicio (repetitions / consecutive_repetitions / free)
-@Output() criterionResult = new EventEmitter<{ met: boolean }>()  // emitido al finalizar
+@Input({ required: true }) payload!: Record<string, unknown>   // casteado internamente vía el getter `typedPayload: FretboardPayloadV1`
+@Input() bpm: number | null = null                              // sin usar
+@Input() keybindings: ExecutionKeybindings | null = null         // sin usar
+@Output() readonly completed = new EventEmitter<boolean | null>()
 ```
+
+Ya no existe `finishRequest` — el componente posee su propio botón "Terminar" (`endSession()`, visible siempre durante la fase de respuesta), que transiciona a una pantalla de resumen; desde ahí, el botón "Volver a la práctica" (`finishWithCriteria(null)`) es el que realmente emite `completed`.
 
 ## State (interno)
 
