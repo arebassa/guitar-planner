@@ -27,7 +27,6 @@ import { UserSettingsService } from '../../application/user-settings.service'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
-import { FretboardNotesExecutionComponent } from '../exercises/fretboard-notes-execution.component'
 import { FretboardSweepExecutionComponent } from '../exercise-types/fretboard-sweep-execution.component'
 import { ChordChangesExecutionComponent } from '../exercise-types/chord-changes-execution.component'
 import { ChordProgressionExecutionComponent } from '../exercise-types/chord-progression-execution.component'
@@ -59,7 +58,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     Message,
     Dialog,
     InputNumber,
-    FretboardNotesExecutionComponent,
     FretboardSweepExecutionComponent,
     ChordChangesExecutionComponent,
     ChordProgressionExecutionComponent,
@@ -706,7 +704,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                     }
                   }
                 } @else if (
-                  currentExercise()!.snapshotExerciseType === 'fretboard_notes' ||
                   currentExercise()!.snapshotExerciseType === 'fretboard_sweep' ||
                   currentExercise()!.snapshotExerciseType === 'chord_changes' ||
                   currentExercise()!.snapshotExerciseType === 'chord_progression' ||
@@ -714,13 +711,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                   currentExercise()!.snapshotExerciseType === 'sight_reading'
                 ) {
                   @if (!fretboardCompleted()) {
-                    @if (currentExercise()!.snapshotExerciseType === 'fretboard_notes') {
-                      <app-fretboard-notes-execution
-                        [payload]="$any(currentExercise()!.snapshotPayload)"
-                        [finishRequest]="finishRequest()"
-                        (completed)="onFretboardCompleted($event)"
-                      />
-                    } @else if (currentExercise()!.snapshotExerciseType === 'fretboard_sweep') {
+                    @if (currentExercise()!.snapshotExerciseType === 'fretboard_sweep') {
                       @if (sweepDrillError()) {
                         <p style="color: var(--red-400)">
                           {{ 'fretboard_sweep.execution.drill_load_error' | translate }}
@@ -1377,10 +1368,6 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     return `[${this.keybindings()[action]}]`
   }
 
-  onFretboardCompleted(_met: boolean | null): void {
-    this.fretboardCompleted.set(true)
-  }
-
   onTypedExerciseCompleted(): void {
     this.fretboardCompleted.set(true)
   }
@@ -1396,7 +1383,6 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   private isSelfCompletingExercise(pe: PlannedExercise): boolean {
     return (
-      pe.snapshotExerciseType === 'fretboard_notes' ||
       pe.snapshotExerciseType === 'fretboard_sweep' ||
       pe.snapshotExerciseType === 'chord_changes' ||
       pe.snapshotExerciseType === 'chord_progression' ||

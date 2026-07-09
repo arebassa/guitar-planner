@@ -353,6 +353,9 @@ describe('PracticeExecutionPageComponent', () => {
   })
 
   it('keeps criteria resolution in the shared shell for typed execution components', async () => {
+    // fretboard_notes is on the registry-driven dynamic path (ADR-0042) — its
+    // component's own `completed` boolean is intentionally discarded (#298);
+    // criteriaMet only ever comes from the shell's shared criterion widget.
     comp.practice.set(
       practice([
         planned({
@@ -362,7 +365,6 @@ describe('PracticeExecutionPageComponent', () => {
       ]),
     )
     comp.rating.set(5)
-    comp.onFretboardCompleted(false)
 
     await comp.registerExecution()
 

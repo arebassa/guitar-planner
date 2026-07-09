@@ -1,12 +1,10 @@
 import {
   Component,
   Input,
-  OnChanges,
   OnDestroy,
   OnInit,
   Output,
   EventEmitter,
-  SimpleChanges,
   inject,
   signal,
   computed,
@@ -17,6 +15,8 @@ import { Button } from 'primeng/button'
 import { ProgressBar } from 'primeng/progressbar'
 import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import { CountdownTimerService } from '../shared/countdown-timer.service'
+import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
+import type { ExecutionKeybindings } from '../../domain/user-settings'
 
 // Standard EADGBE tuning: open note index for each string (1=E4, 2=B3, 3=G3, 4=D3, 5=A2, 6=E2)
 // Chromatic scale index: C=0, C#=1, D=2, D#=3, E=4, F=5, F#=6, G=7, G#=8, A=9, A#=10, B=11
@@ -261,18 +261,18 @@ type AnswerFeedback = 'correct' | 'wrong' | null
       </div>
 
       <!-- Progress (if finite noteCount) -->
-      @if (payload.noteCount !== null) {
+      @if (typedPayload.noteCount !== null) {
         <p-progressbar [value]="progressPct()" [showValue]="false" styleClass="h-1" />
         <div style="text-align: center; font-size: 0.85rem; color: var(--text-color-secondary)">
-          {{ correctCount() + wrongCount() }} / {{ payload.noteCount }}
+          {{ correctCount() + wrongCount() }} / {{ typedPayload.noteCount }}
         </div>
       }
 
       <!-- Timer -->
-      @if (payload.timer.mode === 'countdown') {
+      @if (typedPayload.timer.mode === 'countdown') {
         <p-progressbar [value]="countdownPct()" [showValue]="false" styleClass="h-2" />
       }
-      @if (payload.timer.mode === 'metronome') {
+      @if (typedPayload.timer.mode === 'metronome') {
         <div class="beat-indicator">
           <div [class]="'beat-dot' + (beatActive() ? ' active' : '')"></div>
         </div>
@@ -281,9 +281,9 @@ type AnswerFeedback = 'correct' | 'wrong' | null
       <!-- Fretboard SVG -->
       <div class="fretboard-wrap">
         <app-fretboard-svg
-          [fretFrom]="payload.fretFrom"
-          [fretTo]="payload.fretTo"
-          [strings]="payload.strings"
+          [fretFrom]="typedPayload.fretFrom"
+          [fretTo]="typedPayload.fretTo"
+          [strings]="typedPayload.strings"
           [markers]="markers()"
           [showStringNames]="false"
         />
@@ -304,7 +304,7 @@ type AnswerFeedback = 'correct' | 'wrong' | null
       </div>
 
       <!-- Feedback action -->
-      @if (phase() === 'feedback' && payload.onWrongAnswer === 'manual_advance') {
+      @if (phase() === 'feedback' && typedPayload.onWrongAnswer === 'manual_advance') {
         <div style="text-align: center">
           <p-button
             [label]="'exercise.fretboard_notes.execution.next' | translate"
@@ -325,10 +325,20 @@ type AnswerFeedback = 'correct' | 'wrong' | null
     }
   `,
 })
-export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnChanges {
-  @Input({ required: true }) payload!: FretboardPayloadV1
-  @Input() finishRequest = 0
+export class FretboardNotesExecutionComponent
+  implements ExerciseExecutionComponent, OnInit, OnDestroy
+{
+  @Input({ required: true }) payload!: Record<string, unknown>
+  @Input() bpm: number | null = null
+  @Input() keybindings: ExecutionKeybindings | null = null
   @Output() readonly completed = new EventEmitter<boolean | null>()
+
+  /** `payload` typed to its actual shape — the interface only guarantees
+   *  `Record<string, unknown>` since every execution component's payload
+   *  shape differs. */
+  get typedPayload(): FretboardPayloadV1 {
+    return this.payload as unknown as FretboardPayloadV1
+  }
 
   private readonly countdownTimer = inject(CountdownTimerService)
 
@@ -347,12 +357,6 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
   private advanceTimeoutRef: ReturnType<typeof setTimeout> | null = null
   private countdownTotal = 0
 
-  ngOnChanges(changes: SimpleChanges): void {
-    const finishChange = changes['finishRequest']
-    if (!finishChange || finishChange.firstChange) return
-    this.finishFromShell()
-  }
-
   readonly accuracyPct = computed(() => {
     const total = this.correctCount() + this.wrongCount()
     if (total === 0) return 0
@@ -360,7 +364,7 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
   })
 
   readonly progressPct = computed(() => {
-    const total = this.payload.noteCount
+    const total = this.typedPayload.noteCount
     if (!total) return 0
     return Math.round(((this.correctCount() + this.wrongCount()) / total) * 100)
   })
@@ -371,12 +375,12 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
   })
 
   readonly answerButtons = computed<string[]>(() => {
-    const mode = this.payload.answerMode
+    const mode = this.typedPayload.answerMode
     if (mode.mode === 'all_chromatic') return [...CHROMATIC]
     if (mode.mode === 'multiple_choice') {
       return this.buildMultipleChoiceOptions(mode.choiceCount)
     }
-    return this.payload.allowedNotes
+    return this.typedPayload.allowedNotes
   })
 
   readonly dotColor = computed(() => {
@@ -417,7 +421,7 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
 
   isAnswerLocked(note: string): boolean {
     if (this.phase() === 'feedback') {
-      if (this.payload.onWrongAnswer === 'block_until_correct') {
+      if (this.typedPayload.onWrongAnswer === 'block_until_correct') {
         const pos = this.currentPosition()
         if (!pos) return true
         const correctNote = noteAtPosition(pos.string, pos.fret)
@@ -430,7 +434,10 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
 
   onAnswer(note: string): void {
     if (this.phase() !== 'answering') {
-      if (this.payload.onWrongAnswer === 'block_until_correct' && this.phase() === 'feedback') {
+      if (
+        this.typedPayload.onWrongAnswer === 'block_until_correct' &&
+        this.phase() === 'feedback'
+      ) {
         this.handleBlockUntilCorrect(note)
       }
       return
@@ -456,10 +463,10 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
       this.lastWrongNote.set(note)
       this.feedback.set('wrong')
 
-      if (this.payload.onWrongAnswer === 'auto_advance') {
+      if (this.typedPayload.onWrongAnswer === 'auto_advance') {
         this.phase.set('feedback')
         this.advanceTimeoutRef = setTimeout(() => this.advance(), 800)
-      } else if (this.payload.onWrongAnswer === 'manual_advance') {
+      } else if (this.typedPayload.onWrongAnswer === 'manual_advance') {
         this.phase.set('feedback')
       } else {
         // block_until_correct — stay in answering, highlight wrong
@@ -483,8 +490,8 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
     this.lastWrongNote.set(null)
 
     const done =
-      this.payload.noteCount !== null &&
-      this.correctCount() + this.wrongCount() >= this.payload.noteCount
+      this.typedPayload.noteCount !== null &&
+      this.correctCount() + this.wrongCount() >= this.typedPayload.noteCount
 
     if (done) {
       this.endSession()
@@ -505,12 +512,8 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
     this.completed.emit(met)
   }
 
-  private finishFromShell(): void {
-    this.finishWithCriteria(null)
-  }
-
   private pickNextPosition(): void {
-    const { fretFrom, fretTo, strings, allowedNotes } = this.payload
+    const { fretFrom, fretTo, strings, allowedNotes } = this.typedPayload
     const candidates: Position[] = []
 
     for (const s of strings) {
@@ -546,7 +549,7 @@ export class FretboardNotesExecutionComponent implements OnInit, OnDestroy, OnCh
   }
 
   private startTimer(): void {
-    const timer = this.payload.timer
+    const timer = this.typedPayload.timer
     if (timer.mode === 'countdown') {
       this.countdownTotal = timer.seconds
       this.countdownTimer.start(
