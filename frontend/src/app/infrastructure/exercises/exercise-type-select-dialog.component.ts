@@ -80,7 +80,7 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     `
       .type-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 12px;
       }
 
@@ -120,18 +120,21 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
         display: flex;
         flex-direction: column;
         gap: 4px;
+        min-width: 0;
       }
 
       .type-card__name {
         font-weight: 600;
         font-size: 0.95rem;
         color: var(--text-color);
+        overflow-wrap: break-word;
       }
 
       .type-card__desc {
         font-size: 0.8rem;
         color: var(--text-color-secondary);
         line-height: 1.4;
+        overflow-wrap: break-word;
       }
     `,
   ],
