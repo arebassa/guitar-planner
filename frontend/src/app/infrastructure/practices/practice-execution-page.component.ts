@@ -27,7 +27,6 @@ import { UserSettingsService } from '../../application/user-settings.service'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
-import { ChordChangesExecutionComponent } from '../exercise-types/chord-changes-execution.component'
 import { ChordProgressionExecutionComponent } from '../exercise-types/chord-progression-execution.component'
 import { DegreeChangesExecutionComponent } from '../exercise-types/degree-changes-execution.component'
 import { SightReadingExecutionComponent } from '../exercise-types/sight-reading-execution.component'
@@ -55,7 +54,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     Message,
     Dialog,
     InputNumber,
-    ChordChangesExecutionComponent,
     ChordProgressionExecutionComponent,
     DegreeChangesExecutionComponent,
     SightReadingExecutionComponent,
@@ -700,23 +698,12 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                     }
                   }
                 } @else if (
-                  currentExercise()!.snapshotExerciseType === 'chord_changes' ||
                   currentExercise()!.snapshotExerciseType === 'chord_progression' ||
                   currentExercise()!.snapshotExerciseType === 'degree_changes' ||
                   currentExercise()!.snapshotExerciseType === 'sight_reading'
                 ) {
                   @if (!fretboardCompleted()) {
-                    @if (currentExercise()!.snapshotExerciseType === 'chord_changes') {
-                      <app-chord-changes-execution
-                        [payload]="$any(currentExercise()!.snapshotPayload)"
-                        [bpm]="
-                          currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
-                        "
-                        [keybindings]="keybindings()"
-                        [finishRequest]="finishRequest()"
-                        (completed)="onTypedExerciseCompleted()"
-                      />
-                    } @else if (currentExercise()!.snapshotExerciseType === 'chord_progression') {
+                    @if (currentExercise()!.snapshotExerciseType === 'chord_progression') {
                       <app-chord-progression-execution
                         [payload]="$any(currentExercise()!.snapshotPayload)"
                         [bpm]="
@@ -1345,7 +1332,6 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   private isSelfCompletingExercise(pe: PlannedExercise): boolean {
     return (
-      pe.snapshotExerciseType === 'chord_changes' ||
       pe.snapshotExerciseType === 'chord_progression' ||
       pe.snapshotExerciseType === 'degree_changes' ||
       pe.snapshotExerciseType === 'sight_reading'
