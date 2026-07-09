@@ -27,7 +27,6 @@ import { UserSettingsService } from '../../application/user-settings.service'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
-import { ChordProgressionExecutionComponent } from '../exercise-types/chord-progression-execution.component'
 import { DegreeChangesExecutionComponent } from '../exercise-types/degree-changes-execution.component'
 import { SightReadingExecutionComponent } from '../exercise-types/sight-reading-execution.component'
 import { ScaleService } from '../../application/scale.service'
@@ -54,7 +53,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     Message,
     Dialog,
     InputNumber,
-    ChordProgressionExecutionComponent,
     DegreeChangesExecutionComponent,
     SightReadingExecutionComponent,
     ExerciseExecutionShellComponent,
@@ -698,22 +696,11 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                     }
                   }
                 } @else if (
-                  currentExercise()!.snapshotExerciseType === 'chord_progression' ||
                   currentExercise()!.snapshotExerciseType === 'degree_changes' ||
                   currentExercise()!.snapshotExerciseType === 'sight_reading'
                 ) {
                   @if (!fretboardCompleted()) {
-                    @if (currentExercise()!.snapshotExerciseType === 'chord_progression') {
-                      <app-chord-progression-execution
-                        [payload]="$any(currentExercise()!.snapshotPayload)"
-                        [bpm]="
-                          currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
-                        "
-                        [keybindings]="keybindings()"
-                        [finishRequest]="finishRequest()"
-                        (completed)="onTypedExerciseCompleted()"
-                      />
-                    } @else if (currentExercise()!.snapshotExerciseType === 'degree_changes') {
+                    @if (currentExercise()!.snapshotExerciseType === 'degree_changes') {
                       @if (degreesDrillError()) {
                         <p style="color: var(--red-400)">
                           {{ 'degree_changes.execution.drill_load_error' | translate }}
@@ -1332,9 +1319,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   private isSelfCompletingExercise(pe: PlannedExercise): boolean {
     return (
-      pe.snapshotExerciseType === 'chord_progression' ||
-      pe.snapshotExerciseType === 'degree_changes' ||
-      pe.snapshotExerciseType === 'sight_reading'
+      pe.snapshotExerciseType === 'degree_changes' || pe.snapshotExerciseType === 'sight_reading'
     )
   }
 
