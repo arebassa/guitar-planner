@@ -9,13 +9,11 @@ import { UserSettingsService } from '../../application/user-settings.service'
 import { SweepDrillService } from '../../application/sweep-drill.service'
 import { DegreesDrillService } from '../../application/degrees-drill.service'
 import { ScaleService } from '../../application/scale.service'
-import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
 import type { SweepDrill } from '../../domain/sweep-drill'
 import type { DegreesDrill } from '../../domain/degrees-drill'
 import type { Scale } from '../../domain/scale'
-import type { StrummingPattern } from '../../domain/strumming-pattern'
 import type { UserSettings } from '../../domain/user-settings'
 
 const PLANNED_BASE: PlannedExercise = {
@@ -128,19 +126,6 @@ const SCALE: Scale = {
   updatedAt: '2026-07-05T00:00:00.000Z',
 }
 
-const STRUMMING_PATTERN: StrummingPattern = {
-  id: 'pattern-1',
-  name: 'Downs',
-  timeSignature: '4/4',
-  subdivision: 'eighth',
-  bars: 1,
-  generationMode: 'fixed',
-  pattern: [{ beat: 0, stroke: 'down' }],
-  randomConstraints: null,
-  createdAt: '2026-07-05T00:00:00.000Z',
-  updatedAt: '2026-07-05T00:00:00.000Z',
-}
-
 async function nextTick(): Promise<void> {
   ;(TestBed as unknown as { flushEffects?: () => void }).flushEffects?.()
   for (let i = 0; i < 5; i++) await Promise.resolve()
@@ -162,7 +147,6 @@ describe('PracticeExecutionPageComponent', () => {
   let sweepSvc: { getById: Mock<() => Promise<SweepDrill>> }
   let degreesSvc: { getById: Mock<() => Promise<DegreesDrill>> }
   let scaleSvc: { getById: Mock<() => Promise<Scale>> }
-  let strummingSvc: { getById: Mock<() => Promise<StrummingPattern>> }
   let router: { navigate: Mock<() => Promise<boolean>> }
   let cdr: { markForCheck: Mock }
 
@@ -200,9 +184,6 @@ describe('PracticeExecutionPageComponent', () => {
       getById: vi.fn<() => Promise<DegreesDrill>>().mockResolvedValue(DEGREES_DRILL),
     }
     scaleSvc = { getById: vi.fn<() => Promise<Scale>>().mockResolvedValue(SCALE) }
-    strummingSvc = {
-      getById: vi.fn<() => Promise<StrummingPattern>>().mockResolvedValue(STRUMMING_PATTERN),
-    }
     router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     cdr = { markForCheck: vi.fn() }
 
@@ -216,7 +197,6 @@ describe('PracticeExecutionPageComponent', () => {
         { provide: SweepDrillService, useValue: sweepSvc },
         { provide: DegreesDrillService, useValue: degreesSvc },
         { provide: ScaleService, useValue: scaleSvc },
-        { provide: StrummingPatternService, useValue: strummingSvc },
         { provide: ChangeDetectorRef, useValue: cdr },
       ],
     })
@@ -285,7 +265,7 @@ describe('PracticeExecutionPageComponent', () => {
   })
 
   it('falls back to the legacy inline path for a not-yet-migrated type', () => {
-    comp.practice.set(practice([planned({ snapshotExerciseType: 'strumming' })]))
+    comp.practice.set(practice([planned({ snapshotExerciseType: 'scales' })]))
     expect(comp.hasDynamicExecutionComponent()).toBe(false)
   })
 
@@ -483,47 +463,6 @@ describe('PracticeExecutionPageComponent', () => {
     await nextTick()
     expect(scaleSvc.getById).toHaveBeenCalledWith('scale-1')
     expect(comp.srScale()).toEqual(SCALE)
-
-    comp.practice.set(
-      practice([
-        planned({
-          snapshotExerciseType: 'strumming',
-          snapshotPayload: { version: 2, strummingPatternId: 'pattern-1' },
-        }),
-      ]),
-    )
-    await nextTick()
-    expect(strummingSvc.getById).toHaveBeenCalledWith('pattern-1')
-    expect(comp.strummingPattern()).toEqual(STRUMMING_PATTERN)
-  })
-
-  it('adapts embedded strumming payloads without loading from the library', async () => {
-    comp.practice.set(
-      practice([
-        planned({
-          id: 'embedded-strumming',
-          snapshotExerciseType: 'strumming',
-          snapshotPayload: {
-            version: 1,
-            timeSignature: '3/4',
-            subdivision: 'eighth',
-            bars: 2,
-            generationMode: 'fixed',
-            pattern: [{ beat: 0, stroke: 'down' }],
-          },
-        }),
-      ]),
-    )
-    await nextTick()
-
-    expect(strummingSvc.getById).not.toHaveBeenCalled()
-    expect(comp.strummingPattern()).toEqual(
-      expect.objectContaining({
-        timeSignature: '3/4',
-        bars: 2,
-        pattern: [{ beat: 0, stroke: 'down' }],
-      }),
-    )
   })
 
   it('handles execution errors with server messages', async () => {

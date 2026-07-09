@@ -1251,6 +1251,12 @@
       "finish": "Terminar"
     }
   },
+  "strumming": {
+    "execution": {
+      "finish": "Terminar",
+      "load_error": "No se pudo cargar el patrón de rasgueo"
+    }
+  },
   "degree_changes": {
     "execution": {
       "finish": "Terminar",
