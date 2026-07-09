@@ -6,12 +6,10 @@ import { PracticeExecutionPageComponent } from './practice-execution-page.compon
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
-import { SweepDrillService } from '../../application/sweep-drill.service'
 import { DegreesDrillService } from '../../application/degrees-drill.service'
 import { ScaleService } from '../../application/scale.service'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
-import type { SweepDrill } from '../../domain/sweep-drill'
 import type { DegreesDrill } from '../../domain/degrees-drill'
 import type { Scale } from '../../domain/scale'
 import type { UserSettings } from '../../domain/user-settings'
@@ -86,18 +84,6 @@ const BOOK_REF: BookReference = {
   updatedAt: '2026-07-05T00:00:00.000Z',
 }
 
-const SWEEP_DRILL: SweepDrill = {
-  id: 'sweep-1',
-  name: 'Sweep',
-  allowedNotes: ['C'],
-  strings: [1, 2],
-  fretFrom: 1,
-  fretTo: 12,
-  timer: { mode: 'free' },
-  noteCount: null,
-  createdAt: '2026-07-05T00:00:00.000Z',
-}
-
 const DEGREES_DRILL: DegreesDrill = {
   id: 'degrees-1',
   name: 'Degrees',
@@ -144,7 +130,6 @@ describe('PracticeExecutionPageComponent', () => {
   }
   let bookRefSvc: { getByExercise: Mock<() => Promise<BookReference[]>> }
   let settingsSvc: { get: Mock<() => Promise<Partial<UserSettings>>> }
-  let sweepSvc: { getById: Mock<() => Promise<SweepDrill>> }
   let degreesSvc: { getById: Mock<() => Promise<DegreesDrill>> }
   let scaleSvc: { getById: Mock<() => Promise<Scale>> }
   let router: { navigate: Mock<() => Promise<boolean>> }
@@ -179,7 +164,6 @@ describe('PracticeExecutionPageComponent', () => {
     settingsSvc = {
       get: vi.fn<() => Promise<Partial<UserSettings>>>().mockResolvedValue(SETTINGS),
     }
-    sweepSvc = { getById: vi.fn<() => Promise<SweepDrill>>().mockResolvedValue(SWEEP_DRILL) }
     degreesSvc = {
       getById: vi.fn<() => Promise<DegreesDrill>>().mockResolvedValue(DEGREES_DRILL),
     }
@@ -194,7 +178,6 @@ describe('PracticeExecutionPageComponent', () => {
         { provide: PracticeService, useValue: practiceSvc },
         { provide: BookReferenceService, useValue: bookRefSvc },
         { provide: UserSettingsService, useValue: settingsSvc },
-        { provide: SweepDrillService, useValue: sweepSvc },
         { provide: DegreesDrillService, useValue: degreesSvc },
         { provide: ScaleService, useValue: scaleSvc },
         { provide: ChangeDetectorRef, useValue: cdr },
@@ -430,18 +413,6 @@ describe('PracticeExecutionPageComponent', () => {
   })
 
   it('loads referenced type content from the current exercise payload', async () => {
-    comp.practice.set(
-      practice([
-        planned({
-          snapshotExerciseType: 'fretboard_sweep',
-          snapshotPayload: { version: 1, sweepDrillId: 'sweep-1' },
-        }),
-      ]),
-    )
-    await nextTick()
-    expect(sweepSvc.getById).toHaveBeenCalledWith('sweep-1')
-    expect(comp.sweepDrill()).toEqual(SWEEP_DRILL)
-
     comp.practice.set(
       practice([
         planned({

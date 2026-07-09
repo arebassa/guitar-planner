@@ -3,10 +3,8 @@ import {
   Input,
   Output,
   EventEmitter,
-  OnChanges,
   OnInit,
   OnDestroy,
-  SimpleChanges,
   computed,
   inject,
   signal,
@@ -14,14 +12,17 @@ import {
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
+import { Message } from 'primeng/message'
 import { ProgressBar } from 'primeng/progressbar'
 import { ToggleSwitch } from 'primeng/toggleswitch'
 import { Tooltip } from 'primeng/tooltip'
 import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import { CountdownTimerService } from '../shared/countdown-timer.service'
+import { SweepDrillService } from '../../application/sweep-drill.service'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { SweepDrill } from '../../domain/sweep-drill'
 import type { ChromaticNote } from '../../domain/fretboard-drill'
+import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
 export interface FretboardSweepPayloadV1 {
   version: 1
@@ -70,6 +71,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
     FormsModule,
     TranslatePipe,
     Button,
+    Message,
     ProgressBar,
     ToggleSwitch,
     Tooltip,
@@ -279,162 +281,175 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
   ],
   template: `
     <div class="sweep-execution">
-      @if (phase() === 'preparation') {
-        <div class="prep-screen">
-          <div class="prep-header">
-            <h2 class="prep-title">{{ drill.name }}</h2>
-            <p class="prep-subtitle">
-              {{ drill.strings.length }} {{ 'fretboard_sweep.execution.strings' | translate }} ·
-              {{ drill.fretFrom }}–{{ drill.fretTo }} · {{ drill.allowedNotes.length }}
-              {{ 'fretboard_sweep.execution.notes' | translate }} · {{ timerDescription() }} ·
-              {{ noteCountDescription() }}
-            </p>
-          </div>
+      @if (drillError()) {
+        <p-message severity="error">
+          {{ 'fretboard_sweep.execution.drill_load_error' | translate }}
+        </p-message>
+      } @else if (drill(); as drill) {
+        @if (phase() === 'preparation') {
+          <div class="prep-screen">
+            <div class="prep-header">
+              <h2 class="prep-title">{{ drill.name }}</h2>
+              <p class="prep-subtitle">
+                {{ drill.strings.length }} {{ 'fretboard_sweep.execution.strings' | translate }} ·
+                {{ drill.fretFrom }}–{{ drill.fretTo }} · {{ drill.allowedNotes.length }}
+                {{ 'fretboard_sweep.execution.notes' | translate }} · {{ timerDescription() }} ·
+                {{ noteCountDescription() }}
+              </p>
+            </div>
 
-          <div class="prep-config">
-            <div class="prep-config__row">
-              <span class="prep-config__label">{{
-                'fretboard_sweep.execution.allowed_notes' | translate
-              }}</span>
-              <div class="prep-config__chips">
-                @for (note of drill.allowedNotes; track note) {
-                  <span class="note-chip">{{ note }}</span>
-                }
+            <div class="prep-config">
+              <div class="prep-config__row">
+                <span class="prep-config__label">{{
+                  'fretboard_sweep.execution.allowed_notes' | translate
+                }}</span>
+                <div class="prep-config__chips">
+                  @for (note of drill.allowedNotes; track note) {
+                    <span class="note-chip">{{ note }}</span>
+                  }
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="prep-fretboard-toggle">
-            <label for="prep-fretboard-toggle">
-              <p-toggleswitch
-                [ngModel]="showFretboard()"
-                (onChange)="showFretboard.set($event.checked)"
-                inputId="prep-fretboard-toggle"
-              />
-              {{ 'fretboard_sweep.execution.show_fretboard_toggle' | translate }}
-            </label>
-            <p class="prep-toggle-hint">
-              {{ 'fretboard_sweep.execution.fretboard_toggle_hint' | translate }}
-            </p>
-          </div>
+            <div class="prep-fretboard-toggle">
+              <label for="prep-fretboard-toggle">
+                <p-toggleswitch
+                  [ngModel]="showFretboard()"
+                  (onChange)="showFretboard.set($event.checked)"
+                  inputId="prep-fretboard-toggle"
+                />
+                {{ 'fretboard_sweep.execution.show_fretboard_toggle' | translate }}
+              </label>
+              <p class="prep-toggle-hint">
+                {{ 'fretboard_sweep.execution.fretboard_toggle_hint' | translate }}
+              </p>
+            </div>
 
-          <p-button
-            severity="primary"
-            styleClass="prep-start-btn"
-            [label]="'fretboard_sweep.execution.start' | translate"
-            icon="pi pi-play"
-            (onClick)="startExecution()"
-          />
-        </div>
-      }
-
-      @if (phase() === 'executing') {
-        <div class="exec-screen">
-          <div class="exec-header">
-            <span class="note-counter">
-              @if (drill.noteCount !== null) {
-                {{
-                  'fretboard_sweep.execution.note_counter'
-                    | translate: { current: noteIndex() + 1, total: drill.noteCount }
-                }}
-              } @else {
-                {{
-                  'fretboard_sweep.execution.note_counter_open'
-                    | translate: { current: noteIndex() + 1 }
-                }}
-              }
-            </span>
             <p-button
-              [text]="true"
-              severity="secondary"
-              icon="pi pi-stop-circle"
-              [pTooltip]="'fretboard_sweep.execution.finish_early' | translate"
-              tooltipPosition="bottom"
-              (onClick)="finishEarly()"
+              severity="primary"
+              styleClass="prep-start-btn"
+              [label]="'fretboard_sweep.execution.start' | translate"
+              icon="pi pi-play"
+              (onClick)="startExecution()"
             />
           </div>
+        }
 
-          <div class="current-note-display">
-            <span class="note-name">{{ currentNote() }}</span>
-          </div>
-
-          @if (drill.timer.mode === 'countdown') {
-            <div class="timer-section">
-              <p-progressbar [value]="countdownPct()" [showValue]="false" styleClass="timer-bar" />
-              <span class="timer-label"
-                >{{ countdownRemaining() }}
-                {{ 'fretboard_sweep.execution.seconds_label' | translate }}</span
-              >
-            </div>
-          }
-
-          @if (drill.noteCount !== null) {
-            <p-progressbar [value]="progressPct()" [showValue]="false" styleClass="progress-bar" />
-          }
-
-          <div class="siguiente-section">
-            <p-button
-              severity="secondary"
-              [label]="'fretboard_sweep.execution.next' | translate"
-              icon="pi pi-forward"
-              (onClick)="advanceNote()"
-              [pTooltip]="nextKeyHint()"
-              tooltipPosition="top"
-            />
-          </div>
-
-          @if (showFretboard()) {
-            <div class="fretboard-section">
-              <app-fretboard-svg
-                [fretFrom]="drill.fretFrom"
-                [fretTo]="drill.fretTo"
-                [strings]="drill.strings"
-                [markers]="markers()"
+        @if (phase() === 'executing') {
+          <div class="exec-screen">
+            <div class="exec-header">
+              <span class="note-counter">
+                @if (drill.noteCount !== null) {
+                  {{
+                    'fretboard_sweep.execution.note_counter'
+                      | translate: { current: noteIndex() + 1, total: drill.noteCount }
+                  }}
+                } @else {
+                  {{
+                    'fretboard_sweep.execution.note_counter_open'
+                      | translate: { current: noteIndex() + 1 }
+                  }}
+                }
+              </span>
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-stop-circle"
+                [pTooltip]="'fretboard_sweep.execution.finish_early' | translate"
+                tooltipPosition="bottom"
+                (onClick)="finishEarly()"
               />
             </div>
-          }
-        </div>
-      }
 
-      @if (phase() === 'rating') {
-        <div class="rating-screen">
-          <div class="session-summary">
-            <div class="summary-row">
-              <span class="summary-label">{{
-                'fretboard_sweep.execution.summary.notes_shown' | translate
-              }}</span>
-              <span class="summary-value">{{ notesShown() }}</span>
+            <div class="current-note-display">
+              <span class="note-name">{{ currentNote() }}</span>
             </div>
+
+            @if (drill.timer.mode === 'countdown') {
+              <div class="timer-section">
+                <p-progressbar
+                  [value]="countdownPct()"
+                  [showValue]="false"
+                  styleClass="timer-bar"
+                />
+                <span class="timer-label"
+                  >{{ countdownRemaining() }}
+                  {{ 'fretboard_sweep.execution.seconds_label' | translate }}</span
+                >
+              </div>
+            }
+
+            @if (drill.noteCount !== null) {
+              <p-progressbar
+                [value]="progressPct()"
+                [showValue]="false"
+                styleClass="progress-bar"
+              />
+            }
+
+            <div class="siguiente-section">
+              <p-button
+                severity="secondary"
+                [label]="'fretboard_sweep.execution.next' | translate"
+                icon="pi pi-forward"
+                (onClick)="advanceNote()"
+                [pTooltip]="nextKeyHint()"
+                tooltipPosition="top"
+              />
+            </div>
+
+            @if (showFretboard()) {
+              <div class="fretboard-section">
+                <app-fretboard-svg
+                  [fretFrom]="drill.fretFrom"
+                  [fretTo]="drill.fretTo"
+                  [strings]="drill.strings"
+                  [markers]="markers()"
+                />
+              </div>
+            }
           </div>
-          <p-button
-            severity="primary"
-            styleClass="w-full mt-4"
-            [label]="'fretboard_sweep.execution.back_to_practice' | translate"
-            (onClick)="emitCompleted()"
-          />
-        </div>
+        }
+
+        @if (phase() === 'rating') {
+          <div class="rating-screen">
+            <div class="session-summary">
+              <div class="summary-row">
+                <span class="summary-label">{{
+                  'fretboard_sweep.execution.summary.notes_shown' | translate
+                }}</span>
+                <span class="summary-value">{{ notesShown() }}</span>
+              </div>
+            </div>
+            <p-button
+              severity="primary"
+              styleClass="w-full mt-4"
+              [label]="'fretboard_sweep.execution.back_to_practice' | translate"
+              (onClick)="emitCompleted()"
+            />
+          </div>
+        }
       }
     </div>
   `,
 })
-export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnChanges {
-  @Input({ required: true }) payload!: FretboardSweepPayloadV1
-  @Input({ required: true }) drill!: SweepDrill
+export class FretboardSweepExecutionComponent
+  implements ExerciseExecutionComponent, OnInit, OnDestroy
+{
+  @Input({ required: true }) payload!: Record<string, unknown>
+  @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
-  @Input() finishRequest = 0
-  @Output() readonly completed = new EventEmitter<void>()
+  @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly countdownTimerService = inject(CountdownTimerService)
   private readonly t = inject(TranslateService)
+  private readonly sweepDrillSvc = inject(SweepDrillService)
+
+  readonly drill = signal<SweepDrill | null>(null)
+  readonly drillError = signal(false)
 
   readonly phase = signal<'preparation' | 'executing' | 'rating'>('preparation')
   readonly showFretboard = signal(false)
-
-  ngOnChanges(changes: SimpleChanges): void {
-    const finishChange = changes['finishRequest']
-    if (!finishChange || finishChange.firstChange || this.phase() !== 'executing') return
-    this.finishEarly()
-  }
 
   readonly noteQueue = signal<ChromaticNote[]>([])
   readonly noteIndex = signal(0)
@@ -446,17 +461,18 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnCh
   readonly countdownRemaining = signal(0)
 
   readonly progressPct = computed(() => {
-    const total = this.drill.noteCount
+    const total = this.drill()?.noteCount
     if (!total) return 0
     return Math.round((this.noteIndex() / total) * 100)
   })
 
-  readonly isFinished = computed(
-    () => this.drill.noteCount !== null && this.noteIndex() + 1 >= this.drill.noteCount,
-  )
+  readonly isFinished = computed(() => {
+    const total = this.drill()?.noteCount ?? null
+    return total !== null && this.noteIndex() + 1 >= total
+  })
 
   readonly countdownPct = computed(() => {
-    const timer = this.drill.timer
+    const timer = this.drill()!.timer
     if (timer.mode !== 'countdown') return 100
     return Math.round((this.countdownRemaining() / timer.seconds) * 100)
   })
@@ -464,15 +480,30 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnCh
   readonly markers = computed<FretboardMarker[]>(() => {
     const note = this.currentNote()
     if (!note) return []
-    return findNotePositions(note, this.drill.strings, this.drill.fretFrom, this.drill.fretTo)
+    return findNotePositions(
+      note,
+      this.drill()!.strings,
+      this.drill()!.fretFrom,
+      this.drill()!.fretTo,
+    )
   })
 
   readonly nextKeyHint = computed(
     () => `[ ${keyLabel(this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote)} ]`,
   )
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     document.addEventListener('keydown', this.onKeydown)
+    const id = this.payload['sweepDrillId'] as string | undefined
+    if (!id) {
+      this.drillError.set(true)
+      return
+    }
+    try {
+      this.drill.set(await this.sweepDrillSvc.getById(id))
+    } catch {
+      this.drillError.set(true)
+    }
   }
 
   ngOnDestroy(): void {
@@ -481,54 +512,57 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnCh
   }
 
   startExecution(): void {
-    const count =
-      this.drill.noteCount !== null ? this.drill.noteCount : this.drill.allowedNotes.length * 3
+    const drill = this.drill()!
+    const count = drill.noteCount !== null ? drill.noteCount : drill.allowedNotes.length * 3
     this.noteQueue.set(this.randomNotes(count))
     this.noteIndex.set(0)
     this.notesShown.set(0)
     this.phase.set('executing')
-    if (this.drill.timer.mode === 'countdown') this.startCountdown()
+    if (this.drill()!.timer.mode === 'countdown') this.startCountdown()
   }
 
   advanceNote(): void {
     this.countdownTimerService.stop()
     this.notesShown.update((n) => n + 1)
     if (this.isFinished()) {
-      this.completed.emit()
+      this.completed.emit(null)
       return
     }
     this.noteIndex.update((n) => n + 1)
-    if (this.drill.noteCount === null && this.noteIndex() >= this.noteQueue().length - 3) {
-      this.noteQueue.update((q) => [...q, ...this.randomNotes(this.drill.allowedNotes.length * 3)])
+    if (this.drill()!.noteCount === null && this.noteIndex() >= this.noteQueue().length - 3) {
+      this.noteQueue.update((q) => [
+        ...q,
+        ...this.randomNotes(this.drill()!.allowedNotes.length * 3),
+      ])
     }
-    if (this.drill.timer.mode === 'countdown') this.startCountdown()
+    if (this.drill()!.timer.mode === 'countdown') this.startCountdown()
   }
 
   finishEarly(): void {
     this.countdownTimerService.stop()
     this.notesShown.update((n) => n + 1)
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   emitCompleted(): void {
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   timerDescription(): string {
-    const timer = this.drill.timer
+    const timer = this.drill()!.timer
     return timer.mode === 'countdown'
       ? `${timer.seconds} s`
       : this.t.instant('fretboard_sweep.execution.timer_free')
   }
 
   noteCountDescription(): string {
-    return this.drill.noteCount !== null
-      ? `${this.drill.noteCount} ${this.t.instant('fretboard_sweep.execution.notes')}`
+    return this.drill()!.noteCount !== null
+      ? `${this.drill()!.noteCount} ${this.t.instant('fretboard_sweep.execution.notes')}`
       : this.t.instant('fretboard_sweep.execution.open_session')
   }
 
   private startCountdown(): void {
-    const timer = this.drill.timer
+    const timer = this.drill()!.timer
     if (timer.mode !== 'countdown') return
     this.countdownTimerService.start(
       timer.seconds,
@@ -538,7 +572,7 @@ export class FretboardSweepExecutionComponent implements OnInit, OnDestroy, OnCh
   }
 
   private randomNotes(n: number): ChromaticNote[] {
-    const pool = this.drill.allowedNotes
+    const pool = this.drill()!.allowedNotes
     const out: ChromaticNote[] = []
     while (out.length < n) {
       const shuffled = [...pool]
