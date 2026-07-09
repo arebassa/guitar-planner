@@ -10,7 +10,6 @@ export interface PracticeExecutionDraft {
   execNotes: string | null
   repCount: number
   showRatingRequired: boolean
-  fretboardCompleted: boolean
 }
 
 export class PracticeExecutionOrchestrator {
@@ -99,7 +98,6 @@ export class PracticeExecutionOrchestrator {
       execNotes: null,
       repCount: 0,
       showRatingRequired: false,
-      fretboardCompleted: false,
     }
   }
 }
