@@ -11,6 +11,8 @@
 
 Full-screen focused execution of a Practice: shows one PlannedExercise at a time, renders its type-specific content, drives the success criterion widget, and records the Execution.
 
+> **Migration in progress (ADR-0042, issue #299 onward)**: `practice-execution-page` is moving from a hardcoded `@if (type === 'x')` chain per exercise type to resolving `ExerciseTypePlugin.executionComponent` dynamically from the registry. A type is on the **new dynamic path** once its plugin sets `executionComponent` (`free`, as of #299); everything else documented below (the `fretboard_notes`/`fretboard_sweep`/`chord_changes`/`chord_progression`/`degree_changes`/`sight_reading` special-case, the `finishRequest` counter, the always-visible rating form for `strumming`/`scales`/`repertoire`) still applies to **not-yet-migrated types** and will be removed type-by-type in #300-#309. See the new state/interactions below for the dynamic path itself.
+
 ## Prerequisites
 
 Before implementing, apply these model changes:
@@ -83,6 +85,20 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
   skip: 's',
 }
 ```
+
+### Dynamic execution path (ADR-0042)
+
+- `exerciseTypeRegistry = inject(ExerciseTypeRegistryService)`
+- `hasDynamicExecutionComponent = computed(() => !!exerciseTypeRegistry.resolve(currentExercise()?.snapshotExerciseType)?.executionComponent)` — true once the active exercise's type has migrated (`free` as of #299)
+- `dynamicExecutionHost = viewChild('dynamicExecutionHost', { read: ViewContainerRef })` — anchor `<ng-container #dynamicExecutionHost>`, only present in the template while `hasDynamicExecutionComponent()` and not yet completed
+- `dynamicExecutionCompleted = signal(false)` — set when the dynamically-created component emits `completed`; reset to `false` by `resetForm()` and whenever a new PlannedExercise starts
+- `dynamicComponentRef: ComponentRef<ExerciseExecutionComponent> | null`, `dynamicComponentExerciseId: string | null`, `dynamicComponentSub: Subscription | null` — internal bookkeeping, not template-bound
+
+**Constructor effect**: watches `currentExercise()` + `dynamicExecutionHost()`. When the current exercise's type has an `executionComponent` and it hasn't already been created for this exact PlannedExercise (`dynamicComponentExerciseId !== pe.id`), destroys any previous instance, resets `dynamicExecutionCompleted`, creates the new component via `host.createComponent(executionComponent)`, sets `payload`/`bpm`/`keybindings`, and subscribes to `completed` to set `dynamicExecutionCompleted.set(true)`. When the type has no `executionComponent` (not yet migrated) or there is no current exercise, destroys any live dynamic component instead — this is what lets the legacy inline path below keep working unchanged for not-yet-migrated types.
+
+**Shell wiring**: `<app-exercise-execution-shell [showDoneButton]="!hasDynamicExecutionComponent() || dynamicExecutionCompleted()">`. For a migrated type, the shell's own "Hecho" button is hidden entirely while practicing — the dynamically-created component owns its own finish trigger inside `[exercise-content]` instead. Once it emits `completed`, "Hecho" reappears and — since migrated types are never in the legacy `isSelfCompletingExercise` list — `onDoneClicked()` falls straight through to `registerExecution()` on the next click, unchanged.
+
+**Content projection**: inside `[exercise-content]`, the very first branch is `@if (hasDynamicExecutionComponent())`: while `!dynamicExecutionCompleted()`, only `<ng-container #dynamicExecutionHost>` renders (the component fills it via `createComponent`); once completed, the standard rating/notes form renders (same markup as the legacy "simple types" branch below: stars, BPM actual input if the exercise has a BPM target, notes editor, book references, error message). Everything documented from `## Template` onward describes the `@else` (legacy) branches, unchanged for not-yet-migrated types.
 
 ## Template
 

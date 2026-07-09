@@ -6,9 +6,13 @@ import {
   signal,
   computed,
   effect,
+  viewChild,
+  ViewContainerRef,
+  type ComponentRef,
   ChangeDetectorRef,
 } from '@angular/core'
 import { Router, ActivatedRoute } from '@angular/router'
+import type { Subscription } from 'rxjs'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { ProgressBar } from 'primeng/progressbar'
@@ -42,6 +46,8 @@ import type { SweepDrill } from '../../domain/sweep-drill'
 import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator'
 import { ExerciseExecutionShellComponent } from '../shared/exercise-execution-shell.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
+import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
+import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
 const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 
@@ -620,6 +626,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               [successCriterion]="currentExercise()!.snapshotSuccessCriteria"
               [actualBpm]="actualBpm()"
               [keybindings]="keybindings()"
+              [showDoneButton]="!hasDynamicExecutionComponent() || dynamicExecutionCompleted()"
               (criteriaMetChange)="criteriaMet.set($event)"
               (repCountChange)="repCount.set($event)"
               (checklistResult)="onChecklistResult($event)"
@@ -627,7 +634,84 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               (skip)="skipExercise()"
             >
               <ng-container ngProjectAs="[exercise-content]">
-                @if (
+                @if (hasDynamicExecutionComponent()) {
+                  @if (!dynamicExecutionCompleted()) {
+                    <ng-container #dynamicExecutionHost></ng-container>
+                  } @else {
+                    <div class="exercise-card__form">
+                      <div class="form-rating-row">
+                        <div class="form-rating">
+                          <label class="form-label">{{
+                            'execution.form.rating' | translate
+                          }}</label>
+                          <div class="star-row">
+                            @for (star of [1, 2, 3, 4, 5]; track star) {
+                              <button
+                                class="star-btn"
+                                [class.star-btn--active]="rating() >= star"
+                                [attr.aria-label]="star.toString()"
+                                (click)="rating.set(star); showRatingRequired.set(false)"
+                              >
+                                ★
+                              </button>
+                            }
+                          </div>
+                          @if (rating() > 0) {
+                            <span class="rating-label">
+                              {{ 'execution.form.rating_labels.' + rating() | translate }}
+                            </span>
+                          }
+                          @if (showRatingRequired()) {
+                            <span class="rating-required">{{
+                              'execution.form.rating_required' | translate
+                            }}</span>
+                          }
+                        </div>
+
+                        @if (
+                          currentExercise()!.snapshotBpm || currentExercise()!.snapshotVariationBpm
+                        ) {
+                          <div class="form-bpm">
+                            <label class="form-label">{{
+                              'execution.form.actual_bpm' | translate
+                            }}</label>
+                            <p-inputnumber
+                              [(ngModel)]="actualBpmValue"
+                              [showButtons]="true"
+                              buttonLayout="stacked"
+                              [step]="5"
+                              [min]="20"
+                              [max]="400"
+                              suffix=" bpm"
+                            />
+                          </div>
+                        }
+                      </div>
+
+                      <div class="form-field">
+                        <label class="form-label">{{ 'execution.form.notes' | translate }}</label>
+                        <app-rich-text-editor [(ngModel)]="execNotesValue" height="200px" />
+                      </div>
+                    </div>
+
+                    @if (currentBookRefs().length > 0) {
+                      <div class="exercise-card__books">
+                        @for (ref of currentBookRefs(); track ref.id) {
+                          <div class="book-ref-row">
+                            <span class="book-ref-icon">📖</span>
+                            <span class="book-ref-text">
+                              {{ ref.bookTitle }}{{ ref.pages ? ' — p. ' + ref.pages : '' }}
+                            </span>
+                          </div>
+                        }
+                      </div>
+                    }
+
+                    @if (execError()) {
+                      <p class="rating-required">{{ execError() }}</p>
+                    }
+                  }
+                } @else if (
                   currentExercise()!.snapshotExerciseType === 'fretboard_notes' ||
                   currentExercise()!.snapshotExerciseType === 'fretboard_sweep' ||
                   currentExercise()!.snapshotExerciseType === 'chord_changes' ||
@@ -973,6 +1057,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private readonly scaleSvc = inject(ScaleService)
   private readonly strummingSvc = inject(StrummingPatternService)
   private readonly cdr = inject(ChangeDetectorRef)
+  private readonly exerciseTypeRegistry = inject(ExerciseTypeRegistryService)
   private readonly orchestrator = new PracticeExecutionOrchestrator()
 
   readonly sweepDrill = signal<SweepDrill | null>(null)
@@ -1042,6 +1127,46 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
         this.strummingPattern.set(null)
       }
     })
+
+    // Create/destroy the registry-resolved execution component as the active
+    // exercise changes. Runs for any type that has an `executionComponent` on
+    // its plugin — no per-type knowledge here. See ADR-0042.
+    effect(() => {
+      const pe = this.currentExercise()
+      const host = this.dynamicExecutionHost()
+      if (!pe || !pe.snapshotExerciseType || !host) {
+        this.destroyDynamicComponent()
+        return
+      }
+      const executionComponent = this.exerciseTypeRegistry.resolve(
+        pe.snapshotExerciseType,
+      )?.executionComponent
+      if (!executionComponent) {
+        this.destroyDynamicComponent()
+        return
+      }
+      if (this.dynamicComponentExerciseId === pe.id) return
+
+      this.destroyDynamicComponent()
+      this.dynamicExecutionCompleted.set(false)
+      this.dynamicComponentExerciseId = pe.id
+      const ref = host.createComponent(executionComponent)
+      ref.setInput('payload', pe.snapshotPayload ?? {})
+      ref.setInput('bpm', pe.snapshotVariationBpm ?? pe.snapshotBpm ?? null)
+      ref.setInput('keybindings', this.keybindings())
+      this.dynamicComponentSub = ref.instance.completed.subscribe(() =>
+        this.dynamicExecutionCompleted.set(true),
+      )
+      this.dynamicComponentRef = ref
+    })
+  }
+
+  private destroyDynamicComponent(): void {
+    this.dynamicComponentSub?.unsubscribe()
+    this.dynamicComponentSub = null
+    this.dynamicComponentRef?.destroy()
+    this.dynamicComponentRef = null
+    this.dynamicComponentExerciseId = null
   }
 
   readonly practice = signal<Practice | null>(null)
@@ -1111,6 +1236,20 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly showRatingRequired = signal(false)
   readonly fretboardCompleted = signal(false)
   readonly finishRequest = signal(0)
+
+  // Registry-driven execution component (ADR-0042). A type opts into this path
+  // simply by setting `executionComponent` on its plugin — no branching here
+  // needs to know which type IDs have migrated.
+  readonly dynamicExecutionHost = viewChild('dynamicExecutionHost', { read: ViewContainerRef })
+  readonly dynamicExecutionCompleted = signal(false)
+  readonly hasDynamicExecutionComponent = computed(() => {
+    const pe = this.currentExercise()
+    if (!pe?.snapshotExerciseType) return false
+    return !!this.exerciseTypeRegistry.resolve(pe.snapshotExerciseType)?.executionComponent
+  })
+  private dynamicComponentRef: ComponentRef<ExerciseExecutionComponent> | null = null
+  private dynamicComponentExerciseId: string | null = null
+  private dynamicComponentSub: Subscription | null = null
 
   readonly nextExercise = computed<PlannedExercise | null>(() => {
     return this.orchestrator.nextExercise(this.practice(), this.currentExercise())
@@ -1204,6 +1343,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyDynamicComponent()
     if (this.timerRef) {
       clearInterval(this.timerRef)
       this.timerRef = null
@@ -1424,6 +1564,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.repCount.set(draft.repCount)
     this.showRatingRequired.set(draft.showRatingRequired)
     this.fretboardCompleted.set(draft.fretboardCompleted)
+    this.dynamicExecutionCompleted.set(false)
   }
 
   private onKeydown(e: KeyboardEvent): void {

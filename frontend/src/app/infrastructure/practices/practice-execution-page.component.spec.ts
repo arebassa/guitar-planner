@@ -279,6 +279,16 @@ describe('PracticeExecutionPageComponent', () => {
     expect(comp.criterionReached()).toBe(true)
   })
 
+  it('resolves the dynamic execution component from the registry for a migrated type (free)', () => {
+    comp.practice.set(practice([planned({ snapshotExerciseType: 'free' })]))
+    expect(comp.hasDynamicExecutionComponent()).toBe(true)
+  })
+
+  it('falls back to the legacy inline path for a not-yet-migrated type', () => {
+    comp.practice.set(practice([planned({ snapshotExerciseType: 'strumming' })]))
+    expect(comp.hasDynamicExecutionComponent()).toBe(false)
+  })
+
   it('exposes exercise instructions to the shared execution shell', () => {
     comp.practice.set(
       practice([
