@@ -3,11 +3,9 @@ import {
   ElementRef,
   EventEmitter,
   Input,
-  OnChanges,
   OnDestroy,
   OnInit,
   Output,
-  SimpleChanges,
   ViewChild,
   computed,
   inject,
@@ -22,6 +20,7 @@ import { Tooltip } from 'primeng/tooltip'
 import { Renderer, Stave, StaveNote, Voice, Formatter, Beam, Accidental } from 'vexflow'
 import { ScaleFingeringDiagramComponent } from '../library/scale-fingering-diagram.component'
 import { MetronomeService } from '../shared/metronome.service'
+import { ScaleService } from '../../application/scale.service'
 import { calculateKeySignature } from './key-signature-calculator'
 import {
   DURATION_BEATS,
@@ -31,6 +30,8 @@ import {
   type NoteRangeEntry,
 } from '../../domain/sight-reading'
 import type { Scale, ScaleDisplayMode } from '../../domain/scale'
+import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
 // Standard EADGBE tuning — open pitch (chromatic index, octave) per string number.
 const OPEN: Record<number, { idx: number; oct: number }> = {
@@ -240,152 +241,171 @@ function toVexKey(pitch: string): string {
   ],
   template: `
     <div class="sr-execution">
-      @if (phase() === 'preparation') {
+      @if (scaleError()) {
         <div class="prep-screen">
-          <div>
-            <h2 class="prep-title">{{ scale.name }}</h2>
-            <p class="prep-subtitle">
-              {{ activeFingering()?.label }} · {{ payload.timeSignature }} · {{ payload.barCount }}
-              {{ 'sight_reading.execution.bars' | translate }} · {{ effectiveBpm }} bpm
-            </p>
-          </div>
-          <div>
-            <label class="prep-field-label">{{
-              'sight_reading.execution.select_range' | translate
-            }}</label>
-            <div class="range-options">
-              @for (range of payload.noteRanges; track $index; let i = $index) {
-                <button
-                  class="range-option"
-                  [class.range-option--active]="activeRangeIndex() === i"
-                  (click)="activeRangeIndex.set(i)"
-                >
-                  <span class="range-option__name">{{ rangeDisplayName(range) }}</span>
-                  @if (i === 0) {
-                    <span class="range-option__badge">{{
-                      'sight_reading.execution.default_badge' | translate
-                    }}</span>
-                  }
-                </button>
-              }
-            </div>
-          </div>
-          <p-button
-            severity="primary"
-            styleClass="prep-start-btn"
-            icon="pi pi-play"
-            [label]="'sight_reading.execution.start' | translate"
-            (onClick)="startReading()"
+          <p-message
+            severity="error"
+            [text]="'sight_reading.execution.scale_load_error' | translate"
           />
         </div>
-      } @else if (phase() === 'reading') {
-        <div class="reading-header">
-          <div class="reading-header__left">
-            <span class="bar-counter">
-              @if (!isFinished()) {
-                {{
-                  'sight_reading.execution.bar_counter'
-                    | translate: { current: currentBarDisplay(), total: payload.barCount }
-                }}
-              } @else {
-                {{ 'sight_reading.execution.finished' | translate }}
-              }
-            </span>
-          </div>
-          <div class="bpm-display">
-            <i class="pi pi-wave-pulse"></i>
-            <span>{{ effectiveBpm }} bpm</span>
-          </div>
-          <div class="reading-header__right">
+      } @else if (scale(); as scale) {
+        @if (phase() === 'preparation') {
+          <div class="prep-screen">
+            <div>
+              <h2 class="prep-title">{{ scale.name }}</h2>
+              <p class="prep-subtitle">
+                {{ activeFingering()?.label }} · {{ typedPayload.timeSignature }} ·
+                {{ typedPayload.barCount }}
+                {{ 'sight_reading.execution.bars' | translate }} · {{ effectiveBpm }} bpm
+              </p>
+            </div>
+            <div>
+              <label class="prep-field-label">{{
+                'sight_reading.execution.select_range' | translate
+              }}</label>
+              <div class="range-options">
+                @for (range of typedPayload.noteRanges; track $index; let i = $index) {
+                  <button
+                    class="range-option"
+                    [class.range-option--active]="activeRangeIndex() === i"
+                    (click)="activeRangeIndex.set(i)"
+                  >
+                    <span class="range-option__name">{{ rangeDisplayName(range) }}</span>
+                    @if (i === 0) {
+                      <span class="range-option__badge">{{
+                        'sight_reading.execution.default_badge' | translate
+                      }}</span>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
             <p-button
-              [text]="true"
-              severity="secondary"
-              [icon]="showFretboard() ? 'pi pi-eye-slash' : 'pi pi-eye'"
-              [pTooltip]="
-                (showFretboard()
-                  ? 'sight_reading.execution.hide_fretboard'
-                  : 'sight_reading.execution.show_fretboard'
-                ) | translate
-              "
-              tooltipPosition="bottom"
-              (onClick)="showFretboard.update((v) => !v)"
-            />
-            <p-button
-              [text]="true"
-              severity="secondary"
-              [icon]="paused() ? 'pi pi-play' : 'pi pi-pause'"
-              [pTooltip]="
-                (paused() ? 'sight_reading.execution.resume' : 'sight_reading.execution.pause')
-                  | translate
-              "
-              tooltipPosition="bottom"
-              (onClick)="togglePause()"
-            />
-            <p-button
-              [text]="true"
-              severity="secondary"
-              icon="pi pi-stop-circle"
-              [pTooltip]="'sight_reading.execution.finish_early' | translate"
-              tooltipPosition="bottom"
-              (onClick)="finishReading()"
+              severity="primary"
+              styleClass="prep-start-btn"
+              icon="pi pi-play"
+              [label]="'sight_reading.execution.start' | translate"
+              (onClick)="startReading()"
             />
           </div>
-        </div>
-
-        @if (emptyRange()) {
-          <div style="padding:24px 16px; max-width:480px; margin:0 auto; width:100%">
-            <p-message
-              severity="warn"
-              [text]="'sight_reading.execution.empty_range' | translate"
-              styleClass="w-full"
-            />
-            <div style="margin-top: 12px">
+        } @else if (phase() === 'reading') {
+          <div class="reading-header">
+            <div class="reading-header__left">
+              <span class="bar-counter">
+                @if (!isFinished()) {
+                  {{
+                    'sight_reading.execution.bar_counter'
+                      | translate: { current: currentBarDisplay(), total: typedPayload.barCount }
+                  }}
+                } @else {
+                  {{ 'sight_reading.execution.finished' | translate }}
+                }
+              </span>
+            </div>
+            <div class="bpm-display">
+              <i class="pi pi-wave-pulse"></i>
+              <span>{{ effectiveBpm }} bpm</span>
+            </div>
+            <div class="reading-header__right">
               <p-button
+                [text]="true"
                 severity="secondary"
-                styleClass="w-full"
-                [label]="'sight_reading.execution.start' | translate"
-                (onClick)="phase.set('preparation')"
+                [icon]="showFretboard() ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                [pTooltip]="
+                  (showFretboard()
+                    ? 'sight_reading.execution.hide_fretboard'
+                    : 'sight_reading.execution.show_fretboard'
+                  ) | translate
+                "
+                tooltipPosition="bottom"
+                (onClick)="showFretboard.update((v) => !v)"
+              />
+              <p-button
+                [text]="true"
+                severity="secondary"
+                [icon]="paused() ? 'pi pi-play' : 'pi pi-pause'"
+                [pTooltip]="
+                  (paused() ? 'sight_reading.execution.resume' : 'sight_reading.execution.pause')
+                    | translate
+                "
+                tooltipPosition="bottom"
+                (onClick)="togglePause()"
+              />
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-stop-circle"
+                [pTooltip]="'sight_reading.execution.finish_early' | translate"
+                tooltipPosition="bottom"
+                (onClick)="finishReading()"
               />
             </div>
           </div>
-        } @else {
-          <div #staffContainer class="staff-container"></div>
 
-          @if (showFretboard() && activeFingering(); as fing) {
-            <div class="fretboard-section">
-              <p-selectbutton
-                [options]="displayModeOptions"
-                [ngModel]="fretboardDisplayMode()"
-                (onChange)="fretboardDisplayMode.set($event.value)"
-                optionLabel="label"
-                optionValue="value"
-                [allowEmpty]="false"
+          @if (emptyRange()) {
+            <div style="padding:24px 16px; max-width:480px; margin:0 auto; width:100%">
+              <p-message
+                severity="warn"
+                [text]="'sight_reading.execution.empty_range' | translate"
+                styleClass="w-full"
               />
-              <div class="fretboard-diagram">
-                <app-scale-fingering-diagram
-                  [fingering]="fing"
-                  [root]="$any(scale.root)"
-                  [scaleType]="scale.scaleType"
-                  [displayMode]="fretboardDisplayMode()"
+              <div style="margin-top: 12px">
+                <p-button
+                  severity="secondary"
+                  styleClass="w-full"
+                  [label]="'sight_reading.execution.start' | translate"
+                  (onClick)="phase.set('preparation')"
                 />
               </div>
             </div>
+          } @else {
+            <div #staffContainer class="staff-container"></div>
+
+            @if (showFretboard() && activeFingering(); as fing) {
+              <div class="fretboard-section">
+                <p-selectbutton
+                  [options]="displayModeOptions"
+                  [ngModel]="fretboardDisplayMode()"
+                  (onChange)="fretboardDisplayMode.set($event.value)"
+                  optionLabel="label"
+                  optionValue="value"
+                  [allowEmpty]="false"
+                />
+                <div class="fretboard-diagram">
+                  <app-scale-fingering-diagram
+                    [fingering]="fing"
+                    [root]="$any(scale.root)"
+                    [scaleType]="scale.scaleType"
+                    [displayMode]="fretboardDisplayMode()"
+                  />
+                </div>
+              </div>
+            }
           }
         }
       }
     </div>
   `,
 })
-export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChanges {
-  @Input({ required: true }) payload!: SightReadingPayload
-  @Input({ required: true }) scale!: Scale
+export class SightReadingExecutionComponent
+  implements ExerciseExecutionComponent, OnInit, OnDestroy
+{
+  @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
-  @Input() finishRequest = 0
-  @Output() readonly completed = new EventEmitter<void>()
+  @Input() keybindings: ExecutionKeybindings | null = null
+  @Output() readonly completed = new EventEmitter<boolean | null>()
 
   @ViewChild('staffContainer') private staffContainer?: ElementRef<HTMLDivElement>
 
   private readonly metronome = inject(MetronomeService)
+  private readonly scaleService = inject(ScaleService)
+
+  get typedPayload(): SightReadingPayload {
+    return this.payload as unknown as SightReadingPayload
+  }
+
+  readonly scale = signal<Scale | null>(null)
+  readonly scaleError = signal(false)
 
   readonly phase = signal<'preparation' | 'reading'>('preparation')
   readonly activeRangeIndex = signal(0)
@@ -412,7 +432,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
     () => (this.generatedSequence()[this.currentNoteIndex()]?.barIndex ?? 0) + 1,
   )
   readonly activeFingering = computed(
-    () => this.scale.fingerings.find((f) => f.id === this.payload.scaleFingerId) ?? null,
+    () => this.scale()!.fingerings.find((f) => f.id === this.typedPayload.scaleFingerId) ?? null,
   )
 
   private prevNoteEl: Element | null = null
@@ -421,14 +441,19 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
     return this.bpm && this.bpm > 0 ? this.bpm : 60
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    const finishChange = changes['finishRequest']
-    if (!finishChange || finishChange.firstChange || this.phase() !== 'reading') return
-    this.finishReading()
-  }
-
-  ngOnInit(): void {
-    if (!this.payload.showPreparationScreen) {
+  async ngOnInit(): Promise<void> {
+    const id = this.typedPayload.scaleId
+    if (!id) {
+      this.scaleError.set(true)
+      return
+    }
+    try {
+      this.scale.set(await this.scaleService.getById(id))
+    } catch {
+      this.scaleError.set(true)
+      return
+    }
+    if (!this.typedPayload.showPreparationScreen) {
       this.startReading()
     }
   }
@@ -471,7 +496,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
 
   private onComplete(): void {
     this.currentNoteIndex.set(this.generatedSequence().length)
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   togglePause(): void {
@@ -486,7 +511,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
 
   finishReading(): void {
     this.metronome.stop()
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   // ── Sequence generation ──────────────────────────────────────────────
@@ -494,7 +519,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
   private generateSequence(): NoteEvent[] {
     const fingering = this.activeFingering()
     if (!fingering) return []
-    const range = this.payload.noteRanges[this.activeRangeIndex()]
+    const range = this.typedPayload.noteRanges[this.activeRangeIndex()]
     const fromMidi = pitchToMidi(range.from)
     const toMidi = pitchToMidi(range.to)
 
@@ -509,23 +534,23 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
 
     if (pool.length === 0) return []
 
-    const beatsPerBar = BEATS_PER_BAR[this.payload.timeSignature] ?? 4
+    const beatsPerBar = BEATS_PER_BAR[this.typedPayload.timeSignature] ?? 4
     const figures = (['half', 'quarter', 'eighth', 'sixteenth'] as NoteDuration[]).filter(
-      (f) => this.payload.noteFigures[f],
+      (f) => this.typedPayload.noteFigures[f],
     )
     if (figures.length === 0) figures.push('quarter')
 
     const seq: NoteEvent[] = []
     let poolIdx = Math.floor(pool.length / 2)
 
-    for (let bar = 0; bar < this.payload.barCount; bar++) {
+    for (let bar = 0; bar < this.typedPayload.barCount; bar++) {
       let remaining = beatsPerBar
       let guard = 0
       while (remaining > 1e-6 && guard++ < 64) {
         const candidates = figures.filter((f) => DURATION_BEATS[f] <= remaining + 1e-6)
         if (candidates.length === 0) break
         const dur = candidates[Math.floor(Math.random() * candidates.length)]
-        const isRest = this.payload.includeRests && Math.random() < 0.15
+        const isRest = this.typedPayload.includeRests && Math.random() < 0.15
         let pitch: string | null = null
         if (!isRest) {
           poolIdx = this.nextPoolIndex(poolIdx, pool.length)
@@ -541,7 +566,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
   private nextPoolIndex(current: number, length: number): number {
     if (length <= 1) return 0
     let delta: number
-    switch (this.payload.melodicContour) {
+    switch (this.typedPayload.melodicContour) {
       case 'stepwise':
         delta = [-1, 0, 1][Math.floor(Math.random() * 3)]
         break
@@ -568,8 +593,9 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
     div.innerHTML = ''
 
     const seq = this.generatedSequence()
-    const beatsPerBar = BEATS_PER_BAR[this.payload.timeSignature] ?? 4
-    const keySig = calculateKeySignature(this.scale.root, this.scale.scaleType.intervals) ?? 'C'
+    const beatsPerBar = BEATS_PER_BAR[this.typedPayload.timeSignature] ?? 4
+    const keySig =
+      calculateKeySignature(this.scale()!.root, this.scale()!.scaleType.intervals) ?? 'C'
 
     // Group notes by bar.
     const bars: NoteEvent[][] = []
@@ -616,7 +642,7 @@ export class SightReadingExecutionComponent implements OnInit, OnDestroy, OnChan
       const y = 10 + lineIdx * lineHeight
       const stave = new Stave(x, y, barWidth)
       if (colIdx === 0) {
-        stave.addClef('treble').addTimeSignature(this.payload.timeSignature)
+        stave.addClef('treble').addTimeSignature(this.typedPayload.timeSignature)
         if (keySig !== 'C') stave.addKeySignature(keySig)
       }
       stave.setContext(ctx).draw()

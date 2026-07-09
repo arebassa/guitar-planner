@@ -1,14 +1,15 @@
 import type { ExerciseTypePlugin } from '../../domain/exercise-type'
+import { SightReadingExecutionComponent } from './sight-reading-execution.component'
 
 export const SIGHT_READING_TYPE_ID = 'sight_reading' as const
 
 /**
  * Registry plugin for `sight_reading`. Execution-only (no static
- * screenComponent) — the interactive `sight-reading-execution` is wired into
- * `practice-execution-page` directly.
+ * screenComponent).
  */
 export class SightReadingExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = SIGHT_READING_TYPE_ID
+  readonly executionComponent = SightReadingExecutionComponent
 
   defaultPayload(): Record<string, unknown> {
     return {
