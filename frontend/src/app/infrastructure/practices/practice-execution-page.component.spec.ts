@@ -6,11 +6,9 @@ import { PracticeExecutionPageComponent } from './practice-execution-page.compon
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
-import { DegreesDrillService } from '../../application/degrees-drill.service'
 import { ScaleService } from '../../application/scale.service'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
-import type { DegreesDrill } from '../../domain/degrees-drill'
 import type { Scale } from '../../domain/scale'
 import type { UserSettings } from '../../domain/user-settings'
 
@@ -84,17 +82,6 @@ const BOOK_REF: BookReference = {
   updatedAt: '2026-07-05T00:00:00.000Z',
 }
 
-const DEGREES_DRILL: DegreesDrill = {
-  id: 'degrees-1',
-  name: 'Degrees',
-  scaleId: 'scale-1',
-  selectedDegrees: [0, 4],
-  sequenceLength: 4,
-  advanceMode: 'manual',
-  beatsPerChord: 4,
-  createdAt: '2026-07-05T00:00:00.000Z',
-}
-
 const SCALE: Scale = {
   id: 'scale-1',
   root: 'C',
@@ -130,7 +117,6 @@ describe('PracticeExecutionPageComponent', () => {
   }
   let bookRefSvc: { getByExercise: Mock<() => Promise<BookReference[]>> }
   let settingsSvc: { get: Mock<() => Promise<Partial<UserSettings>>> }
-  let degreesSvc: { getById: Mock<() => Promise<DegreesDrill>> }
   let scaleSvc: { getById: Mock<() => Promise<Scale>> }
   let router: { navigate: Mock<() => Promise<boolean>> }
   let cdr: { markForCheck: Mock }
@@ -164,9 +150,6 @@ describe('PracticeExecutionPageComponent', () => {
     settingsSvc = {
       get: vi.fn<() => Promise<Partial<UserSettings>>>().mockResolvedValue(SETTINGS),
     }
-    degreesSvc = {
-      getById: vi.fn<() => Promise<DegreesDrill>>().mockResolvedValue(DEGREES_DRILL),
-    }
     scaleSvc = { getById: vi.fn<() => Promise<Scale>>().mockResolvedValue(SCALE) }
     router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     cdr = { markForCheck: vi.fn() }
@@ -178,7 +161,6 @@ describe('PracticeExecutionPageComponent', () => {
         { provide: PracticeService, useValue: practiceSvc },
         { provide: BookReferenceService, useValue: bookRefSvc },
         { provide: UserSettingsService, useValue: settingsSvc },
-        { provide: DegreesDrillService, useValue: degreesSvc },
         { provide: ScaleService, useValue: scaleSvc },
         { provide: ChangeDetectorRef, useValue: cdr },
       ],
@@ -362,7 +344,7 @@ describe('PracticeExecutionPageComponent', () => {
     comp.practice.set(
       practice([
         planned({
-          snapshotExerciseType: 'degree_changes',
+          snapshotExerciseType: 'sight_reading',
           snapshotSuccessCriteria: null,
         }),
       ]),
@@ -413,18 +395,6 @@ describe('PracticeExecutionPageComponent', () => {
   })
 
   it('loads referenced type content from the current exercise payload', async () => {
-    comp.practice.set(
-      practice([
-        planned({
-          snapshotExerciseType: 'degree_changes',
-          snapshotPayload: { version: 1, degreesDrillId: 'degrees-1' },
-        }),
-      ]),
-    )
-    await nextTick()
-    expect(degreesSvc.getById).toHaveBeenCalledWith('degrees-1')
-    expect(comp.degreesDrill()).toEqual(DEGREES_DRILL)
-
     comp.practice.set(
       practice([
         planned({

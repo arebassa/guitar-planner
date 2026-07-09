@@ -27,12 +27,9 @@ import { UserSettingsService } from '../../application/user-settings.service'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
-import { DegreeChangesExecutionComponent } from '../exercise-types/degree-changes-execution.component'
 import { SightReadingExecutionComponent } from '../exercise-types/sight-reading-execution.component'
 import { ScaleService } from '../../application/scale.service'
 import type { Scale } from '../../domain/scale'
-import { DegreesDrillService } from '../../application/degrees-drill.service'
-import type { DegreesDrill } from '../../domain/degrees-drill'
 import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator'
 import { ExerciseExecutionShellComponent } from '../shared/exercise-execution-shell.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
@@ -53,7 +50,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     Message,
     Dialog,
     InputNumber,
-    DegreeChangesExecutionComponent,
     SightReadingExecutionComponent,
     ExerciseExecutionShellComponent,
     RichTextEditorComponent,
@@ -695,50 +691,24 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                       <p class="rating-required">{{ execError() }}</p>
                     }
                   }
-                } @else if (
-                  currentExercise()!.snapshotExerciseType === 'degree_changes' ||
-                  currentExercise()!.snapshotExerciseType === 'sight_reading'
-                ) {
+                } @else if (currentExercise()!.snapshotExerciseType === 'sight_reading') {
                   @if (!fretboardCompleted()) {
-                    @if (currentExercise()!.snapshotExerciseType === 'degree_changes') {
-                      @if (degreesDrillError()) {
-                        <p style="color: var(--red-400)">
-                          {{ 'degree_changes.execution.drill_load_error' | translate }}
-                        </p>
-                      } @else if (degreesDrill(); as drill) {
-                        <app-degree-changes-execution
-                          [payload]="$any(currentExercise()!.snapshotPayload)"
-                          [drill]="drill"
-                          [bpm]="
-                            currentExercise()!.snapshotVariationBpm ??
-                            currentExercise()!.snapshotBpm
-                          "
-                          [keybindings]="keybindings()"
-                          [finishRequest]="finishRequest()"
-                          (completed)="onTypedExerciseCompleted()"
-                        />
-                      } @else {
-                        <p>{{ 'common.loading' | translate }}</p>
-                      }
+                    @if (srScaleError()) {
+                      <p style="color: var(--red-400)">
+                        {{ 'exercise.load_error' | translate }}
+                      </p>
+                    } @else if (srScale(); as srsc) {
+                      <app-sight-reading-execution
+                        [payload]="$any(currentExercise()!.snapshotPayload)"
+                        [scale]="srsc"
+                        [bpm]="
+                          currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
+                        "
+                        [finishRequest]="finishRequest()"
+                        (completed)="onTypedExerciseCompleted()"
+                      />
                     } @else {
-                      @if (srScaleError()) {
-                        <p style="color: var(--red-400)">
-                          {{ 'exercise.load_error' | translate }}
-                        </p>
-                      } @else if (srScale(); as srsc) {
-                        <app-sight-reading-execution
-                          [payload]="$any(currentExercise()!.snapshotPayload)"
-                          [scale]="srsc"
-                          [bpm]="
-                            currentExercise()!.snapshotVariationBpm ??
-                            currentExercise()!.snapshotBpm
-                          "
-                          [finishRequest]="finishRequest()"
-                          (completed)="onTypedExerciseCompleted()"
-                        />
-                      } @else {
-                        <p>{{ 'common.loading' | translate }}</p>
-                      }
+                      <p>{{ 'common.loading' | translate }}</p>
                     }
                   } @else {
                     <div class="exercise-card__form">
@@ -965,33 +935,16 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private readonly practiceSvc = inject(PracticeService)
   private readonly bookRefSvc = inject(BookReferenceService)
   private readonly settingsSvc = inject(UserSettingsService)
-  private readonly degreesDrillSvc = inject(DegreesDrillService)
   private readonly scaleSvc = inject(ScaleService)
   private readonly cdr = inject(ChangeDetectorRef)
   private readonly exerciseTypeRegistry = inject(ExerciseTypeRegistryService)
   private readonly orchestrator = new PracticeExecutionOrchestrator()
 
-  readonly degreesDrill = signal<DegreesDrill | null>(null)
-  readonly degreesDrillError = signal(false)
   readonly srScale = signal<Scale | null>(null)
   readonly srScaleError = signal(false)
-  private loadedDegreesDrillId: string | null = null
   private loadedSrScaleId: string | null = null
 
   constructor() {
-    // Load the referenced DegreesDrill whenever the active exercise is a
-    // degree_changes (its snapshot payload is a drill reference).
-    effect(() => {
-      const pe = this.currentExercise()
-      if (pe?.snapshotExerciseType !== 'degree_changes') return
-      const payload = pe.snapshotPayload as { degreesDrillId?: string } | null
-      const id = payload?.degreesDrillId ?? null
-      if (id && id !== this.loadedDegreesDrillId) {
-        this.loadedDegreesDrillId = id
-        void this.loadDegreesDrill(id)
-      }
-    })
-
     // Load the referenced Scale whenever the active exercise is a sight_reading.
     effect(() => {
       const pe = this.currentExercise()
@@ -1318,19 +1271,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   private isSelfCompletingExercise(pe: PlannedExercise): boolean {
-    return (
-      pe.snapshotExerciseType === 'degree_changes' || pe.snapshotExerciseType === 'sight_reading'
-    )
-  }
-
-  private async loadDegreesDrill(id: string): Promise<void> {
-    this.degreesDrillError.set(false)
-    this.degreesDrill.set(null)
-    try {
-      this.degreesDrill.set(await this.degreesDrillSvc.getById(id))
-    } catch {
-      this.degreesDrillError.set(true)
-    }
+    return pe.snapshotExerciseType === 'sight_reading'
   }
 
   private async loadSrScale(id: string): Promise<void> {

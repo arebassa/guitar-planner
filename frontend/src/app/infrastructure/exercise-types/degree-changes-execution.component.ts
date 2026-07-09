@@ -3,11 +3,9 @@ import {
   ElementRef,
   EventEmitter,
   Input,
-  OnChanges,
   OnDestroy,
   OnInit,
   Output,
-  SimpleChanges,
   computed,
   inject,
   signal,
@@ -19,8 +17,10 @@ import { Skeleton } from 'primeng/skeleton'
 import { Message } from 'primeng/message'
 import { ScaleService } from '../../application/scale.service'
 import { deriveScaleDegrees, type Scale, type DegreeInfo } from '../../domain/scale'
-import type { DegreesDrill, DegreeChangesPayloadV1 } from '../../domain/degrees-drill'
+import { DegreesDrillService } from '../../application/degrees-drill.service'
+import type { DegreesDrill } from '../../domain/degrees-drill'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
 const CHROMATIC = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
@@ -198,115 +198,126 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
   ],
   template: `
     <div class="degree-changes-execution">
-      @if (scaleLoading()) {
-        <div class="loading-screen">
-          <p-skeleton height="48px" styleClass="w-full mb-3" />
-          <p-skeleton height="120px" styleClass="w-full" />
-        </div>
-      } @else if (!scale()) {
+      @if (drillError()) {
         <div class="loading-screen">
           <p-message
             severity="error"
-            [text]="'degree_changes.execution.scale_load_error' | translate"
+            [text]="'degree_changes.execution.drill_load_error' | translate"
           />
         </div>
-      } @else if (phase() === 'executing') {
-        <div class="exec-screen">
-          <div class="exec-header">
-            <span class="exec-title">{{ drill.name }}</span>
-            <p-button
-              [text]="true"
-              severity="secondary"
-              icon="pi pi-stop-circle"
-              [pTooltip]="'degree_changes.execution.finish' | translate"
-              tooltipPosition="bottom"
-              (onClick)="finishEarly()"
+      } @else if (drill(); as drill) {
+        @if (scaleLoading()) {
+          <div class="loading-screen">
+            <p-skeleton height="48px" styleClass="w-full mb-3" />
+            <p-skeleton height="120px" styleClass="w-full" />
+          </div>
+        } @else if (!scale()) {
+          <div class="loading-screen">
+            <p-message
+              severity="error"
+              [text]="'degree_changes.execution.scale_load_error' | translate"
             />
           </div>
+        } @else if (phase() === 'executing') {
+          <div class="exec-screen">
+            <div class="exec-header">
+              <span class="exec-title">{{ drill.name }}</span>
+              <p-button
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-stop-circle"
+                [pTooltip]="'degree_changes.execution.finish' | translate"
+                tooltipPosition="bottom"
+                (onClick)="finishEarly()"
+              />
+            </div>
 
-          <div class="chord-chart-wrapper">
-            <div class="chord-chart">
-              @for (item of sequence(); track $index; let i = $index) {
-                <div class="chord-slot" [class.active]="cursorIndex() === i" [attr.data-index]="i">
-                  <span class="chord-slot__roman">{{ item.roman }}</span>
-                  <span class="chord-slot__name" [class.hidden]="!hintsVisible()">{{
-                    deriveChordName(item.index)
-                  }}</span>
-                </div>
+            <div class="chord-chart-wrapper">
+              <div class="chord-chart">
+                @for (item of sequence(); track $index; let i = $index) {
+                  <div
+                    class="chord-slot"
+                    [class.active]="cursorIndex() === i"
+                    [attr.data-index]="i"
+                  >
+                    <span class="chord-slot__roman">{{ item.roman }}</span>
+                    <span class="chord-slot__name" [class.hidden]="!hintsVisible()">{{
+                      deriveChordName(item.index)
+                    }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="exec-controls">
+              <p-button
+                severity="secondary"
+                [label]="
+                  (hintsVisible()
+                    ? 'degree_changes.execution.hide_hints'
+                    : 'degree_changes.execution.show_hints'
+                  ) | translate
+                "
+                [icon]="hintsVisible() ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                (onClick)="toggleHints()"
+              />
+              @if (drill.advanceMode === 'manual') {
+                <p-button
+                  severity="primary"
+                  [label]="'degree_changes.execution.next' | translate"
+                  icon="pi pi-forward"
+                  [pTooltip]="nextKeyLabel()"
+                  tooltipPosition="top"
+                  (onClick)="advanceChord()"
+                />
               }
             </div>
           </div>
-
-          <div class="exec-controls">
+        } @else if (phase() === 'rating') {
+          <div class="rating-screen">
+            <div class="session-summary">
+              <div class="summary-row">
+                <span class="summary-label">{{
+                  'degree_changes.execution.summary.chords_shown' | translate
+                }}</span>
+                <span class="summary-value">{{ chordsShown() }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="summary-label">{{
+                  'degree_changes.execution.summary.sequences_shown' | translate
+                }}</span>
+                <span class="summary-value">{{ sequencesShown() }}</span>
+              </div>
+            </div>
             <p-button
-              severity="secondary"
-              [label]="
-                (hintsVisible()
-                  ? 'degree_changes.execution.hide_hints'
-                  : 'degree_changes.execution.show_hints'
-                ) | translate
-              "
-              [icon]="hintsVisible() ? 'pi pi-eye-slash' : 'pi pi-eye'"
-              (onClick)="toggleHints()"
+              severity="primary"
+              styleClass="w-full mt-4"
+              [label]="'degree_changes.execution.back_to_practice' | translate"
+              (onClick)="emitCompleted()"
             />
-            @if (drill.advanceMode === 'manual') {
-              <p-button
-                severity="primary"
-                [label]="'degree_changes.execution.next' | translate"
-                icon="pi pi-forward"
-                [pTooltip]="nextKeyLabel()"
-                tooltipPosition="top"
-                (onClick)="advanceChord()"
-              />
-            }
           </div>
-        </div>
-      } @else if (phase() === 'rating') {
-        <div class="rating-screen">
-          <div class="session-summary">
-            <div class="summary-row">
-              <span class="summary-label">{{
-                'degree_changes.execution.summary.chords_shown' | translate
-              }}</span>
-              <span class="summary-value">{{ chordsShown() }}</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-label">{{
-                'degree_changes.execution.summary.sequences_shown' | translate
-              }}</span>
-              <span class="summary-value">{{ sequencesShown() }}</span>
-            </div>
-          </div>
-          <p-button
-            severity="primary"
-            styleClass="w-full mt-4"
-            [label]="'degree_changes.execution.back_to_practice' | translate"
-            (onClick)="emitCompleted()"
-          />
-        </div>
+        }
       }
     </div>
   `,
 })
-export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnChanges {
-  @Input({ required: true }) payload!: DegreeChangesPayloadV1
-  @Input({ required: true }) drill!: DegreesDrill
+export class DegreeChangesExecutionComponent
+  implements ExerciseExecutionComponent, OnInit, OnDestroy
+{
+  @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
   @Input() finishRequest = 0
-  @Output() readonly completed = new EventEmitter<void>()
+  @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly scaleService = inject(ScaleService)
+  private readonly drillService = inject(DegreesDrillService)
   private readonly el = inject(ElementRef)
 
+  readonly drill = signal<DegreesDrill | null>(null)
+  readonly drillError = signal(false)
   readonly scale = signal<Scale | null>(null)
   readonly scaleLoading = signal(true)
-
-  ngOnChanges(changes: SimpleChanges): void {
-    const finishChange = changes['finishRequest']
-    if (!finishChange || finishChange.firstChange || this.phase() !== 'executing') return
-    this.finishEarly()
-  }
 
   readonly phase = signal<'executing' | 'rating'>('executing')
 
@@ -320,7 +331,7 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
   readonly availableDegreeInfos = computed<DegreeInfo[]>(() => {
     const s = this.scale()
     if (!s) return []
-    return deriveScaleDegrees(s).filter((d) => this.drill.selectedDegrees.includes(d.index))
+    return deriveScaleDegrees(s).filter((d) => this.drill()!.selectedDegrees.includes(d.index))
   })
 
   readonly nextKeyLabel = computed(() =>
@@ -347,9 +358,20 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
     return chordRoot + suffix
   }
 
-  ngOnInit(): void {
-    void this.loadScale()
+  async ngOnInit(): Promise<void> {
     document.addEventListener('keydown', this.onKeydown)
+    const id = this.payload['degreesDrillId'] as string | undefined
+    if (!id) {
+      this.drillError.set(true)
+      return
+    }
+    try {
+      this.drill.set(await this.drillService.getById(id))
+    } catch {
+      this.drillError.set(true)
+      return
+    }
+    void this.loadScale()
   }
 
   ngOnDestroy(): void {
@@ -360,9 +382,9 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
   private async loadScale(): Promise<void> {
     this.scaleLoading.set(true)
     try {
-      this.scale.set(await this.scaleService.getById(this.drill.scaleId))
+      this.scale.set(await this.scaleService.getById(this.drill()!.scaleId))
       this.generateSequence()
-      if (this.drill.advanceMode === 'bpm') this.startBpmTimer()
+      if (this.drill()!.advanceMode === 'bpm') this.startBpmTimer()
     } catch {
       this.scale.set(null)
     } finally {
@@ -374,7 +396,7 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
     const pool = this.availableDegreeInfos()
     this.sequence.set(
       Array.from(
-        { length: this.drill.sequenceLength },
+        { length: this.drill()!.sequenceLength },
         () => pool[Math.floor(Math.random() * pool.length)],
       ),
     )
@@ -384,7 +406,7 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
 
   private startBpmTimer(): void {
     this.stopBpmTimer()
-    const intervalMs = (60 / (this.bpm || 60)) * this.drill.beatsPerChord * 1000
+    const intervalMs = (60 / (this.bpm || 60)) * this.drill()!.beatsPerChord * 1000
     this.bpmIntervalId = setInterval(() => this.advanceChord(), intervalMs)
   }
 
@@ -397,7 +419,7 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
 
   advanceChord(): void {
     this.chordsShown.update((n) => n + 1)
-    if (this.cursorIndex() >= this.drill.sequenceLength - 1) {
+    if (this.cursorIndex() >= this.drill()!.sequenceLength - 1) {
       this.sequencesShown.update((n) => n + 1)
       this.generateSequence()
       this.scrollActiveToCenter()
@@ -422,11 +444,11 @@ export class DegreeChangesExecutionComponent implements OnInit, OnDestroy, OnCha
   finishEarly(): void {
     this.stopBpmTimer()
     this.chordsShown.update((n) => n + 1)
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   emitCompleted(): void {
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   private readonly onKeydown = (e: KeyboardEvent): void => {

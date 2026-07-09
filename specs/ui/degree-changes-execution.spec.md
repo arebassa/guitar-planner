@@ -2,37 +2,34 @@
 
 ## Metadata
 
-- **Type**: component (panel de ejecución dentro de `practice-execution-page`)
+- **Type**: component (interactive practice execution)
 - **Selector**: `app-degree-changes-execution`
 - **File**: `frontend/src/app/infrastructure/exercise-types/degree-changes-execution.component.ts`
-- **Usado desde**: `practice-execution-page` cuando el ejercicio activo tiene `type === 'degree_changes'`
+- **Mounted by**: resolved dynamically via `ExerciseTypePlugin.executionComponent` (ADR-0042) when `currentExercise()!.snapshotExerciseType === 'degree_changes'`.
 
 ## Purpose
 
-Componente de ejecución del tipo `degree_changes`. Genera una secuencia aleatoria de grados diatónicos de la escala configurada en el `DegreesDrill`, los muestra en un chart de dos filas (grado romano arriba, nombre del acorde abajo oculto), y el usuario toca los acordes correspondientes. El cursor avanza automáticamente en modo BPM o manualmente mediante "Siguiente". Una vez montado, el drill loops indefinidamente generando nuevas secuencias hasta que el padre (timer de práctica) o el botón "Terminar" finaliza la sesión.
+Componente de ejecución del tipo `degree_changes`. Genera una secuencia aleatoria de grados diatónicos de la escala configurada en el `DegreesDrill`, los muestra en un chart de dos filas (grado romano arriba, nombre del acorde abajo oculto), y el usuario toca los acordes correspondientes. El cursor avanza automáticamente en modo BPM o manualmente mediante "Siguiente". Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
+
+> **Corrección (issue #307)**: el componente ya no recibe un `DegreesDrill` pre-cargado por el padre — es autosuficiente: carga su propio `DegreesDrill` desde `payload.degreesDrillId` vía `DegreesDrillService` inyectado, con su propio estado `drill`/`drillError`. Tampoco recibe `finishRequest`/`successCriterion`/`criterionResult`: posee su propio disparador de fin (`finishEarly()`, botón de stop en la cabecera) y emite `completed` (`boolean | null`) directamente — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente. Las secciones "criterion-section" y "rating" más abajo describen un diseño que nunca coincidió con el código real (`emitResult`, `successCriterion.type`, etc. no existen); la fase `'rating'` es además código inalcanzable — `finishEarly()` emite `completed` directamente sin transicionar a `phase.set('rating')`, igual que en `chord-changes-execution`/`fretboard-sweep-execution`.
 
 ## Inputs / Outputs
 
 ```ts
-@Input() payload: DegreeChangesPayloadV1       // { version: 1, degreesDrillId: string }
-@Input() drill: DegreesDrill                   // cargado por el padre desde payload.degreesDrillId
-@Input() bpm: number                           // BPM base del Exercise (usado en advanceMode 'bpm')
-@Input() successCriterion: SuccessCriterion
+@Input({ required: true }) payload!: Record<string, unknown>   // { version: 1, degreesDrillId: string }
+@Input() bpm: number | null = null                             // used in advanceMode 'bpm'
 @Input() keybindings: ExecutionKeybindings | null = null
-@Output() criterionResult = new EventEmitter<{ met: boolean }>()
-
-interface DegreeChangesPayloadV1 {
-  version: 1
-  degreesDrillId: string
-}
+@Output() readonly completed = new EventEmitter<boolean | null>()
 ```
-
-> El padre (`practice-execution-page`) carga el `DegreesDrill` antes de montar el componente y lo pasa como `@Input() drill`. Si la carga falla, el padre muestra el error y no monta el componente. El `bpm` proviene del campo base del Exercise (ya disponible en el padre).
 
 ## State
 
 ```ts
-// Carga asíncrona de la escala
+// Self-loaded DegreesDrill
+drill      = signal<DegreesDrill | null>(null)
+drillError = signal(false)
+
+// Carga asíncrona de la escala (arranca tras cargar el drill)
 scale        = signal<Scale | null>(null)
 scaleLoading = signal(true)
 
@@ -40,7 +37,7 @@ scaleLoading = signal(true)
 availableDegreeInfos = computed<DegreeInfo[]>(() => {
   const s = scale()
   if (!s) return []
-  return deriveScaleDegrees(s).filter(d => drill.selectedDegrees.includes(d.index))
+  return deriveScaleDegrees(s).filter(d => drill()!.selectedDegrees.includes(d.index))
 })
 
 // Fase
@@ -105,14 +102,22 @@ deriveChordName(degreeIndex: number): string {
 ```
 div.degree-changes-execution
 
-  ── CARGA DE ESCALA ────────────────────────────────────────────────
-  @if scaleLoading()
+  ── CARGA DEL DRILL ────────────────────────────────────────────────
+  @if drillError()
     div.loading-screen
-      p-skeleton height="48px" styleClass="w-full mb-3"
-      p-skeleton height="120px" styleClass="w-full"
+      p-message severity="error" [text]: 'degree_changes.execution.drill_load_error' | translate
 
-  ── FASE: executing ────────────────────────────────────────────────
-  @else if phase() === 'executing'
+  ── DRILL CARGADO ──────────────────────────────────────────────────
+  @else if drill(); as drill
+
+    ── CARGA DE ESCALA ────────────────────────────────────────────────
+    @if scaleLoading()
+      div.loading-screen
+        p-skeleton height="48px" styleClass="w-full mb-3"
+        p-skeleton height="120px" styleClass="w-full"
+
+    ── FASE: executing ────────────────────────────────────────────────
+    @else if phase() === 'executing'
 
     div.exec-screen
 
@@ -590,6 +595,7 @@ No aplica — `availableDegreeInfos` siempre tiene al menos 1 elemento (validado
 | `degree_changes.execution.next`                    | Siguiente                           |
 | `degree_changes.execution.bpm_reference`           | Objetivo BPM:                       |
 | `degree_changes.execution.scale_load_error`        | Error al cargar la escala del drill |
+| `degree_changes.execution.drill_load_error`        | Error al cargar el drill            |
 | `degree_changes.execution.summary.chords_shown`    | Acordes presentados                 |
 | `degree_changes.execution.summary.sequences_shown` | Secuencias completadas              |
 | `degree_changes.execution.summary.correct`         | Aciertos                            |
