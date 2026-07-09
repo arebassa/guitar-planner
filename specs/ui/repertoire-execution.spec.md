@@ -5,25 +5,26 @@
 - **Type**: component (panel de ejecución dentro de `practice-execution-page`)
 - **Selector**: `app-repertoire-execution`
 - **File**: `frontend/src/app/infrastructure/exercise-types/repertoire-execution.component.ts`
-- **Usado desde**: `practice-execution-page` cuando el ejercicio activo tiene `typeId === 'repertoire'`
+- **Usado desde**: `practice-execution-page` cuando el ejercicio activo tiene `typeId === 'repertoire'`, resuelto dinámicamente vía `ExerciseTypePlugin.executionComponent` (ver ADR-0042)
 
 ## Purpose
 
-Componente de ejecución del tipo `repertoire`. Muestra el título, artista, sección, estado de trabajo y progreso de BPM. El usuario practica manualmente y confirma si cumplió el criterio al terminar. No hay evaluación automática.
+Componente de ejecución del tipo `repertoire`. Muestra título, artista, sección, estado de trabajo y progreso de BPM a partir del payload — información que hoy **no se muestra en ningún sitio** durante la ejecución (el formulario de creación de `repertoire` es un placeholder sin implementar, así que los ejercicios sembrados hoy no tienen estos campos rellenos; el componente los muestra en cuanto existan). Ofrece un botón para indicar que el usuario ha terminado de practicar, lo que revela el formulario de Valoración/Notas en la carcasa. Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
 
 ## Inputs / Outputs
 
 ```ts
-@Input() payload: RepertoirePayload
-@Input() successCriterion: SuccessCriterion
-@Output() criterionResult = new EventEmitter<{ met: boolean }>()
+@Input({ required: true }) payload!: Record<string, unknown>
+@Input() bpm: number | null = null                              // sin usar
+@Input() keybindings: ExecutionKeybindings | null = null         // sin usar
+@Output() readonly completed = new EventEmitter<boolean | null>()
 
-interface RepertoirePayload {
+interface RepertoirePayloadV1 {
   version: 1
   title: string
   artist: string | null
   section: string | null
-  status: string
+  status: string | null       // clave de catalog 'repertoire_status', p.ej. 'reading'
   currentBpm: number | null
   targetBpm: number | null
 }
@@ -31,9 +32,24 @@ interface RepertoirePayload {
 
 ## State (interno)
 
-- `phase = signal<'practice' | 'rating'>('practice')`
-- `bpmProgress = computed<number | null>(...)` — porcentaje 0–100; null si alguno de los BPM es null
-- `t = inject(TranslateService)`
+```ts
+catalogSvc = inject(CatalogService)
+
+statusI18nKey = signal<string | null>(null)   // resuelto en ngOnInit contra el catálogo 'repertoire_status'
+
+get title(): string { return (this.payload['title'] as string) ?? '' }
+get artist(): string | null { return (this.payload['artist'] as string) ?? null }
+get section(): string | null { return (this.payload['section'] as string) ?? null }
+get currentBpm(): number | null { return (this.payload['currentBpm'] as number) ?? null }
+get targetBpm(): number | null { return (this.payload['targetBpm'] as number) ?? null }
+
+bpmProgress = computed<number | null>(() => {
+  const cur = this.currentBpm
+  const tgt = this.targetBpm
+  if (cur === null || tgt === null || tgt === 0) return null
+  return Math.min(100, Math.round((cur / tgt) * 100))
+})
+```
 
 ## Template
 
@@ -42,27 +58,28 @@ div.repertoire-execution
 
   // CABECERA — título + artista + sección
   div.repertoire-header
-    h2.repertoire-title {{ payload.title }}
-    @if payload.artist
-      span.repertoire-artist {{ payload.artist }}
-    @if payload.section
+    h2.repertoire-title {{ title }}
+    @if artist
+      span.repertoire-artist {{ artist }}
+    @if section
       span.repertoire-section
         i.pi.pi-tag
-        {{ payload.section }}
+        {{ section }}
 
-  // ESTADO DE TRABAJO
-  div.status-row
-    span.status-label → 'exercise.repertoire.field.status' | translate
-    p-tag [value]: statusLabel() severity="secondary"
+  // ESTADO DE TRABAJO (solo si el payload trae status)
+  @if statusI18nKey()
+    div.status-row
+      span.status-label → 'exercise.repertoire.field.status' | translate
+      p-tag [value]="statusI18nKey() | translate" severity="secondary"
 
   // PROGRESO DE BPM (solo si ambos BPM están definidos)
-  @if payload.currentBpm !== null && payload.targetBpm !== null
+  @if currentBpm !== null && targetBpm !== null
     div.bpm-progress
       div.bpm-progress__values
-        span.bpm-current {{ payload.currentBpm }}
+        span.bpm-current {{ currentBpm }}
           span.bpm-unit  bpm
         i.pi.pi-arrow-right.bpm-arrow
-        span.bpm-target {{ payload.targetBpm }}
+        span.bpm-target {{ targetBpm }}
           span.bpm-unit  bpm
       p-progressbar
         [value]="bpmProgress()"
@@ -70,77 +87,48 @@ div.repertoire-execution
         styleClass="bpm-bar"
 
   // Solo BPM actual (sin objetivo)
-  @else if payload.currentBpm !== null && payload.targetBpm === null
+  @else if currentBpm !== null && targetBpm === null
     div.bpm-solo
       i.pi.pi-wave-pulse
-      span {{ payload.currentBpm }} bpm
+      span {{ currentBpm }} bpm
 
-  // FASE PRÁCTICA — botón terminar
-  @if phase() === 'practice'
-    div.practice-actions
-      p-button styleClass="w-full"
-        [label]: 'exercise.repertoire.execution.finish' | translate
-        (onClick): phase.set('rating')
-
-  // FASE VALORACIÓN
-  @if phase() === 'rating'
-    div.rating-panel
-      @if successCriterion.type === 'free'
-        @if successCriterion.text
-          div.criterion-text
-            span.rich-text [innerHTML]="successCriterion.text"
-        div.rating-actions
-          p-button severity="danger" icon="pi pi-times"
-            [label]: 'exercise.repertoire.execution.not_met' | translate
-            (onClick): emitResult(false)
-          p-button severity="success" icon="pi pi-check"
-            [label]: 'exercise.repertoire.execution.met' | translate
-            (onClick): emitResult(true)
-      @else
-        div.criterion-structured
-          span → criterionDescription()
-        div.rating-actions
-          p-button severity="danger" icon="pi pi-times"
-            [label]: 'exercise.repertoire.execution.not_met' | translate
-            (onClick): emitResult(false)
-          p-button severity="success" icon="pi pi-check"
-            [label]: 'exercise.repertoire.execution.met' | translate
-            (onClick): emitResult(true)
+  div.repertoire-execution__footer
+    p-button
+      [label]: 'repertoire.execution.finish' | translate
+      (onClick): onFinish()
 ```
 
 ## Interactions
 
-- **ngOnInit**: `phase.set('practice')`.
-
-- **statusLabel** (computed): `t.instant('exercise.repertoire.status.' + payload.status)`.
-
-- **bpmProgress** (computed):
-
-  ```ts
-  if (payload.currentBpm === null || payload.targetBpm === null) return null
-  return Math.min(100, Math.round((payload.currentBpm / payload.targetBpm) * 100))
-  ```
-
-- **criterionDescription** (computed): texto legible del criterio estructurado; e.g. `"Objetivo: 3 repeticiones consecutivas correctas"` para `consecutive_repetitions` con target 3.
-
-- **emitResult(met)**: `criterionResult.emit({ met })`.
+- **ngOnInit()**: si `payload.status` es una cadena no vacía, llama `catalogSvc.getValues('repertoire_status')`, busca la entrada cuyo `key === payload.status` y guarda su `i18nKey` en `statusI18nKey`. Si no hay `status`, o la entrada no se encuentra, `statusI18nKey` queda `null` y la fila de estado no se muestra.
+- **onFinish()**: `this.completed.emit(null)`. `null` porque `repertoire` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa (no hay botones "Lo conseguí"/"No lo conseguí" propios de este componente).
 
 ## Layout
 
-Columna única. `display: flex; flex-direction: column; gap: 20px`.
-
-`.repertoire-header`: columna con `gap: 4px`. Título destacado (`--text-xl`, `--primary-color`). Artista y sección en texto secundario.
+```
+div.repertoire-execution        // display: flex; flex-direction: column; gap: 20px; padding: 32px;
+  div.repertoire-header         // display: flex; flex-direction: column; gap: 4px;
+  div.status-row
+  div.bpm-progress | div.bpm-solo
+  div.repertoire-execution__footer   // display: flex; justify-content: center; margin-top: 8px;
+    p-button
+```
 
 `.bpm-progress__values`: fila centrada — `currentBpm` (grande, `--primary-color`) → flecha → `targetBpm` (gris secundario).
 
-`.rating-actions`: fila centrada con `gap: 12px`.
-
 ## Responsive
 
-| Elemento                | Móvil (< 480px)          | Escritorio (≥ 480px)  |
-| ----------------------- | ------------------------ | --------------------- |
-| `.rating-actions`       | `flex-direction: column` | `flex-direction: row` |
-| `.bpm-progress__values` | `flex-wrap: wrap`        | fila única            |
+| Elemento                | Móvil (< 480px)   | Escritorio (≥ 480px) |
+| ----------------------- | ----------------- | -------------------- |
+| `.bpm-progress__values` | `flex-wrap: wrap` | fila única           |
+
+## Loading state
+
+No aplica — no hay carga async propia (el catálogo se resuelve en segundo plano; si tarda, la fila de estado simplemente no aparece hasta resolverse).
+
+## Empty states
+
+Si el payload no trae `status`, no se muestra la fila de estado. Si no trae ni `currentBpm` ni `targetBpm`, no se muestra ningún bloque de BPM. Si `title` falta (payload vacío, como el único ejercicio `repertoire` sembrado hoy — ver Purpose), la cabecera muestra un título vacío; no se oculta la sección, ya que el título es semánticamente obligatorio una vez exista el formulario.
 
 ## CSS classes
 
@@ -149,6 +137,7 @@ Columna única. `display: flex; flex-direction: column; gap: 20px`.
   display: flex;
   flex-direction: column;
   gap: 20px;
+  padding: 32px;
 }
 .repertoire-header {
   display: flex;
@@ -223,56 +212,28 @@ Columna única. `display: flex; flex-direction: column; gap: 20px`.
   font-size: var(--text-lg);
   color: var(--text-color-secondary);
 }
-.practice-actions {
+.repertoire-execution__footer {
   display: flex;
-  justify-content: center;
-}
-.rating-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  background: var(--surface-card);
-  border: 1px solid var(--surface-border);
-  border-radius: 8px;
-}
-.criterion-text {
-  font-size: var(--text-sm);
-  color: var(--text-color);
-}
-.criterion-structured {
-  font-size: var(--text-sm);
-  color: var(--text-color);
-}
-.rating-actions {
-  display: flex;
-  gap: 12px;
   justify-content: center;
   margin-top: 8px;
 }
 
 @media (max-width: 479px) {
-  .rating-actions {
-    flex-direction: column;
+  .bpm-progress__values {
+    flex-wrap: wrap;
   }
 }
 ```
 
 ## i18n keys
 
-| Key                                         | Spanish           |
-| ------------------------------------------- | ----------------- |
-| `exercise.repertoire.execution.finish`      | Terminar práctica |
-| `exercise.repertoire.execution.met`         | Lo conseguí       |
-| `exercise.repertoire.execution.not_met`     | No lo conseguí    |
-| `exercise.repertoire.field.status`          | Estado de trabajo |
-| `exercise.repertoire.status.reading`        | Lectura           |
-| `exercise.repertoire.status.memorization`   | Memorización      |
-| `exercise.repertoire.status.cleaning`       | Limpieza          |
-| `exercise.repertoire.status.tempo`          | Tempo             |
-| `exercise.repertoire.status.interpretation` | Interpretación    |
-| `exercise.repertoire.status.maintenance`    | Mantenimiento     |
+| Key                                | Spanish           |
+| ---------------------------------- | ----------------- |
+| `repertoire.execution.finish`      | Terminar          |
+| `exercise.repertoire.field.status` | Estado de trabajo |
+
+`catalog.repertoire_status.*` (reading/memorization/cleaning/tempo/interpretation/maintenance) ya existen — provienen del propio `CatalogValue` sembrado (`backend/prisma/seed.ts`), no se redefinen aquí.
 
 ## Validation
 
-Sin formulario. La evaluación es manual — el usuario pulsa "Lo conseguí" o "No lo conseguí".
+No aplica — sin campos, sin formulario propio.
