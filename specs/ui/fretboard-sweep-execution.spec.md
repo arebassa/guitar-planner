@@ -5,28 +5,22 @@
 - **Type**: component (panel de ejecución dentro de `practice-execution-page`)
 - **Selector**: `app-fretboard-sweep-execution`
 - **File**: `frontend/src/app/infrastructure/exercise-types/fretboard-sweep-execution.component.ts`
-- **Usado desde**: `practice-execution-page` cuando el ejercicio activo tiene `type === 'fretboard_sweep'`
+- **Usado desde**: `practice-execution-page` cuando el ejercicio activo tiene `type === 'fretboard_sweep'`, resuelto dinámicamente vía `ExerciseTypePlugin.executionComponent` (ver ADR-0042)
 
 ## Purpose
 
-Componente de ejecución del tipo `fretboard_sweep`. Presenta un nombre de nota al azar y el usuario la toca en todas las cuerdas configuradas. Avanza automáticamente (countdown) o manualmente ("Siguiente"). El usuario registra sus aciertos/fallos con los widgets de criterio existentes. El diagrama del mástil (mostrando todas las posiciones de la nota actual) se activa u oculta en la pantalla de preparación y no puede cambiarse durante la ejecución.
+Componente de ejecución del tipo `fretboard_sweep`. Autosuficiente — carga su propio `SweepDrill` a partir de `payload.sweepDrillId`. Presenta un nombre de nota al azar y el usuario la toca en todas las cuerdas configuradas. Avanza automáticamente (countdown) o manualmente ("Siguiente"). El diagrama del mástil (mostrando todas las posiciones de la nota actual) se activa u oculta en la pantalla de preparación y no puede cambiarse durante la ejecución. Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
 
 ## Inputs / Outputs
 
 ```ts
-@Input() payload: FretboardSweepPayloadV1           // { version: 1, sweepDrillId: string }
-@Input() drill: SweepDrill                          // cargado por el padre desde payload.sweepDrillId
-@Input() successCriterion: SuccessCriterion
+@Input({ required: true }) payload!: Record<string, unknown>   // { version: 1, sweepDrillId: string }
+@Input() bpm: number | null = null                              // sin usar
 @Input() keybindings: ExecutionKeybindings | null = null
-@Output() criterionResult = new EventEmitter<{ met: boolean }>()
-
-interface FretboardSweepPayloadV1 {
-  version: 1
-  sweepDrillId: string
-}
+@Output() readonly completed = new EventEmitter<boolean | null>()
 ```
 
-> El padre (`practice-execution-page`) carga el `SweepDrill` antes de montar el componente y lo pasa como `@Input() drill`. Si la carga falla, el padre muestra el error y no monta el componente.
+Ya no existe `drill` como input precargado ni `finishRequest`. El componente carga su propio `SweepDrill` en `ngOnInit()` a partir de `payload.sweepDrillId` (señales `drill: signal<SweepDrill | null>`, `drillError: signal<boolean>`); si falla o falta el id, muestra `fretboard_sweep.execution.drill_load_error` en vez del contenido. Ya tenía su propio disparador de "Terminar antes" (`finishEarly()`) y de la pantalla de resumen (`emitCompleted()`), ambos ahora emitiendo `completed(null)`.
 
 ## State
 
