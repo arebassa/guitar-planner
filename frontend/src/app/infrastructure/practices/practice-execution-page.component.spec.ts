@@ -265,7 +265,7 @@ describe('PracticeExecutionPageComponent', () => {
   })
 
   it('falls back to the legacy inline path for a not-yet-migrated type', () => {
-    comp.practice.set(practice([planned({ snapshotExerciseType: 'scales' })]))
+    comp.practice.set(practice([planned({ snapshotExerciseType: 'repertoire' })]))
     expect(comp.hasDynamicExecutionComponent()).toBe(false)
   })
 

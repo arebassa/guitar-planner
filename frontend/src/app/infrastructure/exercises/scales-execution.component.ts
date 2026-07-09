@@ -1,13 +1,25 @@
-import { Component, Input, OnInit, inject, signal, computed } from '@angular/core'
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  OnInit,
+  inject,
+  signal,
+  computed,
+} from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Button } from 'primeng/button'
 import { ScaleService } from '../../application/scale.service'
 import { ScaleFingeringDiagramComponent } from '../library/scale-fingering-diagram.component'
 import type { Scale, ScaleFingering, ScaleDisplayMode, ScaleDirection } from '../../domain/scale'
+import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
+import type { ExecutionKeybindings } from '../../domain/user-settings'
 
 @Component({
   selector: 'app-scales-execution',
   standalone: true,
-  imports: [TranslatePipe, ScaleFingeringDiagramComponent],
+  imports: [TranslatePipe, Button, ScaleFingeringDiagramComponent],
   styles: [
     `
       :host {
@@ -93,6 +105,11 @@ import type { Scale, ScaleFingering, ScaleDisplayMode, ScaleDirection } from '..
         color: var(--danger);
         font-size: 0.9rem;
       }
+      .scales-execution__footer {
+        display: flex;
+        justify-content: center;
+        margin-top: 24px;
+      }
     `,
   ],
   template: `
@@ -139,12 +156,18 @@ import type { Scale, ScaleFingering, ScaleDisplayMode, ScaleDirection } from '..
           </div>
         }
       </div>
+
+      <div class="scales-execution__footer">
+        <p-button [label]="'scales.execution.finish' | translate" (onClick)="onFinish()" />
+      </div>
     }
   `,
 })
-export class ScalesExecutionComponent implements OnInit {
+export class ScalesExecutionComponent implements ExerciseExecutionComponent, OnInit {
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm?: number | null
+  @Input() keybindings: ExecutionKeybindings | null = null
+  @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly scaleService = inject(ScaleService)
 
@@ -199,5 +222,9 @@ export class ScalesExecutionComponent implements OnInit {
     } finally {
       this.loading.set(false)
     }
+  }
+
+  onFinish(): void {
+    this.completed.emit(null)
   }
 }

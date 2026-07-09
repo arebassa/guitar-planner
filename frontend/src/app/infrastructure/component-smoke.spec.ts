@@ -39,6 +39,7 @@ import { DegreeChangesExecutionComponent } from './exercise-types/degree-changes
 import { FretboardNotesExecutionComponent } from './exercises/fretboard-notes-execution.component'
 import { FreeExecutionComponent } from './exercise-types/free-execution.component'
 import { StrummingExecutionComponent } from './exercise-types/strumming-execution.component'
+import { ScalesExecutionComponent } from './exercises/scales-execution.component'
 import { ExerciseFormComponent } from './exercises/exercise-form.component'
 import { ChecklistTemplateFormPageComponent } from './library/checklist-template-form-page.component'
 import { LibraryBookFormPageComponent } from './library/library-book-form-page.component'
@@ -164,6 +165,7 @@ describe('infrastructure component smoke coverage', () => {
     FretboardNotesExecutionComponent,
     FreeExecutionComponent,
     StrummingExecutionComponent,
+    ScalesExecutionComponent,
     ExerciseFormComponent,
     ChecklistTemplateFormPageComponent,
     LibraryBookFormPageComponent,
