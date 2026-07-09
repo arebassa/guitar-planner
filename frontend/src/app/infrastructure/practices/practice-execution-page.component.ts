@@ -24,7 +24,6 @@ import { InputNumber } from 'primeng/inputnumber'
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
-import { ScalesExecutionComponent } from '../exercises/scales-execution.component'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
@@ -60,7 +59,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     Message,
     Dialog,
     InputNumber,
-    ScalesExecutionComponent,
     FretboardNotesExecutionComponent,
     FretboardSweepExecutionComponent,
     ChordChangesExecutionComponent,
@@ -839,20 +837,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                     }
                   }
                 } @else {
-                  @if (
-                    currentExercise()!.snapshotExerciseType === 'scales' &&
-                    currentExercise()!.snapshotPayload
-                  ) {
-                    <div class="exercise-card__type-content">
-                      <app-scales-execution
-                        [payload]="currentExercise()!.snapshotPayload!"
-                        [bpm]="
-                          currentExercise()!.snapshotVariationBpm ?? currentExercise()!.snapshotBpm
-                        "
-                      />
-                    </div>
-                  }
-
                   @if (currentBookRefs().length > 0) {
                     <div class="exercise-card__books">
                       @for (ref of currentBookRefs(); track ref.id) {

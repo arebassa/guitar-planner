@@ -1257,6 +1257,11 @@
       "load_error": "No se pudo cargar el patrón de rasgueo"
     }
   },
+  "scales": {
+    "execution": {
+      "finish": "Terminar"
+    }
+  },
   "degree_changes": {
     "execution": {
       "finish": "Terminar",
