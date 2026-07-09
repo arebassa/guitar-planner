@@ -362,7 +362,7 @@ describe('PracticeExecutionPageComponent', () => {
     comp.practice.set(
       practice([
         planned({
-          snapshotExerciseType: 'chord_progression',
+          snapshotExerciseType: 'degree_changes',
           snapshotSuccessCriteria: null,
         }),
       ]),

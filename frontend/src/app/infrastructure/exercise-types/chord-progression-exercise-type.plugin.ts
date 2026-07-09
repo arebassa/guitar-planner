@@ -1,11 +1,13 @@
 import type { ExerciseTypePlugin } from '../../domain/exercise-type'
 import { ChordProgressionScreenRendererComponent } from '../exercises/chord-progression-screen-renderer.component'
+import { ChordProgressionExecutionComponent } from './chord-progression-execution.component'
 
 export const CHORD_PROGRESSION_TYPE_ID = 'chord_progression' as const
 
 export class ChordProgressionExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = CHORD_PROGRESSION_TYPE_ID
   readonly screenComponent = ChordProgressionScreenRendererComponent
+  readonly executionComponent = ChordProgressionExecutionComponent
 
   defaultPayload(): Record<string, unknown> {
     return {

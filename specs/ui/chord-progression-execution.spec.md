@@ -5,24 +5,25 @@
 - **Type**: component (interactive practice execution)
 - **Selector**: `app-chord-progression-execution`
 - **File**: `frontend/src/app/infrastructure/exercise-types/chord-progression-execution.component.ts`
-- **Mounted by**: `practice-execution-page.component` in a `@if (currentExercise()!.snapshotExerciseType === 'chord_progression')` branch (sibling of the `chord_changes` / `fretboard_sweep` branches).
+- **Mounted by**: resolved dynamically via `ExerciseTypePlugin.executionComponent` (ADR-0042) when `currentExercise()!.snapshotExerciseType === 'chord_progression'`. Also registered as the plugin's `screenComponent` for static rendering (`chord-progression-screen-renderer`) — the two are separate components.
 
 ## Purpose
 
-Drive an interactive chord-progression practice: a tempo-locked cursor advances through the degree progression (4 beats per degree), showing each degree as Roman numeral + the concrete chord for a user-chosen key, beside the strumming pattern, looping until the user finishes, then collects the success-criterion result.
+Drive an interactive chord-progression practice: a tempo-locked cursor advances through the degree progression (4 beats per degree), showing each degree as Roman numeral + the concrete chord for a user-chosen key, beside the strumming pattern, looping until the user finishes. Implements `ExerciseExecutionComponent` (see `frontend/src/app/domain/exercise-type.ts`).
 
 ## Design references
 
-Structurally a sibling of **`chord-changes-execution`** — same 3-phase self-contained shell (`loading/preparation/executing/rating`), ms beat-timer (4 beats/step, visual-only, BPM fallback 60), same criterion + rating flow, same page-branch wiring. This spec only details the differences. Degree resolution reuses **`degree-resolver.utils`**; the strumming render reuses **`strumming-pattern-diagram`** and the load pattern of **`chord-progression-screen-renderer`**.
+Structurally a sibling of **`chord-changes-execution`** — same 3-phase self-contained shell (`loading/preparation/executing/rating`), ms beat-timer (4 beats/step, visual-only, BPM fallback 60), same page-branch wiring. This spec only details the differences. Degree resolution reuses **`degree-resolver.utils`**; the strumming render reuses **`strumming-pattern-diagram`** and the load pattern of **`chord-progression-screen-renderer`**.
+
+> **Corrección (issue #306)**: la sección "Rating" más abajo (`successCriterion`/`criterionResult`/`emitResult`) describe un diseño que nunca coincidió con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente. La fase `'rating'` real de este componente solo muestra un resumen (`loopsCompleted`) y un botón "Volver a la práctica" que emite `completed`. El input `finishRequest` y el ciclo `ngOnChanges` descritos en versiones previas de este spec ya no existen: el componente posee su propio disparador de fin (`finishEarly()`, botón de stop en la cabecera) y emite `completed` directamente.
 
 ## State
 
 ```ts
 @Input({ required: true }) payload!: Record<string, unknown>          // snapshot chord_progression payload
-@Input({ required: true }) successCriterion!: SuccessCriterionPayload
 @Input() bpm: number | null = null                                    // snapshotVariationBpm ?? snapshotBpm
-@Input() keybindings: ExecutionKeybindings | null = null
-@Output() readonly criterionResult = new EventEmitter<{ met: boolean }>()
+@Input() keybindings: ExecutionKeybindings | null = null              // unused
+@Output() readonly completed = new EventEmitter<boolean | null>()
 
 private readonly strummingSvc = inject(StrummingPatternService)
 
@@ -32,8 +33,6 @@ readonly selectedKey = signal<string>('C')                           // set by m
 
 readonly cursorIndex = signal(0)
 readonly beat = signal(0)
-readonly criterionCount = signal(0)
-readonly criterionReached = signal(false)
 readonly loopsCompleted = signal(0)
 
 private timerRef: ReturnType<typeof setInterval> | null = null

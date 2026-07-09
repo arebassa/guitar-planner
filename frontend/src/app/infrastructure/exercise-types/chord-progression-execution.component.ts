@@ -3,10 +3,8 @@ import {
   Input,
   Output,
   EventEmitter,
-  OnChanges,
   OnInit,
   OnDestroy,
-  SimpleChanges,
   computed,
   inject,
   signal,
@@ -20,6 +18,7 @@ import { ProgressSpinner } from 'primeng/progressspinner'
 import { StrummingPatternDiagramComponent } from '../shared/strumming-pattern-diagram.component'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
+import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 import {
   toRoman,
   qualitySuffix,
@@ -375,24 +374,19 @@ interface DegreeEntry {
     </div>
   `,
 })
-export class ChordProgressionExecutionComponent implements OnInit, OnDestroy, OnChanges {
+export class ChordProgressionExecutionComponent
+  implements ExerciseExecutionComponent, OnInit, OnDestroy
+{
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
-  @Input() finishRequest = 0
-  @Output() readonly completed = new EventEmitter<void>()
+  @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly strummingSvc = inject(StrummingPatternService)
 
   readonly phase = signal<'loading' | 'preparation' | 'executing' | 'rating'>('loading')
   readonly strummingPattern = signal<StrummingPattern | null>(null)
   readonly selectedKey = signal<string>('C')
-
-  ngOnChanges(changes: SimpleChanges): void {
-    const finishChange = changes['finishRequest']
-    if (!finishChange || finishChange.firstChange || this.phase() !== 'executing') return
-    this.finishEarly()
-  }
 
   readonly cursorIndex = signal(0)
   readonly beat = signal(0)
@@ -485,11 +479,11 @@ export class ChordProgressionExecutionComponent implements OnInit, OnDestroy, On
 
   finishEarly(): void {
     this.stopTimer()
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   emitCompleted(): void {
-    this.completed.emit()
+    this.completed.emit(null)
   }
 
   ngOnDestroy(): void {
