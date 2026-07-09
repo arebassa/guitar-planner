@@ -111,7 +111,6 @@ describe('PracticeExecutionOrchestrator', () => {
       execNotes: null,
       repCount: 0,
       showRatingRequired: false,
-      fretboardCompleted: false,
     })
   })
 })

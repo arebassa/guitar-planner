@@ -983,8 +983,6 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly overallNotes = signal<string | null>(null)
   readonly keybindings = signal<ExecutionKeybindings>(DEFAULT_KEYBINDINGS)
   readonly showRatingRequired = signal(false)
-  readonly fretboardCompleted = signal(false)
-  readonly finishRequest = signal(0)
 
   // Registry-driven execution component (ADR-0042). A type opts into this path
   // simply by setting `executionComponent` on its plugin — no branching here
@@ -1063,7 +1061,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
         this.elapsedSeconds.update((s) => s + 1)
         // Freeze the per-exercise timer once the exercise's active phase is done
         // (a criterion-owning exercise the user is now rating, not practising).
-        if (!this.fretboardCompleted()) {
+        if (!this.dynamicExecutionCompleted()) {
           this.exerciseElapsedSeconds.update((s) => s + 1)
         }
         this.cdr.markForCheck()
@@ -1177,25 +1175,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     return `[${this.keybindings()[action]}]`
   }
 
-  onTypedExerciseCompleted(): void {
-    this.fretboardCompleted.set(true)
-  }
-
   onDoneClicked(): void {
-    const pe = this.currentExercise()
-    if (pe && this.isSelfCompletingExercise(pe) && !this.fretboardCompleted()) {
-      this.finishRequest.update((value) => value + 1)
-      return
-    }
     void this.registerExecution()
-  }
-
-  private isSelfCompletingExercise(_pe: PlannedExercise): boolean {
-    return false
-  }
-
-  hasTypeContent(_pe: PlannedExercise): boolean {
-    return false
   }
 
   onChecklistResult(event: {
@@ -1247,7 +1228,6 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.execNotes.set(draft.execNotes)
     this.repCount.set(draft.repCount)
     this.showRatingRequired.set(draft.showRatingRequired)
-    this.fretboardCompleted.set(draft.fretboardCompleted)
     this.dynamicExecutionCompleted.set(false)
   }
 
