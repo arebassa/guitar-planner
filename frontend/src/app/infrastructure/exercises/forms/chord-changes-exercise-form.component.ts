@@ -355,20 +355,6 @@ interface ChordRef {
 
             <div class="field">
               <label
-                >{{ 'exercise.chord_changes.sequential' | translate }} /
-                {{ 'exercise.chord_changes.random_order' | translate }}</label
-              >
-              <p-selectbutton
-                id="field-sequence-type"
-                [options]="sequenceTypeOptions"
-                [formControl]="form.controls.sequenceType"
-              >
-                <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
-              </p-selectbutton>
-            </div>
-
-            <div class="field">
-              <label
                 >{{ 'exercise.generation.fixed' | translate }} /
                 {{ 'exercise.generation.random' | translate }}</label
               >
@@ -380,6 +366,22 @@ interface ChordRef {
                 <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
               </p-selectbutton>
             </div>
+
+            @if (form.controls.generationMode.value === 'random') {
+              <div class="field">
+                <label
+                  >{{ 'exercise.chord_changes.sequential' | translate }} /
+                  {{ 'exercise.chord_changes.random_order' | translate }}</label
+                >
+                <p-selectbutton
+                  id="field-sequence-type"
+                  [options]="sequenceTypeOptions"
+                  [formControl]="form.controls.sequenceType"
+                >
+                  <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
+                </p-selectbutton>
+              </div>
+            }
 
             @if (form.controls.generationMode.value === 'fixed') {
               <div class="field-group">
