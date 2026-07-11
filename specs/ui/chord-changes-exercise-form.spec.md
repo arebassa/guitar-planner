@@ -21,6 +21,8 @@ Los campos de una progresión de acordes (nombre, lista de acordes, tonalidad) e
 
 Ver `specs/ui/chord-progression-form.spec.md` para la spec completa del componente compartido.
 
+La tarjeta de "acorde + digitación" (nombre, diagrama pequeño, digitación seleccionable) está encapsulada en `ChordFingeringCardComponent` (`app-chord-fingering-card`), compartida con `ChordProgressionFormComponent`. Ver `specs/ui/chord-fingering-card.spec.md`.
+
 ## State
 
 - `exercise = signal<Exercise | null>(null)` — null when creating, populated when editing
@@ -141,6 +143,19 @@ p-card
     @if sourceProgressionId()
       p-tag [value]: 'library.chord_progression.loaded_from' | translate
             severity: "secondary"
+
+  // Acordes seleccionados con su digitación — fila que envuelve según ancho
+  // Reusa app-chord-fingering-card (mismo componente que chord-progression-form),
+  // sin borrado propio: quitar un acorde se hace desde los chips de arriba.
+  @if selectedChords().length > 0
+    div.chord-pool-list
+      @for ref of selectedChords() track ref.chordId
+        app-chord-fingering-card
+          [chordId]: ref.chordId
+          [name]: chordNameById(ref.chordId)
+          [fingeringId]: ref.fingeringId
+          [showDelete]: false
+          (fingeringIdChange): onFingeringChange(ref.chordId, $event)
 
   // Formulario inline guardar como progresión
   @if savingAsProgression()
@@ -371,6 +386,13 @@ In edit mode, the component fetches the exercise on `ngOnInit`. While loading:
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+}
+
+.chord-pool-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 @media (max-width: 767px) {
