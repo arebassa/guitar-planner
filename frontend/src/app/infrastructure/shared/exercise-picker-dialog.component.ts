@@ -402,7 +402,6 @@ export class ExercisePickerDialogComponent {
   private readonly exercises = signal<PickerExercise[]>([])
   private readonly categoryTree = signal<CategoryTreeNode[]>([])
   readonly loading = signal(false)
-  private loaded = false
 
   readonly searchInput = signal('')
   readonly searchQuery = signal('')
@@ -438,11 +437,10 @@ export class ExercisePickerDialogComponent {
   })
 
   constructor() {
-    // Lazy-load exercises + categories the first time the dialog opens; cached for
-    // the component's lifetime (does not reload on subsequent opens).
+    // Reload exercises + categories every time the dialog opens, so exercises
+    // created since the last open (e.g. in another tab) are picked up.
     effect(() => {
-      if (this.visible() && !this.loaded) {
-        this.loaded = true
+      if (this.visible()) {
         void this.load()
       }
     })
