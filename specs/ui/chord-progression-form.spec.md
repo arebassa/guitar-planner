@@ -14,6 +14,8 @@ Componente compartido que renderiza los campos de una `ChordProgression`. Se usa
 1. **Página de biblioteca** (`/library/chord-progressions/new` y `/library/chord-progressions/:id/edit`) como formulario principal.
 2. **Formulario de ejercicio chord_changes** cuando el usuario elige crear una nueva progresión inline con "Guardar como progresión".
 
+La tarjeta de cada acorde seleccionado (nombre + diagrama con selector de digitación) es `ChordFingeringCardComponent` (`app-chord-fingering-card`), compartida con `ChordChangesExerciseFormComponent`. Ver `specs/ui/chord-fingering-card.spec.md`.
+
 ## Inputs / Outputs
 
 | Name        | Type                 | Required | Description                                  |
@@ -79,14 +81,18 @@ div.chord-progression-form
       [placeholder]: 'library.chord_progression.field.chords_placeholder' | translate
       ng-template #item let-chord → {{ chord.name }}
 
-    // Lista ordenable de acordes seleccionados
+    // Lista ordenable de acordes seleccionados (drag & drop, envuelve por ancho)
     @if selectedChords().length > 0
-      p-orderlist
-        [value]: selectedChords()
-        [dragdrop]: true
-        (onReorder): onReorder($event)
-        ng-template #item let-ref
-          span {{ chordNameById(ref.chordId) }}
+      div.chord-drag-list cdkDropList [cdkDropListData]: selectedChords() (cdkDropListDropped): onDrop($event)
+        @for ref of selectedChords() track ref.chordId; let $index = $index
+          div cdkDrag
+            app-chord-fingering-card
+              [chordId]: ref.chordId
+              [name]: chordNameById(ref.chordId)
+              [fingeringId]: ref.fingeringId
+              [showDelete]: true
+              (fingeringIdChange): onFingeringChange($index, $event)
+              (deleted): removeFromProgression($index)
 
   // Tonalidad (opcional)
   p-floatlabel
@@ -101,7 +107,9 @@ div.chord-progression-form
 - **searchChords($event)**: llama `ChordService.search($event.query)` → actualiza `chordSearchResults()`
 - **onChordSelected($event)**: añade `{ chordId: $event.id, fingeringId: null }` a `selectedChords()` y actualiza `ctrl('chords')`
 - **onChordRemoved($event)**: elimina de `selectedChords()` donde `chordId === $event.id`; actualiza `ctrl('chords')`
-- **onReorder($event)**: actualiza `selectedChords()` con el nuevo orden; actualiza `ctrl('chords')`
+- **onDrop($event)**: `moveItemInArray` sobre `orderedChords` con `previousIndex`/`currentIndex`; actualiza `ctrl('chords')`
+- **removeFromProgression(index)**: elimina el acorde en esa posición de `orderedChords`; actualiza `ctrl('chords')`
+- **onFingeringChange(index, fingeringId)**: actualiza `fingeringId` del acorde en esa posición; actualiza `ctrl('chords')`
 - **chordNameById(id)**: busca el nombre del acorde en el servicio por id (caché local)
 
 ## CSS classes (component-scoped)
@@ -118,7 +126,28 @@ div.chord-progression-form
   flex-direction: column;
   gap: 4px;
 }
+
+.chord-drag-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  border: 1px dashed var(--surface-border);
+  border-radius: 6px;
+  min-height: 60px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.chord-drag-list.cdk-drop-list-receiving {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 4%, transparent);
+}
 ```
+
+The per-card look (name, delete button, fingering picker sizing) lives in `ChordFingeringCardComponent` — see `specs/ui/chord-fingering-card.spec.md`. This component only owns the `cdkDropList` wrapping/reordering.
 
 ## Uso en página de biblioteca
 

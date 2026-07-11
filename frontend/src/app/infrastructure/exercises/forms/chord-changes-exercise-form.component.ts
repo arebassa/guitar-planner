@@ -30,7 +30,7 @@ import {
 import { OrderedListComponent, type OrderedListItem } from '../../shared/ordered-list.component'
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { ChordProgressionFormComponent } from '../../library/chord-progression-form.component'
-import { ChordFingeringPickerComponent } from '../../library/chord-fingering-picker.component'
+import { ChordFingeringCardComponent } from '../../library/chord-fingering-card.component'
 import { AttachmentService } from '../../../application/attachment.service'
 import { BookReferenceService } from '../../../application/book-reference.service'
 import { ExerciseService } from '../../../application/exercise.service'
@@ -79,7 +79,7 @@ interface ChordRef {
     OrderedListComponent,
     ExerciseFormBaseFieldsComponent,
     ChordProgressionFormComponent,
-    ChordFingeringPickerComponent,
+    ChordFingeringCardComponent,
   ],
   styles: [
     `
@@ -174,21 +174,9 @@ interface ChordRef {
       }
       .chord-pool-list {
         display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .chord-row {
-        display: flex;
-        align-items: center;
+        flex-direction: row;
+        flex-wrap: wrap;
         gap: 8px;
-        padding: 4px 8px;
-        background: var(--surface-hover);
-        border-radius: 4px;
-      }
-      .chord-row span {
-        flex: 1;
-        font-size: 14px;
-        color: var(--text-color);
       }
       @media (max-width: 767px) {
         .page-content {
@@ -318,14 +306,12 @@ interface ChordRef {
               @if (selectedChords().length > 0) {
                 <div class="chord-pool-list">
                   @for (ref of selectedChords(); track ref.chordId) {
-                    <div class="chord-row">
-                      <span>{{ chordNameById(ref.chordId) }}</span>
-                      <app-chord-fingering-picker
-                        [chordId]="ref.chordId"
-                        [value]="ref.fingeringId"
-                        (valueChange)="onFingeringChange(ref.chordId, $event)"
-                      />
-                    </div>
+                    <app-chord-fingering-card
+                      [chordId]="ref.chordId"
+                      [name]="chordNameById(ref.chordId)"
+                      [fingeringId]="ref.fingeringId"
+                      (fingeringIdChange)="onFingeringChange(ref.chordId, $event)"
+                    />
                   }
                 </div>
               }
