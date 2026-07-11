@@ -1,34 +1,15 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core'
+import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { ReactiveFormsModule, type FormGroup } from '@angular/forms'
-import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
-import { AutoComplete } from 'primeng/autocomplete'
-import { signal } from '@angular/core'
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop'
-import { ChordService } from '../../application/chord.service'
-import type { Chord } from '../../domain/chord'
 import type { ChordRef } from '../../domain/chord-progression'
 import { createChordProgressionFormControls } from './chord-progression-form.utils'
-import { ChordFingeringCardComponent } from './chord-fingering-card.component'
-import {
-  OrderedChipListComponent,
-  type OrderedChipItem,
-} from '../shared/ordered-chip-list.component'
+import { ChordSequenceEditorComponent } from './chord-sequence-editor.component'
 
 @Component({
   selector: 'app-chord-progression-form',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    FormsModule,
-    TranslatePipe,
-    InputText,
-    AutoComplete,
-    DragDropModule,
-    ChordFingeringCardComponent,
-    OrderedChipListComponent,
-  ],
+  imports: [ReactiveFormsModule, TranslatePipe, InputText, ChordSequenceEditorComponent],
   styles: [
     `
       .chord-progression-form {
@@ -45,63 +26,6 @@ import {
         font-size: 0.875rem;
         font-weight: 500;
         color: var(--text-color-secondary);
-      }
-      /* ── Progression grid (drag target + reorder) ── */
-      .progression-label {
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--text-color-secondary);
-        margin-top: 4px;
-      }
-      .chord-drag-list {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 8px;
-        border: 1px dashed var(--surface-border);
-        border-radius: 6px;
-        min-height: 60px;
-        transition:
-          border-color 0.15s,
-          background 0.15s;
-      }
-      .chord-drag-list.cdk-drop-list-receiving {
-        border-color: var(--primary-color);
-        background: color-mix(in srgb, var(--primary-color) 4%, transparent);
-      }
-      .chord-drag-item {
-        cursor: grab;
-        user-select: none;
-      }
-      .cdk-drag-preview {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 6px 6px;
-        width: 72px;
-        background: var(--surface-card);
-        border: 1px solid var(--primary-color);
-        border-radius: 6px;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-        box-sizing: border-box;
-      }
-      .cdk-drag-placeholder {
-        width: 72px;
-        min-height: 96px;
-        background: color-mix(in srgb, var(--primary-color) 10%, transparent);
-        border: 1px dashed var(--primary-color);
-        border-radius: 6px;
-        opacity: 0.6;
-      }
-      .cdk-drag-animating {
-        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
-      }
-      .chord-drag-list.cdk-drop-list-dragging .chord-drag-item:not(.cdk-drag-placeholder) {
-        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
       }
     `,
   ],
@@ -124,57 +48,11 @@ import {
         <label for="field-progression-chords">{{
           'library.chord_progression.field.chords' | translate
         }}</label>
-
-        <!-- Single-mode search: clears after each selection -->
-        <p-autocomplete
-          id="field-progression-chords"
-          [suggestions]="chordSearchResults()"
-          field="name"
-          [multiple]="false"
-          [(ngModel)]="searchQuery"
-          (completeMethod)="searchChords($event)"
-          (onSelect)="onChordSelected($event)"
-          [placeholder]="'library.chord_progression.field.chords_placeholder' | translate"
-          styleClass="w-full"
-        >
-          <ng-template #item let-chord>{{ chord.name }}</ng-template>
-        </p-autocomplete>
-
-        @if (paletteChords.length > 0) {
-          <app-ordered-chip-list
-            [items]="paletteItems"
-            [connectedTo]="[progressionList]"
-            [removeAriaLabel]="'action.remove' | translate"
-            (remove)="removeChord($event.data)"
-          />
-
-          <p class="progression-label">
-            {{ 'library.chord_progression.progression_label' | translate }}
-          </p>
-
-          <!-- Progression grid: accepts drops from palette + reorderable -->
-          <div
-            #progressionList="cdkDropList"
-            cdkDropList
-            cdkDropListOrientation="mixed"
-            [cdkDropListData]="orderedChords"
-            (cdkDropListDropped)="onDrop($event)"
-            class="chord-drag-list"
-          >
-            @for (ref of orderedChords; track $index) {
-              <div cdkDrag class="chord-drag-item">
-                <app-chord-fingering-card
-                  [chordId]="ref.chordId"
-                  [name]="chordNameById(ref.chordId)"
-                  [fingeringId]="ref.fingeringId"
-                  [showDelete]="true"
-                  (fingeringIdChange)="onFingeringChange($index, $event)"
-                  (deleted)="removeFromProgression($index)"
-                />
-              </div>
-            }
-          </div>
-        }
+        <app-chord-sequence-editor
+          fieldId="field-progression-chords"
+          [initialValue]="ctrl('chords').value"
+          (valueChange)="onChordsChange($event)"
+        />
       </div>
 
       <div class="field">
@@ -191,49 +69,9 @@ import {
     </div>
   `,
 })
-export class ChordProgressionFormComponent implements OnInit {
+export class ChordProgressionFormComponent {
   @Input({ required: true }) form!: FormGroup<ReturnType<typeof createChordProgressionFormControls>>
   @Output() touched = new EventEmitter<void>()
-
-  private readonly chordService = inject(ChordService)
-
-  readonly chordSearchResults = signal<Chord[]>([])
-  private readonly chordNameCache = new Map<string, string>()
-
-  /** Unique Chord objects in the palette — used to render draggable chips. */
-  paletteChords: Chord[] = []
-  /** The progression sequence — may contain repeated chords. */
-  orderedChords: ChordRef[] = []
-  /** Bound to the single-mode autocomplete; cleared after each selection. */
-  searchQuery: Chord | null = null
-
-  get paletteItems(): OrderedChipItem<Chord>[] {
-    return this.paletteChords.map((chord) => ({
-      id: chord.id,
-      label: chord.name,
-      data: chord,
-    }))
-  }
-
-  ngOnInit(): void {
-    const existing = this.ctrl('chords').value
-    if (existing.length > 0) {
-      this.orderedChords = [...existing]
-      this.chordService.search('').then((chords) => {
-        for (const c of chords) this.chordNameCache.set(c.id, c.name)
-        // Build unique palette from the progression
-        const seen = new Set<string>()
-        this.paletteChords = existing
-          .filter((ref) => {
-            if (seen.has(ref.chordId)) return false
-            seen.add(ref.chordId)
-            return true
-          })
-          .map((ref) => chords.find((c) => c.id === ref.chordId))
-          .filter((c): c is Chord => c !== undefined)
-      })
-    }
-  }
 
   ctrl<K extends keyof ReturnType<typeof createChordProgressionFormControls>>(
     name: K,
@@ -241,71 +79,8 @@ export class ChordProgressionFormComponent implements OnInit {
     return this.form.controls[name]
   }
 
-  searchChords(event: { query: string }): void {
-    this.chordService.search(event.query).then((results) => {
-      for (const c of results) this.chordNameCache.set(c.id, c.name)
-      this.chordSearchResults.set(results)
-    })
-  }
-
-  onChordSelected(event: { value: Chord }): void {
-    const chord = event.value
-    // Ignore if already in palette
-    if (this.paletteChords.find((c) => c.id === chord.id)) {
-      setTimeout(() => {
-        this.searchQuery = null
-      }, 0)
-      return
-    }
-    this.chordNameCache.set(chord.id, chord.name)
-    this.paletteChords = [...this.paletteChords, chord]
-    const ref: ChordRef = { chordId: chord.id, fingeringId: null }
-    this.orderedChords = [...this.orderedChords, ref]
-    this.ctrl('chords').setValue([...this.orderedChords])
+  onChordsChange(chords: ChordRef[]): void {
+    this.ctrl('chords').setValue(chords)
     this.touched.emit()
-    // Clear the search input after selection
-    setTimeout(() => {
-      this.searchQuery = null
-    }, 0)
-  }
-
-  removeChord(chord: Chord): void {
-    this.paletteChords = this.paletteChords.filter((c) => c.id !== chord.id)
-    this.orderedChords = this.orderedChords.filter((r) => r.chordId !== chord.id)
-    this.ctrl('chords').setValue([...this.orderedChords])
-    this.touched.emit()
-  }
-
-  onDrop(event: CdkDragDrop<ChordRef[]>): void {
-    if (event.previousContainer === event.container) {
-      // Reorder within progression
-      moveItemInArray(this.orderedChords, event.previousIndex, event.currentIndex)
-    } else {
-      // Drag from palette — insert a new instance at drop position
-      const chord = event.item.data as Chord
-      this.orderedChords = [
-        ...this.orderedChords.slice(0, event.currentIndex),
-        { chordId: chord.id, fingeringId: null },
-        ...this.orderedChords.slice(event.currentIndex),
-      ]
-    }
-    this.ctrl('chords').setValue([...this.orderedChords])
-    this.touched.emit()
-  }
-
-  removeFromProgression(index: number): void {
-    this.orderedChords = this.orderedChords.filter((_, i) => i !== index)
-    this.ctrl('chords').setValue([...this.orderedChords])
-    this.touched.emit()
-  }
-
-  onFingeringChange(index: number, fingeringId: string | null): void {
-    this.orderedChords = this.orderedChords.map((r, i) => (i === index ? { ...r, fingeringId } : r))
-    this.ctrl('chords').setValue([...this.orderedChords])
-    this.touched.emit()
-  }
-
-  chordNameById(id: string): string {
-    return this.chordNameCache.get(id) ?? id
   }
 }

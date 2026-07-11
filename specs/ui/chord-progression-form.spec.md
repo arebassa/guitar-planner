@@ -14,14 +14,14 @@ Componente compartido que renderiza los campos de una `ChordProgression`. Se usa
 1. **Página de biblioteca** (`/library/chord-progressions/new` y `/library/chord-progressions/:id/edit`) como formulario principal.
 2. **Formulario de ejercicio chord_changes** cuando el usuario elige crear una nueva progresión inline con "Guardar como progresión".
 
-La tarjeta de cada acorde seleccionado (nombre + diagrama con selector de digitación) es `ChordFingeringCardComponent` (`app-chord-fingering-card`), compartida con `ChordChangesExerciseFormComponent`. Ver `specs/ui/chord-fingering-card.spec.md`.
+La parte de "buscar acorde → arrastrar a la secuencia → elegir digitación por posición" está encapsulada en `ChordSequenceEditorComponent` (`app-chord-sequence-editor`), compartida con `ChordChangesExerciseFormComponent` (modo Definida). Ver `specs/ui/chord-sequence-editor.spec.md`. Este componente delega esa parte por completo — solo añade los campos `nombre`/`tonalidad` alrededor.
 
 ## Inputs / Outputs
 
-| Name        | Type                 | Required | Description                                  |
-| ----------- | -------------------- | -------- | -------------------------------------------- |
-| `[form]`    | `FormGroup`          | yes      | FormGroup con los controles de la progresión |
-| `(touched)` | `EventEmitter<void>` | no       | Emitido al hacer blur en el campo nombre     |
+| Name        | Type                 | Required | Description                                                       |
+| ----------- | -------------------- | -------- | ----------------------------------------------------------------- |
+| `[form]`    | `FormGroup`          | yes      | FormGroup con los controles de la progresión                      |
+| `(touched)` | `EventEmitter<void>` | no       | Emitido al hacer blur en el campo nombre o al cambiar los acordes |
 
 ## Controles del formulario (utils)
 
@@ -50,67 +50,43 @@ interface ChordRef {
 }
 ```
 
-## State (interno)
-
-- `chordSearchResults = signal<Chord[]>([])` — resultados del autocomplete
-- `selectedChords = signal<ChordRef[]>([])` — lista de acordes en orden; sincronizada con `ctrl('chords')`
-
 ## Template
 
 ```
 div.chord-progression-form
 
   // Nombre
-  p-floatlabel
+  div.field
+    label for="field-progression-name": i18n: 'library.chord_progression.field.name'
     input pInputText id="field-progression-name"
       [formControl]: ctrl('name')
       (blur): touched.emit()
       style: "width: 100%"
-    label for="field-progression-name": i18n: 'library.chord_progression.field.name'
 
-  // Selector de acordes
+  // Acordes de la progresión — delega en ChordSequenceEditorComponent
   div.field
     label for="field-progression-chords": i18n: 'library.chord_progression.field.chords'
-    p-autocomplete id="field-progression-chords"
-      [suggestions]: chordSearchResults()
-      field: "name"
-      [multiple]: true
-      (completeMethod): searchChords($event)
-      (onSelect): onChordSelected($event)
-      (onUnselect): onChordRemoved($event)
-      [placeholder]: 'library.chord_progression.field.chords_placeholder' | translate
-      ng-template #item let-chord → {{ chord.name }}
-
-    // Lista ordenable de acordes seleccionados (drag & drop, envuelve por ancho)
-    @if selectedChords().length > 0
-      div.chord-drag-list cdkDropList [cdkDropListData]: selectedChords() (cdkDropListDropped): onDrop($event)
-        @for ref of selectedChords() track ref.chordId; let $index = $index
-          div cdkDrag
-            app-chord-fingering-card
-              [chordId]: ref.chordId
-              [name]: chordNameById(ref.chordId)
-              [fingeringId]: ref.fingeringId
-              [showDelete]: true
-              (fingeringIdChange): onFingeringChange($index, $event)
-              (deleted): removeFromProgression($index)
+    app-chord-sequence-editor
+      fieldId="field-progression-chords"
+      [initialValue]: ctrl('chords').value
+      (valueChange): onChordsChange($event)
 
   // Tonalidad (opcional)
-  p-floatlabel
+  div.field
+    label for="field-progression-key": i18n: 'library.chord_progression.field.key'
     input pInputText id="field-progression-key"
       [formControl]: ctrl('key')
       style: "width: 100%"
-    label for="field-progression-key": i18n: 'library.chord_progression.field.key'
 ```
+
+Nótese que `ChordSequenceEditorComponent` lee `ctrl('chords').value` una sola vez al montarse (`ngOnInit`); este componente no necesita reaccionar a cambios posteriores del `FormGroup` desde fuera, ya que es la propia página (crear/editar) la que instancia `ChordProgressionFormComponent` una vez con los datos ya cargados.
 
 ## Interacciones
 
-- **searchChords($event)**: llama `ChordService.search($event.query)` → actualiza `chordSearchResults()`
-- **onChordSelected($event)**: añade `{ chordId: $event.id, fingeringId: null }` a `selectedChords()` y actualiza `ctrl('chords')`
-- **onChordRemoved($event)**: elimina de `selectedChords()` donde `chordId === $event.id`; actualiza `ctrl('chords')`
-- **onDrop($event)**: `moveItemInArray` sobre `orderedChords` con `previousIndex`/`currentIndex`; actualiza `ctrl('chords')`
-- **removeFromProgression(index)**: elimina el acorde en esa posición de `orderedChords`; actualiza `ctrl('chords')`
-- **onFingeringChange(index, fingeringId)**: actualiza `fingeringId` del acorde en esa posición; actualiza `ctrl('chords')`
-- **chordNameById(id)**: busca el nombre del acorde en el servicio por id (caché local)
+- **ctrl(name)**: accesor tipado a los controles del `form`
+- **onChordsChange(chords)**: `ctrl('chords').setValue(chords)`; emite `touched`
+
+Toda la lógica de búsqueda, arrastre, repetidos, digitación por posición y borrado vive en `ChordSequenceEditorComponent` — ver `specs/ui/chord-sequence-editor.spec.md` para sus interacciones (`searchChords`, `onChordSelected`, `removeChord`, `onDrop`, `removeFromEntry`, `onFingeringChange`, `chordNameById`).
 
 ## CSS classes (component-scoped)
 
@@ -127,27 +103,14 @@ div.chord-progression-form
   gap: 4px;
 }
 
-.chord-drag-list {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px;
-  border: 1px dashed var(--surface-border);
-  border-radius: 6px;
-  min-height: 60px;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-
-.chord-drag-list.cdk-drop-list-receiving {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 4%, transparent);
+.field label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-color-secondary);
 }
 ```
 
-The per-card look (name, delete button, fingering picker sizing) lives in `ChordFingeringCardComponent` — see `specs/ui/chord-fingering-card.spec.md`. This component only owns the `cdkDropList` wrapping/reordering.
+Todo el resto del estilo (buscador, paleta, `cdkDropList`, tarjetas) vive en `ChordSequenceEditorComponent` / `ChordFingeringCardComponent`.
 
 ## Uso en página de biblioteca
 

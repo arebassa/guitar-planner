@@ -23,6 +23,17 @@ Ver `specs/ui/chord-progression-form.spec.md` para la spec completa del componen
 
 La tarjeta de "acorde + digitación" (nombre, diagrama pequeño, digitación seleccionable) está encapsulada en `ChordFingeringCardComponent` (`app-chord-fingering-card`), compartida con `ChordProgressionFormComponent`. Ver `specs/ui/chord-fingering-card.spec.md`.
 
+El editor de "Secuencia de cambios" (modo Definida) usa directamente `ChordSequenceEditorComponent` (`app-chord-sequence-editor`) — buscador + paleta + arrastre con repetidos y digitación por posición. Ver `specs/ui/chord-sequence-editor.spec.md`.
+
+## Dos modelos de datos, uno por modo de generación
+
+Esta pantalla mantiene **dos estructuras de acordes independientes**, una por cada valor de `generationMode`, migradas automáticamente al cambiar de modo (ver `onGenerationModeChange`):
+
+- **`selectedChords`** (modo `random`): el _pool_ — acordes únicos, una digitación cada uno, sin orden. Alimenta el campo "Acordes" (autocomplete + `chord-pool-list`) y la generación aleatoria en ejecución.
+- **`fixedChordSequence`** (modo `fixed`): la _secuencia_ — acordes ordenados, **pueden repetirse**, cada posición con su propia digitación (independiente de otras apariciones del mismo acorde). Alimenta `app-chord-sequence-editor` directamente.
+
+`payload.chords` (el pool) solo se guarda relleno en modo `random`; en modo `fixed` se guarda vacío (`[]`) — el pool no se usa cuando hay una secuencia explícita. `payload.sequence` es `ChordRef[]` (no `string[]`) para poder llevar la digitación por posición; solo se guarda en modo `fixed`.
+
 ## State
 
 - `exercise = signal<Exercise | null>(null)` — null when creating, populated when editing
@@ -30,9 +41,9 @@ La tarjeta de "acorde + digitación" (nombre, diagrama pequeño, digitación sel
 - `form = new FormGroup({ ...createBaseExerciseFormControls(), sequenceType, generationMode, randomSequenceLength })` — base controls + chord-changes-specific controls
 - `isTouched = signal(false)` — true after the user interacts with any field
 - `pendingValidations = computed<ValidationItem[]>(...)` — items for app-validation-summary
-- `chordSearchResults = signal<Chord[]>([])` — autocomplete results
-- `selectedChords = signal<ChordRef[]>([])` — list of selected chord references (`{ chordId: string; fingeringId: null }`)
-- `fixedSequence = signal<ChordRef[]>([])` — ordered sequence for fixed generation mode
+- `chordSearchResults = signal<Chord[]>([])` — autocomplete results (modo `random`)
+- `selectedChords = signal<ChordRef[]>([])` — pool único de acordes (modo `random`); `{ chordId: string; fingeringId: string | null }`
+- `fixedChordSequence = signal<ChordRef[]>([])` — secuencia ordenada, con repetidos, digitación por posición (modo `fixed`)
 - `sourceProgressionId = signal<string | null>(null)` — id de la progresión de origen (trazabilidad; null si los acordes se seleccionaron manualmente)
 - `savingAsProgression = signal(false)` — true cuando el usuario elige guardar como progresión
 - `newProgressionForm = new FormGroup({ ...createChordProgressionFormControls() })` — formulario inline para guardar la progresión
@@ -43,6 +54,7 @@ La tarjeta de "acorde + digitación" (nombre, diagrama pequeño, digitación sel
 - `chordProgressionService = inject(ChordProgressionService)`
 - `router = inject(Router)`
 - `@ViewChild('baseFields') baseFields: ExerciseFormBaseFieldsComponent` — used on save to collect staged attachments via `baseFields.getStagedFiles()`
+- `@ViewChild(ChordSequenceEditorComponent) sequenceEditor?: ChordSequenceEditorComponent` — used by `onProgressionSelected` to push new data into the already-mounted sequence editor when "Cargar desde progresión" is used while in Fixed mode (its `[initialValue]` only seeds once on mount, so pushing new data requires calling `sequenceEditor.load(...)` imperatively)
 
 Category loading, difficulty/priority options, and form filling on edit are handled entirely by `ExerciseFormBaseFieldsComponent`. Do not inject `CategoryService` here.
 
@@ -115,49 +127,79 @@ The chord-changes-specific controls (`sequenceType`, `generationMode`, `randomSe
 p-card
   header: i18n: 'exercise.section.chord_changes'
 
-  // Chord picker con atajos de biblioteca
+  // Generation mode — first, since it decides which widget renders below
   div.field
-    label: i18n: 'exercise.chord_changes.chords'
-    p-autoComplete id="field-chords"
-      [suggestions]: chordSearchResults()
-      field: "name"
-      [multiple]: true
-      (completeMethod): searchChords($event)
-      (onSelect): onChordSelected($event)
-      (onUnselect): onChordRemoved($event)
-      placeholder: i18n: 'exercise.chord_changes.chords_placeholder'
-      ng-template #item let-chord → {{ chord.name }}
+    label: i18n: 'exercise.generation.fixed' + ' / ' + 'exercise.generation.random'
+    p-selectbutton id="field-generation-mode"
+      [options]: [{label: 'exercise.generation.fixed' | translate, value: 'fixed'},
+                  {label: 'exercise.generation.random' | translate, value: 'random'}]
+      [formControl]: form.controls.generationMode
+      (onChange): onGenerationModeChange($event.value)
 
-    // Atajos de biblioteca (debajo del picker)
+  // Chords / sequence — label + library shortcuts shared by both modes
+  div.field-group
+    label [attr.for]: activeChordsFieldId() → i18n: activeChordsLabelKey()
+      // activeChordsLabelKey() = 'exercise.chord_changes.sequence' when fixed,
+      // 'exercise.chord_changes.chords' when random
+      // activeChordsFieldId() = 'field-chord-sequence' when fixed, 'field-chords' when random
+
     div.chord-library-actions
       p-button [text] [icon]: "pi pi-download"
         label: i18n: 'library.chord_progression.load_from'
         (onClick): openProgressionPicker()
 
-      @if selectedChords().length >= 2
+      @if canSaveAsProgression()
         p-button [text] [icon]: "pi pi-save"
           label: i18n: 'library.chord_progression.save_as'
-          (onClick): savingAsProgression.set(true)
+          (onClick): openSaveAsProgression()
 
-    // Badge de progresión de origen (si se cargó desde una)
-    @if sourceProgressionId()
-      p-tag [value]: 'library.chord_progression.loaded_from' | translate
-            severity: "secondary"
+      @if sourceProgressionId()
+        p-tag [value]: 'library.chord_progression.loaded_from' | translate
+              severity: "secondary"
 
-  // Acordes seleccionados con su digitación — fila que envuelve según ancho
-  // Reusa app-chord-fingering-card (mismo componente que chord-progression-form),
-  // sin borrado propio: quitar un acorde se hace desde los chips de arriba.
-  @if selectedChords().length > 0
-    div.chord-pool-list
-      @for ref of selectedChords() track ref.chordId
-        app-chord-fingering-card
-          [chordId]: ref.chordId
-          [name]: chordNameById(ref.chordId)
-          [fingeringId]: ref.fingeringId
-          [showDelete]: false
-          (fingeringIdChange): onFingeringChange(ref.chordId, $event)
+    @if loadingFromProgression()
+      p-autoComplete id="field-progression-picker"
+        [suggestions]: progressionSearchResults()
+        field: "name"
+        (completeMethod): searchProgressions($event)
+        (onSelect): onProgressionSelected($event)
+        placeholder: i18n: 'library.chord_progression.load_from'
+        ng-template #item let-p → {{ p.name }}
 
-  // Formulario inline guardar como progresión
+    @if form.controls.generationMode.value === 'random'
+      // Chord picker — pool, no order, no repeats
+      p-autoComplete id="field-chords"
+        [suggestions]: chordSearchResults()
+        field: "name"
+        [multiple]: true
+        (completeMethod): searchChords($event)
+        (onSelect): onChordSelected($event)
+        (onUnselect): onChordRemoved($event)
+        placeholder: i18n: 'exercise.chord_changes.chords_placeholder'
+        ng-template #item let-chord → {{ chord.name }}
+
+      // Acordes seleccionados con su digitación — fila que envuelve según ancho.
+      // Reusa app-chord-fingering-card, sin borrado propio: quitar un acorde
+      // se hace desde los chips del autocomplete de arriba.
+      @if selectedChords().length > 0
+        div.chord-pool-list
+          @for ref of selectedChords() track ref.chordId
+            app-chord-fingering-card
+              [chordId]: ref.chordId
+              [name]: chordNameById(ref.chordId)
+              [fingeringId]: ref.fingeringId
+              [showDelete]: false
+              (fingeringIdChange): onFingeringChange(ref.chordId, $event)
+    @else
+      // Fixed mode: one widget replaces search + pool + old ordered-list.
+      // Its own search adds chords; repeats allowed; per-position fingering
+      // and per-position delete; drag to reorder.
+      app-chord-sequence-editor
+        fieldId="field-chord-sequence"
+        [initialValue]: fixedChordSequence()
+        (valueChange): onFixedSequenceChange($event)
+
+  // Formulario inline guardar como progresión (ambos modos)
   @if savingAsProgression()
     div.inline-progression-form
       app-chord-progression-form
@@ -173,36 +215,16 @@ p-card
           [disabled]: newProgressionForm.invalid
           (onClick): saveProgression()
 
-  // Generation mode
-  div.field
-    label: i18n: 'exercise.strumming.generation_mode'
-    p-selectbutton id="field-generation-mode"
-      [options]: [{label: 'exercise.generation.fixed' | translate, value: 'fixed'},
-                  {label: 'exercise.generation.random' | translate, value: 'random'}]
-      [formControl]: form.controls.generationMode
-
-  // Sequence type — only meaningful when generationMode is 'random' (it decides
-  // how buildSequence() draws from the chord pool at execution time); hidden
-  // entirely in 'fixed' mode since the manually-authored sequence ignores it.
+  // Sequence type — only shown (and only meaningful) in random mode: it decides
+  // how buildSequence() draws from the chord pool at execution time.
   @if form.controls.generationMode.value === 'random'
     div.field
-      label: i18n: 'exercise.chord_changes.sequence_type'
+      label: i18n: 'exercise.chord_changes.sequential' + ' / ' + 'exercise.chord_changes.random_order'
       p-selectbutton id="field-sequence-type"
         [options]: [{label: 'exercise.chord_changes.sequential' | translate, value: 'sequential'},
                     {label: 'exercise.chord_changes.random_order' | translate, value: 'random'}]
         [formControl]: form.controls.sequenceType
 
-  // Conditional: fixed sequence editor
-  @if form.controls.generationMode.value === 'fixed'
-    div.field
-      label: i18n: 'exercise.chord_changes.sequence'
-      p-orderlist id="field-sequence"
-        [value]: fixedSequence()
-        [dragdrop]: true
-        (onReorder): onSequenceReorder($event)
-
-  // Conditional: random constraints
-  @if form.controls.generationMode.value === 'random'
     p-floatlabel
       p-inputnumber id="field-sequence-length"
         [formControl]: form.controls.randomSequenceLength
@@ -281,12 +303,20 @@ p-card
 ## Interactions
 
 - **navigateBack()**: `router.navigate(['/exercises'])`
-- **onSave()**: calls `exerciseService.create(payload)` or `exerciseService.update(id, payload)` depending on `isEditMode()`. In create mode: after creation iterates over `baseFields.getStagedFiles()` and uploads each. On success: navigate to `/exercises`. On error: `p-toast` severity `error`.
-- **fillTypeFields(ex)**: called in `ngOnInit` after loading the exercise; fills `sequenceType`, `generationMode`, `randomSequenceLength`, `selectedChords`, and `fixedSequence` from `ex.payload`.
-- **searchChords($event)**: calls `chordService.search($event.query)` → updates `chordSearchResults()`
-- **onChordSelected($event)**: appends `{ chordId: $event.id, fingeringId: null }` to `selectedChords()`
-- **onChordRemoved($event)**: removes entry from `selectedChords()` where `chordId === $event.id`
-- **onSequenceReorder($event)**: updates `fixedSequence()` signal with reordered list
+- **onSave()**: calls `exerciseService.create(payload)` or `exerciseService.update(id, payload)` depending on `isEditMode()`. `payload.chords` is `selectedChords()` in random mode, `[]` in fixed mode. `payload.sequence` is `fixedChordSequence()` in fixed mode, `null` in random mode. In create mode: after creation iterates over `baseFields.getStagedFiles()` and uploads each. On success: navigate to `/exercises`. On error: `p-toast` severity `error`.
+- **fillTypeFields(ex)**: called in `ngOnInit` after loading the exercise; fills `sequenceType`, `generationMode`, `randomSequenceLength` from `ex.payload`; parses `payload.chords` into `selectedChords()` and `payload.sequence` into `fixedChordSequence()` (both via `toChordRef()`, tolerant of legacy `string[]` entries); sets `chordCount` from whichever collection matches the current `generationMode`.
+- **activeChordsFieldId()**: `'field-chord-sequence'` when `generationMode === 'fixed'`, else `'field-chords'` — used for the shared label's `[attr.for]` and for `pendingValidations()`'s `fieldId`.
+- **activeChordsLabelKey()**: `'exercise.chord_changes.sequence'` when fixed, else `'exercise.chord_changes.chords'`.
+- **canSaveAsProgression()**: `true` when the currently-active collection (`fixedChordSequence()` if fixed, `selectedChords()` if random) has `length >= 2`.
+- **searchChords($event)**: calls `chordService.search($event.query)` → updates `chordSearchResults()` (random mode only)
+- **onChordSelected($event)**: appends `{ chordId: $event.id, fingeringId: null }` to `selectedChords()` if not already present; updates `chordCount`
+- **onChordRemoved($event)**: removes entry from `selectedChords()` where `chordId === $event.id`; updates `chordCount`
+- **onFingeringChange(chordId, fingeringId)**: updates the fingering for that chordId in `selectedChords()` (random-mode pool — one fingering per chord, not per position)
+- **onFixedSequenceChange(chords)**: sets `fixedChordSequence(chords)` from the sequence editor's `(valueChange)`; updates `chordCount`; marks touched
+- **onGenerationModeChange(mode)**: migration on toggle — `'fixed'`: seeds `fixedChordSequence` from `selectedChords()` (one occurrence each, current order/fingering); `'random'`: rebuilds `selectedChords` as the deduped set of `fixedChordSequence()`'s chordIds (first-occurrence order, keeping that occurrence's fingering) and refreshes `chordAutocompleteModel`. Updates `chordCount` in both directions.
+- **openProgressionPicker()**: `loadingFromProgression.set(true)`
+- **onProgressionSelected($event)**: mode-aware — fixed: `fixedChordSequence.set(progression.chords)` (repeats preserved as-is) and `sequenceEditor?.load(progression.chords)` (pushes into the already-mounted editor, since `[initialValue]` only seeds once); random: dedupes `progression.chords` into `selectedChords` (first occurrence per chordId) and rebuilds `chordAutocompleteModel`. Both: sets `sourceProgressionId`, clears `loadingFromProgression`, marks touched.
+- **openSaveAsProgression()**: seeds `newProgressionForm.controls.chords` from the currently-active collection (`fixedChordSequence()` if fixed, `selectedChords()` if random); shows the inline form.
 - **editVariation(v)**: sets `variationToEdit(v)`, `showVariationForm.set(true)`, populates `variationForm`
 - **archiveVariation(v)**: `p-confirmdialog` → on confirm calls `variationService.archive(exerciseId, v.id)`
 - **cancelVariationForm()**: `showVariationForm.set(false)`, `variationToEdit.set(null)`, resets `variationForm`
@@ -452,4 +482,4 @@ Items para `<app-validation-summary>` (visible cuando `isTouched() && form.inval
 - `{ key: 'validation.exercise.name_required', fieldId: 'field-name' }` — nombre vacío
 - `{ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' }` — difficulty null
 - `{ key: 'validation.exercise.categories_required', fieldId: 'field-categories' }` — sin categorías
-- `{ key: 'validation.chord_changes.chords_required', fieldId: 'field-chords' }` — menos de 2 acordes seleccionados
+- `{ key: 'validation.chord_changes.chords_required', fieldId: activeChordsFieldId() }` — menos de 2 acordes/posiciones en la colección activa (`chordCount < 2`)

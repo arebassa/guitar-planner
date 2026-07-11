@@ -238,8 +238,8 @@ interface ResolvedChord {
             </p>
           </div>
           <div class="prep-strip">
-            @for (id of sequence(); track $index) {
-              <span class="chord-chip">{{ nameOf(id) }}</span>
+            @for (ref of sequence(); track $index) {
+              <span class="chord-chip">{{ nameOf(ref.chordId) }}</span>
             }
           </div>
           <p-button
@@ -285,9 +285,9 @@ interface ResolvedChord {
           </div>
 
           <div class="sequence-strip">
-            @for (id of sequence(); track $index) {
+            @for (ref of sequence(); track $index) {
               <span class="seq-chip" [class.seq-chip--current]="$index === cursorIndex()">{{
-                nameOf(id)
+                nameOf(ref.chordId)
               }}</span>
             }
           </div>
@@ -329,8 +329,7 @@ export class ChordChangesExecutionComponent
 
   private readonly chordNames = signal<Map<string, string>>(new Map())
   private readonly fingeringData = signal<Map<string, ChordFingeringData>>(new Map())
-  private poolFingeringByChord = new Map<string, string | null>()
-  readonly sequence = signal<string[]>([])
+  readonly sequence = signal<ChordRef[]>([])
 
   readonly cursorIndex = signal(0)
   readonly beat = signal(0)
@@ -348,8 +347,12 @@ export class ChordChangesExecutionComponent
     return (this.payload['chords'] as ChordRef[]) ?? []
   }
 
-  private get snapshotSequence(): string[] {
-    return (this.payload['sequence'] as string[]) ?? []
+  private get snapshotSequence(): ChordRef[] {
+    return (this.payload['sequence'] as ChordRef[]) ?? []
+  }
+
+  private get generationMode(): 'fixed' | 'random' {
+    return (this.payload['generationMode'] as 'fixed' | 'random') ?? 'random'
   }
 
   private get sequenceType(): 'sequential' | 'random' {
@@ -360,13 +363,12 @@ export class ChordChangesExecutionComponent
     return (this.payload['randomConstraints'] as { sequenceLength?: number })?.sequenceLength ?? 8
   }
 
-  private resolve(id: string | undefined): ResolvedChord | null {
-    if (id === undefined) return null
-    const fid = this.poolFingeringByChord.get(id) ?? null
+  private resolve(ref: ChordRef | undefined): ResolvedChord | null {
+    if (ref === undefined) return null
     return {
-      chordId: id,
-      name: this.chordNames().get(id) ?? id,
-      fingeringData: fid ? (this.fingeringData().get(fid) ?? null) : null,
+      chordId: ref.chordId,
+      name: this.chordNames().get(ref.chordId) ?? ref.chordId,
+      fingeringData: ref.fingeringId ? (this.fingeringData().get(ref.fingeringId) ?? null) : null,
     }
   }
 
@@ -382,13 +384,19 @@ export class ChordChangesExecutionComponent
   }
 
   async ngOnInit(): Promise<void> {
-    this.poolFingeringByChord = new Map(this.pool.map((r) => [r.chordId, r.fingeringId]))
+    const seq = this.buildSequence()
+    this.sequence.set(seq)
+
     try {
       const all = await this.chordService.search('')
       this.chordNames.set(new Map(all.map((c) => [c.id, c.name])))
 
+      // Distinct chords (either mode) that need their fingering diagrams fetched —
+      // in fixed mode each position carries its own fingeringId, so a chord's
+      // fingering list only needs to be fetched once regardless of how many
+      // positions/fingering variants reference it.
       const distinctWithFingering = [
-        ...new Set(this.pool.filter((r) => r.fingeringId).map((r) => r.chordId)),
+        ...new Set(seq.filter((r) => r.fingeringId).map((r) => r.chordId)),
       ]
       const fmap = new Map<string, ChordFingeringData>()
       await Promise.all(
@@ -402,7 +410,6 @@ export class ChordChangesExecutionComponent
       // Names/fingerings degrade to raw chordId / name-only — non-fatal.
     }
 
-    this.sequence.set(this.buildSequence())
     if (this.sequence().length === 0) {
       this.loadError.set(true)
     } else {
@@ -410,18 +417,23 @@ export class ChordChangesExecutionComponent
     }
   }
 
-  private buildSequence(): string[] {
-    if (this.snapshotSequence.length > 0) return this.snapshotSequence
+  private buildSequence(): ChordRef[] {
+    if (this.generationMode === 'fixed') {
+      return this.snapshotSequence
+    }
     const poolIds = this.pool.map((r) => r.chordId)
     if (poolIds.length === 0) return []
+    const poolFingeringByChord = new Map(this.pool.map((r) => [r.chordId, r.fingeringId]))
     const len = this.randomSequenceLength
-    const out: string[] = []
+    const ids: string[] = []
     if (this.sequenceType === 'random') {
-      while (out.length < len) out.push(...this.shuffle(poolIds))
+      while (ids.length < len) ids.push(...this.shuffle(poolIds))
     } else {
-      while (out.length < len) out.push(...poolIds)
+      while (ids.length < len) ids.push(...poolIds)
     }
-    return out.slice(0, len)
+    return ids
+      .slice(0, len)
+      .map((chordId) => ({ chordId, fingeringId: poolFingeringByChord.get(chordId) ?? null }))
   }
 
   private shuffle(ids: string[]): string[] {
