@@ -173,14 +173,6 @@ p-card
           [disabled]: newProgressionForm.invalid
           (onClick): saveProgression()
 
-  // Sequence type
-  div.field
-    label: i18n: 'exercise.chord_changes.sequence_type'
-    p-selectbutton id="field-sequence-type"
-      [options]: [{label: 'exercise.chord_changes.sequential' | translate, value: 'sequential'},
-                  {label: 'exercise.chord_changes.random_order' | translate, value: 'random'}]
-      [formControl]: form.controls.sequenceType
-
   // Generation mode
   div.field
     label: i18n: 'exercise.strumming.generation_mode'
@@ -188,6 +180,17 @@ p-card
       [options]: [{label: 'exercise.generation.fixed' | translate, value: 'fixed'},
                   {label: 'exercise.generation.random' | translate, value: 'random'}]
       [formControl]: form.controls.generationMode
+
+  // Sequence type — only meaningful when generationMode is 'random' (it decides
+  // how buildSequence() draws from the chord pool at execution time); hidden
+  // entirely in 'fixed' mode since the manually-authored sequence ignores it.
+  @if form.controls.generationMode.value === 'random'
+    div.field
+      label: i18n: 'exercise.chord_changes.sequence_type'
+      p-selectbutton id="field-sequence-type"
+        [options]: [{label: 'exercise.chord_changes.sequential' | translate, value: 'sequential'},
+                    {label: 'exercise.chord_changes.random_order' | translate, value: 'random'}]
+        [formControl]: form.controls.sequenceType
 
   // Conditional: fixed sequence editor
   @if form.controls.generationMode.value === 'fixed'
