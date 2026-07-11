@@ -151,7 +151,6 @@ export class ChordChangesScreenRendererComponent implements OnInit {
   readonly loading = signal(true)
   private readonly chordNames = signal<Map<string, string>>(new Map())
   private readonly fingeringData = signal<Map<string, ChordFingeringData>>(new Map())
-  private poolFingeringByChord = new Map<string, string | null>()
 
   get generationMode(): 'fixed' | 'random' {
     return (this.payload['generationMode'] as 'fixed' | 'random') ?? 'random'
@@ -165,8 +164,8 @@ export class ChordChangesScreenRendererComponent implements OnInit {
     return (this.payload['chords'] as ChordRef[]) ?? []
   }
 
-  get sequence(): string[] {
-    return (this.payload['sequence'] as string[]) ?? []
+  get sequence(): ChordRef[] {
+    return (this.payload['sequence'] as ChordRef[]) ?? []
   }
 
   get sequenceLength(): number | null {
@@ -175,17 +174,14 @@ export class ChordChangesScreenRendererComponent implements OnInit {
     )
   }
 
+  private get displayedRefs(): ChordRef[] {
+    return this.generationMode === 'fixed' && this.sequence.length > 0 ? this.sequence : this.pool
+  }
+
   readonly cards = computed<DisplayCard[]>(() => {
-    const useSequence = this.generationMode === 'fixed' && this.sequence.length > 0
-    const refs: ChordRef[] = useSequence
-      ? this.sequence.map((chordId) => ({
-          chordId,
-          fingeringId: this.poolFingeringByChord.get(chordId) ?? null,
-        }))
-      : this.pool
     const names = this.chordNames()
     const fingerings = this.fingeringData()
-    return refs.map((ref) => ({
+    return this.displayedRefs.map((ref) => ({
       chordId: ref.chordId,
       name: names.get(ref.chordId) ?? ref.chordId,
       fingeringData: ref.fingeringId ? (fingerings.get(ref.fingeringId) ?? null) : null,
@@ -193,13 +189,12 @@ export class ChordChangesScreenRendererComponent implements OnInit {
   })
 
   async ngOnInit(): Promise<void> {
-    this.poolFingeringByChord = new Map(this.pool.map((r) => [r.chordId, r.fingeringId]))
     try {
       const all = await this.chordService.search('')
       this.chordNames.set(new Map(all.map((c) => [c.id, c.name])))
 
       const distinctWithFingering = [
-        ...new Set(this.pool.filter((r) => r.fingeringId).map((r) => r.chordId)),
+        ...new Set(this.displayedRefs.filter((r) => r.fingeringId).map((r) => r.chordId)),
       ]
       const fmap = new Map<string, ChordFingeringData>()
       await Promise.all(

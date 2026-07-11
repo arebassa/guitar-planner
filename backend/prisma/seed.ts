@@ -148,7 +148,7 @@ type ChordChangesPayloadV1 = {
   chords: { chordId: string; fingeringId: string | null }[]
   sequenceType: 'sequential' | 'random'
   generationMode: 'fixed' | 'random'
-  sequence: number[] | null
+  sequence: { chordId: string; fingeringId: string | null }[] | null
   randomConstraints: null
 }
 

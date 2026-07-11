@@ -523,12 +523,11 @@ describe('typed exercise forms', () => {
   })
 
   describe('ChordChangesExerciseFormComponent', () => {
-    it('searches, selects, removes and fingers chords', async () => {
+    it('searches, selects, removes and fingers chords in the random-mode pool', async () => {
       const comp = createComponent(ChordChangesExerciseFormComponent)
 
       comp.searchChords({ query: 'a' })
       await Promise.resolve()
-      comp.form.controls.generationMode.setValue('fixed')
       comp.onChordSelected({ value: CHORD_A })
       comp.onChordSelected({ value: CHORD_B })
       comp.onFingeringChange('chord-a', 'fingering-a')
@@ -538,14 +537,40 @@ describe('typed exercise forms', () => {
         { chordId: 'chord-a', fingeringId: 'fingering-a' },
         { chordId: 'chord-b', fingeringId: null },
       ])
-      expect(comp.fixedSequence()).toEqual([CHORD_A, CHORD_B])
 
       comp.onChordRemoved({ value: CHORD_B })
       expect(comp.selectedChords()).toEqual([{ chordId: 'chord-a', fingeringId: 'fingering-a' }])
       expect(comp.form.controls.chordCount.value).toBe(1)
     })
 
-    it('loads a chord progression into the form', async () => {
+    it('migrates chords between pool and sequence when toggling generation mode', () => {
+      const comp = createComponent(ChordChangesExerciseFormComponent)
+      comp.onChordSelected({ value: CHORD_A })
+      comp.onChordSelected({ value: CHORD_B })
+      comp.onFingeringChange('chord-a', 'fingering-a')
+
+      comp.onGenerationModeChange('fixed')
+      expect(comp.fixedChordSequence()).toEqual([
+        { chordId: 'chord-a', fingeringId: 'fingering-a' },
+        { chordId: 'chord-b', fingeringId: null },
+      ])
+
+      // Simulate the sequence editor reporting a repeated chord with a different fingering
+      comp.onFixedSequenceChange([
+        { chordId: 'chord-a', fingeringId: 'fingering-a' },
+        { chordId: 'chord-b', fingeringId: null },
+        { chordId: 'chord-a', fingeringId: 'fingering-x' },
+      ])
+
+      comp.onGenerationModeChange('random')
+      // Dedupe keeps the FIRST occurrence's fingering ('fingering-a', not 'fingering-x')
+      expect(comp.selectedChords()).toEqual([
+        { chordId: 'chord-a', fingeringId: 'fingering-a' },
+        { chordId: 'chord-b', fingeringId: null },
+      ])
+    })
+
+    it('loads a chord progression into the pool in random mode', async () => {
       const comp = createComponent(ChordChangesExerciseFormComponent)
 
       comp.openProgressionPicker()
@@ -555,9 +580,58 @@ describe('typed exercise forms', () => {
 
       expect(comp.progressionSearchResults()).toEqual([PROGRESSION])
       expect(comp.selectedChords()).toEqual(PROGRESSION.chords)
-      expect(comp.fixedSequence().map((c) => c.id)).toEqual(['chord-a', 'chord-b'])
       expect(comp.sourceProgressionId()).toBe('progression-1')
       expect(comp.loadingFromProgression()).toBe(false)
+    })
+
+    it('loads a chord progression into the fixed sequence, preserving repeats', async () => {
+      const comp = createComponent(ChordChangesExerciseFormComponent)
+      comp.form.controls.generationMode.setValue('fixed')
+
+      const repeated: ChordProgression = {
+        ...PROGRESSION,
+        chords: [
+          { chordId: 'chord-a', fingeringId: null },
+          { chordId: 'chord-b', fingeringId: 'fingering-b' },
+          { chordId: 'chord-a', fingeringId: 'fingering-a' },
+        ],
+      }
+
+      comp.openProgressionPicker()
+      await comp.onProgressionSelected({ value: repeated })
+
+      expect(comp.fixedChordSequence()).toEqual(repeated.chords)
+      expect(comp.form.controls.chordCount.value).toBe(3)
+      expect(comp.sourceProgressionId()).toBe('progression-1')
+    })
+
+    it('creates a chord changes exercise with a fixed sequence (repeats, per-position fingering)', async () => {
+      const comp = createComponent(ChordChangesExerciseFormComponent)
+      fillBaseForm(comp as never)
+      comp.form.controls.generationMode.setValue('fixed')
+      comp.onFixedSequenceChange([
+        { chordId: 'chord-a', fingeringId: 'fingering-a' },
+        { chordId: 'chord-b', fingeringId: null },
+        { chordId: 'chord-a', fingeringId: 'fingering-b' },
+      ])
+
+      await comp.onSave()
+
+      expect(exerciseService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'chord_changes',
+          payload: expect.objectContaining({
+            version: 1,
+            chords: [],
+            generationMode: 'fixed',
+            sequence: [
+              { chordId: 'chord-a', fingeringId: 'fingering-a' },
+              { chordId: 'chord-b', fingeringId: null },
+              { chordId: 'chord-a', fingeringId: 'fingering-b' },
+            ],
+          }),
+        }),
+      )
     })
 
     it('creates a chord changes exercise with random constraints', async () => {

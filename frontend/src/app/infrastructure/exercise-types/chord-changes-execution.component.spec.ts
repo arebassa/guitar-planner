@@ -12,7 +12,7 @@ const PAYLOAD = {
   chords: [{ chordId: 'c1', fingeringId: null }],
   sequenceType: 'sequential',
   generationMode: 'random',
-  sequence: ['c1'],
+  sequence: null,
   randomConstraints: null,
 }
 
