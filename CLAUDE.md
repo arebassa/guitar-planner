@@ -55,15 +55,21 @@ src/app/
 
 **Everything runs inside Docker containers. Do not install Node.js, npm, or PostgreSQL on the host.**
 
+Three separate databases, three separate concerns — never mix them (see ADR-0043):
+
+- **Development** (`guitar_planner`, via `docker-compose.yml`) — for building features. Safe to reseed or reset.
+- **Test** (`guitar_planner_test`, same Postgres instance as dev, different database) — used exclusively by the backend's automated test suite, which wipes tables between runs (`deleteMany()` in `beforeEach`/`beforeAll`). Provisioned automatically — never touches dev data.
+- **Real use** (`guitar_planner_prod`, via `docker-compose.prod.yml`) — the actual practice-tracking data. A real production build (no hot reload); rebuild it to pick up merged changes.
+
 ```bash
-# Start all services (hot reload active on both backend and frontend)
+# Start the development stack (hot reload active on both backend and frontend)
 docker compose up
 
-# Run tests
+# Run tests (auto-provisions guitar_planner_test and applies migrations first — see backend/scripts/prepare-test-db.mjs)
 docker compose run --rm backend npm test
 docker compose run --rm frontend npm test
 
-# Run a Prisma migration (always inside the container)
+# Run a Prisma migration against the DEV database (always inside the container)
 docker compose exec backend npx prisma migrate dev --name <migration-name>
 
 # Install a dependency
@@ -72,9 +78,16 @@ docker compose exec frontend npm install <package>
 
 # Open a shell in a container
 docker compose exec backend sh
+
+# Build and run your real-use instance (rebuild after pulling new merged code)
+# Runs on host port 3001, alongside the dev stack on 3000 — see .env.production
+docker compose -f docker-compose.prod.yml build
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml --profile maintenance run --rm migrate
+docker compose -f docker-compose.prod.yml --profile maintenance run --rm seed  # first run only
 ```
 
-The `backend/` and `frontend/` directories are mounted as volumes — code changes on the host are immediately reflected inside the containers without rebuilding.
+The `backend/` and `frontend/` directories are mounted as volumes — code changes on the host are immediately reflected inside the containers without rebuilding. This does **not** apply to the real-use stack, which runs a compiled production image — rebuild it explicitly to deploy new code.
 
 ## Issue workflow
 

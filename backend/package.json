@@ -9,9 +9,10 @@
     "dev": "tsx watch src/infrastructure/entrypoints/index.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "test:watch": "vitest",
+    "pretest": "node --import ./scripts/load-test-env.mjs scripts/prepare-test-db.mjs",
+    "test": "node --import ./scripts/load-test-env.mjs node_modules/.bin/vitest run",
+    "test:coverage": "node --import ./scripts/load-test-env.mjs scripts/prepare-test-db.mjs && node --import ./scripts/load-test-env.mjs node_modules/.bin/vitest run --coverage",
+    "test:watch": "node --import ./scripts/load-test-env.mjs scripts/prepare-test-db.mjs && node --import ./scripts/load-test-env.mjs node_modules/.bin/vitest",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate"
   },
@@ -32,6 +33,8 @@
   "devDependencies": {
     "@types/node": "^20.0.0",
     "@vitest/coverage-v8": "^4.1.9",
+    "dotenv": "^17.4.2",
+    "pg": "^8.16.3",
     "prisma": "^7.8.0",
     "tsx": "^4.7.0",
     "typescript": "^5.4.0",
