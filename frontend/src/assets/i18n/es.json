@@ -457,6 +457,7 @@
   },
   "template": {
     "title": "Plantillas de práctica",
+    "subtitle": "Gestiona tus plantillas de práctica",
     "new": "Nueva plantilla",
     "edit": "Editar plantilla",
     "add": "Nueva plantilla",

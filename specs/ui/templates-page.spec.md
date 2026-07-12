@@ -27,22 +27,26 @@ Manages the library of Practice Templates: search, view detail, create, edit, du
 
 ```
 div.page-content
-  div.section-header
-    h1.page-title: 'template.title' | translate
-    p-button [label]: 'template.add' | translate (onClick): createTemplate()
-
-  div (archived toggle row)
-    p-toggleswitch [(ngModel)]: showArchivedVal (onChange): toggleArchived()
-    label: 'template.show_archived' | translate
+  div.page-header                              // matches Exercises/Chords header pattern
+    div.header-text
+      h1.page-title: 'template.title' | translate
+      p.page-subtitle: 'template.subtitle' | translate
+    p-button icon="pi pi-plus"
+      [label]: 'template.add' | translate
+      (onClick): createTemplate()
 
   @if selected()
     app-template-detail [template]: selected()! (closed): selected.set(null)
   @else
-    div.search-bar
+    div.search-bar                              // directly below the header, no row in between
       input pInputText class="search-input"
         [placeholder]: 'template.search_placeholder' | translate
         [value]: searchQuery()
         (input): searchQuery.set($any($event.target).value)
+
+    div.archived-toggle
+      p-toggleswitch [(ngModel)]: showArchivedVal (onChange): toggleArchived()
+      label: 'template.show_archived' | translate
 
     div.desktop-only        // display:none below 768px, display:block at/above
       app-template-table
@@ -56,6 +60,8 @@ div.page-content
         [emptyMessageKey]: emptyMessageKey()
         (selected)/(editRequested)/(duplicated)/(archived) → onEdit/onDuplicate/onArchive
 ```
+
+The header block (`.page-header` > `.header-text` with title + subtitle, "+" icon on the primary button) mirrors the local (component-scoped, not a shared class) pattern already used by `exercises-page.component.ts` and `library-chords-page.component.ts` — was flagged as inconsistent (missing subtitle, missing icon) in review and corrected. The archived toggle is only shown in list mode (hidden while `selected()` — viewing one template's detail, where a list-level filter control doesn't apply), and sits below the search bar rather than between the header and search bar as it did previously.
 
 Both `app-template-table` and `app-template-list` are rendered unconditionally, side by side — the switch between them is pure CSS (`@media (min-width: 768px)`), not a `BreakpointObserver`/JS check. No project precedent existed for a desktop-table/mobile-cards switch prior to this page — this is the pattern to reuse if another page needs the same split.
 

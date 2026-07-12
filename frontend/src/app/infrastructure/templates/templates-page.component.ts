@@ -26,12 +26,37 @@ import type { PracticeTemplate } from '../../domain/template'
   ],
   styles: [
     `
+      .page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .header-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .page-title {
+        font-size: var(--text-xl);
+        font-weight: 700;
+        color: var(--text-color);
+      }
+      .page-subtitle {
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+      }
       .search-bar {
         margin-bottom: 8px;
       }
       .search-input {
         width: 100%;
         max-width: 320px;
+      }
+      .archived-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
       .desktop-only {
         display: none;
@@ -51,20 +76,16 @@ import type { PracticeTemplate } from '../../domain/template'
   ],
   template: `
     <div class="page-content">
-      <div class="section-header">
-        <h1 class="page-title">{{ 'template.title' | translate }}</h1>
-        <p-button [label]="'template.add' | translate" (onClick)="createTemplate()" />
-      </div>
-
-      <div style="display:flex;align-items:center;gap:8px">
-        <p-toggleswitch
-          [(ngModel)]="showArchivedVal"
-          (onChange)="toggleArchived()"
-          inputId="tplArch"
+      <div class="page-header">
+        <div class="header-text">
+          <h1 class="page-title">{{ 'template.title' | translate }}</h1>
+          <p class="page-subtitle">{{ 'template.subtitle' | translate }}</p>
+        </div>
+        <p-button
+          icon="pi pi-plus"
+          [label]="'template.add' | translate"
+          (onClick)="createTemplate()"
         />
-        <label for="tplArch" style="font-size:14px;color:var(--text-secondary);cursor:pointer">
-          {{ 'template.show_archived' | translate }}
-        </label>
       </div>
 
       @if (selected()) {
@@ -78,6 +99,20 @@ import type { PracticeTemplate } from '../../domain/template'
             [value]="searchQuery()"
             (input)="searchQuery.set($any($event.target).value)"
           />
+        </div>
+
+        <div class="archived-toggle">
+          <p-toggleswitch
+            [(ngModel)]="showArchivedVal"
+            (onChange)="toggleArchived()"
+            inputId="tplArch"
+          />
+          <label
+            for="tplArch"
+            style="font-size:14px;color:var(--text-color-secondary);cursor:pointer"
+          >
+            {{ 'template.show_archived' | translate }}
+          </label>
         </div>
 
         <div class="desktop-only">
