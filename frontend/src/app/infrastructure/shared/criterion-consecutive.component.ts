@@ -14,6 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { SuccessCriterionPayload } from '../../domain/practice'
+import { CriterionProgressRingComponent } from './criterion-progress-ring.component'
 
 function keyLabel(key: string): string {
   if (key === 'Space') return '␣'
@@ -31,7 +32,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 @Component({
   selector: 'app-criterion-consecutive',
   standalone: true,
-  imports: [TranslatePipe, Button],
+  imports: [TranslatePipe, Button, CriterionProgressRingComponent],
   styles: [
     `
       .criterion-counter {
@@ -44,25 +45,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
         font-size: var(--text-sm);
         color: var(--text-color-secondary);
         margin: 0;
-      }
-      .criterion-counter__display {
-        display: flex;
-        align-items: baseline;
-        gap: 6px;
-        font-size: var(--text-2xl);
-        font-weight: 700;
-      }
-      .criterion-counter__value {
-        color: var(--text-color);
-        transition: color 0.2s;
-      }
-      .criterion-counter--reached .criterion-counter__value {
-        color: var(--success-color);
-      }
-      .criterion-counter__separator,
-      .criterion-counter__goal {
-        color: var(--text-color-secondary);
-        font-size: var(--text-xl);
       }
       .criterion-counter__reached-msg {
         font-size: var(--text-sm);
@@ -101,11 +83,11 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
         {{ 'execution.criterion.consecutive.target' | translate: { count: criterion.count } }}
       </p>
 
-      <div class="criterion-counter__display">
-        <span class="criterion-counter__value">{{ count() }}</span>
-        <span class="criterion-counter__separator">/</span>
-        <span class="criterion-counter__goal">{{ criterion.count }}</span>
-      </div>
+      <app-criterion-progress-ring
+        [current]="count()"
+        [goal]="criterion.count ?? 0"
+        [reached]="reached()"
+      />
 
       @if (reached()) {
         <p class="criterion-counter__reached-msg">
