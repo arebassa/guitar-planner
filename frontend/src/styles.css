@@ -108,7 +108,7 @@ body {
 
 /* ── PAGE WRAPPER ── */
 .page-content {
-  max-width: 960px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 28px 24px 64px;
   display: flex;
