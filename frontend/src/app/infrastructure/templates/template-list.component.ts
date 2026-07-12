@@ -15,6 +15,11 @@ import type { PracticeTemplate } from '../../domain/template'
         flex-direction: column;
         gap: 12px;
       }
+      .template-stack--grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+      }
       .template-header {
         display: flex;
         align-items: center;
@@ -60,7 +65,7 @@ import type { PracticeTemplate } from '../../domain/template'
       </div>
     }
 
-    <div class="template-stack">
+    <div class="template-stack" [class.template-stack--grid]="layout === 'grid'">
       @for (t of templates; track t.id) {
         <div class="card">
           <div class="template-header">
@@ -141,6 +146,7 @@ import type { PracticeTemplate } from '../../domain/template'
 export class TemplateListComponent {
   @Input() templates: PracticeTemplate[] = []
   @Input() emptyMessageKey = 'template.empty'
+  @Input() layout: 'stack' | 'grid' = 'stack'
   @Output() selected = new EventEmitter<PracticeTemplate>()
   @Output() editRequested = new EventEmitter<PracticeTemplate>()
   @Output() duplicated = new EventEmitter<string>()

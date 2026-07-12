@@ -9,9 +9,9 @@
 
 ## Purpose
 
-Manages the library of Practice Templates: search, view detail, create, edit, duplicate, and archive. No hierarchy (unlike Categories), so — per DESIGN.md's stated preference for `p-table` over cards for flat lists — the desktop view is a table; the existing card-based list is kept as the mobile fallback (`p-dataview`-style, per DESIGN.md's responsive guidance to avoid `p-table` on narrow viewports). See issue #345 (`/grill-with-docs`) for the design discussion this spec resolves.
+Manages the library of Practice Templates: search, filter, view detail, create, edit, duplicate, and archive. No hierarchy (unlike Categories), so — per DESIGN.md's stated preference for `p-table` over cards for flat lists — the desktop view defaults to a table, with a grid-of-cards alternative behind a view toggle; the existing card-based list is kept as the mobile-only view. See issue #345 (`/grill-with-docs`, plus a follow-up round reopening the "no sidebar" decision) for the design discussion this spec resolves.
 
-> **No left "Filter panel"**: unlike Exercises/Chords/Strumming patterns/Categories, Templates has too few real filtering dimensions (duration, block count, archived) to justify a fixed ~240px panel. Search by name + the existing "Mostrar archivadas" toggle cover the real use case.
+> **Left Filter panel** (reversing the original "no sidebar" decision): once the "Mostrar archivadas" toggle sat awkwardly beneath the search bar with no other filtering, it was moved into a proper `<aside class="filter-panel">` alongside two new filter dimensions — duration buckets and block-count buckets — matching the Exercises/Chords convention (~240px, sticky, `border-right`, uppercase section titles, "Limpiar filtros" link).
 
 ## State
 
@@ -19,51 +19,105 @@ Manages the library of Practice Templates: search, view detail, create, edit, du
 - `showArchived = signal(false)` / `showArchivedVal: boolean` — plain field bound via `[(ngModel)]` to the toggle, mirrored into the signal on change (existing pattern, unchanged)
 - `selected = signal<PracticeTemplate | null>(null)` — drives the list/detail toggle
 - `searchQuery = signal('')`
-- `filteredTemplates = computed(() => ...)` — client-side filter of `templates()` by `name` (case-insensitive `includes`), no query hits the backend per keystroke (same pattern as Exercises' `filteredExercises`)
-- `emptyMessageKey = computed(() => searchQuery().trim() ? 'template.empty_filtered' : 'template.empty')`
+- `viewMode = signal<'table' | 'grid'>('table')` — desktop only; mobile always uses the stacked card list regardless of this signal
+- `selectedDurationBuckets = signal<ReadonlySet<'short' | 'medium' | 'long'>>(new Set())` — `short` = `< 30`, `medium` = `30-60`, `long` = `> 60` minutes
+- `selectedBlockBuckets = signal<ReadonlySet<'few' | 'some' | 'many'>>(new Set())` — `few` = `1-3`, `some` = `4-6`, `many` = `7+` blocks
+- `hasActiveFilters = computed(() => selectedDurationBuckets().size > 0 || selectedBlockBuckets().size > 0)` — drives the "Limpiar filtros" link's active state (does **not** include the search query or the archived toggle, matching the Exercises convention where `hasActiveFilters` tracks the sidebar filters only)
+- `filteredTemplates = computed(() => ...)` — client-side filter of `templates()` by name (case-insensitive `includes`) **and** by duration/block buckets. Within a dimension, selected buckets combine with OR; across dimensions (name, duration, blocks) with AND — same convention as Exercises' filter chips.
+- `emptyMessageKey = computed(() => (searchQuery().trim() || hasActiveFilters()) ? 'template.empty_filtered' : 'template.empty')`
 - `templateSvc = inject(TemplateService)`, `router = inject(Router)`
+
+## Duration and block-count buckets
+
+```ts
+const DURATION_BUCKETS = [
+  { id: 'short', labelKey: 'template.filter.duration_short', matches: (m) => m < 30 },
+  { id: 'medium', labelKey: 'template.filter.duration_medium', matches: (m) => m >= 30 && m <= 60 },
+  { id: 'long', labelKey: 'template.filter.duration_long', matches: (m) => m > 60 },
+]
+const BLOCK_BUCKETS = [
+  { id: 'few', labelKey: 'template.filter.blocks_few', matches: (n) => n <= 3 },
+  { id: 'some', labelKey: 'template.filter.blocks_some', matches: (n) => n >= 4 && n <= 6 },
+  { id: 'many', labelKey: 'template.filter.blocks_many', matches: (n) => n >= 7 },
+]
+```
+
+Boundaries were chosen from observed seed data (durations 5/15/30/45/60, block counts 1/2/4/6/8/10) — adjust if real usage patterns diverge.
 
 ## Template
 
 ```
-div.page-content
-  div.page-header                              // matches Exercises/Chords header pattern
-    div.header-text
-      h1.page-title: 'template.title' | translate
-      p.page-subtitle: 'template.subtitle' | translate
-    p-button icon="pi pi-plus"
-      [label]: 'template.add' | translate
-      (onClick): createTemplate()
+div.templates-layout                            // flex row: aside + main-area
+  @if !selected()
+    aside.filter-panel                           // ~240px, sticky, border-right — matches Exercises
+      div.filter-section
+        button.clear-link [class.active]: hasActiveFilters() (click): clearFilters()
+          'template.filter.clear' | translate
 
-  @if selected()
-    app-template-detail [template]: selected()! (closed): selected.set(null)
-  @else
-    div.search-bar                              // directly below the header, no row in between
-      input pInputText class="search-input"
-        [placeholder]: 'template.search_placeholder' | translate
-        [value]: searchQuery()
-        (input): searchQuery.set($any($event.target).value)
+      div.filter-section
+        span.filter-section-title: 'template.filter.duration' | translate
+        div.filter-chips
+          @for durationBuckets as b
+            button.filter-chip [class.filter-chip--active]: selectedDurationBuckets().has(b.id)
+              (click): onDurationBucketToggle(b.id)
+              b.labelKey | translate
 
-    div.archived-toggle
-      p-toggleswitch [(ngModel)]: showArchivedVal (onChange): toggleArchived()
-      label: 'template.show_archived' | translate
+      div.filter-section                         // same chip structure for blockBuckets
+        span.filter-section-title: 'template.filter.blocks' | translate
+        div.filter-chips ...
 
-    div.desktop-only        // display:none below 768px, display:block at/above
-      app-template-table
-        [templates]: filteredTemplates()
-        [emptyMessageKey]: emptyMessageKey()
-        (selected)/(editRequested)/(duplicated)/(archived) → same handlers as below
+      div.filter-divider
 
-    div.mobile-only         // display:block below 768px, display:none at/above
-      app-template-list
-        [templates]: filteredTemplates()
-        [emptyMessageKey]: emptyMessageKey()
-        (selected)/(editRequested)/(duplicated)/(archived) → onEdit/onDuplicate/onArchive
+      label.filter-check-row
+        p-toggleswitch [(ngModel)]: showArchivedVal (onChange): toggleArchived()
+        span: 'template.show_archived' | translate
+
+  div.main-area
+    div.page-header                              // matches Exercises/Chords header pattern
+      div.header-text
+        h1.page-title: 'template.title' | translate
+        p.page-subtitle: 'template.subtitle' | translate
+      div.header-actions
+        @if !selected()
+          button.view-toggle                     // desktop only (display:none below 768px)
+            [pTooltip]/[attr.aria-label]: (viewMode() === 'table' ? 'template.view_grid' : 'template.view_table') | translate
+            (click): toggleViewMode()
+            i.pi [pi-th-large if viewMode()==='table' else pi-list]
+        p-button icon="pi pi-plus"
+          [label]: 'template.add' | translate
+          (onClick): createTemplate()
+
+    @if selected()
+      app-template-detail [template]: selected()! (closed): selected.set(null)
+    @else
+      div.search-bar                              // full width, directly below the header
+        input pInputText class="search-input"
+          [placeholder]: 'template.search_placeholder' | translate
+          [value]: searchQuery()
+          (input): searchQuery.set($any($event.target).value)
+
+      div.desktop-only        // display:none below 768px, display:block at/above
+        @if viewMode() === 'table'
+          app-template-table
+            [templates]: filteredTemplates()
+            [emptyMessageKey]: emptyMessageKey()
+            (selected)/(editRequested)/(duplicated)/(archived) → same handlers as below
+        @else
+          app-template-list layout="grid"
+            [templates]: filteredTemplates()
+            [emptyMessageKey]: emptyMessageKey()
+            (selected)/(editRequested)/(duplicated)/(archived) → same handlers
+
+      div.mobile-only         // display:block below 768px, display:none at/above
+        app-template-list layout="stack"
+          [templates]: filteredTemplates()
+          [emptyMessageKey]: emptyMessageKey()
+          (selected)/(editRequested)/(duplicated)/(archived) → onEdit/onDuplicate/onArchive
 ```
 
-The header block (`.page-header` > `.header-text` with title + subtitle, "+" icon on the primary button) mirrors the local (component-scoped, not a shared class) pattern already used by `exercises-page.component.ts` and `library-chords-page.component.ts` — was flagged as inconsistent (missing subtitle, missing icon) in review and corrected. The archived toggle is only shown in list mode (hidden while `selected()` — viewing one template's detail, where a list-level filter control doesn't apply), and sits below the search bar rather than between the header and search bar as it did previously.
+The header block (`.page-header` > `.header-text` with title + subtitle, "+" icon on the primary button) mirrors the local (component-scoped, not a shared class) pattern already used by `exercises-page.component.ts` and `library-chords-page.component.ts`. The filter panel (`aside.filter-panel`) is hidden while `selected()` is truthy — a list-level filter control doesn't apply to a single template's detail view.
 
-Both `app-template-table` and `app-template-list` are rendered unconditionally, side by side — the switch between them is pure CSS (`@media (min-width: 768px)`), not a `BreakpointObserver`/JS check. No project precedent existed for a desktop-table/mobile-cards switch prior to this page — this is the pattern to reuse if another page needs the same split.
+`app-template-table` and `app-template-list` (in `grid` mode) are both inside `.desktop-only`, toggled by `viewMode()`; `app-template-list` in `stack` mode is separately inside `.mobile-only` and always renders regardless of `viewMode()` — the view toggle is a desktop-only concept, hidden entirely below 768px via `.view-toggle`'s own media query (not the shared `.desktop-only`/`.mobile-only` utility, since those force `display:block`, which would break the button's `inline-flex` icon centering). Both `.desktop-only`/`.mobile-only` wrappers mount unconditionally — the switch is pure CSS (`@media (min-width: 768px)`), no `BreakpointObserver`/JS check. Reuse this pattern for any other flat-list page that needs the same split.
 
 ## `app-template-table` (desktop, new)
 
@@ -78,13 +132,15 @@ Both `app-template-table` and `app-template-list` are rendered unconditionally, 
   - **Acciones** — icon buttons (`pi-eye`/`pi-pencil`/`pi-copy`/`pi-inbox`, `[text]="true"`), each with **both** `[ariaLabel]` and `[pTooltip]` (unlike the pre-existing Exercises/Chords tables, which only set `ariaLabel` — no visible tooltip). Edit/duplicate/archive hidden for archived templates, `pi-eye` (view) always shown. Actions cell stops row-click propagation.
 - Empty state (`templates.length === 0`): `.empty-state` with `{{ emptyMessageKey | translate }}`.
 
-## `app-template-list` (mobile, existing — modified)
+## `app-template-list` (mobile + desktop-grid, existing — modified)
 
 - **File**: `frontend/src/app/infrastructure/templates/template-list.component.ts`
-- Same `@Input`/`@Output` surface as before, plus the new `@Input() emptyMessageKey = 'template.empty'`.
-- **Card header** now always shows a state `p-tag` (`template.state.active`/`template.state.archived`), not just when archived as before.
+- Same `@Input`/`@Output` surface as before, plus `@Input() emptyMessageKey = 'template.empty'` and `@Input() layout: 'stack' | 'grid' = 'stack'`.
+- **Card header** always shows a state `p-tag` (`template.state.active`/`template.state.archived`), not just when archived as before.
 - **Blocks list is no longer always visible.** A `p-button` `[text]="true"` toggle (`pi-chevron-down`/`pi-chevron-up`, label `template.blocks_expand`/`template.blocks_collapse`) sits where the tag row used to be; the `.blocks-row` of per-block tags only renders `@if (isExpanded(t.id))`.
 - `expandedIds = signal<ReadonlySet<string>>(new Set())`, private to the component — `isExpanded(id)`/`toggleExpanded(id)` track per-card state independently, not persisted (resets on reload, matching every other ephemeral UI-only toggle in this app).
+- `layout` toggles a `.template-stack--grid` class (`[class.template-stack--grid]="layout === 'grid'"`) on the wrapping `.template-stack` div: `display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;` vs the default `display: flex; flex-direction: column;`. Same card markup either way — reused verbatim rather than a bespoke desktop grid-card design (per the #345 follow-up decision).
+- **Testing note**: an `@Input()` mutated directly on an already-rendered fixture (`comp.layout = 'grid'; fixture.detectChanges()`) does **not** reflect in the DOM in this Angular version — use `fixture.componentRef.setInput('layout', 'grid')` instead. See the project memory on this if it resurfaces elsewhere.
 
 ## Interactions
 
@@ -93,16 +149,72 @@ Both `app-template-table` and `app-template-list` are rendered unconditionally, 
 - **onDuplicate(id)**: `templateSvc.duplicate(id)` → reload
 - **onArchive(id)**: `templateSvc.archive(id)` → reload — **no confirmation dialog**, matching the existing (pre-this-issue) behavior on both this page and Exercises' own archive action; DESIGN.md's confirmation-pattern section names archiving as an example needing `p-confirmdialog`, but neither page actually implements it today. Out of scope for issue #345 — flag separately if this inconsistency should be fixed app-wide.
 - **toggleArchived()**: mirrors `showArchivedVal` into `showArchived`, reloads via `getAll(includeArchived)`
+- **toggleViewMode()**: flips `viewMode` between `'table'` and `'grid'`
+- **onDurationBucketToggle(id)** / **onBlockBucketToggle(id)**: toggle membership of `id` in the respective `Set` signal
+- **clearFilters()**: resets both bucket signals to empty sets (does not touch `searchQuery` or `showArchived`)
 
 ## CSS classes
 
 ```css
+.templates-layout {
+  display: flex;
+  align-items: flex-start;
+}
+.filter-panel {
+  width: 240px;
+  flex: 0 0 240px;
+  position: sticky;
+  top: var(--topnav-height, 56px);
+  height: calc(100vh - var(--topnav-height, 56px));
+  overflow-y: auto;
+  padding: 20px 16px;
+  border-right: 1px solid var(--surface-border);
+}
+/* .filter-section, .filter-section-title, .filter-chips, .filter-chip(--active),
+   .filter-divider, .filter-check-row, .clear-link(.active) — copied verbatim
+   from exercises-page.component.ts's own filter-panel CSS */
+.main-area {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 24px;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.view-toggle {
+  width: 36px;
+  height: 36px;
+  display: none; /* hidden by default — mobile has no view-mode concept */
+  align-items: center;
+  justify-content: center;
+}
+@media (min-width: 768px) {
+  .view-toggle {
+    display: inline-flex;
+  }
+}
 .search-bar {
-  margin-bottom: 8px;
+  margin: 16px 0 8px;
 }
 .search-input {
-  width: 100%;
-  max-width: 320px;
+  width: 100%; /* no max-width — full width per the #345 follow-up */
+}
+@media (max-width: 767px) {
+  .templates-layout {
+    flex-direction: column;
+  }
+  .filter-panel {
+    width: 100%;
+    position: static;
+    border-right: none;
+    border-bottom: 1px solid var(--surface-border);
+    height: auto;
+  }
+  .main-area {
+    padding: 16px;
+  }
 }
 .desktop-only {
   display: none;
@@ -122,19 +234,30 @@ Both `app-template-table` and `app-template-list` are rendered unconditionally, 
 
 ## i18n keys
 
-| Key                           | Spanish                                          |
-| ----------------------------- | ------------------------------------------------ |
-| `template.search_placeholder` | Buscar plantilla...                              |
-| `template.empty_filtered`     | No hay plantillas que coincidan con la búsqueda. |
-| `template.state.active`       | Activa                                           |
-| `template.state.archived`     | Archivada                                        |
-| `template.col.name`           | Nombre                                           |
-| `template.col.duration`       | Duración                                         |
-| `template.col.blocks`         | Bloques                                          |
-| `template.col.state`          | Estado                                           |
-| `template.col.actions`        | Acciones                                         |
-| `template.blocks_expand`      | Ver bloques                                      |
-| `template.blocks_collapse`    | Ocultar bloques                                  |
+| Key                               | Spanish                                          |
+| --------------------------------- | ------------------------------------------------ |
+| `template.search_placeholder`     | Buscar plantilla...                              |
+| `template.empty_filtered`         | No hay plantillas que coincidan con los filtros. |
+| `template.view_grid`              | Ver como cuadrícula                              |
+| `template.view_table`             | Ver como tabla                                   |
+| `template.state.active`           | Activa                                           |
+| `template.state.archived`         | Archivada                                        |
+| `template.col.name`               | Nombre                                           |
+| `template.col.duration`           | Duración                                         |
+| `template.col.blocks`             | Bloques                                          |
+| `template.col.state`              | Estado                                           |
+| `template.col.actions`            | Acciones                                         |
+| `template.blocks_expand`          | Ver bloques                                      |
+| `template.blocks_collapse`        | Ocultar bloques                                  |
+| `template.filter.clear`           | Limpiar filtros                                  |
+| `template.filter.duration`        | Duración                                         |
+| `template.filter.duration_short`  | < 30 min                                         |
+| `template.filter.duration_medium` | 30-60 min                                        |
+| `template.filter.duration_long`   | > 60 min                                         |
+| `template.filter.blocks`          | Nº de bloques                                    |
+| `template.filter.blocks_few`      | 1-3 bloques                                      |
+| `template.filter.blocks_some`     | 4-6 bloques                                      |
+| `template.filter.blocks_many`     | 7+ bloques                                       |
 
 The standalone `template.archived` key ("archivada", lowercase, used only as a bare tag value before this change) was removed — superseded by `template.state.archived`/`template.state.active`, used consistently by both the table and the card list.
 

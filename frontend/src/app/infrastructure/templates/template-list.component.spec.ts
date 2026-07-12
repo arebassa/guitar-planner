@@ -83,4 +83,24 @@ describe('TemplateListComponent', () => {
     create([template({ archived: false })])
     expect(fixture.nativeElement.querySelector('p-tag')).toBeTruthy()
   })
+
+  it('defaults to the stack layout (no grid class)', () => {
+    create([template()])
+    expect(
+      fixture.nativeElement
+        .querySelector('.template-stack')
+        .classList.contains('template-stack--grid'),
+    ).toBe(false)
+  })
+
+  it('applies the grid layout class when layout is set to grid', () => {
+    create([template()])
+    fixture.componentRef.setInput('layout', 'grid')
+    fixture.detectChanges()
+    expect(
+      fixture.nativeElement
+        .querySelector('.template-stack')
+        .classList.contains('template-stack--grid'),
+    ).toBe(true)
+  })
 })

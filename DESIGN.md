@@ -356,13 +356,19 @@ See `specs/ui/exercises-page.spec.md` for the zero-ambiguity implementation spec
 
 ### Templates library
 
-Flat list (no hierarchy), so — unlike Categories — uses `p-table` on desktop, per this file's own "What NOT to do" guidance to prefer table over cards for lists. **No left Filter panel**: too few real filtering dimensions (duration, block count, archived state) to justify one — a search-by-name bar plus the existing "Mostrar archivadas" toggle are enough.
+Flat list (no hierarchy), so — unlike Categories — uses `p-table` on desktop, per this file's own "What NOT to do" guidance to prefer table over cards for lists. Left **Filter panel** (~240px, matching the Exercises/Chords convention): duration buckets (`< 30 min` / `30-60 min` / `> 60 min`), block-count buckets (`1-3` / `4-6` / `7+`), and the "Mostrar archivadas" toggle, plus a "Limpiar filtros" link. Bucket chips within a dimension combine with OR; across dimensions (duration vs blocks) with AND — same convention as Exercises' filter chips.
 
-**Desktop** — `p-table` with columns: name (sortable), duration, block count, state (`p-tag`: active/archived), actions (icon buttons with both `ariaLabel` and a visible `pTooltip`, per the Icon-only row under Button hierarchy above).
+**View toggle**: a single icon button (`pi-th-large` for grid / `pi-list` for table, same convention as the Chord library's view toggle) sits left of "+ Nueva plantilla", desktop only. Switches the desktop main area between the `p-table` and a CSS-grid of the same card component used on mobile (`repeat(auto-fill, minmax(280px, 1fr))`) — no separate bespoke grid-card design.
 
-**Mobile** (< 768px) — falls back to a card list (same content, one card per template) instead of a horizontally-scrolling table, per the responsive strategy above. The block list inside each card is collapsed behind a "N bloques" expand toggle rather than always rendering every block as a tag — keeps card height bounded regardless of how many blocks a template has.
+**Desktop, table mode** — `p-table` with columns: name (sortable), duration, block count, state (`p-tag`: active/archived), actions (icon buttons with both `ariaLabel` and a visible `pTooltip`, per the Icon-only row under Button hierarchy above).
 
-The desktop/mobile split here is pure CSS (`@media (min-width: 768px)`) toggling which of the two components renders — both mount unconditionally, no `BreakpointObserver`. Reuse this pattern for any other flat-list page that needs the same split.
+**Desktop, grid mode** — same card component as mobile, laid out in a responsive grid instead of a single-column stack.
+
+**Mobile** (< 768px) — always the single-column card list (same content, one card per template), the view toggle is hidden. The block list inside each card is collapsed behind a "N bloques" expand toggle rather than always rendering every block as a tag — keeps card height bounded regardless of how many blocks a template has.
+
+The desktop/mobile split is pure CSS (`@media (min-width: 768px)`) toggling which top-level component renders — both mount unconditionally, no `BreakpointObserver`. Reuse this pattern for any other flat-list page that needs the same split.
+
+Search bar is full-width, directly below the header (not capped to a narrow `max-width`) — matches Exercises' search bar.
 
 See `specs/ui/templates-page.spec.md` for the zero-ambiguity implementation spec.
 
