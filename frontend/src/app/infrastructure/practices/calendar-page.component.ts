@@ -722,7 +722,7 @@ interface CalendarDay {
     />
 
     <!-- ─── Per-session side panel ─── -->
-    <p-popover #sessionPanel>
+    <p-popover #sessionPanel (onHide)="onPanelHide()">
       @if (selectedPractice()) {
         <div class="side-panel" (mouseenter)="cancelHide()" (mouseleave)="onPanelLeave()">
           @if (selectedPractice()!.label) {
@@ -1006,6 +1006,7 @@ export class CalendarPageComponent implements OnInit {
   rescheduleDialogVisible = false
   rescheduleDate: Date | null = null
   rescheduleLabel = ''
+  private reschedulingPracticeId: string | null = null
 
   async ngOnInit(): Promise<void> {
     await Promise.all([
@@ -1055,10 +1056,14 @@ export class CalendarPageComponent implements OnInit {
   }
 
   onChipHover(practice: Practice, event: MouseEvent): void {
+    // While a panel is anchored (actions mode, opened by a click), ignore
+    // hover on other chips entirely — otherwise the mouse passing over a
+    // stacked chip on its way to the panel's buttons hijacks the panel.
+    if (this.panelMode() === 'actions') return
     this.clearHideTimer()
     this.selectedPractice.set(practice)
     this.panelMode.set('info')
-    this.sessionPanelRef.show(event)
+    this.showPanel(event)
   }
 
   onChipLeave(): void {
@@ -1070,9 +1075,28 @@ export class CalendarPageComponent implements OnInit {
   onPracticeChipClick(practice: Practice, event: MouseEvent): void {
     event.stopPropagation()
     this.clearHideTimer()
+    if (this.selectedPractice() === practice && this.panelMode() === 'actions') {
+      this.closePanel()
+      return
+    }
     this.selectedPractice.set(practice)
     this.panelMode.set('actions')
+    this.showPanel(event)
+  }
+
+  /**
+   * `Popover.show()` only repositions the container (`align()`) as part of
+   * its own enter-animation lifecycle — if the popover is already open and
+   * we just retarget it to a different chip (or reopen it right after a
+   * click-close, before the shared instance has fully torn down), it can
+   * stay visually anchored to the *previous* chip's coordinates even though
+   * its content already reflects the new one. Calling `align()` right after
+   * `show()` forces it to reposition against the current `target`
+   * immediately; it's a safe no-op if the container isn't rendered yet.
+   */
+  private showPanel(event: MouseEvent): void {
     this.sessionPanelRef.show(event)
+    this.sessionPanelRef.align()
   }
 
   cancelHide(): void {
@@ -1083,6 +1107,26 @@ export class CalendarPageComponent implements OnInit {
     if (this.panelMode() === 'info') {
       this.hideTimer = setTimeout(() => this.sessionPanelRef.hide(), 180)
     }
+  }
+
+  onPanelHide(): void {
+    this.clearHideTimer()
+    this.panelMode.set('info')
+    this.selectedPractice.set(null)
+  }
+
+  /**
+   * Closes a panel WE are dismissing (as opposed to the user clicking
+   * outside / Escape, which PrimeNG handles itself and reports via
+   * `(onHide)` → `onPanelHide()`). PrimeNG's `onHide` only fires once its
+   * close animation finishes — up to ~1-2s later — so resetting our own
+   * `panelMode`/`selectedPractice` here too keeps the anchor guard in
+   * `onChipHover` from silently blocking hover for that whole window.
+   */
+  private closePanel(): void {
+    this.panelMode.set('info')
+    this.selectedPractice.set(null)
+    this.sessionPanelRef.hide()
   }
 
   private clearHideTimer(): void {
@@ -1161,8 +1205,8 @@ export class CalendarPageComponent implements OnInit {
 
   // Side panel actions
   panelStartAndClose(): void {
-    this.sessionPanelRef.hide()
     const p = this.selectedPractice()
+    this.closePanel()
     if (!p) return
     if (p.state === 'in_progress' || p.state === 'paused') {
       this.navigate(p)
@@ -1174,18 +1218,22 @@ export class CalendarPageComponent implements OnInit {
   panelReschedule(): void {
     const p = this.selectedPractice()
     if (!p) return
-    this.sessionPanelRef.hide()
+    this.reschedulingPracticeId = p.id
+    this.closePanel()
     this.rescheduleDate = p.scheduledDate ? new Date(p.scheduledDate) : null
     this.rescheduleLabel = p.label ?? ''
     this.rescheduleDialogVisible = true
   }
 
   async saveReschedule(): Promise<void> {
-    const p = this.selectedPractice()
-    if (!p || !this.rescheduleDate) return
+    if (!this.reschedulingPracticeId || !this.rescheduleDate) return
     try {
       const dateStr = localDateStr(this.rescheduleDate)
-      await this.practiceSvc.schedule(p.id, dateStr, this.rescheduleLabel || null)
+      await this.practiceSvc.schedule(
+        this.reschedulingPracticeId,
+        dateStr,
+        this.rescheduleLabel || null,
+      )
       this.rescheduleDialogVisible = false
       await Promise.all([this.loadCalendarPeriod(), this.loadLabels()])
     } catch {
@@ -1212,7 +1260,7 @@ export class CalendarPageComponent implements OnInit {
               await this.practiceSvc.schedule(newPractice.id, dateStr, p.label)
             }
           }
-          this.sessionPanelRef.hide()
+          this.closePanel()
           await this.loadCalendarPeriod()
         } catch {
           this.messageService.add({
@@ -1233,7 +1281,7 @@ export class CalendarPageComponent implements OnInit {
       accept: async () => {
         try {
           await this.practiceSvc.discard(p.id)
-          this.sessionPanelRef.hide()
+          this.closePanel()
           await Promise.all([this.loadCalendarPeriod(), this.loadUnscheduled()])
         } catch {
           this.messageService.add({

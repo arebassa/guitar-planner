@@ -65,7 +65,7 @@ describe('CalendarPageComponent', () => {
   let router: { navigate: Mock<() => Promise<boolean>> }
   let message: { add: Mock }
   let confirmation: { confirm: Mock }
-  let panel: { show: Mock; hide: Mock }
+  let panel: { show: Mock; hide: Mock; align: Mock }
 
   beforeEach(() => {
     practiceSvc = {
@@ -95,7 +95,7 @@ describe('CalendarPageComponent', () => {
     router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     message = { add: vi.fn() }
     confirmation = { confirm: vi.fn() }
-    panel = { show: vi.fn(), hide: vi.fn() }
+    panel = { show: vi.fn(), hide: vi.fn(), align: vi.fn() }
 
     TestBed.configureTestingModule({
       providers: [
@@ -196,6 +196,66 @@ describe('CalendarPageComponent', () => {
     expect(comp.panelMode()).toBe('actions')
   })
 
+  it('ignores hover on other chips while a panel is anchored (actions mode)', () => {
+    const first = practice({ id: 'first' })
+    const second = practice({ id: 'second' })
+
+    comp.onPracticeChipClick(first, { stopPropagation: vi.fn() } as never)
+    expect(comp.selectedPractice()).toBe(first)
+    expect(comp.panelMode()).toBe('actions')
+
+    comp.onChipHover(second, new MouseEvent('mouseenter'))
+    expect(comp.selectedPractice()).toBe(first)
+    expect(comp.panelMode()).toBe('actions')
+  })
+
+  it('clicking a different chip while one is anchored replaces the anchor', () => {
+    const first = practice({ id: 'first' })
+    const second = practice({ id: 'second' })
+
+    comp.onPracticeChipClick(first, { stopPropagation: vi.fn() } as never)
+    comp.onPracticeChipClick(second, { stopPropagation: vi.fn() } as never)
+
+    expect(comp.selectedPractice()).toBe(second)
+    expect(comp.panelMode()).toBe('actions')
+  })
+
+  it('clicking the same anchored chip again toggles the panel closed and resets state synchronously', () => {
+    const item = practice()
+    comp.onPracticeChipClick(item, { stopPropagation: vi.fn() } as never)
+    expect(comp.panelMode()).toBe('actions')
+
+    comp.onPracticeChipClick(item, { stopPropagation: vi.fn() } as never)
+    expect(panel.hide).toHaveBeenCalled()
+    // Regression guard: PrimeNG's own (onHide) only fires once its close
+    // animation finishes (up to ~1-2s later) — closePanel() must not rely
+    // on it, or hover stays blocked by the anchor guard in the meantime.
+    expect(comp.panelMode()).toBe('info')
+    expect(comp.selectedPractice()).toBeNull()
+  })
+
+  it('does not block hover on other chips right after a click-close (no anchor lingers)', () => {
+    const first = practice({ id: 'first' })
+    const second = practice({ id: 'second' })
+
+    comp.onPracticeChipClick(first, { stopPropagation: vi.fn() } as never)
+    comp.onPracticeChipClick(first, { stopPropagation: vi.fn() } as never) // toggle-close
+
+    comp.onChipHover(second, new MouseEvent('mouseenter'))
+    expect(comp.selectedPractice()).toBe(second)
+    expect(comp.panelMode()).toBe('info')
+  })
+
+  it('resets panel mode and selection when the popover hides itself', () => {
+    const item = practice()
+    comp.onPracticeChipClick(item, { stopPropagation: vi.fn() } as never)
+    expect(comp.panelMode()).toBe('actions')
+
+    comp.onPanelHide()
+    expect(comp.panelMode()).toBe('info')
+    expect(comp.selectedPractice()).toBeNull()
+  })
+
   it('generates, starts, regenerates and discards practices', async () => {
     await comp.generateUnscheduled()
     expect(practiceSvc.generate).not.toHaveBeenCalled()
@@ -272,12 +332,17 @@ describe('CalendarPageComponent', () => {
     expect(practiceSvc.generate).toHaveBeenCalledWith('template-1', 1)
     expect(practiceSvc.schedule).toHaveBeenCalledWith('generated', '2026-07-05', 'morning')
     expect(panel.hide).toHaveBeenCalled()
+    // closePanel() resets synchronously — doesn't wait for PrimeNG's onHide
+    expect(comp.selectedPractice()).toBeNull()
+    expect(comp.panelMode()).toBe('info')
 
+    comp.selectedPractice.set(practice({ id: 'other' }))
     comp.panelDelete()
     const deleteConfig = confirmation.confirm.mock.calls[1][0] as { accept: () => Promise<void> }
     await deleteConfig.accept()
 
-    expect(practiceSvc.discard).toHaveBeenCalledWith('old')
+    expect(practiceSvc.discard).toHaveBeenCalledWith('other')
+    expect(comp.selectedPractice()).toBeNull()
   })
 
   it('starts or navigates from the panel depending on state', () => {
