@@ -139,32 +139,32 @@ When a practice is `in_progress` or `paused`, show a persistent banner/chip just
 
 ### Which PrimeNG component for what
 
-| Use case                                       | PrimeNG component                                                                                              |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Exercise / practice lists                      | `p-table` (desktop) or `p-dataview` (mobile cards)                                                             |
-| Category list                                  | Custom expandable cards (see Categories page pattern below)                                                    |
-| Template block editor                          | `p-orderlist` or custom drag-and-drop                                                                          |
-| Single-line text inputs                        | `p-inputtext` (`pInputText` directive on `<input>`)                                                            |
-| Number inputs (generic)                        | `p-inputnumber`                                                                                                |
-| BPM inputs (target, current, actual)           | `p-inputnumber` with `[showButtons]="true"` `buttonLayout="stacked"` `[step]="5"` `[min]="20"` `suffix=" bpm"` |
-| Dropdowns / selects                            | `p-select`                                                                                                     |
-| Rich text fields (description, notes, content) | `p-editor` (Quill) — never `p-textarea`                                                                        |
-| Boolean toggles                                | `p-toggleswitch`                                                                                               |
-| Multi-value checkboxes                         | `p-checkbox`                                                                                                   |
-| Rating (1–5)                                   | `p-rating`                                                                                                     |
-| Confirmation dialogs                           | `p-confirmdialog` (singleton)                                                                                  |
-| Notifications / toasts                         | `p-toast` (singleton, top-right on desktop, top on mobile)                                                     |
-| Modals                                         | `p-dialog` (`modal: true`, `draggable: false`)                                                                 |
-| Side panels (filters, details)                 | `p-drawer`                                                                                                     |
-| Progress bars                                  | `p-progressbar`                                                                                                |
-| Badges / state chips                           | `p-tag`                                                                                                        |
-| Statistics charts                              | `p-chart` (Chart.js: bar, line, doughnut)                                                                      |
-| Menus / dropdowns                              | `p-menu`, `p-popover`                                                                                          |
-| Tabs                                           | `p-tabs`                                                                                                       |
-| Accordion                                      | `p-accordion`                                                                                                  |
-| Steppers (onboarding, import)                  | `p-stepper`                                                                                                    |
-| Timer display                                  | Custom component using `signal()`-driven countdown                                                             |
-| Mastery score bar                              | `p-progressbar` with color-coded value                                                                         |
+| Use case                                       | PrimeNG component                                                                                                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exercise / practice lists                      | Custom bordered card-rows (`.exercise-card`/`.pattern-card` style) — no header row, inline metadata, icon-only actions. Not literal `p-table`/`p-dataview`. |
+| Category list                                  | Custom expandable cards (see Categories page pattern below)                                                                                                 |
+| Template block editor                          | `p-orderlist` or custom drag-and-drop                                                                                                                       |
+| Single-line text inputs                        | `p-inputtext` (`pInputText` directive on `<input>`)                                                                                                         |
+| Number inputs (generic)                        | `p-inputnumber`                                                                                                                                             |
+| BPM inputs (target, current, actual)           | `p-inputnumber` with `[showButtons]="true"` `buttonLayout="stacked"` `[step]="5"` `[min]="20"` `suffix=" bpm"`                                              |
+| Dropdowns / selects                            | `p-select`                                                                                                                                                  |
+| Rich text fields (description, notes, content) | `p-editor` (Quill) — never `p-textarea`                                                                                                                     |
+| Boolean toggles                                | `p-toggleswitch`                                                                                                                                            |
+| Multi-value checkboxes                         | `p-checkbox`                                                                                                                                                |
+| Rating (1–5)                                   | `p-rating`                                                                                                                                                  |
+| Confirmation dialogs                           | `p-confirmdialog` (singleton)                                                                                                                               |
+| Notifications / toasts                         | `p-toast` (singleton, top-right on desktop, top on mobile)                                                                                                  |
+| Modals                                         | `p-dialog` (`modal: true`, `draggable: false`)                                                                                                              |
+| Side panels (filters, details)                 | `p-drawer`                                                                                                                                                  |
+| Progress bars                                  | `p-progressbar`                                                                                                                                             |
+| Badges / state chips                           | `p-tag`                                                                                                                                                     |
+| Statistics charts                              | `p-chart` (Chart.js: bar, line, doughnut)                                                                                                                   |
+| Menus / dropdowns                              | `p-menu`, `p-popover`                                                                                                                                       |
+| Tabs                                           | `p-tabs`                                                                                                                                                    |
+| Accordion                                      | `p-accordion`                                                                                                                                               |
+| Steppers (onboarding, import)                  | `p-stepper`                                                                                                                                                 |
+| Timer display                                  | Custom component using `signal()`-driven countdown                                                                                                          |
+| Mastery score bar                              | `p-progressbar` with color-coded value                                                                                                                      |
 
 ### Button hierarchy
 
@@ -177,6 +177,8 @@ Every action has exactly one visual level. Never use two primary buttons side by
 | Danger    | `p-button severity="danger"`       | Destructive actions (archive, discard) |
 | Ghost     | `p-button text`                    | Inline actions, table row actions      |
 | Icon only | `p-button icon="..." rounded text` | Compact actions in lists               |
+
+Icon-only buttons always pair `ariaLabel` (accessibility) with a visible `pTooltip` (sighted users) — `ariaLabel` alone leaves no on-screen hint of what the icon does.
 
 ### Rich text fields
 
@@ -315,18 +317,18 @@ Component order (top to bottom):
 
 All two-column pages (exercise library, strumming patterns, categories) use the same **no-background** left panel style:
 
-| Property          | Value                                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Width             | ~240px, fixed                                                                                                           |
-| Background        | **Transparent** — same as page background (`var(--surface-ground)`)                                                     |
-| Right border      | `border-right: 1px solid var(--surface-border)`                                                                         |
-| Padding           | `24px 20px`                                                                                                             |
-| Section labels    | Uppercase, 11px, `var(--text-color-secondary)`, `letter-spacing: 0.08em`                                                |
-| Filter items      | Plain text, no background pill; active item: `color: var(--primary-color)`, weight 600                                  |
-| "Limpiar filtros" | Link style, `var(--text-color-secondary)`, top of panel                                                                 |
-| Sticky            | `position: sticky; top: var(--topnav-height, 56px); height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto` |
+| Property          | Value                                                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Width             | ~240px, fixed                                                                                                                                                                                                                   |
+| Background        | **Transparent** — same as page background (`var(--surface-ground)`)                                                                                                                                                             |
+| Border            | None on desktop — the panel blends fully into the page background, no visual divider against the main area. On mobile (stacked layout), a `border-bottom: 1px solid var(--surface-border)` separates it from the content below. |
+| Padding           | `24px 20px`                                                                                                                                                                                                                     |
+| Section labels    | Uppercase, 11px, `var(--text-color-secondary)`, `letter-spacing: 0.08em`                                                                                                                                                        |
+| Filter items      | Plain text, no background pill; active item: `color: var(--primary-color)`, weight 600                                                                                                                                          |
+| "Limpiar filtros" | Link style, `var(--text-color-secondary)`, top of panel                                                                                                                                                                         |
+| Sticky            | `position: sticky; top: var(--topnav-height, 56px); height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto`                                                                                                         |
 
-The panel blends into the page background — the only visual separator is the right border line. No card, no shadow.
+The panel blends into the page background with no card, no shadow, and — on desktop — no border at all; spacing alone separates it from the main content.
 
 ---
 
@@ -351,6 +353,26 @@ Mobile: `p-dataview` in list mode — one exercise per row, swipeable actions.
 Mastery bar: `p-progressbar` — color based on score: `< 0.4` danger, `0.4–0.7` warning, `> 0.7` success. "No data" shown as `--text-color-secondary` placeholder.
 
 See `specs/ui/exercises-page.spec.md` for the zero-ambiguity implementation spec.
+
+### Templates library
+
+Flat list (no hierarchy), so — unlike Categories — uses `p-table` on desktop for its real `<th>` header row and sortable Name column (a genuine gap: no other list page has sorting). **The table's body rows are restyled to match the app's actual row convention** — bordered, rounded, gapped rows (same visual language as `.exercise-card`/`.pattern-card`), not PrimeNG's default striped/edge-to-edge look. See "Row styling" below. Left **Filter panel** (~240px, matching the Exercises/Chords convention): duration buckets (`< 30 min` / `30-60 min` / `> 60 min`), block-count buckets (`1-3` / `4-6` / `7+`), and the "Mostrar archivadas" toggle, plus a "Limpiar filtros" link. Bucket chips within a dimension combine with OR; across dimensions (duration vs blocks) with AND — same convention as Exercises' filter chips.
+
+**View toggle**: a single icon button (`pi-th-large` for grid / `pi-list` for table, same convention as the Chord library's view toggle) sits left of "+ Nueva plantilla", desktop only. Switches the desktop main area between the `p-table` and a CSS-grid of the same card component used on mobile (`repeat(auto-fill, minmax(280px, 1fr))`) — no separate bespoke grid-card design.
+
+**Desktop, table mode** — `p-table` with columns: name (sortable), duration, block count, state (`p-tag`: active/archived), actions (icon buttons with both `ariaLabel` and a visible `pTooltip`, per the Icon-only row under Button hierarchy above).
+
+**Row styling**: `p-table`'s header keeps its default look (sortable column, sort icon); body rows are overridden via `::ng-deep` to render as individually bordered, rounded rows with a gap between them (`border-collapse: separate; border-spacing: 0 8px` on the table, border + border-radius on first/last `<td>` per row) instead of the default striped, edge-to-edge table body — this is what keeps a `p-table`-based list visually consistent with the rest of the app's card-row lists. **Piercing note**: `:deep(...)` (Vue-style function syntax) does not work in this Angular version — it's silently accepted but never matches, with no compiler error. Use `::ng-deep` for any style that needs to reach into a child component's internal markup (e.g. PrimeNG's own DOM).
+
+**Desktop, grid mode** — same card component as mobile, laid out in a responsive grid instead of a single-column stack.
+
+**Mobile** (< 768px) — always the single-column card list (same content, one card per template), the view toggle is hidden. The block list inside each card is collapsed behind a "N bloques" expand toggle rather than always rendering every block as a tag — keeps card height bounded regardless of how many blocks a template has.
+
+The desktop/mobile split is pure CSS (`@media (min-width: 768px)`) toggling which top-level component renders — both mount unconditionally, no `BreakpointObserver`. Reuse this pattern for any other flat-list page that needs the same split.
+
+Search bar is full-width, directly below the header (not capped to a narrow `max-width`) — matches Exercises' search bar.
+
+See `specs/ui/templates-page.spec.md` for the zero-ambiguity implementation spec.
 
 ### Practice execution
 

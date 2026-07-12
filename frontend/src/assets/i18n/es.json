@@ -457,6 +457,7 @@
   },
   "template": {
     "title": "Plantillas de práctica",
+    "subtitle": "Gestiona tus plantillas de práctica",
     "new": "Nueva plantilla",
     "edit": "Editar plantilla",
     "add": "Nueva plantilla",
@@ -464,12 +465,39 @@
     "save": "Guardar",
     "close": "Cerrar",
     "archive": "Archivar",
-    "archived": "archivada",
     "duplicate": "Duplicar",
     "view": "Ver detalle",
     "edit_btn": "Editar",
     "show_archived": "Mostrar archivadas",
     "empty": "No hay plantillas. Crea la primera.",
+    "empty_filtered": "No hay plantillas que coincidan con los filtros.",
+    "search_placeholder": "Buscar plantilla...",
+    "view_grid": "Ver como cuadrícula",
+    "view_table": "Ver como tabla",
+    "state": {
+      "active": "Activa",
+      "archived": "Archivada"
+    },
+    "filter": {
+      "clear": "Limpiar filtros",
+      "duration": "Duración",
+      "duration_short": "< 30 min",
+      "duration_medium": "30-60 min",
+      "duration_long": "> 60 min",
+      "blocks": "Nº de bloques",
+      "blocks_few": "1-3 bloques",
+      "blocks_some": "4-6 bloques",
+      "blocks_many": "7+ bloques"
+    },
+    "col": {
+      "name": "Nombre",
+      "duration": "Duración",
+      "blocks": "Bloques",
+      "state": "Estado",
+      "actions": "Acciones"
+    },
+    "blocks_expand": "Ver bloques",
+    "blocks_collapse": "Ocultar bloques",
     "name": "Nombre",
     "description": "Descripción",
     "total_duration": "Duración total (min)",
