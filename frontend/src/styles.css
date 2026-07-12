@@ -391,11 +391,13 @@ hr,
 /* Active route (set via styleClass="nav-active" in buildMenu). Descendant
    combinator, not direct child — PrimeNG nests an intermediate
    .p-menubar-item-content div between .p-menubar-item and
-   .p-menubar-item-link, so `>` never matches. */
+   .p-menubar-item-link, so `>` never matches. Cyan text + underline
+   matches the existing tab-strip active pattern (.tab-btn.active in
+   calendar-page.component.ts) for consistency between both nav levels. */
 .app-menubar .p-menubar-item.nav-active .p-menubar-item-link {
-  color: var(--text-color) !important;
+  color: var(--primary-color) !important;
   font-weight: 600;
-  border-bottom: 2px solid #fff;
+  border-bottom: 2px solid var(--primary-color);
   background: transparent !important;
 }
 
