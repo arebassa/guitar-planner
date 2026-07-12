@@ -485,7 +485,7 @@ Full-width. Background: `var(--warning-color)` at 20% opacity. Color: `var(--war
 
 ### Exercise card
 
-Max-width 720px. Margin: 0 auto. Padding: 24px desktop, 16px mobile. Display: flex column with 24px gap between sections.
+Max-width 960px (widened from 720px per issue #343 — the previous width left ~360px of unused margin per side on desktop). Margin: 0 auto. Padding: 24px desktop, 16px mobile. Display: flex column with 24px gap between sections.
 
 ### Criterion counter widget
 
@@ -510,7 +510,7 @@ Width: 480px desktop, `90vw` mobile. Centered modal.
 | Page padding            | 16px                                        | 24px                                       |
 | Header height           | 56px                                        | 64px                                       |
 | Header layout           | timer top · progress below · buttons in row | three columns (progress · timer · buttons) |
-| Exercise card max-width | 100%                                        | 720px centered                             |
+| Exercise card max-width | 100%                                        | 960px centered                             |
 | Counter buttons         | 64px × 64px, no keyboard label              | 48px × 48px, aria-label with key           |
 | Keyboard shortcuts      | not registered                              | registered on document                     |
 | Execution form fields   | stacked vertically                          | rating row · BPM + notes in row            |
@@ -671,7 +671,7 @@ While `loading()` is true: show `div.execution-skeleton` with skeleton shapes mi
 
 /* Exercise card */
 .exercise-card {
-  max-width: 720px;
+  max-width: 960px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -1038,7 +1038,7 @@ While `loading()` is true: show `div.execution-skeleton` with skeleton shapes mi
 }
 
 .execution-skeleton__card {
-  max-width: 720px;
+  max-width: 960px;
   margin: 0 auto;
   width: 100%;
   display: flex;

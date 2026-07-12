@@ -26,7 +26,7 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
   styles: [
     `
       .exercise-shell {
-        max-width: 720px;
+        max-width: 960px;
         margin: 0 auto;
         display: flex;
         flex-direction: column;
