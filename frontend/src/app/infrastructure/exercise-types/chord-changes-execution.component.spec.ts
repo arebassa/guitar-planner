@@ -42,7 +42,7 @@ describe('ChordChangesExecutionComponent', () => {
 
   afterEach(() => fixture.componentInstance.ngOnDestroy())
 
-  it('emits completed(null) — not auto-evaluatable — when finishing early', async () => {
+  it('emits completed(null) — not auto-evaluatable — when finishing', async () => {
     create()
     await fixture.whenStable()
     fixture.detectChanges()
@@ -50,21 +50,23 @@ describe('ChordChangesExecutionComponent', () => {
     const emitted: (boolean | null)[] = []
     fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
 
-    fixture.componentInstance.finishEarly()
+    fixture.componentInstance.finish()
 
     expect(emitted).toEqual([null])
   })
 
-  it('emits completed(null) from the rating screen', async () => {
+  it('supports pause/resume via the shared BeatCursorService', async () => {
     create()
     await fixture.whenStable()
     fixture.detectChanges()
 
-    const emitted: (boolean | null)[] = []
-    fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
+    fixture.componentInstance.startExecution()
+    expect(fixture.componentInstance.isPaused()).toBe(false)
 
-    fixture.componentInstance.emitCompleted()
+    fixture.componentInstance.pause()
+    expect(fixture.componentInstance.isPaused()).toBe(true)
 
-    expect(emitted).toEqual([null])
+    fixture.componentInstance.resume()
+    expect(fixture.componentInstance.isPaused()).toBe(false)
   })
 })

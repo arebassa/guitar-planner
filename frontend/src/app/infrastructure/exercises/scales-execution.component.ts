@@ -9,7 +9,6 @@ import {
   computed,
 } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { ScaleService } from '../../application/scale.service'
 import { ScaleFingeringDiagramComponent } from '../library/scale-fingering-diagram.component'
 import type { Scale, ScaleFingering, ScaleDisplayMode, ScaleDirection } from '../../domain/scale'
@@ -19,7 +18,7 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
 @Component({
   selector: 'app-scales-execution',
   standalone: true,
-  imports: [TranslatePipe, Button, ScaleFingeringDiagramComponent],
+  imports: [TranslatePipe, ScaleFingeringDiagramComponent],
   styles: [
     `
       :host {
@@ -105,11 +104,6 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         color: var(--danger);
         font-size: 0.9rem;
       }
-      .scales-execution__footer {
-        display: flex;
-        justify-content: center;
-        margin-top: 24px;
-      }
     `,
   ],
   template: `
@@ -155,10 +149,6 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
             />
           </div>
         }
-      </div>
-
-      <div class="scales-execution__footer">
-        <p-button [label]="'scales.execution.finish' | translate" (onClick)="onFinish()" />
       </div>
     }
   `,
@@ -224,7 +214,7 @@ export class ScalesExecutionComponent implements ExerciseExecutionComponent, OnI
     }
   }
 
-  onFinish(): void {
+  finish(): void {
     this.completed.emit(null)
   }
 }

@@ -15,16 +15,16 @@ describe('FreeExecutionComponent', () => {
     fixture.detectChanges()
   })
 
-  it('renders no interactive content beyond the finish button', () => {
+  it('renders no interactive content — finishing is triggered from the shared shell', () => {
     const buttons = fixture.nativeElement.querySelectorAll('p-button')
-    expect(buttons.length).toBe(1)
+    expect(buttons.length).toBe(0)
   })
 
-  it('emits completed(null) — not auto-evaluatable — when the finish button is clicked', () => {
+  it('emits completed(null) — not auto-evaluatable — when finish() is called', () => {
     const emitted: (boolean | null)[] = []
     fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
 
-    fixture.componentInstance.onFinish()
+    fixture.componentInstance.finish()
 
     expect(emitted).toEqual([null])
   })

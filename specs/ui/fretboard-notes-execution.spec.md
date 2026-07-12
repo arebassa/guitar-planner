@@ -22,7 +22,26 @@ Componente de ejecución del tipo `fretboard_notes`. Presenta una nota del mást
 @Output() readonly completed = new EventEmitter<boolean | null>()
 ```
 
-Ya no existe `finishRequest` — el componente posee su propio botón "Terminar" (`endSession()`, visible siempre durante la fase de respuesta), que transiciona a una pantalla de resumen; desde ahí, el botón "Volver a la práctica" (`finishWithCriteria(null)`) es el que realmente emite `completed`.
+Ya no existe `finishRequest`.
+
+> **Corrección (issue #333, ADR-0044)**: los botones propios "Terminar sesión" (`fretboard_notes.action.finish_early`) y "Volver a la práctica" se eliminaron — el shell ahora renderiza un único botón "Terminar" genérico junto a "Saltar" para todos los tipos. Como este componente tiene un flujo de finalización en dos etapas (primero mostrar el resumen, luego confirmar), `finish()` es idempotente y con estado:
+>
+> ```ts
+> private endSession(): void {   // ahora privado — ya no hay botón propio que lo invoque directamente
+>   this.clearTimers()
+>   this.phase.set('results')
+> }
+>
+> finish(): void {
+>   if (this.phase() === 'results') {
+>     this.completed.emit(null)   // segunda pulsación de "Terminar" (ya en la pantalla de resultados): confirma
+>   } else {
+>     this.endSession()           // primera pulsación: muestra el resumen
+>   }
+> }
+> ```
+>
+> `finishWithCriteria(met)` se eliminó por completo (sólo lo llamaba el botón "Volver a la práctica" removido, siempre con `met: null`).
 
 ## State (interno)
 

@@ -396,14 +396,12 @@
         "correct": "Correcto",
         "wrong": "Incorrecto",
         "next": "Siguiente",
-        "finish": "Terminar",
         "correct_count": "Correctas",
         "wrong_count": "Errores",
         "streak": "Racha",
         "longest_streak": "Racha máx.",
         "results_title": "Resultados",
         "accuracy": "Precisión",
-        "back_to_practice": "Volver a la práctica",
         "criteria_met": "Criterio cumplido",
         "criteria_not_met": "Criterio no cumplido",
         "criteria_confirm": "¿Has alcanzado el objetivo?",
@@ -631,7 +629,10 @@
     },
     "action": {
       "register": "Hecho",
-      "skip": "Saltar"
+      "skip": "Saltar",
+      "finish": "Terminar",
+      "pause": "Pausar",
+      "resume": "Reanudar"
     },
     "all_done": {
       "message": "Todos los ejercicios completados",
@@ -1251,30 +1252,13 @@
     "confirm": "Confirmar",
     "clear": "Limpiar"
   },
-  "free": {
-    "execution": {
-      "finish": "Terminar"
-    }
-  },
   "strumming": {
     "execution": {
-      "finish": "Terminar",
       "load_error": "No se pudo cargar el patrón de rasgueo"
-    }
-  },
-  "scales": {
-    "execution": {
-      "finish": "Terminar"
-    }
-  },
-  "repertoire": {
-    "execution": {
-      "finish": "Terminar"
     }
   },
   "degree_changes": {
     "execution": {
-      "finish": "Terminar",
       "show_hints": "Pista",
       "hide_hints": "Ocultar pista",
       "next": "Siguiente",
@@ -1282,14 +1266,11 @@
       "scale_load_error": "Error al cargar la escala del drill",
       "drill_load_error": "Error al cargar el drill",
       "summary": {
-        "chords_shown": "Acordes presentados",
-        "sequences_shown": "Secuencias completadas",
         "correct": "Aciertos",
         "best_streak": "Mejor racha"
       },
       "criterion_met": "Criterio conseguido",
       "criterion_not_met": "Criterio no conseguido",
-      "back_to_practice": "Volver a la práctica",
       "met": "Lo conseguí",
       "not_met": "No lo conseguí"
     }
@@ -1304,9 +1285,6 @@
       "finished": "Completado",
       "show_fretboard": "Mostrar mástil",
       "hide_fretboard": "Ocultar mástil",
-      "pause": "Pausar",
-      "resume": "Reanudar",
-      "finish_early": "Terminar",
       "go_to_rating": "Valorar sesión",
       "empty_range": "El rango seleccionado no contiene notas de esta digitación. Elige otro rango.",
       "scale_load_error": "Error al cargar la escala",
@@ -1324,11 +1302,9 @@
       "chords_in_sequence": "acordes en la secuencia",
       "beats_hint": "4 pulsos por acorde",
       "start": "Empezar",
-      "finish_early": "Terminar",
       "next_label": "Siguiente",
       "bpm_reference": "BPM de referencia:",
       "summary": {
-        "loops": "Vueltas completadas",
         "correct": "Correctas",
         "best_streak": "Mejor racha"
       },
@@ -1336,7 +1312,6 @@
       "criterion_not_met": "Criterio no cumplido",
       "met": "Lo conseguí",
       "not_met": "No lo conseguí",
-      "back_to_practice": "Volver a la práctica",
       "load_error": "No se pudieron cargar los acordes"
     }
   },
@@ -1347,19 +1322,16 @@
       "beats_hint": "4 pulsos por grado",
       "key": "Tonalidad",
       "start": "Empezar",
-      "finish_early": "Terminar",
       "next_label": "Siguiente",
       "bpm_reference": "BPM de referencia:",
       "summary": {
-        "loops": "Vueltas completadas",
         "correct": "Correctas",
         "best_streak": "Mejor racha"
       },
       "criterion_met": "Criterio cumplido",
       "criterion_not_met": "Criterio no cumplido",
       "met": "Lo conseguí",
-      "not_met": "No lo conseguí",
-      "back_to_practice": "Volver a la práctica"
+      "not_met": "No lo conseguí"
     }
   },
   "fretboard_sweep": {
@@ -1374,18 +1346,15 @@
       "start": "Empezar",
       "note_counter": "Nota {{current}} / {{total}}",
       "note_counter_open": "Nota {{current}}",
-      "finish_early": "Terminar",
       "seconds_label": "s",
       "next": "Siguiente",
       "bpm_reference": "Objetivo BPM:",
       "criterion_met": "Criterio conseguido",
       "criterion_not_met": "Criterio no conseguido",
-      "back_to_practice": "Volver a la práctica",
       "met": "Lo conseguí",
       "not_met": "No lo conseguí",
       "drill_load_error": "Error al cargar el sweep drill",
       "summary": {
-        "notes_shown": "Notas presentadas",
         "correct": "Aciertos",
         "best_streak": "Mejor racha"
       }

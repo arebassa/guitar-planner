@@ -20,13 +20,15 @@ Componente de ejecución del tipo `fretboard_sweep`. Autosuficiente — carga su
 @Output() readonly completed = new EventEmitter<boolean | null>()
 ```
 
-Ya no existe `drill` como input precargado ni `finishRequest`. El componente carga su propio `SweepDrill` en `ngOnInit()` a partir de `payload.sweepDrillId` (señales `drill: signal<SweepDrill | null>`, `drillError: signal<boolean>`); si falla o falta el id, muestra `fretboard_sweep.execution.drill_load_error` en vez del contenido. Ya tenía su propio disparador de "Terminar antes" (`finishEarly()`) y de la pantalla de resumen (`emitCompleted()`), ambos ahora emitiendo `completed(null)`.
+Ya no existe `drill` como input precargado ni `finishRequest`. El componente carga su propio `SweepDrill` en `ngOnInit()` a partir de `payload.sweepDrillId` (señales `drill: signal<SweepDrill | null>`, `drillError: signal<boolean>`); si falla o falta el id, muestra `fretboard_sweep.execution.drill_load_error` en vez del contenido.
+
+> **Corrección (issue #333, ADR-0044)**: la fase `'rating'` y la señal `notesShown` eran código muerto (`phase.set('rating')` nunca se llamaba) y se eliminaron junto con la pantalla de resumen y el botón "Volver a la práctica". El botón de stop en `.exec-header` (`fretboard_sweep.execution.finish_early`/`finishEarly()`) también se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar", y el componente implementa `finish(): void`, `pause()`/`resume()`/`isPaused()` delegando en el `CountdownTimerService` (que ahora soporta pausa/reanudación con compensación de tiempo transcurrido). Son no-ops seguros cuando `drill.timer.mode !== 'countdown'` (nada corriendo que pausar).
 
 ## State
 
 ```ts
 // Fase
-phase = signal<'preparation' | 'executing' | 'rating'>('preparation')
+phase = signal<'preparation' | 'executing'>('preparation')
 
 // Preparación
 showFretboard = signal(false) // fijado en prep, no cambia durante ejecución
@@ -34,7 +36,6 @@ showFretboard = signal(false) // fijado en prep, no cambia durante ejecución
 // Secuencia de notas
 noteQueue = signal<ChromaticNote[]>([]) // generada al iniciar
 noteIndex = signal(0) // índice actual
-notesShown = signal(0) // total de notas presentadas (para summary)
 currentNote = computed(() => noteQueue()[noteIndex()] ?? null)
 
 // Progreso (noteCount finito)
@@ -80,11 +81,14 @@ t = inject(TranslateService)
 
 > **`findNotePositions(note, strings, fretFrom, fretTo)`**: función privada que, para cada cuerda en `strings`, calcula qué trastes (fretFrom–fretTo) producen el pitch `note` usando afinación estándar EADGBE. Devuelve `{string, fret}[]`. Para fret 0 (cuerda al aire) incluye un elemento `{string, fret: 0}`.
 
-> **`CountdownTimerService`** (servicio compartido, extraído de `fretboard-notes-execution` como parte del refactor prerequisito):
+> **`CountdownTimerService`** (servicio compartido, extraído de `fretboard-notes-execution` como parte del refactor prerequisito; extendido con pausa/reanudación en issue #333/ADR-0044):
 >
 > ```ts
 > class CountdownTimerService {
 >   start(seconds: number, onTick: (remaining: number) => void, onComplete: () => void): void
+>   pause(): void
+>   resume(): void
+>   isPaused(): boolean
 >   stop(): void
 > }
 > ```
@@ -140,7 +144,7 @@ div.sweep-execution
 
     div.exec-screen
 
-      // Barra superior: contador de notas + botón terminar
+      // Barra superior: contador de notas (botón terminar eliminado — ahora en el shell, ver ADR-0044)
       div.exec-header
         span.note-counter
           @if drill.noteCount !== null
@@ -151,11 +155,6 @@ div.sweep-execution
             i18n-interpolate: 'fretboard_sweep.execution.note_counter_open'
             // → "Nota {current}"
             // {current}: noteIndex() + 1
-
-        p-button [text] severity="secondary" icon="pi pi-stop-circle"
-          [pTooltip]: 'fretboard_sweep.execution.finish_early' | translate
-          tooltipPosition: 'bottom'
-          (onClick): finishEarly()
 
       // Nota actual — elemento más prominente de la pantalla
       div.current-note-display
@@ -222,54 +221,9 @@ div.sweep-execution
             [strings]: drill.strings
             [markers]: markers()
 
-  ── FASE: rating ──────────────────────────────────────────────────
-  @if phase() === 'rating'
-
-    div.rating-screen
-
-      // Resumen de sesión
-      div.session-summary
-        div.summary-row
-          span.summary-label  i18n: 'fretboard_sweep.execution.summary.notes_shown'
-          span.summary-value  {{ notesShown() }}
-        @if successCriterion.type === 'repetitions'
-          div.summary-row
-            span.summary-label  i18n: 'fretboard_sweep.execution.summary.correct'
-            span.summary-value  {{ criterionCount() }}
-        @if successCriterion.type === 'consecutive_repetitions'
-          div.summary-row
-            span.summary-label  i18n: 'fretboard_sweep.execution.summary.best_streak'
-            span.summary-value  {{ criterionCount() }}
-
-      // Resultado automático (repetitions / consecutive_repetitions)
-      @if successCriterion.type === 'repetitions' || successCriterion.type === 'consecutive_repetitions'
-        div.auto-result
-          p-tag
-            [severity]: criterionReached() ? 'success' : 'danger'
-            [value]: (criterionReached()
-              ? 'fretboard_sweep.execution.criterion_met'
-              : 'fretboard_sweep.execution.criterion_not_met') | translate
-          p-button severity="primary" styleClass="w-full mt-4"
-            [label]: 'fretboard_sweep.execution.back_to_practice' | translate
-            (onClick): emitResult(criterionReached())
-
-      // Evaluación manual (free / bpm_target)
-      @if successCriterion.type === 'free' || successCriterion.type === 'bpm_target'
-        div.criterion-panel
-          @if successCriterion.type === 'free'
-            app-criterion-free [criterion]: successCriterion
-          @else
-            div.criterion-text-only
-              span  {{ 'fretboard_sweep.execution.bpm_reference' | translate }}
-              span.bpm-value  {{ successCriterion.bpm }} bpm
-        div.rating-actions
-          p-button severity="danger" icon="pi pi-times"
-            [label]: 'fretboard_sweep.execution.not_met' | translate
-            (onClick): emitResult(false)
-          p-button severity="success" icon="pi pi-check"
-            [label]: 'fretboard_sweep.execution.met' | translate
-            (onClick): emitResult(true)
 ```
+
+`'rating'` phase removed (issue #333) — was unreachable dead code, along with the `notesShown` session-summary row and its "Volver a la práctica" button.
 
 ## Shared component: `app-fretboard-svg`
 
@@ -325,9 +279,8 @@ Renderiza:
    - Si `drill.noteCount !== null`: shuffle de `drill.allowedNotes` repetido hasta tener exactamente `drill.noteCount` elementos.
    - Si `drill.noteCount === null`: genera un batch inicial de `allowedNotes.length * 3` notas (se amplía bajo demanda en `advanceNote()`).
 2. `noteIndex.set(0)`.
-3. `notesShown.set(0)`.
-4. `phase.set('executing')`.
-5. Si `drill.timer.mode === 'countdown'`: `startCountdown()`.
+3. `phase.set('executing')`.
+4. Si `drill.timer.mode === 'countdown'`: `startCountdown()`.
 
 ### `startCountdown()`
 
@@ -339,21 +292,21 @@ Renderiza:
 ### `advanceNote()`
 
 1. `countdownTimerService.stop()` (si countdown mode).
-2. `notesShown.update(n => n + 1)`.
-3. Si `isFinished()` → `phase.set('rating')`, return.
-4. `noteIndex.update(n => n + 1)`.
-5. Si `drill.noteCount === null` y `noteIndex() >= noteQueue().length - 3` → ampliar `noteQueue` con otro batch aleatorio.
-6. Si `drill.timer.mode === 'countdown'` → `startCountdown()`.
+2. Si `isFinished()` → `finish()`, return.
+3. `noteIndex.update(n => n + 1)`.
+4. Si `drill.noteCount === null` y `noteIndex() >= noteQueue().length - 3` → ampliar `noteQueue` con otro batch aleatorio.
+5. Si `drill.timer.mode === 'countdown'` → `startCountdown()`.
 
-### `finishEarly()`
+### `finish()`
 
 - `countdownTimerService.stop()`.
-- `notesShown.update(n => n + 1)` (cuenta la nota actual como mostrada).
-- `phase.set('rating')`.
+- `completed.emit(null)`.
 
-### `emitResult(met)`
+Llamado por el botón "Terminar" del shell compartido (ADR-0044), no por un botón propio del componente.
 
-- `criterionResult.emit({ met })`.
+### `pause()` / `resume()` / `isPaused()`
+
+Delegan directamente en `countdownTimerService`. No-op seguro cuando `drill.timer.mode !== 'countdown'` (nada corriendo que pausar).
 
 ### `nextKeyHint()`
 
@@ -369,6 +322,8 @@ Renderiza:
 - Si `e.target` es `<input>` o `<textarea>` → return.
 - Si `phase() !== 'executing'` → return.
 - Si `matchesKey(e, keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote)` → `advanceNote()`.
+
+(`phase` ya no incluye `'rating'` — ver corrección de issue #333 más arriba.)
 
 ### `ngOnDestroy()`
 
@@ -721,18 +676,17 @@ No aplica — el `drill.allowedNotes` siempre tiene al menos 1 nota (validado en
 | `fretboard_sweep.execution.start`                 | Empezar                               |
 | `fretboard_sweep.execution.note_counter`          | Nota {current} / {total}              |
 | `fretboard_sweep.execution.note_counter_open`     | Nota {current}                        |
-| `fretboard_sweep.execution.finish_early`          | Terminar                              |
 | `fretboard_sweep.execution.seconds_label`         | s                                     |
 | `fretboard_sweep.execution.next`                  | Siguiente                             |
 | `fretboard_sweep.execution.bpm_reference`         | Objetivo BPM:                         |
-| `fretboard_sweep.execution.summary.notes_shown`   | Notas presentadas                     |
 | `fretboard_sweep.execution.summary.correct`       | Aciertos                              |
 | `fretboard_sweep.execution.summary.best_streak`   | Mejor racha                           |
 | `fretboard_sweep.execution.criterion_met`         | Criterio conseguido                   |
 | `fretboard_sweep.execution.criterion_not_met`     | Criterio no conseguido                |
-| `fretboard_sweep.execution.back_to_practice`      | Volver a la práctica                  |
 | `fretboard_sweep.execution.met`                   | Lo conseguí                           |
 | `fretboard_sweep.execution.not_met`               | No lo conseguí                        |
+
+`finish_early`, `summary.notes_shown` and `back_to_practice` were removed (issue #333) — the "Terminar" trigger is now the shell's generic `execution.action.finish`.
 
 ## Validation
 

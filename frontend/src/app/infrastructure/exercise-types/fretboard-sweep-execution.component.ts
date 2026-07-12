@@ -231,44 +231,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         justify-content: center;
         overflow-x: auto;
       }
-      .rating-screen {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-        max-width: 480px;
-        margin: 0 auto;
-        padding: 24px 16px;
-        width: 100%;
-      }
-      .session-summary {
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .summary-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: var(--text-sm);
-      }
-      .summary-label {
-        color: var(--text-color-secondary);
-      }
-      .summary-value {
-        font-weight: 600;
-        color: var(--text-color);
-        font-family: var(--font-mono, monospace);
-      }
-      .mt-4 {
-        margin-top: 16px;
-      }
-      .w-full {
-        width: 100%;
-      }
       @media (max-width: 479px) {
         .note-name {
           font-size: 80px;
@@ -351,14 +313,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
                   }}
                 }
               </span>
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-stop-circle"
-                [pTooltip]="'fretboard_sweep.execution.finish_early' | translate"
-                tooltipPosition="bottom"
-                (onClick)="finishEarly()"
-              />
             </div>
 
             <div class="current-note-display">
@@ -410,25 +364,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
             }
           </div>
         }
-
-        @if (phase() === 'rating') {
-          <div class="rating-screen">
-            <div class="session-summary">
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'fretboard_sweep.execution.summary.notes_shown' | translate
-                }}</span>
-                <span class="summary-value">{{ notesShown() }}</span>
-              </div>
-            </div>
-            <p-button
-              severity="primary"
-              styleClass="w-full mt-4"
-              [label]="'fretboard_sweep.execution.back_to_practice' | translate"
-              (onClick)="emitCompleted()"
-            />
-          </div>
-        }
       }
     </div>
   `,
@@ -448,12 +383,11 @@ export class FretboardSweepExecutionComponent
   readonly drill = signal<SweepDrill | null>(null)
   readonly drillError = signal(false)
 
-  readonly phase = signal<'preparation' | 'executing' | 'rating'>('preparation')
+  readonly phase = signal<'preparation' | 'executing'>('preparation')
   readonly showFretboard = signal(false)
 
   readonly noteQueue = signal<ChromaticNote[]>([])
   readonly noteIndex = signal(0)
-  readonly notesShown = signal(0)
   readonly currentNote = computed<ChromaticNote | null>(
     () => this.noteQueue()[this.noteIndex()] ?? null,
   )
@@ -516,14 +450,12 @@ export class FretboardSweepExecutionComponent
     const count = drill.noteCount !== null ? drill.noteCount : drill.allowedNotes.length * 3
     this.noteQueue.set(this.randomNotes(count))
     this.noteIndex.set(0)
-    this.notesShown.set(0)
     this.phase.set('executing')
     if (this.drill()!.timer.mode === 'countdown') this.startCountdown()
   }
 
   advanceNote(): void {
     this.countdownTimerService.stop()
-    this.notesShown.update((n) => n + 1)
     if (this.isFinished()) {
       this.completed.emit(null)
       return
@@ -538,14 +470,22 @@ export class FretboardSweepExecutionComponent
     if (this.drill()!.timer.mode === 'countdown') this.startCountdown()
   }
 
-  finishEarly(): void {
+  finish(): void {
     this.countdownTimerService.stop()
-    this.notesShown.update((n) => n + 1)
     this.completed.emit(null)
   }
 
-  emitCompleted(): void {
-    this.completed.emit(null)
+  /** No-op when the drill's timer mode isn't 'countdown' (nothing running to pause). */
+  pause(): void {
+    this.countdownTimerService.pause()
+  }
+
+  resume(): void {
+    this.countdownTimerService.resume()
+  }
+
+  isPaused(): boolean {
+    return this.countdownTimerService.isPaused()
   }
 
   timerDescription(): string {

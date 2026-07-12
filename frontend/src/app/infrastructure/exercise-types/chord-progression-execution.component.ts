@@ -12,11 +12,11 @@ import {
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Tooltip } from 'primeng/tooltip'
 import { Select } from 'primeng/select'
 import { ProgressSpinner } from 'primeng/progressspinner'
 import { StrummingPatternDiagramComponent } from '../shared/strumming-pattern-diagram.component'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
+import { BeatCursorService } from '../shared/beat-cursor.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 import {
@@ -48,7 +48,6 @@ interface DegreeEntry {
     FormsModule,
     TranslatePipe,
     Button,
-    Tooltip,
     Select,
     ProgressSpinner,
     StrummingPatternDiagramComponent,
@@ -210,44 +209,6 @@ interface DegreeEntry {
         font-size: var(--text-sm);
         color: var(--text-color-secondary);
       }
-      .rating-screen {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-        max-width: 480px;
-        margin: 0 auto;
-        padding: 24px 16px;
-        width: 100%;
-      }
-      .session-summary {
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .summary-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: var(--text-sm);
-      }
-      .summary-label {
-        color: var(--text-color-secondary);
-      }
-      .summary-value {
-        font-weight: 600;
-        color: var(--text-color);
-        font-family: var(--font-mono, monospace);
-      }
-      .mt-4 {
-        margin-top: 16px;
-      }
-      .w-full {
-        width: 100%;
-      }
       @media (max-width: 479px) {
         .chord-roman {
           font-size: 64px;
@@ -299,7 +260,7 @@ interface DegreeEntry {
             (onClick)="startExecution()"
           />
         </div>
-      } @else if (phase() === 'executing') {
+      } @else {
         <div class="exec-screen">
           <div class="exec-header">
             <span class="pos-counter">{{ cursorIndex() + 1 }} / {{ degrees.length }}</span>
@@ -308,14 +269,6 @@ interface DegreeEntry {
               [options]="keyOptions"
               [ngModel]="selectedKey()"
               (onChange)="onKeyChange($event.value)"
-            />
-            <p-button
-              [text]="true"
-              severity="secondary"
-              icon="pi pi-stop-circle"
-              [pTooltip]="'chord_progression.execution.finish_early' | translate"
-              tooltipPosition="bottom"
-              (onClick)="finishEarly()"
             />
           </div>
 
@@ -353,23 +306,6 @@ interface DegreeEntry {
             </div>
           }
         </div>
-      } @else if (phase() === 'rating') {
-        <div class="rating-screen">
-          <div class="session-summary">
-            <div class="summary-row">
-              <span class="summary-label">{{
-                'chord_progression.execution.summary.loops' | translate
-              }}</span>
-              <span class="summary-value">{{ loopsCompleted() }}</span>
-            </div>
-          </div>
-          <p-button
-            severity="primary"
-            styleClass="w-full mt-4"
-            [label]="'chord_progression.execution.back_to_practice' | translate"
-            (onClick)="emitCompleted()"
-          />
-        </div>
       }
     </div>
   `,
@@ -383,16 +319,15 @@ export class ChordProgressionExecutionComponent
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly strummingSvc = inject(StrummingPatternService)
+  private readonly beatCursor = inject(BeatCursorService)
 
-  readonly phase = signal<'loading' | 'preparation' | 'executing' | 'rating'>('loading')
+  readonly phase = signal<'loading' | 'preparation' | 'executing'>('loading')
   readonly strummingPattern = signal<StrummingPattern | null>(null)
   readonly selectedKey = signal<string>('C')
 
   readonly cursorIndex = signal(0)
   readonly beat = signal(0)
-  readonly loopsCompleted = signal(0)
 
-  private timerRef: ReturnType<typeof setInterval> | null = null
   readonly beatsPerChord = 4
   readonly beatDots = [0, 1, 2, 3]
   readonly keyOptions = AVAILABLE_KEYS
@@ -448,45 +383,34 @@ export class ChordProgressionExecutionComponent
     this.cursorIndex.set(0)
     this.beat.set(0)
     this.phase.set('executing')
-    this.startTimer()
+    this.beatCursor.start({
+      bpm: this.effectiveBpm,
+      itemCount: this.degrees.length,
+      beatsPerItem: this.beatsPerChord,
+      loop: true,
+      onBeat: (b) => this.beat.set(b),
+      onAdvance: (i) => this.cursorIndex.set(i),
+    })
   }
 
-  private startTimer(): void {
-    this.stopTimer()
-    this.timerRef = setInterval(() => this.tick(), 60000 / this.effectiveBpm)
-  }
-
-  private tick(): void {
-    const nextBeat = this.beat() + 1
-    if (nextBeat >= this.beatsPerChord) {
-      this.beat.set(0)
-      const len = this.degrees.length
-      if (len === 0) return
-      const nextIndex = (this.cursorIndex() + 1) % len
-      this.cursorIndex.set(nextIndex)
-      if (nextIndex === 0) this.loopsCompleted.update((n) => n + 1)
-    } else {
-      this.beat.set(nextBeat)
-    }
-  }
-
-  private stopTimer(): void {
-    if (this.timerRef) {
-      clearInterval(this.timerRef)
-      this.timerRef = null
-    }
-  }
-
-  finishEarly(): void {
-    this.stopTimer()
+  finish(): void {
+    this.beatCursor.stop()
     this.completed.emit(null)
   }
 
-  emitCompleted(): void {
-    this.completed.emit(null)
+  pause(): void {
+    this.beatCursor.pause()
+  }
+
+  resume(): void {
+    this.beatCursor.resume()
+  }
+
+  isPaused(): boolean {
+    return this.beatCursor.isPaused()
   }
 
   ngOnDestroy(): void {
-    this.stopTimer()
+    this.beatCursor.stop()
   }
 }

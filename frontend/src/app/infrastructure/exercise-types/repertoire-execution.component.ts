@@ -9,7 +9,6 @@ import {
   computed,
 } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { Tag } from 'primeng/tag'
 import { ProgressBar } from 'primeng/progressbar'
 import { CatalogService } from '../../application/catalog.service'
@@ -20,13 +19,14 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
  * Execution component for the `repertoire` exercise type. Displays payload
  * fields (title, artist, section, work status, BPM progress) — nothing
  * previously showed this during execution at all. Self-sufficient: resolves
- * the status label from the `repertoire_status` catalog itself. Owns its own
- * "finish" trigger. See ADR-0042.
+ * the status label from the `repertoire_status` catalog itself. No running
+ * timer to pause; finishing is triggered from the shared execution shell.
+ * See ADR-0042, ADR-0044.
  */
 @Component({
   selector: 'app-repertoire-execution',
   standalone: true,
-  imports: [TranslatePipe, Button, Tag, ProgressBar],
+  imports: [TranslatePipe, Tag, ProgressBar],
   styles: [
     `
       .repertoire-execution {
@@ -108,11 +108,6 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         font-size: var(--text-lg);
         color: var(--text-color-secondary);
       }
-      .repertoire-execution__footer {
-        display: flex;
-        justify-content: center;
-        margin-top: 8px;
-      }
     `,
   ],
   template: `
@@ -152,10 +147,6 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
           <span>{{ currentBpm }} bpm</span>
         </div>
       }
-
-      <div class="repertoire-execution__footer">
-        <p-button [label]="'repertoire.execution.finish' | translate" (onClick)="onFinish()" />
-      </div>
     </div>
   `,
 })
@@ -208,7 +199,7 @@ export class RepertoireExecutionComponent implements ExerciseExecutionComponent,
     }
   }
 
-  onFinish(): void {
+  finish(): void {
     this.completed.emit(null)
   }
 }

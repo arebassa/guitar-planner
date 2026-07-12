@@ -75,7 +75,7 @@ describe('SightReadingExecutionComponent', () => {
     expect(fixture.componentInstance.scaleError()).toBe(true)
   })
 
-  it('emits completed(null) when finishing early', async () => {
+  it('emits completed(null) when finishing', async () => {
     create(PAYLOAD)
     await fixture.whenStable()
     fixture.detectChanges()
@@ -83,8 +83,23 @@ describe('SightReadingExecutionComponent', () => {
     const emitted: (boolean | null)[] = []
     fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
 
-    fixture.componentInstance.finishReading()
+    fixture.componentInstance.finish()
 
     expect(emitted).toEqual([null])
+  })
+
+  it('supports pause/resume via MetronomeService', async () => {
+    create(PAYLOAD)
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    fixture.componentInstance.startReading()
+    expect(fixture.componentInstance.isPaused()).toBe(false)
+
+    fixture.componentInstance.pause()
+    expect(fixture.componentInstance.isPaused()).toBe(true)
+
+    fixture.componentInstance.resume()
+    expect(fixture.componentInstance.isPaused()).toBe(false)
   })
 })

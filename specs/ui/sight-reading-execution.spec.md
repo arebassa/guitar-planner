@@ -11,7 +11,9 @@
 
 Componente de ejecución del tipo `sight_reading`. Presenta una secuencia melódica generada en el mástil sobre un pentagrama VexFlow con cursor avanzando al tempo del metrónomo; el usuario lee y toca. El mástil (ScaleFingering) puede mostrarse u ocultarse en cualquier momento. Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
 
-> **Corrección (issue #308)**: el componente ya no recibe un `Scale` pre-cargado por el padre — es autosuficiente: carga su propia `Scale` desde `payload.scaleId` vía `ScaleService` inyectado, con su propio estado `scale`/`scaleError`. Tampoco recibe `finishRequest`/`successCriterion`/`criterionResult`: posee su propio disparador de fin, honestamente etiquetado — el icono de stop-circle con tooltip `sight_reading.execution.finish_early` en la cabecera de lectura (`finishReading()`) — y emite `completed` (`boolean | null`) directamente. Este era precisamente el caso que originó la inconsistencia del "Hecho": antes, el botón genérico "Hecho" del shell disparaba `finishRequest`, que este componente escuchaba vía `ngOnChanges` para terminar la lectura sin enviar realmente la valoración — dos clics con el mismo botón, dos significados distintos. Ahora "Hecho" solo aparece tras terminar, y solo sirve para enviar. El resto del spec (`successCriterion`, fase `'rating'`, `criterionResult`, `emitResult`) describe un diseño que nunca coincidió del todo con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente.
+> **Corrección (issue #308)**: el componente ya no recibe un `Scale` pre-cargado por el padre — es autosuficiente: carga su propia `Scale` desde `payload.scaleId` vía `ScaleService` inyectado, con su propio estado `scale`/`scaleError`. Tampoco recibe `finishRequest`/`successCriterion`/`criterionResult` — emite `completed` (`boolean | null`) directamente. El resto del spec (`successCriterion`, fase `'rating'`, `criterionResult`, `emitResult`) describe un diseño que nunca coincidió del todo con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente.
+>
+> **Corrección (issue #333, ADR-0044)**: los botones de pausa/reanudación y "Terminar antes" (`sight_reading.execution.pause`/`resume`/`finish_early`) se eliminaron de `.reading-header__right` — el shell ahora renderiza un botón "Terminar" genérico y uno de pausa/reanudación junto a "Saltar". `togglePause()` se dividió en `pause()`/`resume()`/`isPaused()` (todos delegando en `MetronomeService`, sin cambio de comportamiento) y `finishReading()` se renombró a `finish()`. El toggle de mostrar/ocultar mástil (`show_fretboard`/`hide_fretboard`) es el único botón que permanece en la cabecera.
 
 ## Inputs / Outputs
 
@@ -155,18 +157,7 @@ div.sr-execution
           tooltipPosition: 'bottom'
           (onClick): showFretboard.update(v => !v)
 
-        // Pausar / reanudar
-        p-button [text] severity="secondary"
-          [icon]: paused() ? 'pi pi-play' : 'pi pi-pause'
-          [pTooltip]: (paused() ? 'sight_reading.execution.resume' : 'sight_reading.execution.pause') | translate
-          tooltipPosition: 'bottom'
-          (onClick): togglePause()
-
-        // Terminar anticipadamente
-        p-button [text] severity="secondary" icon="pi pi-stop-circle"
-          [pTooltip]: 'sight_reading.execution.finish_early' | translate
-          tooltipPosition: 'bottom'
-          (onClick): finishReading()
+        ── (pause/resume and finish buttons removed — now shared shell footer, see ADR-0044) ──
 
     // Pentagrama VexFlow
     div.staff-container #staffContainer
@@ -289,11 +280,13 @@ div.sr-execution
   - `metronomeRunning.set(false)`.
   - `phase.set('rating')` (avanza automáticamente).
 
-- **`togglePause()`**:
-  - Si `paused()` es false → `metronomeService.pause()`, `paused.set(true)`.
-  - Si `paused()` es true → `metronomeService.resume()`, `paused.set(false)`.
+- **`pause()`**: `metronomeService.pause()`, `paused.set(true)`.
 
-- **`finishReading()`**: `metronomeService.stop()`. `phase.set('rating')`.
+- **`resume()`**: `metronomeService.resume()`, `paused.set(false)`.
+
+- **`isPaused()`**: devuelve `paused()`.
+
+- **`finish()`**: `metronomeService.stop()`, `completed.emit(null)`. Llamado por el botón "Terminar" del shell compartido (ADR-0044), no por un botón propio del componente.
 
 - **`fretboardDisplayModeValue`**: getter/setter sobre `fretboardDisplayMode()` para `[(ngModel)]` de `p-selectbutton`.
 
@@ -627,9 +620,6 @@ No hay carga asíncrona en este componente — el padre (`practice-execution-pag
 | `sight_reading.execution.finished`               | Completado                                                                    |
 | `sight_reading.execution.show_fretboard`         | Mostrar mástil                                                                |
 | `sight_reading.execution.hide_fretboard`         | Ocultar mástil                                                                |
-| `sight_reading.execution.pause`                  | Pausar                                                                        |
-| `sight_reading.execution.resume`                 | Reanudar                                                                      |
-| `sight_reading.execution.finish_early`           | Terminar                                                                      |
 | `sight_reading.execution.go_to_rating`           | Valorar sesión                                                                |
 | `sight_reading.execution.empty_range`            | El rango seleccionado no contiene notas de esta digitación. Elige otro rango. |
 | `sight_reading.execution.scale_load_error`       | Error al cargar la escala                                                     |
@@ -637,10 +627,12 @@ No hay carga asíncrona en este componente — el padre (`practice-execution-pag
 | `sight_reading.execution.summary.range_used`     | Rango practicado                                                              |
 | `sight_reading.execution.met`                    | Lo conseguí                                                                   |
 | `sight_reading.execution.not_met`                | No lo conseguí                                                                |
-| `exercise.scales.display_mode.empty`             | Vacío                                                                         |
-| `exercise.scales.display_mode.note`              | Nota                                                                          |
-| `exercise.scales.display_mode.interval`          | Grado                                                                         |
-| `exercise.scales.display_mode.finger`            | Dedo                                                                          |
+
+`pause`, `resume` and `finish_early` were removed (issue #333) — the shared shell now uses the generic `execution.action.pause`/`resume`/`finish` keys instead.
+| `exercise.scales.display_mode.empty` | Vacío |
+| `exercise.scales.display_mode.note` | Nota |
+| `exercise.scales.display_mode.interval` | Grado |
+| `exercise.scales.display_mode.finger` | Dedo |
 
 ## Validation
 

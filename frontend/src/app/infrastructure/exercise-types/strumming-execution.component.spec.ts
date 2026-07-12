@@ -72,12 +72,12 @@ describe('StrummingExecutionComponent', () => {
     expect(fixture.componentInstance.loadError()).toBe(true)
   })
 
-  it('emits completed(null) — not auto-evaluatable — when the finish button is clicked', () => {
+  it('emits completed(null) — not auto-evaluatable — when finish() is called', () => {
     create({ version: 2, strummingPatternId: 'sp-1' })
     const emitted: (boolean | null)[] = []
     fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
 
-    fixture.componentInstance.onFinish()
+    fixture.componentInstance.finish()
 
     expect(emitted).toEqual([null])
   })

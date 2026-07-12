@@ -225,11 +225,6 @@ type AnswerFeedback = 'correct' | 'wrong' | null
             }}</span>
           </div>
         </div>
-
-        <p-button
-          [label]="'exercise.fretboard_notes.execution.back_to_practice' | translate"
-          (onClick)="finishWithCriteria(null)"
-        />
       </div>
     } @else {
       <!-- Counters -->
@@ -312,16 +307,6 @@ type AnswerFeedback = 'correct' | 'wrong' | null
           />
         </div>
       }
-
-      <!-- Finish button (always visible) -->
-      <div style="text-align: center">
-        <p-button
-          [outlined]="true"
-          severity="secondary"
-          [label]="'exercise.fretboard_notes.execution.finish' | translate"
-          (onClick)="endSession()"
-        />
-      </div>
     }
   `,
 })
@@ -503,13 +488,20 @@ export class FretboardNotesExecutionComponent
     this.startTimer()
   }
 
-  endSession(): void {
+  private endSession(): void {
     this.clearTimers()
     this.phase.set('results')
   }
 
-  finishWithCriteria(met: boolean | null): void {
-    this.completed.emit(met)
+  /** First call (from "answering"/"feedback") shows the results summary;
+   *  called again from there (shared shell's "Terminar" is still the only
+   *  way to advance past it) actually completes the exercise. */
+  finish(): void {
+    if (this.phase() === 'results') {
+      this.completed.emit(null)
+    } else {
+      this.endSession()
+    }
   }
 
   private pickNextPosition(): void {

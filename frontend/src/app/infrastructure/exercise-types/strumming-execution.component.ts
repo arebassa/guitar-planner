@@ -1,6 +1,5 @@
 import { Component, Input, Output, EventEmitter, OnInit, inject, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { Message } from 'primeng/message'
 import { StrummingPatternDiagramComponent } from '../shared/strumming-pattern-diagram.component'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
@@ -11,12 +10,13 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
 /**
  * Execution component for the `strumming` exercise type. Self-sufficient —
  * loads its own StrummingPattern from `payload` (v2 library reference or v1
- * embedded fields). Owns its own "finish" trigger. See ADR-0042.
+ * embedded fields). No running timer to pause; finishing is triggered from
+ * the shared execution shell. See ADR-0042, ADR-0044.
  */
 @Component({
   selector: 'app-strumming-execution',
   standalone: true,
-  imports: [TranslatePipe, Button, Message, StrummingPatternDiagramComponent],
+  imports: [TranslatePipe, Message, StrummingPatternDiagramComponent],
   styles: [
     `
       .strumming-execution {
@@ -25,10 +25,6 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         align-items: center;
         gap: 24px;
         padding: 32px;
-      }
-      .strumming-execution__footer {
-        display: flex;
-        justify-content: center;
       }
     `,
   ],
@@ -42,9 +38,6 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
           {{ 'strumming.execution.load_error' | translate }}
         </p-message>
       }
-      <div class="strumming-execution__footer">
-        <p-button [label]="'strumming.execution.finish' | translate" (onClick)="onFinish()" />
-      </div>
     </div>
   `,
 })
@@ -76,7 +69,7 @@ export class StrummingExecutionComponent implements ExerciseExecutionComponent, 
     this.loadError.set(true)
   }
 
-  onFinish(): void {
+  finish(): void {
     this.completed.emit(null)
   }
 

@@ -11,11 +11,11 @@ import {
 } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Tooltip } from 'primeng/tooltip'
 import { ProgressSpinner } from 'primeng/progressspinner'
 import { ChordDiagramComponent } from '../library/chord-diagram.component'
 import { ChordService } from '../../application/chord.service'
 import { ChordFingeringService } from '../../application/chord-fingering.service'
+import { BeatCursorService } from '../shared/beat-cursor.service'
 import type { ChordFingeringData } from '../../domain/chord-fingering'
 import type { ExecutionKeybindings } from '../../domain/user-settings'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
@@ -33,15 +33,15 @@ interface ResolvedChord {
 
 /**
  * Interactive execution for a `chord_changes` exercise. A tempo-locked cursor
- * advances through the chord sequence (4 beats per chord at the exercise BPM,
- * fallback 60), looping until the user finishes, then collects the
- * success-criterion result. Mirrors the `fretboard-sweep-execution` shell.
- * See specs/ui/chord-changes-execution.spec.md and ADR-0039.
+ * (BeatCursorService) advances through the chord sequence (4 beats per chord
+ * at the exercise BPM, fallback 60), looping until the user finishes via the
+ * shared execution shell's "Terminar"/pause controls (ADR-0044). See
+ * specs/ui/chord-changes-execution.spec.md and ADR-0039.
  */
 @Component({
   selector: 'app-chord-changes-execution',
   standalone: true,
-  imports: [TranslatePipe, Button, Tooltip, ProgressSpinner, ChordDiagramComponent],
+  imports: [TranslatePipe, Button, ProgressSpinner, ChordDiagramComponent],
   styles: [
     `
       .cc-execution {
@@ -91,7 +91,7 @@ interface ResolvedChord {
       .exec-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: center;
         padding: 10px 16px;
         border-bottom: 1px solid var(--surface-border);
         flex-shrink: 0;
@@ -169,41 +169,6 @@ interface ResolvedChord {
         border-color: var(--primary-color);
         font-weight: 700;
       }
-      .rating-screen {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-        max-width: 480px;
-        margin: 0 auto;
-        padding: 24px 16px;
-        width: 100%;
-      }
-      .session-summary {
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .summary-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: var(--text-sm);
-      }
-      .summary-label {
-        color: var(--text-color-secondary);
-      }
-      .summary-value {
-        font-weight: 600;
-        color: var(--text-color);
-        font-family: var(--font-mono, monospace);
-      }
-      .mt-4 {
-        margin-top: 16px;
-      }
       .w-full {
         width: 100%;
       }
@@ -250,18 +215,10 @@ interface ResolvedChord {
             (onClick)="startExecution()"
           />
         </div>
-      } @else if (phase() === 'executing') {
+      } @else {
         <div class="exec-screen">
           <div class="exec-header">
             <span class="pos-counter">{{ cursorIndex() + 1 }} / {{ sequence().length }}</span>
-            <p-button
-              [text]="true"
-              severity="secondary"
-              icon="pi pi-stop-circle"
-              [pTooltip]="'chord_changes.execution.finish_early' | translate"
-              tooltipPosition="bottom"
-              (onClick)="finishEarly()"
-            />
           </div>
 
           <div class="current-chord">
@@ -292,23 +249,6 @@ interface ResolvedChord {
             }
           </div>
         </div>
-      } @else if (phase() === 'rating') {
-        <div class="rating-screen">
-          <div class="session-summary">
-            <div class="summary-row">
-              <span class="summary-label">{{
-                'chord_changes.execution.summary.loops' | translate
-              }}</span>
-              <span class="summary-value">{{ loopsCompleted() }}</span>
-            </div>
-          </div>
-          <p-button
-            severity="primary"
-            styleClass="w-full mt-4"
-            [label]="'chord_changes.execution.back_to_practice' | translate"
-            (onClick)="emitCompleted()"
-          />
-        </div>
       }
     </div>
   `,
@@ -323,8 +263,9 @@ export class ChordChangesExecutionComponent
 
   private readonly chordService = inject(ChordService)
   private readonly fingeringService = inject(ChordFingeringService)
+  private readonly beatCursor = inject(BeatCursorService)
 
-  readonly phase = signal<'loading' | 'preparation' | 'executing' | 'rating'>('loading')
+  readonly phase = signal<'loading' | 'preparation' | 'executing'>('loading')
   readonly loadError = signal(false)
 
   private readonly chordNames = signal<Map<string, string>>(new Map())
@@ -333,9 +274,7 @@ export class ChordChangesExecutionComponent
 
   readonly cursorIndex = signal(0)
   readonly beat = signal(0)
-  readonly loopsCompleted = signal(0)
 
-  private timerRef: ReturnType<typeof setInterval> | null = null
   readonly beatsPerChord = 4
   readonly beatDots = [0, 1, 2, 3]
 
@@ -449,44 +388,34 @@ export class ChordChangesExecutionComponent
     this.cursorIndex.set(0)
     this.beat.set(0)
     this.phase.set('executing')
-    this.startTimer()
+    this.beatCursor.start({
+      bpm: this.effectiveBpm,
+      itemCount: this.sequence().length,
+      beatsPerItem: this.beatsPerChord,
+      loop: true,
+      onBeat: (b) => this.beat.set(b),
+      onAdvance: (i) => this.cursorIndex.set(i),
+    })
   }
 
-  private startTimer(): void {
-    this.stopTimer()
-    this.timerRef = setInterval(() => this.tick(), 60000 / this.effectiveBpm)
-  }
-
-  private tick(): void {
-    const nextBeat = this.beat() + 1
-    if (nextBeat >= this.beatsPerChord) {
-      this.beat.set(0)
-      const len = this.sequence().length
-      const nextIndex = (this.cursorIndex() + 1) % len
-      this.cursorIndex.set(nextIndex)
-      if (nextIndex === 0) this.loopsCompleted.update((n) => n + 1)
-    } else {
-      this.beat.set(nextBeat)
-    }
-  }
-
-  private stopTimer(): void {
-    if (this.timerRef) {
-      clearInterval(this.timerRef)
-      this.timerRef = null
-    }
-  }
-
-  finishEarly(): void {
-    this.stopTimer()
+  finish(): void {
+    this.beatCursor.stop()
     this.completed.emit(null)
   }
 
-  emitCompleted(): void {
-    this.completed.emit(null)
+  pause(): void {
+    this.beatCursor.pause()
+  }
+
+  resume(): void {
+    this.beatCursor.resume()
+  }
+
+  isPaused(): boolean {
+    return this.beatCursor.isPaused()
   }
 
   ngOnDestroy(): void {
-    this.stopTimer()
+    this.beatCursor.stop()
   }
 }

@@ -96,7 +96,16 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 
 **Constructor effect**: watches `currentExercise()` + `dynamicExecutionHost()`. When the current exercise's type has an `executionComponent` and it hasn't already been created for this exact PlannedExercise (`dynamicComponentExerciseId !== pe.id`), destroys any previous instance, resets `dynamicExecutionCompleted`, creates the new component via `host.createComponent(executionComponent)`, sets `payload`/`bpm`/`keybindings`, and subscribes to `completed` to set `dynamicExecutionCompleted.set(true)`. When the type has no `executionComponent` (defensive only — no real type reaches this today) or there is no current exercise, destroys any live dynamic component instead.
 
-**Shell wiring**: `<app-exercise-execution-shell [showDoneButton]="!hasDynamicExecutionComponent() || dynamicExecutionCompleted()">`. The shell's own "Hecho" button is hidden entirely while practicing — the dynamically-created component owns its own finish trigger inside `[exercise-content]` instead. Once it emits `completed`, "Hecho" reappears and `onDoneClicked()` calls `registerExecution()` directly on the next click — there is no longer a `finishRequest` counter or an `isSelfCompletingExercise` check in between; every type behaves identically.
+**Shell wiring**: `<app-exercise-execution-shell [showDoneButton]="!hasDynamicExecutionComponent() || dynamicExecutionCompleted()">`. The shell's own "Hecho" button is hidden entirely while practicing. Once the dynamic component emits `completed`, "Hecho" reappears and `onDoneClicked()` calls `registerExecution()` directly on the next click — there is no longer a `finishRequest` counter or an `isSelfCompletingExercise` check in between; every type behaves identically.
+
+**Finish/pause controls (ADR-0044)**: `ExerciseExecutionComponent` requires `finish(): void` and accepts optional `pause?()/resume?()/isPaused?()`. Rather than each type rendering its own finish button, the shell renders one generic "Terminar" button and one generic pause/resume icon button in its footer, next to "Saltar" — wired generically here, not per type:
+
+- `dynamicComponentRef = signal<ComponentRef<ExerciseExecutionComponent> | null>(null)` — was a plain field; a signal so template bindings that read `.instance` stay reactive across component swaps.
+- `executionPaused = signal(false)` — reset to `false` whenever a new dynamic component is created.
+- `showPauseExecutionButton = computed(() => hasDynamicExecutionComponent() && !dynamicExecutionCompleted() && !!instance?.pause && !!instance?.resume)` — the pause button only renders for components that actually implement the optional pause contract.
+- `onFinishExecution()`: calls `dynamicComponentRef()?.instance.finish()`.
+- `onPauseToggleExecution()`: toggles `executionPaused` and calls `instance.pause()`/`instance.resume()` accordingly; no-ops if the instance has neither.
+- Shell bindings: `[showFinishButton]="hasDynamicExecutionComponent() && !dynamicExecutionCompleted()"`, `[showPauseButton]="showPauseExecutionButton()"`, `[paused]="executionPaused()"`, `(finish)="onFinishExecution()"`, `(pauseToggle)="onPauseToggleExecution()"`.
 
 **Timer freeze**: the per-exercise elapsed timer (`exerciseElapsedSeconds`) stops incrementing once `dynamicExecutionCompleted()` is true — the user is now rating a finished exercise, not practising it.
 
@@ -1137,6 +1146,9 @@ While `loading()` is true: show `div.execution-skeleton` with skeleton shapes mi
 | `execution.form.notes_placeholder`        | Observaciones sobre esta ejecución...                                                           |
 | `execution.action.register`               | Registrar                                                                                       |
 | `execution.action.skip`                   | Saltar                                                                                          |
+| `execution.action.finish`                 | Terminar                                                                                        |
+| `execution.action.pause`                  | Pausar                                                                                          |
+| `execution.action.resume`                 | Reanudar                                                                                        |
 | `execution.all_done.message`              | Todos los ejercicios completados                                                                |
 | `execution.all_done.action`               | Completar práctica                                                                              |
 | `execution.finish_dialog.title`           | Completar práctica                                                                              |

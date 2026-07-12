@@ -11,7 +11,9 @@
 
 Componente de ejecución del tipo `degree_changes`. Genera una secuencia aleatoria de grados diatónicos de la escala configurada en el `DegreesDrill`, los muestra en un chart de dos filas (grado romano arriba, nombre del acorde abajo oculto), y el usuario toca los acordes correspondientes. El cursor avanza automáticamente en modo BPM o manualmente mediante "Siguiente". Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
 
-> **Corrección (issue #307)**: el componente ya no recibe un `DegreesDrill` pre-cargado por el padre — es autosuficiente: carga su propio `DegreesDrill` desde `payload.degreesDrillId` vía `DegreesDrillService` inyectado, con su propio estado `drill`/`drillError`. Tampoco recibe `finishRequest`/`successCriterion`/`criterionResult`: posee su propio disparador de fin (`finishEarly()`, botón de stop en la cabecera) y emite `completed` (`boolean | null`) directamente — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente. Las secciones "criterion-section" y "rating" más abajo describen un diseño que nunca coincidió con el código real (`emitResult`, `successCriterion.type`, etc. no existen); la fase `'rating'` es además código inalcanzable — `finishEarly()` emite `completed` directamente sin transicionar a `phase.set('rating')`, igual que en `chord-changes-execution`/`fretboard-sweep-execution`.
+> **Corrección (issue #307)**: el componente ya no recibe un `DegreesDrill` pre-cargado por el padre — es autosuficiente: carga su propio `DegreesDrill` desde `payload.degreesDrillId` vía `DegreesDrillService` inyectado, con su propio estado `drill`/`drillError`. Tampoco recibe `finishRequest`/`successCriterion`/`criterionResult` — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente. Las secciones "criterion-section" y "rating" más abajo describen un diseño que nunca coincidió con el código real (`emitResult`, `successCriterion.type`, etc. no existen).
+>
+> **Corrección (issue #333, ADR-0044)**: la fase `'rating'`, el `phase` signal, y las señales `chordsShown`/`sequencesShown` eran código muerto (`phase.set('rating')` nunca se llamaba) y se eliminaron junto con el botón "Volver a la práctica". El botón de stop en `.exec-header` (`degree_changes.execution.finish`/`finishEarly()`) también se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar", y el componente implementa `finish(): void`, `pause()`/`resume()`/`isPaused()`. El timer BPM (`bpmIntervalId`/`setInterval`) fue reemplazado por el servicio compartido `BeatCursorService` (`frontend/src/app/infrastructure/shared/beat-cursor.service.ts`), llamado con `itemCount: 1` (este componente sigue gestionando su propia `sequence`/`cursorIndex`, así que sólo usa el servicio como metrónomo vía `onAdvance`). En modo `advanceMode === 'manual'` no hay nada que pausar — `pause()`/`resume()` son no-ops seguros.
 
 ## Inputs / Outputs
 
@@ -26,51 +28,41 @@ Componente de ejecución del tipo `degree_changes`. Genera una secuencia aleator
 
 ```ts
 // Self-loaded DegreesDrill
-drill      = signal<DegreesDrill | null>(null)
+drill = signal<DegreesDrill | null>(null)
 drillError = signal(false)
 
 // Carga asíncrona de la escala (arranca tras cargar el drill)
-scale        = signal<Scale | null>(null)
+scale = signal<Scale | null>(null)
 scaleLoading = signal(true)
 
 // Grados disponibles del drill (derivados una vez que scale está cargada)
 availableDegreeInfos = computed<DegreeInfo[]>(() => {
   const s = scale()
   if (!s) return []
-  return deriveScaleDegrees(s).filter(d => drill()!.selectedDegrees.includes(d.index))
+  return deriveScaleDegrees(s).filter((d) => drill()!.selectedDegrees.includes(d.index))
 })
 
-// Fase
-phase = signal<'executing' | 'rating'>('executing')
-
 // Secuencia actual
-sequence   = signal<DegreeInfo[]>([])   // drill.sequenceLength elementos aleatorios de availableDegreeInfos
+sequence = signal<DegreeInfo[]>([]) // drill.sequenceLength elementos aleatorios de availableDegreeInfos
 cursorIndex = signal(0)
 
 // Pistas
 hintsVisible = signal(false)
 
-// Estadísticas de sesión
-chordsShown      = signal(0)    // total de acordes presentados desde el inicio
-sequencesShown   = signal(0)    // secuencias completadas
-
 // Criterio
-criterionCount   = signal(0)    // actualizado por criterion widgets
+criterionCount = signal(0) // actualizado por criterion widgets
 criterionReached = signal(false)
 
 // Keybinding hint
-nextKeyLabel = computed(() =>
-  keybindings?.nextNote
-    ? keyLabel(keybindings.nextNote)
-    : keyLabel(DEFAULT_KEYBINDINGS.nextNote)   // 'n'
+nextKeyLabel = computed(
+  () =>
+    keybindings?.nextNote ? keyLabel(keybindings.nextNote) : keyLabel(DEFAULT_KEYBINDINGS.nextNote), // 'n'
 )
-
-// Timer BPM (solo advanceMode === 'bpm')
-private bpmIntervalId: ReturnType<typeof setInterval> | null = null
 
 // Servicios
 scaleService = inject(ScaleService)
-t            = inject(TranslateService)
+t = inject(TranslateService)
+beatCursor = inject(BeatCursorService) // fixed-tempo cursor, shared with chord_changes/chord_progression (ADR-0044)
 ```
 
 ### Utility: `deriveChordName(degreeIndex: number): string`
@@ -121,13 +113,9 @@ div.degree-changes-execution
 
     div.exec-screen
 
-      // Barra superior: título drill + botón terminar
+      // Barra superior: título drill (botón terminar eliminado — ahora en el shell, ver ADR-0044)
       div.exec-header
         span.exec-title  {{ drill.name }}
-        p-button [text] severity="secondary" icon="pi pi-stop-circle"
-          [pTooltip]: 'degree_changes.execution.finish' | translate
-          tooltipPosition: 'bottom'
-          (onClick): finishEarly()
 
       // Chart de dos filas — scroll horizontal
       div.chord-chart-wrapper
@@ -182,57 +170,9 @@ div.degree-changes-execution
             span  {{ 'degree_changes.execution.bpm_reference' | translate }}
             span.bpm-value  {{ successCriterion.bpm }} bpm
 
-  ── FASE: rating ───────────────────────────────────────────────────
-  @else if phase() === 'rating'
-
-    div.rating-screen
-
-      // Resumen de sesión
-      div.session-summary
-        div.summary-row
-          span.summary-label  i18n: 'degree_changes.execution.summary.chords_shown'
-          span.summary-value  {{ chordsShown() }}
-        div.summary-row
-          span.summary-label  i18n: 'degree_changes.execution.summary.sequences_shown'
-          span.summary-value  {{ sequencesShown() }}
-        @if successCriterion.type === 'repetitions'
-          div.summary-row
-            span.summary-label  i18n: 'degree_changes.execution.summary.correct'
-            span.summary-value  {{ criterionCount() }}
-        @if successCriterion.type === 'consecutive_repetitions'
-          div.summary-row
-            span.summary-label  i18n: 'degree_changes.execution.summary.best_streak'
-            span.summary-value  {{ criterionCount() }}
-
-      // Resultado automático (repetitions / consecutive_repetitions)
-      @if successCriterion.type === 'repetitions' || successCriterion.type === 'consecutive_repetitions'
-        div.auto-result
-          p-tag
-            [severity]: criterionReached() ? 'success' : 'danger'
-            [value]: (criterionReached()
-              ? 'degree_changes.execution.criterion_met'
-              : 'degree_changes.execution.criterion_not_met') | translate
-          p-button severity="primary" styleClass="w-full mt-4"
-            [label]: 'degree_changes.execution.back_to_practice' | translate
-            (onClick): emitResult(criterionReached())
-
-      // Evaluación manual (free / bpm_target)
-      @if successCriterion.type === 'free' || successCriterion.type === 'bpm_target'
-        div.criterion-panel
-          @if successCriterion.type === 'free'
-            app-criterion-free [criterion]: successCriterion
-          @else
-            div.criterion-text-only
-              span  {{ 'degree_changes.execution.bpm_reference' | translate }}
-              span.bpm-value  {{ successCriterion.bpm }} bpm
-        div.rating-actions
-          p-button severity="danger" icon="pi pi-times"
-            [label]: 'degree_changes.execution.not_met' | translate
-            (onClick): emitResult(false)
-          p-button severity="success" icon="pi pi-check"
-            [label]: 'degree_changes.execution.met' | translate
-            (onClick): emitResult(true)
 ```
+
+`'rating'` phase removed (issue #333) — was unreachable dead code, along with the `chordsShown`/`sequencesShown` session-summary block and its "Volver a la práctica" button.
 
 ## Interactions
 
@@ -247,6 +187,7 @@ div.degree-changes-execution
 - `ScaleService.getOne(drill.scaleId)` → `scale.set(result)`.
 - Una vez cargada: `generateSequence()`, `startBpmTimer()` (si `drill.advanceMode === 'bpm'`).
 - `scaleLoading.set(false)` (en finally).
+- **Nota (issue #333)**: `ngOnInit` ahora hace `await this.loadScale()` (antes era fire-and-forget) — Angular no espera la promesa devuelta por `ngOnInit`, así que esto es una corrección de una condición de carrera latente, aunque no cambia el comportamiento observable.
 
 ### `generateSequence()`
 
@@ -257,30 +198,27 @@ div.degree-changes-execution
 
 ### `startBpmTimer()` (solo si `drill.advanceMode === 'bpm'`)
 
-```ts
-const intervalMs = (60 / bpm) * drill.beatsPerChord * 1000
-this.bpmIntervalId = setInterval(() => this.advanceChord(), intervalMs)
-```
-
-### `stopBpmTimer()`
+Delegado en el `BeatCursorService` compartido (ADR-0044) en lugar de un `setInterval` propio:
 
 ```ts
-if (this.bpmIntervalId !== null) {
-  clearInterval(this.bpmIntervalId)
-  this.bpmIntervalId = null
-}
+this.beatCursor.start({
+  bpm: this.bpm || 60,
+  itemCount: 1, // el cursor propio (sequence/cursorIndex) lo gestiona este componente, no el servicio
+  beatsPerItem: drill.beatsPerChord,
+  loop: true,
+  onBeat: () => {}, // no hay beat-dots en esta UI
+  onAdvance: () => this.advanceChord(),
+})
 ```
 
 ### `advanceChord()`
 
-1. `chordsShown.update(n => n + 1)`.
-2. Si `cursorIndex() >= drill.sequenceLength - 1`:
-   - `sequencesShown.update(n => n + 1)`.
-   - `generateSequence()` (reset cursor + hintsVisible internamente).
-   - `scrollActiveTo Center()`.
+1. Si `cursorIndex() >= drill.sequenceLength - 1`:
+   - `generateSequence()` (reset cursor + hintsVisible internamente, genera una secuencia nueva aleatoria).
+   - `scrollActiveToCenter()`.
    - return.
-3. `cursorIndex.update(n => n + 1)`.
-4. `scrollActiveToCenter()`.
+2. `cursorIndex.update(n => n + 1)`.
+3. `scrollActiveToCenter()`.
 
 ### `scrollActiveToCenter()`
 
@@ -299,25 +237,26 @@ setTimeout(() => {
 
 `hintsVisible.update(v => !v)`.
 
-### `finishEarly()`
+### `finish()`
 
-1. `stopBpmTimer()`.
-2. `chordsShown.update(n => n + 1)`.
-3. `phase.set('rating')`.
+1. `beatCursor.stop()`.
+2. `completed.emit(null)`.
 
-### `emitResult(met: boolean)`
+Llamado por el botón "Terminar" del shell compartido (ADR-0044), no por un botón propio del componente.
 
-`criterionResult.emit({ met })`.
+### `pause()` / `resume()` / `isPaused()`
+
+Delegan directamente en `beatCursor`. En modo `advanceMode === 'manual'` no hay nada corriendo — son no-ops seguros (limitación de UX aceptada conscientemente, no un bug).
 
 ### `onKeydown(e: KeyboardEvent)`
 
 - Si `e.target` es `<input>` o `<textarea>` → return.
-- Si `phase() !== 'executing'` → return.
+- Si `drillError()` o `scaleLoading()` o no hay `scale()` → return.
 - Si `matchesKey(e, keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote)` → `advanceChord()`.
 
 ### `ngOnDestroy()`
 
-- `stopBpmTimer()`.
+- `beatCursor.stop()`.
 - `document.removeEventListener('keydown', this.onKeydown)`.
 
 ## Layout
@@ -587,24 +526,22 @@ No aplica — `availableDegreeInfos` siempre tiene al menos 1 elemento (validado
 
 ## i18n keys
 
-| Key                                                | Spanish                             |
-| -------------------------------------------------- | ----------------------------------- |
-| `degree_changes.execution.finish`                  | Terminar                            |
-| `degree_changes.execution.show_hints`              | Pista                               |
-| `degree_changes.execution.hide_hints`              | Ocultar pista                       |
-| `degree_changes.execution.next`                    | Siguiente                           |
-| `degree_changes.execution.bpm_reference`           | Objetivo BPM:                       |
-| `degree_changes.execution.scale_load_error`        | Error al cargar la escala del drill |
-| `degree_changes.execution.drill_load_error`        | Error al cargar el drill            |
-| `degree_changes.execution.summary.chords_shown`    | Acordes presentados                 |
-| `degree_changes.execution.summary.sequences_shown` | Secuencias completadas              |
-| `degree_changes.execution.summary.correct`         | Aciertos                            |
-| `degree_changes.execution.summary.best_streak`     | Mejor racha                         |
-| `degree_changes.execution.criterion_met`           | Criterio conseguido                 |
-| `degree_changes.execution.criterion_not_met`       | Criterio no conseguido              |
-| `degree_changes.execution.back_to_practice`        | Volver a la práctica                |
-| `degree_changes.execution.met`                     | Lo conseguí                         |
-| `degree_changes.execution.not_met`                 | No lo conseguí                      |
+| Key                                            | Spanish                             |
+| ---------------------------------------------- | ----------------------------------- |
+| `degree_changes.execution.show_hints`          | Pista                               |
+| `degree_changes.execution.hide_hints`          | Ocultar pista                       |
+| `degree_changes.execution.next`                | Siguiente                           |
+| `degree_changes.execution.bpm_reference`       | Objetivo BPM:                       |
+| `degree_changes.execution.scale_load_error`    | Error al cargar la escala del drill |
+| `degree_changes.execution.drill_load_error`    | Error al cargar el drill            |
+| `degree_changes.execution.summary.correct`     | Aciertos                            |
+| `degree_changes.execution.summary.best_streak` | Mejor racha                         |
+| `degree_changes.execution.criterion_met`       | Criterio conseguido                 |
+| `degree_changes.execution.criterion_not_met`   | Criterio no conseguido              |
+| `degree_changes.execution.met`                 | Lo conseguí                         |
+| `degree_changes.execution.not_met`             | No lo conseguí                      |
+
+`finish`, `summary.chords_shown`, `summary.sequences_shown` and `back_to_practice` were removed (issue #333) — the "Terminar" trigger is now the shell's generic `execution.action.finish`.
 
 ## Validation
 
