@@ -98,18 +98,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
       <div class="criterion-counter__buttons">
         <div class="btn-wrap">
           <p-button
-            icon="pi pi-plus"
-            [rounded]="true"
-            severity="primary"
-            [ariaLabel]="'execution.criterion.btn.increment' | translate"
-            (onClick)="increment()"
-          />
-          @if (!isTouch) {
-            <span class="kb-hint">{{ keyLabel(kb.increment) }}</span>
-          }
-        </div>
-        <div class="btn-wrap">
-          <p-button
             icon="pi pi-refresh"
             [rounded]="true"
             severity="secondary"
@@ -118,6 +106,18 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
           />
           @if (!isTouch) {
             <span class="kb-hint">{{ keyLabel(kb.reset) }}</span>
+          }
+        </div>
+        <div class="btn-wrap">
+          <p-button
+            icon="pi pi-plus"
+            [rounded]="true"
+            severity="primary"
+            [ariaLabel]="'execution.criterion.btn.increment' | translate"
+            (onClick)="increment()"
+          />
+          @if (!isTouch) {
+            <span class="kb-hint">{{ keyLabel(kb.increment) }}</span>
           }
         </div>
       </div>
