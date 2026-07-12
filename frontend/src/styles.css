@@ -378,28 +378,29 @@ hr,
   font-weight: 500;
   border-radius: var(--radius-sm);
   padding: 6px 14px !important;
-  border-bottom: 2px solid transparent;
   transition: color 0.15s;
 }
 
-/* Hover */
-.app-menubar .p-menubar-item:not(.p-disabled) > .p-menubar-item-link:hover {
+/* Squash PrimeNG's own decorative border/box-shadow ring on hover, active
+   route, and open-submenu states (driven by Aura's navigation.item focus/
+   active tokens, injected at runtime — not something a static override of
+   a single property can reach, so blanket-reset border/box-shadow instead).
+   Text color is the only thing these three states should change. */
+.app-menubar .p-menubar-item:not(.p-disabled) .p-menubar-item-link:hover,
+.app-menubar .p-menubar-item.nav-active .p-menubar-item-link,
+.app-menubar .p-menubar-item.p-menubar-item-active .p-menubar-item-link {
   background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   color: var(--primary-color) !important;
 }
 
-/* Active route (set via styleClass="nav-active" in buildMenu) */
-.app-menubar .p-menubar-item.nav-active > .p-menubar-item-link {
-  color: var(--text-color) !important;
+/* Active route (set via styleClass="nav-active" in buildMenu). Descendant
+   combinator, not direct child — PrimeNG nests an intermediate
+   .p-menubar-item-content div between .p-menubar-item and
+   .p-menubar-item-link, so `>` never matches. */
+.app-menubar .p-menubar-item.nav-active .p-menubar-item-link {
   font-weight: 600;
-  border-bottom: 2px solid #fff;
-  background: transparent !important;
-}
-
-/* Open submenu (PrimeNG adds p-menubar-item-active when dropdown is open) */
-.app-menubar .p-menubar-item.p-menubar-item-active > .p-menubar-item-link {
-  background: transparent !important;
-  color: var(--primary-color) !important;
 }
 
 /* Hide dropdown chevron arrows on top-level items */
