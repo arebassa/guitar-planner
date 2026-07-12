@@ -434,7 +434,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
       }
 
       .execution-skeleton__card {
-        max-width: 720px;
+        max-width: 960px;
         margin: 0 auto;
         width: 100%;
         display: flex;
