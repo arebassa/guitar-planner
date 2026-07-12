@@ -71,12 +71,12 @@ describe('RepertoireExecutionComponent', () => {
     expect(fixture.componentInstance.bpmProgress()).toBeNull()
   })
 
-  it('emits completed(null) — not auto-evaluatable — when the finish button is clicked', () => {
+  it('emits completed(null) — not auto-evaluatable — when finish() is called', () => {
     create({ version: 1, title: 'Test' })
     const emitted: (boolean | null)[] = []
     fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
 
-    fixture.componentInstance.onFinish()
+    fixture.componentInstance.finish()
 
     expect(emitted).toEqual([null])
   })

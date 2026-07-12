@@ -21,6 +21,7 @@ import { DegreesDrillService } from '../../application/degrees-drill.service'
 import type { DegreesDrill } from '../../domain/degrees-drill'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
+import { BeatCursorService } from '../shared/beat-cursor.service'
 
 const CHROMATIC = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
@@ -144,44 +145,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         flex-shrink: 0;
         flex-wrap: wrap;
       }
-      .rating-screen {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-        max-width: 480px;
-        margin: 0 auto;
-        padding: 24px 16px;
-        width: 100%;
-      }
-      .session-summary {
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .summary-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: var(--text-sm);
-      }
-      .summary-label {
-        color: var(--text-color-secondary);
-      }
-      .summary-value {
-        font-weight: 600;
-        color: var(--text-color);
-        font-family: var(--font-mono, monospace);
-      }
-      .mt-4 {
-        margin-top: 16px;
-      }
-      .w-full {
-        width: 100%;
-      }
       @media (max-width: 479px) {
         .chord-slot {
           min-width: 48px;
@@ -218,18 +181,10 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
               [text]="'degree_changes.execution.scale_load_error' | translate"
             />
           </div>
-        } @else if (phase() === 'executing') {
+        } @else {
           <div class="exec-screen">
             <div class="exec-header">
               <span class="exec-title">{{ drill.name }}</span>
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-stop-circle"
-                [pTooltip]="'degree_changes.execution.finish' | translate"
-                tooltipPosition="bottom"
-                (onClick)="finishEarly()"
-              />
             </div>
 
             <div class="chord-chart-wrapper">
@@ -273,29 +228,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
               }
             </div>
           </div>
-        } @else if (phase() === 'rating') {
-          <div class="rating-screen">
-            <div class="session-summary">
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'degree_changes.execution.summary.chords_shown' | translate
-                }}</span>
-                <span class="summary-value">{{ chordsShown() }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">{{
-                  'degree_changes.execution.summary.sequences_shown' | translate
-                }}</span>
-                <span class="summary-value">{{ sequencesShown() }}</span>
-              </div>
-            </div>
-            <p-button
-              severity="primary"
-              styleClass="w-full mt-4"
-              [label]="'degree_changes.execution.back_to_practice' | translate"
-              (onClick)="emitCompleted()"
-            />
-          </div>
         }
       }
     </div>
@@ -307,26 +239,21 @@ export class DegreeChangesExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
-  @Input() finishRequest = 0
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly scaleService = inject(ScaleService)
   private readonly drillService = inject(DegreesDrillService)
   private readonly el = inject(ElementRef)
+  private readonly beatCursor = inject(BeatCursorService)
 
   readonly drill = signal<DegreesDrill | null>(null)
   readonly drillError = signal(false)
   readonly scale = signal<Scale | null>(null)
   readonly scaleLoading = signal(true)
 
-  readonly phase = signal<'executing' | 'rating'>('executing')
-
   readonly sequence = signal<DegreeInfo[]>([])
   readonly cursorIndex = signal(0)
   readonly hintsVisible = signal(false)
-
-  readonly chordsShown = signal(0)
-  readonly sequencesShown = signal(0)
 
   readonly availableDegreeInfos = computed<DegreeInfo[]>(() => {
     const s = this.scale()
@@ -371,11 +298,11 @@ export class DegreeChangesExecutionComponent
       this.drillError.set(true)
       return
     }
-    void this.loadScale()
+    await this.loadScale()
   }
 
   ngOnDestroy(): void {
-    this.stopBpmTimer()
+    this.beatCursor.stop()
     document.removeEventListener('keydown', this.onKeydown)
   }
 
@@ -405,27 +332,27 @@ export class DegreeChangesExecutionComponent
   }
 
   private startBpmTimer(): void {
-    this.stopBpmTimer()
-    const intervalMs = (60 / (this.bpm || 60)) * this.drill()!.beatsPerChord * 1000
-    this.bpmIntervalId = setInterval(() => this.advanceChord(), intervalMs)
-  }
-
-  private stopBpmTimer(): void {
-    if (this.bpmIntervalId !== null) {
-      clearInterval(this.bpmIntervalId)
-      this.bpmIntervalId = null
-    }
+    // itemCount: 1 makes the cursor "advance" (fire onAdvance) every
+    // beatsPerChord beats forever — this component tracks its own
+    // sequence/cursorIndex state in advanceChord(), so the service's own
+    // index is unused, it's purely a metronome tick here. No beat dots in
+    // this UI, so onBeat is a no-op.
+    this.beatCursor.start({
+      bpm: this.bpm || 60,
+      itemCount: 1,
+      beatsPerItem: this.drill()!.beatsPerChord,
+      loop: true,
+      onBeat: () => {},
+      onAdvance: () => this.advanceChord(),
+    })
   }
 
   advanceChord(): void {
-    this.chordsShown.update((n) => n + 1)
     if (this.cursorIndex() >= this.drill()!.sequenceLength - 1) {
-      this.sequencesShown.update((n) => n + 1)
       this.generateSequence()
-      this.scrollActiveToCenter()
-      return
+    } else {
+      this.cursorIndex.update((n) => n + 1)
     }
-    this.cursorIndex.update((n) => n + 1)
     this.scrollActiveToCenter()
   }
 
@@ -441,20 +368,28 @@ export class DegreeChangesExecutionComponent
     this.hintsVisible.update((v) => !v)
   }
 
-  finishEarly(): void {
-    this.stopBpmTimer()
-    this.chordsShown.update((n) => n + 1)
+  finish(): void {
+    this.beatCursor.stop()
     this.completed.emit(null)
   }
 
-  emitCompleted(): void {
-    this.completed.emit(null)
+  /** No-op when advanceMode is 'manual' (nothing is running to pause). */
+  pause(): void {
+    this.beatCursor.pause()
+  }
+
+  resume(): void {
+    this.beatCursor.resume()
+  }
+
+  isPaused(): boolean {
+    return this.beatCursor.isPaused()
   }
 
   private readonly onKeydown = (e: KeyboardEvent): void => {
     const target = e.target as HTMLElement | null
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
-    if (this.phase() !== 'executing') return
+    if (this.drillError() || this.scaleLoading() || !this.scale()) return
     const key = this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote
     if (matchesKey(e, key)) {
       e.preventDefault()

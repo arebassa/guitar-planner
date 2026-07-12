@@ -92,16 +92,14 @@ div.repertoire-execution
       i.pi.pi-wave-pulse
       span {{ currentBpm }} bpm
 
-  div.repertoire-execution__footer
-    p-button
-      [label]: 'repertoire.execution.finish' | translate
-      (onClick): onFinish()
 ```
+
+> **Corrección (issue #333, ADR-0044)**: el `div.repertoire-execution__footer` con el botón "Terminar" se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar" para todos los tipos.
 
 ## Interactions
 
 - **ngOnInit()**: si `payload.status` es una cadena no vacía, llama `catalogSvc.getValues('repertoire_status')`, busca la entrada cuyo `key === payload.status` y guarda su `i18nKey` en `statusI18nKey`. Si no hay `status`, o la entrada no se encuentra, `statusI18nKey` queda `null` y la fila de estado no se muestra.
-- **onFinish()**: `this.completed.emit(null)`. `null` porque `repertoire` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa (no hay botones "Lo conseguí"/"No lo conseguí" propios de este componente).
+- **finish()**: `this.completed.emit(null)`. `null` porque `repertoire` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa. Llamado por el botón "Terminar" del shell compartido.
 
 ## Layout
 
@@ -110,8 +108,6 @@ div.repertoire-execution        // display: flex; flex-direction: column; gap: 2
   div.repertoire-header         // display: flex; flex-direction: column; gap: 4px;
   div.status-row
   div.bpm-progress | div.bpm-solo
-  div.repertoire-execution__footer   // display: flex; justify-content: center; margin-top: 8px;
-    p-button
 ```
 
 `.bpm-progress__values`: fila centrada — `currentBpm` (grande, `--primary-color`) → flecha → `targetBpm` (gris secundario).
@@ -212,11 +208,6 @@ Si el payload no trae `status`, no se muestra la fila de estado. Si no trae ni `
   font-size: var(--text-lg);
   color: var(--text-color-secondary);
 }
-.repertoire-execution__footer {
-  display: flex;
-  justify-content: center;
-  margin-top: 8px;
-}
 
 @media (max-width: 479px) {
   .bpm-progress__values {
@@ -229,10 +220,11 @@ Si el payload no trae `status`, no se muestra la fila de estado. Si no trae ni `
 
 | Key                                | Spanish           |
 | ---------------------------------- | ----------------- |
-| `repertoire.execution.finish`      | Terminar          |
 | `exercise.repertoire.field.status` | Estado de trabajo |
 
 `catalog.repertoire_status.*` (reading/memorization/cleaning/tempo/interpretation/maintenance) ya existen — provienen del propio `CatalogValue` sembrado (`backend/prisma/seed.ts`), no se redefinen aquí.
+
+`repertoire.execution.finish` was removed (issue #333) — the "Terminar" trigger is now the shell's generic `execution.action.finish`.
 
 ## Validation
 

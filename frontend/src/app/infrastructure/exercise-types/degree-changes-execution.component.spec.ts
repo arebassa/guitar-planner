@@ -18,6 +18,8 @@ const DRILL: DegreesDrill = {
   createdAt: '2026-07-05T00:00:00.000Z',
 }
 
+const BPM_DRILL: DegreesDrill = { ...DRILL, id: 'drill-2', advanceMode: 'bpm' }
+
 const SCALE: Scale = {
   id: 'scale-1',
   root: 'C',
@@ -39,8 +41,8 @@ describe('DegreeChangesExecutionComponent', () => {
   let fixture: ComponentFixture<DegreeChangesExecutionComponent>
   let drillSvc: { getById: Mock<() => Promise<DegreesDrill>> }
 
-  function create(payload: Record<string, unknown>) {
-    drillSvc = { getById: vi.fn<() => Promise<DegreesDrill>>().mockResolvedValue(DRILL) }
+  function create(payload: Record<string, unknown>, drill: DegreesDrill = DRILL) {
+    drillSvc = { getById: vi.fn<() => Promise<DegreesDrill>>().mockResolvedValue(drill) }
     const scaleSvc: { getById: Mock<() => Promise<Scale>> } = {
       getById: vi.fn<() => Promise<Scale>>().mockResolvedValue(SCALE),
     }
@@ -79,7 +81,7 @@ describe('DegreeChangesExecutionComponent', () => {
     expect(fixture.componentInstance.drillError()).toBe(true)
   })
 
-  it('emits completed(null) when finishing early', async () => {
+  it('emits completed(null) when finishing', async () => {
     create({ version: 1, degreesDrillId: 'drill-1' })
     await fixture.whenStable()
     fixture.detectChanges()
@@ -87,21 +89,27 @@ describe('DegreeChangesExecutionComponent', () => {
     const emitted: (boolean | null)[] = []
     fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
 
-    fixture.componentInstance.finishEarly()
+    fixture.componentInstance.finish()
 
     expect(emitted).toEqual([null])
   })
 
-  it('emits completed(null) from the rating screen', async () => {
-    create({ version: 1, degreesDrillId: 'drill-1' })
+  it('supports pause/resume via the shared BeatCursorService in bpm advance mode', async () => {
+    create({ version: 1, degreesDrillId: 'drill-2' }, BPM_DRILL)
     await fixture.whenStable()
+    // ngOnInit's async chain (loadScale -> startBpmTimer) isn't awaited by
+    // Angular's own lifecycle invocation (it doesn't know ngOnInit returned a
+    // promise) — whenStable() alone is unreliable here, so also flush a
+    // macrotask tick to let it settle before asserting.
+    await new Promise((resolve) => setTimeout(resolve, 0))
     fixture.detectChanges()
 
-    const emitted: (boolean | null)[] = []
-    fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
+    expect(fixture.componentInstance.isPaused()).toBe(false)
 
-    fixture.componentInstance.emitCompleted()
+    fixture.componentInstance.pause()
+    expect(fixture.componentInstance.isPaused()).toBe(true)
 
-    expect(emitted).toEqual([null])
+    fixture.componentInstance.resume()
+    expect(fixture.componentInstance.isPaused()).toBe(false)
   })
 })

@@ -9,7 +9,9 @@
 
 ## Purpose
 
-Componente de ejecución del tipo `free`. Sin contenido interactivo propio — el ejercicio se practica físicamente sin ninguna guía en pantalla (las instrucciones y el criterio de éxito ya los muestra `ExerciseExecutionShellComponent` por encima). Su única función es ofrecer un botón para indicar que el usuario ha terminado de practicar, lo que revela el formulario de Valoración/Notas en la carcasa. Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
+Componente de ejecución del tipo `free`. Sin contenido interactivo propio — el ejercicio se practica físicamente sin ninguna guía en pantalla (las instrucciones y el criterio de éxito ya los muestra `ExerciseExecutionShellComponent` por encima). Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
+
+> **Corrección (issue #333, ADR-0044)**: el botón "Terminar" que este componente renderizaba se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar" para todos los tipos. El template del componente queda vacío (`template: \`\`\`\``); su única responsabilidad es implementar `finish(): void` para que el shell pueda invocarlo.
 
 ## Inputs / Outputs
 
@@ -27,28 +29,20 @@ Ninguno. El componente no tiene estado propio — no hay nada que practicar en p
 ## Template
 
 ```
-div.free-execution
-  p-button
-    [label]: 'free.execution.finish' | translate
-    (onClick): onFinish()
+(vacío — sin contenido propio, ver corrección de issue #333 más arriba)
 ```
 
 ## Interactions
 
-- **onFinish()**: `this.completed.emit(null)`. `null` porque `free` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa (`successCriteria`), no este componente.
+- **finish()**: `this.completed.emit(null)`. `null` porque `free` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa (`successCriteria`), no este componente. Llamado por el botón "Terminar" del shell compartido (ADR-0044).
 
 ## Layout
 
-```
-div.free-execution   // display: flex; align-items: center; justify-content: center; min-height: 200px; padding: 32px;
-  p-button
-```
-
-Contenedor centrado vertical y horizontalmente, con padding generoso — no hay nada más que mostrar, así que el botón simplemente ocupa el espacio disponible sin quedar pegado a otros elementos de la carcasa.
+Sin layout propio — el componente no renderiza nada.
 
 ## Responsive
 
-Sin comportamiento especial — mismo layout centrado en móvil y escritorio. El `p-button` usa su tamaño por defecto (no `full width`) en ambos casos.
+No aplica.
 
 ## Loading state
 
@@ -60,21 +54,11 @@ No aplica.
 
 ## CSS classes
 
-```css
-.free-execution {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-  padding: 32px;
-}
-```
+Ninguna.
 
 ## i18n keys
 
-| Key                     | Spanish  |
-| ----------------------- | -------- |
-| `free.execution.finish` | Terminar |
+Ninguna propia — usa la clave compartida `execution.action.finish` del shell (issue #333).
 
 ## Validation
 

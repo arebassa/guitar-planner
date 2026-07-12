@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
+import { Tooltip } from 'primeng/tooltip'
 import { CriteriaListExecutionComponent } from './criteria-list-execution.component'
 import { CriterionBpmTargetComponent } from './criterion-bpm-target.component'
 import { CriterionConsecutiveComponent } from './criterion-consecutive.component'
@@ -15,6 +16,7 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
   imports: [
     TranslatePipe,
     Button,
+    Tooltip,
     CriteriaListExecutionComponent,
     CriterionBpmTargetComponent,
     CriterionConsecutiveComponent,
@@ -271,6 +273,19 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
             (onClick)="done.emit()"
           />
         }
+        @if (showFinishButton) {
+          <p-button [label]="'execution.action.finish' | translate" (onClick)="finish.emit()" />
+        }
+        @if (showPauseButton) {
+          <p-button
+            [text]="true"
+            severity="secondary"
+            [icon]="paused ? 'pi pi-play' : 'pi pi-pause'"
+            [pTooltip]="(paused ? 'execution.action.resume' : 'execution.action.pause') | translate"
+            tooltipPosition="bottom"
+            (onClick)="pauseToggle.emit()"
+          />
+        }
         <p-button
           [text]="true"
           severity="secondary"
@@ -298,9 +313,14 @@ export class ExerciseExecutionShellComponent {
   @Input() doneDisabled = false
   @Input() doneLabelKey = 'execution.action.register'
   @Input() skipLabelKey = 'execution.action.skip'
+  @Input() showFinishButton = false
+  @Input() showPauseButton = false
+  @Input() paused = false
 
   @Output() readonly done = new EventEmitter<void>()
   @Output() readonly skip = new EventEmitter<void>()
+  @Output() readonly finish = new EventEmitter<void>()
+  @Output() readonly pauseToggle = new EventEmitter<void>()
   @Output() readonly criteriaMetChange = new EventEmitter<boolean>()
   @Output() readonly repCountChange = new EventEmitter<number>()
   @Output() readonly checklistResult = new EventEmitter<{

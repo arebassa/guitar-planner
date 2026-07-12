@@ -17,12 +17,18 @@ const DRILL: SweepDrill = {
   createdAt: '2026-07-05T00:00:00.000Z',
 }
 
+const COUNTDOWN_DRILL: SweepDrill = {
+  ...DRILL,
+  id: 'sweep-2',
+  timer: { mode: 'countdown', seconds: 10 },
+}
+
 describe('FretboardSweepExecutionComponent', () => {
   let fixture: ComponentFixture<FretboardSweepExecutionComponent>
   let sweepSvc: { getById: Mock<() => Promise<SweepDrill>> }
 
-  function create(payload: Record<string, unknown>) {
-    sweepSvc = { getById: vi.fn<() => Promise<SweepDrill>>().mockResolvedValue(DRILL) }
+  function create(payload: Record<string, unknown>, drill: SweepDrill = DRILL) {
+    sweepSvc = { getById: vi.fn<() => Promise<SweepDrill>>().mockResolvedValue(drill) }
     TestBed.configureTestingModule({
       imports: [FretboardSweepExecutionComponent],
       providers: [
@@ -57,7 +63,7 @@ describe('FretboardSweepExecutionComponent', () => {
     expect(fixture.componentInstance.drillError()).toBe(true)
   })
 
-  it('emits completed(null) when finishing early', async () => {
+  it('emits completed(null) when finishing', async () => {
     create({ version: 1, sweepDrillId: 'sweep-1' })
     await fixture.whenStable()
     fixture.detectChanges()
@@ -65,21 +71,23 @@ describe('FretboardSweepExecutionComponent', () => {
     const emitted: (boolean | null)[] = []
     fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
 
-    fixture.componentInstance.finishEarly()
+    fixture.componentInstance.finish()
 
     expect(emitted).toEqual([null])
   })
 
-  it('emits completed(null) from the rating screen', async () => {
-    create({ version: 1, sweepDrillId: 'sweep-1' })
+  it('supports pause/resume via CountdownTimerService in countdown timer mode', async () => {
+    create({ version: 1, sweepDrillId: 'sweep-2' }, COUNTDOWN_DRILL)
     await fixture.whenStable()
     fixture.detectChanges()
 
-    const emitted: (boolean | null)[] = []
-    fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
+    fixture.componentInstance.startExecution()
+    expect(fixture.componentInstance.isPaused()).toBe(false)
 
-    fixture.componentInstance.emitCompleted()
+    fixture.componentInstance.pause()
+    expect(fixture.componentInstance.isPaused()).toBe(true)
 
-    expect(emitted).toEqual([null])
+    fixture.componentInstance.resume()
+    expect(fixture.componentInstance.isPaused()).toBe(false)
   })
 })

@@ -15,7 +15,9 @@ Drive an interactive chord-progression practice: a tempo-locked cursor advances 
 
 Structurally a sibling of **`chord-changes-execution`** — same 3-phase self-contained shell (`loading/preparation/executing/rating`), ms beat-timer (4 beats/step, visual-only, BPM fallback 60), same page-branch wiring. This spec only details the differences. Degree resolution reuses **`degree-resolver.utils`**; the strumming render reuses **`strumming-pattern-diagram`** and the load pattern of **`chord-progression-screen-renderer`**.
 
-> **Corrección (issue #306)**: la sección "Rating" más abajo (`successCriterion`/`criterionResult`/`emitResult`) describe un diseño que nunca coincidió con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente. La fase `'rating'` real de este componente solo muestra un resumen (`loopsCompleted`) y un botón "Volver a la práctica" que emite `completed`. El input `finishRequest` y el ciclo `ngOnChanges` descritos en versiones previas de este spec ya no existen: el componente posee su propio disparador de fin (`finishEarly()`, botón de stop en la cabecera) y emite `completed` directamente.
+> **Corrección (issue #306)**: la sección "Rating" más abajo (`successCriterion`/`criterionResult`/`emitResult`) describe un diseño que nunca coincidió con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente.
+>
+> **Corrección (issue #333, ADR-0044)**: la fase `'rating'` era código muerto (`phase.set('rating')` nunca se llamaba) y se eliminó junto con `loopsCompleted` y el botón "Volver a la práctica". El botón de stop en `.exec-header` (`finish_early`/`finishEarly()`) también se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar", y el componente implementa `finish(): void`, `pause()`/`resume()`/`isPaused()`. El `setInterval` manual del beat timer fue reemplazado por el servicio compartido `BeatCursorService`.
 
 ## State
 
@@ -77,7 +79,7 @@ div.cp-execution
       div.exec-header
         span.pos-counter  {{ cursorIndex() + 1 }} / {{ degrees.length }}
         p-select.header-key [options]="keyOptions" [ngModel]="selectedKey()" (onChange)="selectedKey.set($event.value)"   // live transpose
-        p-button [text] icon="pi pi-stop-circle" [pTooltip]:'chord_progression.execution.finish_early' (onClick): finishEarly()
+        ── (finish button removed — now shared shell footer, see ADR-0044) ──
 
       div.current-chord
         span.chord-roman     {{ roman(current()!) }}
@@ -97,18 +99,18 @@ div.cp-execution
 
       div.criterion-section  → (IDENTICAL @switch block to chord-changes-execution; namespace 'chord_progression.execution.bpm_reference')
 
-  @else if (phase() === 'rating')
-    // IDENTICAL to chord-changes-execution's rating phase, namespace 'chord_progression.execution.*'
-    // summary.loops = loopsCompleted(); auto-result for repetitions/consecutive; manual met/not-met for free/bpm_target
 ```
+
+`'rating'` phase removed (issue #333) — was unreachable dead code.
 
 ## Interactions
 
 - **`ngOnInit()`** (async): `selectedKey.set(this.mode === 'minor' ? 'A' : 'C')`; if `strummingRef` present, `strummingSvc.getById(strummingRef)` → `strummingPattern.set(result)` (on error leave null — the diagram section is simply omitted, non-fatal); `phase.set('preparation')`.
-- **`startExecution()`**: `cursorIndex.set(0)`, `beat.set(0)`, `phase.set('executing')`, start the beat timer.
-- **beat timer** (`setInterval(60000 / effectiveBpm)`): `beat++`; at `beat() >= beatsPerChord` → `beat.set(0)`, `cursorIndex.update(i => (i + 1) % degrees.length)`, and `loopsCompleted.update(n => n + 1)` when wrapping to 0.
+- **`startExecution()`**: `cursorIndex.set(0)`, `beat.set(0)`, `phase.set('executing')`, `beatCursor.start({ bpm: effectiveBpm, itemCount: degrees.length, beatsPerItem: beatsPerChord, loop: true, onBeat, onAdvance })` via the shared `BeatCursorService`.
 - **key change** (prep or header `p-select`): `selectedKey.set(value)` — the `concrete()` derivations re-resolve live; the cursor/beat are unaffected.
-- **`finishEarly()`** / **`emitResult(met)`** / **`ngOnDestroy()`**: identical to `chord-changes-execution` (clear timer; emit; cleanup).
+- **`finish()`**: `beatCursor.stop()`, `completed.emit(null)`. Called by the shared shell's "Terminar" button (ADR-0044).
+- **`pause()`/`resume()`/`isPaused()`**: delegate directly to `beatCursor`.
+- **`ngOnDestroy()`**: `beatCursor.stop()`.
 
 No keyboard handling here — the criterion widgets own their keys; there is no manual step (contrast: the key `p-select` is the only executing-phase control besides Terminar).
 
@@ -224,17 +226,16 @@ New `chord_progression.execution.*` namespace (mirrors `chord_changes.execution.
 | `chord_progression.execution.beats_hint`             | 4 pulsos por grado      |
 | `chord_progression.execution.key`                    | Tonalidad               |
 | `chord_progression.execution.start`                  | Empezar                 |
-| `chord_progression.execution.finish_early`           | Terminar                |
 | `chord_progression.execution.next_label`             | Siguiente               |
 | `chord_progression.execution.bpm_reference`          | BPM de referencia:      |
-| `chord_progression.execution.summary.loops`          | Vueltas completadas     |
 | `chord_progression.execution.summary.correct`        | Correctas               |
 | `chord_progression.execution.summary.best_streak`    | Mejor racha             |
 | `chord_progression.execution.criterion_met`          | Criterio cumplido       |
 | `chord_progression.execution.criterion_not_met`      | Criterio no cumplido    |
 | `chord_progression.execution.met`                    | Lo conseguí             |
 | `chord_progression.execution.not_met`                | No lo conseguí          |
-| `chord_progression.execution.back_to_practice`       | Volver a la práctica    |
+
+`finish_early`, `summary.loops` and `back_to_practice` were removed (issue #333) — the "Terminar" trigger is now the shell's generic `execution.action.finish`.
 
 ## Validation
 

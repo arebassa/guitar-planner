@@ -21,9 +21,11 @@ export type ExerciseType = (typeof EXERCISE_TYPES)[number]
  * given just `payload` (plus the exercise-level `bpm`/`keybindings`), the
  * component loads any referenced data itself (drill, scale...) via injected
  * services — the same convention `screenComponent`/`pdfComponent` already
- * follow. Owns its own "finish" trigger and emits `completed` when the user is
- * done; `practice-execution-page` only shows the rating/notes form and its
- * generic "Hecho" submit action after that. See ADR-0042.
+ * follow. Owns its own finish/pause logic (what to clean up, when it's
+ * actually done) but the *button* lives in the shared execution shell, not in
+ * the component itself — `practice-execution-page` calls `finish()`/`pause()`/
+ * `resume()` on the active instance from the shell's shared controls. See
+ * ADR-0042, ADR-0044.
  */
 export interface ExerciseExecutionComponent {
   payload: Record<string, unknown>
@@ -33,6 +35,16 @@ export interface ExerciseExecutionComponent {
    *  criterion was met when the component can auto-evaluate it, `null`
    *  otherwise (criterion is then confirmed manually via the shared widget). */
   readonly completed: EventEmitter<boolean | null>
+  /** Called when the user clicks the shared shell's "Terminar" button. Must
+   *  do any of its own cleanup (stop a timer, stop a metronome...) and emit
+   *  `completed`. */
+  finish(): void
+  /** Implement only if the component has something to pause (a running
+   *  timer/cursor). When present, the shell shows a pause/resume button. */
+  pause?(): void
+  resume?(): void
+  /** Current pause state, read by the shell to pick the pause/resume icon. */
+  isPaused?(): boolean
 }
 
 export interface ExerciseTypePlugin {

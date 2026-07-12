@@ -320,25 +320,6 @@ function toVexKey(pitch: string): string {
                 tooltipPosition="bottom"
                 (onClick)="showFretboard.update((v) => !v)"
               />
-              <p-button
-                [text]="true"
-                severity="secondary"
-                [icon]="paused() ? 'pi pi-play' : 'pi pi-pause'"
-                [pTooltip]="
-                  (paused() ? 'sight_reading.execution.resume' : 'sight_reading.execution.pause')
-                    | translate
-                "
-                tooltipPosition="bottom"
-                (onClick)="togglePause()"
-              />
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-stop-circle"
-                [pTooltip]="'sight_reading.execution.finish_early' | translate"
-                tooltipPosition="bottom"
-                (onClick)="finishReading()"
-              />
             </div>
           </div>
 
@@ -499,17 +480,21 @@ export class SightReadingExecutionComponent
     this.completed.emit(null)
   }
 
-  togglePause(): void {
-    if (this.paused()) {
-      this.metronome.resume()
-      this.paused.set(false)
-    } else {
-      this.metronome.pause()
-      this.paused.set(true)
-    }
+  pause(): void {
+    this.metronome.pause()
+    this.paused.set(true)
   }
 
-  finishReading(): void {
+  resume(): void {
+    this.metronome.resume()
+    this.paused.set(false)
+  }
+
+  isPaused(): boolean {
+    return this.paused()
+  }
+
+  finish(): void {
     this.metronome.stop()
     this.completed.emit(null)
   }

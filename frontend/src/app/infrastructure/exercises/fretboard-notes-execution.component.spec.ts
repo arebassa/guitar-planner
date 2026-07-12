@@ -34,23 +34,20 @@ describe('FretboardNotesExecutionComponent', () => {
     expect(fixture.componentInstance.typedPayload.strings).toEqual([1, 2, 3])
   })
 
-  it('no longer accepts a finishRequest input — the component owns its own finish trigger instead', () => {
-    // The component's own "Terminar" button (endSession) moves it to the
-    // results phase; only from there does it emit `completed`.
-    create()
-    fixture.componentInstance.endSession()
-    fixture.detectChanges()
-    expect(fixture.componentInstance.phase()).toBe('results')
-  })
-
-  it('emits completed when finishing from the results screen', () => {
+  it('finish() first shows the results phase, only completing on a second call', () => {
+    // The shared shell's "Terminar" button calls finish() — the first call
+    // moves it to the results phase (shows accuracy/streak summary); only a
+    // second call (clicking "Terminar" again) actually emits `completed`.
     create()
     const emitted: (boolean | null)[] = []
     fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
 
-    fixture.componentInstance.endSession()
-    fixture.componentInstance.finishWithCriteria(null)
+    fixture.componentInstance.finish()
+    fixture.detectChanges()
+    expect(fixture.componentInstance.phase()).toBe('results')
+    expect(emitted).toEqual([])
 
+    fixture.componentInstance.finish()
     expect(emitted).toEqual([null])
   })
 })

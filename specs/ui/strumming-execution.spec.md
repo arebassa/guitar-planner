@@ -58,17 +58,14 @@ div.strumming-execution
   @if loadError()
     p-message severity="error"
       → 'strumming.execution.load_error' | translate
-
-  div.strumming-execution__footer
-    p-button
-      [label]: 'strumming.execution.finish' | translate
-      (onClick): onFinish()
 ```
+
+> **Corrección (issue #333, ADR-0044)**: el `div.strumming-execution__footer` con el botón "Terminar" se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar" para todos los tipos.
 
 ## Interactions
 
 - **ngOnInit()**: lee `payload`. Si `payload.version === 2` y `payload.strummingPatternId` es string, llama `strummingSvc.getById(id)`; en caso de error, `loadError.set(true)`. Si no, y `payload.pattern` es un array, adapta el patrón embebido inline (sin llamada a red). Si no encaja ninguno de los dos casos, `loadError.set(true)`.
-- **onFinish()**: `this.completed.emit(null)`. `null` porque `strumming` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa.
+- **finish()**: `this.completed.emit(null)`. `null` porque `strumming` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa. Llamado por el botón "Terminar" del shell compartido.
 
 ## Layout
 
@@ -76,8 +73,6 @@ div.strumming-execution
 div.strumming-execution        // display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 32px;
   app-strumming-pattern-diagram
   p-message
-  div.strumming-execution__footer   // display: flex; justify-content: center;
-    p-button
 ```
 
 ## Responsive
@@ -86,11 +81,11 @@ Sin comportamiento especial — el diagrama ya es responsive por sí mismo (`app
 
 ## Loading state
 
-Mientras `strummingPattern()` es `null` y `loadError()` es `false` (carga v2 en curso), no se muestra nada más que el botón "Terminar" — no hay skeleton dedicado, coherente con lo que ya hacía la página antes de esta migración.
+Mientras `strummingPattern()` es `null` y `loadError()` es `false` (carga v2 en curso), no se muestra nada — no hay skeleton dedicado, coherente con lo que ya hacía la página antes de esta migración. El botón "Terminar" del shell sigue disponible en todo momento.
 
 ## Empty states
 
-Si `loadError()` es `true`, se muestra el mensaje de error en vez del diagrama; el botón "Terminar" sigue disponible.
+Si `loadError()` es `true`, se muestra el mensaje de error en vez del diagrama; el botón "Terminar" del shell sigue disponible.
 
 ## CSS classes
 
@@ -102,18 +97,15 @@ Si `loadError()` es `true`, se muestra el mensaje de error en vez del diagrama; 
   gap: 24px;
   padding: 32px;
 }
-.strumming-execution__footer {
-  display: flex;
-  justify-content: center;
-}
 ```
 
 ## i18n keys
 
 | Key                              | Spanish                                |
 | -------------------------------- | -------------------------------------- |
-| `strumming.execution.finish`     | Terminar                               |
 | `strumming.execution.load_error` | No se pudo cargar el patrón de rasgueo |
+
+`strumming.execution.finish` was removed (issue #333) — the "Terminar" trigger is now the shell's generic `execution.action.finish`.
 
 ## Validation
 

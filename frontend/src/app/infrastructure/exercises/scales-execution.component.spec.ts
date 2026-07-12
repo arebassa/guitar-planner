@@ -72,7 +72,7 @@ describe('ScalesExecutionComponent', () => {
     expect(fixture.componentInstance.error()).toBe(true)
   })
 
-  it('emits completed(null) — not auto-evaluatable — when the finish button is clicked', async () => {
+  it('emits completed(null) — not auto-evaluatable — when finish() is called', async () => {
     create({ version: 1, scaleId: 'scale-1', displayMode: 'note', direction: 'both' })
     await fixture.whenStable()
     fixture.detectChanges()
@@ -80,7 +80,7 @@ describe('ScalesExecutionComponent', () => {
     const emitted: (boolean | null)[] = []
     fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
 
-    fixture.componentInstance.onFinish()
+    fixture.componentInstance.finish()
 
     expect(emitted).toEqual([null])
   })

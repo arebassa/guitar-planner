@@ -83,29 +83,22 @@ get directionLabel(): string  // mapea payload.direction a 'Ascendente' | 'Desce
           [scaleType]: scale()!.scaleType
           size: "lg"
 
-  div.scales-execution__footer
-    p-button
-      [label]: 'scales.execution.finish' | translate
-      (onClick): onFinish()
 ```
+
+> **Corrección (issue #333, ADR-0044)**: el `div.scales-execution__footer` con el botón "Terminar" se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar" para todos los tipos.
 
 ## Interactions
 
 - **ngOnInit()**: sin cambios respecto al comportamiento actual — lee `payload.displayMode` (si existe, lo aplica a `currentDisplayMode`), y `payload.scaleId`; si falta, `error.set(true)`. Si existe, `scaleService.getById(id)`; en caso de fallo, `error.set(true)`. Siempre `loading.set(false)` al finalizar.
-- **onFinish()** (nuevo): `this.completed.emit(null)`. `null` porque `scales` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa.
+- **finish()**: `this.completed.emit(null)`. `null` porque `scales` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa. Llamado por el botón "Terminar" del shell compartido.
 
 ## Layout
 
-Sin cambios en el layout existente (header, toggle, fingerings). Se añade el footer:
-
-```
-div.scales-execution__footer   // display: flex; justify-content: center; margin-top: 24px;
-  p-button
-```
+Sin cambios en el layout existente (header, toggle, fingerings). Ya no hay footer propio.
 
 ## Responsive
 
-Sin comportamiento especial nuevo — el footer usa el mismo patrón que `free-execution`/`strumming-execution` (botón centrado, tamaño por defecto en ambos breakpoints).
+Sin comportamiento especial.
 
 ## Loading state
 
@@ -117,22 +110,15 @@ Sin cambios — `div.error` con `exercise.scales.load_error` si `error()` es `tr
 
 ## CSS classes
 
-Todas las clases existentes (`.header`, `.scale-name`, `.badges`, `.badge`, `.badge.dir`, `.display-toggle`, `.toggle-btn`, `.toggle-btn.active`, `.fingerings`, `.fingering-block`, `.fingering-title`, `.loading`, `.error`) se mantienen sin cambios. Se añade:
-
-```css
-.scales-execution__footer {
-  display: flex;
-  justify-content: center;
-  margin-top: 24px;
-}
-```
+Todas las clases existentes (`.header`, `.scale-name`, `.badges`, `.badge`, `.badge.dir`, `.display-toggle`, `.toggle-btn`, `.toggle-btn.active`, `.fingerings`, `.fingering-block`, `.fingering-title`, `.loading`, `.error`) se mantienen sin cambios. `.scales-execution__footer` se eliminó junto con el botón "Terminar".
 
 ## i18n keys
 
 | Key                          | Spanish                    |
 | ---------------------------- | -------------------------- |
-| `scales.execution.finish`    | Terminar                   |
 | `exercise.scales.load_error` | ya existente — sin cambios |
+
+`scales.execution.finish` was removed (issue #333) — the "Terminar" trigger is now the shell's generic `execution.action.finish`.
 
 ## Validation
 

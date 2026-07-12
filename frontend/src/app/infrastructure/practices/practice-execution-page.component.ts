@@ -603,11 +603,16 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               [actualBpm]="actualBpm()"
               [keybindings]="keybindings()"
               [showDoneButton]="!hasDynamicExecutionComponent() || dynamicExecutionCompleted()"
+              [showFinishButton]="hasDynamicExecutionComponent() && !dynamicExecutionCompleted()"
+              [showPauseButton]="showPauseExecutionButton()"
+              [paused]="executionPaused()"
               (criteriaMetChange)="criteriaMet.set($event)"
               (repCountChange)="repCount.set($event)"
               (checklistResult)="onChecklistResult($event)"
               (done)="onDoneClicked()"
               (skip)="skipExercise()"
+              (finish)="onFinishExecution()"
+              (pauseToggle)="onPauseToggleExecution()"
             >
               <ng-container ngProjectAs="[exercise-content]">
                 @if (hasDynamicExecutionComponent()) {
@@ -898,6 +903,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
       this.destroyDynamicComponent()
       this.dynamicExecutionCompleted.set(false)
+      this.executionPaused.set(false)
       this.dynamicComponentExerciseId = pe.id
       const ref = host.createComponent(executionComponent)
       ref.setInput('payload', pe.snapshotPayload ?? {})
@@ -906,16 +912,34 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       this.dynamicComponentSub = ref.instance.completed.subscribe(() =>
         this.dynamicExecutionCompleted.set(true),
       )
-      this.dynamicComponentRef = ref
+      this.dynamicComponentRef.set(ref)
     })
   }
 
   private destroyDynamicComponent(): void {
     this.dynamicComponentSub?.unsubscribe()
     this.dynamicComponentSub = null
-    this.dynamicComponentRef?.destroy()
-    this.dynamicComponentRef = null
+    this.dynamicComponentRef()?.destroy()
+    this.dynamicComponentRef.set(null)
     this.dynamicComponentExerciseId = null
+  }
+
+  /** Called by the shared shell's "Terminar" button — no per-type knowledge here. */
+  onFinishExecution(): void {
+    this.dynamicComponentRef()?.instance.finish()
+  }
+
+  /** Called by the shared shell's pause/resume button. */
+  onPauseToggleExecution(): void {
+    const instance = this.dynamicComponentRef()?.instance
+    if (!instance) return
+    if (this.executionPaused()) {
+      instance.resume?.()
+      this.executionPaused.set(false)
+    } else {
+      instance.pause?.()
+      this.executionPaused.set(true)
+    }
   }
 
   readonly practice = signal<Practice | null>(null)
@@ -994,7 +1018,19 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     if (!pe?.snapshotExerciseType) return false
     return !!this.exerciseTypeRegistry.resolve(pe.snapshotExerciseType)?.executionComponent
   })
-  private dynamicComponentRef: ComponentRef<ExerciseExecutionComponent> | null = null
+  private readonly dynamicComponentRef = signal<ComponentRef<ExerciseExecutionComponent> | null>(
+    null,
+  )
+  readonly executionPaused = signal(false)
+  readonly showPauseExecutionButton = computed(() => {
+    const instance = this.dynamicComponentRef()?.instance
+    return (
+      this.hasDynamicExecutionComponent() &&
+      !this.dynamicExecutionCompleted() &&
+      !!instance?.pause &&
+      !!instance?.resume
+    )
+  })
   private dynamicComponentExerciseId: string | null = null
   private dynamicComponentSub: Subscription | null = null
 

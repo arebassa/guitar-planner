@@ -17,7 +17,9 @@ Drive an interactive chord-changes practice: a tempo-locked cursor advances thro
 - Chord name/fingering resolution mirrors **`chord-changes-screen-renderer`**.
 - Fixed timing (4 beats/chord, BPM fallback 60, no manual advance, no audio) per **ADR-0039**.
 
-> **Corrección (issue #305)**: la sección "Rating" más abajo (`successCriterion`/`criterionResult`/`emitResult`) describe un diseño que nunca coincidió con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente. La fase `'rating'` real de este componente solo muestra un resumen (`loopsCompleted`) y un botón "Volver a la práctica" que emite `completed`.
+> **Corrección (issue #305)**: la sección "Rating" más abajo (`successCriterion`/`criterionResult`/`emitResult`) describe un diseño que nunca coincidió con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente.
+>
+> **Corrección (issue #333, ADR-0044)**: la fase `'rating'` descrita abajo era código muerto (`phase.set('rating')` nunca se llamaba) y se eliminó junto con `loopsCompleted` y el botón "Volver a la práctica". El botón de terminar (`finish_early`/`finishEarly()`) también se eliminó del `.exec-header` — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar", y el componente implementa `finish(): void` (para el `EventEmitter` `completed`), `pause()`/`resume()`/`isPaused()`. El `setInterval` manual del beat timer fue reemplazado por el servicio compartido `BeatCursorService` (`frontend/src/app/infrastructure/shared/beat-cursor.service.ts`), que ya soporta pausa/reanudación con compensación de tiempo transcurrido.
 
 ## State
 
@@ -90,9 +92,7 @@ div.cc-execution
     div.exec-screen
       div.exec-header
         span.pos-counter  {{ cursorIndex() + 1 }} / {{ sequence().length }}
-        p-button [text] icon="pi pi-stop-circle"
-          [pTooltip]: 'chord_changes.execution.finish_early' | translate
-          (onClick): finishEarly()
+        ── (finish button removed — now shared shell footer, see ADR-0044) ──
 
       div.current-chord
         span.chord-name  {{ current()!.name }}
@@ -120,27 +120,17 @@ div.cc-execution
           @case 'free'        → app-criterion-free [criterion]
           @case 'bpm_target'  → div.criterion-text-only  {{ 'chord_changes.execution.bpm_reference' | translate }} <span.bpm-value>{{ successCriterion.bpm }} bpm</span>
 
-  @else if (phase() === 'rating')
-    // IDENTICAL structure to fretboard-sweep-execution's rating phase:
-    div.rating-screen
-      div.session-summary
-        summary-row: 'chord_changes.execution.summary.loops' | translate → {{ loopsCompleted() }}
-        @if repetitions → summary-row 'chord_changes.execution.summary.correct' → criterionCount()
-        @if consecutive → summary-row 'chord_changes.execution.summary.best_streak' → criterionCount()
-      @if (repetitions || consecutive)   → auto-result: p-tag (met/not-met via criterionReached()) + p-button back_to_practice (onClick emitResult(criterionReached()))
-      @if (free || bpm_target)           → criterion-panel + rating-actions: not_met (emitResult(false)) / met (emitResult(true))
 ```
 
-Reuse the sweep rating i18n verbatim in the `chord_changes.execution.*` namespace (`criterion_met`, `criterion_not_met`, `met`, `not_met`, `back_to_practice`, `bpm_reference`).
+`'rating'` phase removed (issue #333) — was unreachable dead code.
 
 ## Interactions
 
 - **`ngOnInit()`** (async): resolve names (`chordService.search('')`) and fingerings (`fingeringService.getAll(chordId)` for each distinct pool chord with a non-null `fingeringId`, via `Promise.all`), build `poolFingeringByChord`; then **build the loop sequence** — use `snapshotSequence` if non-empty, else generate from the pool (`sequenceType==='sequential'` → pool order; `'random'` → shuffled; repeated/truncated to `randomSequenceLength`). If the pool is empty and no sequence can be built → `loadError.set(true)`. On success → `phase.set('preparation')`. A name/fingering fetch failure is non-fatal (names fall back to chordId) — only an empty sequence is an error.
-- **`startExecution()`**: `cursorIndex.set(0)`, `beat.set(0)`, `phase.set('executing')`, start the beat timer.
-- **beat timer** (`setInterval(60000 / effectiveBpm)`): each tick `beat.update(b => b + 1)`; when `beat() >= beatsPerChord` → `beat.set(0)` and `cursorIndex.update(i => (i + 1) % sequence().length)` (increment a `loopsCompleted` counter when wrapping to 0).
-- **`finishEarly()`**: clear the timer, `phase.set('rating')`.
-- **`emitResult(met)`**: `criterionResult.emit({ met })`.
-- **`ngOnDestroy()`**: clear the timer.
+- **`startExecution()`**: `cursorIndex.set(0)`, `beat.set(0)`, `phase.set('executing')`, `beatCursor.start({ bpm: effectiveBpm, itemCount: sequence().length, beatsPerItem: beatsPerChord, loop: true, onBeat, onAdvance })` via the shared `BeatCursorService`.
+- **`finish()`**: `beatCursor.stop()`, `completed.emit(null)`. Called by the shared shell's "Terminar" button (ADR-0044), not by an in-component button.
+- **`pause()`/`resume()`/`isPaused()`**: delegate directly to `beatCursor`.
+- **`ngOnDestroy()`**: `beatCursor.stop()`.
 
 No keyboard handling in this component itself — the criterion counter/consecutive widgets receive `keybindings` and handle their own keys (there is no manual chord advance).
 
@@ -273,18 +263,17 @@ New `chord_changes.execution.*` namespace (mirrors `fretboard_sweep.execution.*`
 | `chord_changes.execution.chords_in_sequence`  | acordes en la secuencia           |
 | `chord_changes.execution.beats_hint`          | 4 pulsos por acorde               |
 | `chord_changes.execution.start`               | Empezar                           |
-| `chord_changes.execution.finish_early`        | Terminar                          |
 | `chord_changes.execution.next_label`          | Siguiente                         |
 | `chord_changes.execution.bpm_reference`       | BPM de referencia:                |
-| `chord_changes.execution.summary.loops`       | Vueltas completadas               |
 | `chord_changes.execution.summary.correct`     | Correctas                         |
 | `chord_changes.execution.summary.best_streak` | Mejor racha                       |
 | `chord_changes.execution.criterion_met`       | Criterio cumplido                 |
 | `chord_changes.execution.criterion_not_met`   | Criterio no cumplido              |
 | `chord_changes.execution.met`                 | Lo conseguí                       |
 | `chord_changes.execution.not_met`             | No lo conseguí                    |
-| `chord_changes.execution.back_to_practice`    | Volver a la práctica              |
 | `chord_changes.execution.load_error`          | No se pudieron cargar los acordes |
+
+`finish_early`, `summary.loops` and `back_to_practice` were removed (issue #333) — the "Terminar" trigger is now the shell's generic `execution.action.finish` (see `specs/ui/practice-execution-page.spec.md`).
 
 ## Validation
 
