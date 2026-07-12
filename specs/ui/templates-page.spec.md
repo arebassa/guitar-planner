@@ -11,7 +11,7 @@
 
 Manages the library of Practice Templates: search, filter, view detail, create, edit, duplicate, and archive. No hierarchy (unlike Categories), so — per DESIGN.md's stated preference for `p-table` over cards for flat lists — the desktop view defaults to a table, with a grid-of-cards alternative behind a view toggle; the existing card-based list is kept as the mobile-only view. See issue #345 (`/grill-with-docs`, plus a follow-up round reopening the "no sidebar" decision) for the design discussion this spec resolves.
 
-> **Left Filter panel** (reversing the original "no sidebar" decision): once the "Mostrar archivadas" toggle sat awkwardly beneath the search bar with no other filtering, it was moved into a proper `<aside class="filter-panel">` alongside two new filter dimensions — duration buckets and block-count buckets — matching the Exercises/Chords convention (~240px, sticky, `border-right`, uppercase section titles, "Limpiar filtros" link).
+> **Left Filter panel** (reversing the original "no sidebar" decision): once the "Mostrar archivadas" toggle sat awkwardly beneath the search bar with no other filtering, it was moved into a proper `<aside class="filter-panel">` alongside two new filter dimensions — duration buckets and block-count buckets — matching the Exercises/Chords convention (~240px, sticky, no border on desktop, uppercase section titles, "Limpiar filtros" link).
 
 ## State
 
@@ -49,7 +49,7 @@ Boundaries were chosen from observed seed data (durations 5/15/30/45/60, block c
 ```
 div.templates-layout                            // flex row: aside + main-area
   @if !selected()
-    aside.filter-panel                           // ~240px, sticky, border-right — matches Exercises
+    aside.filter-panel                           // ~240px, sticky, no border — matches Exercises
       div.filter-section
         button.clear-link [class.active]: hasActiveFilters() (click): clearFilters()
           'template.filter.clear' | translate
@@ -168,7 +168,8 @@ The header block (`.page-header` > `.header-text` with title + subtitle, "+" ico
   height: calc(100vh - var(--topnav-height, 56px));
   overflow-y: auto;
   padding: 20px 16px;
-  border-right: 1px solid var(--surface-border);
+  /* no border on desktop — blends into the page background, matching Exercises/
+     Strumming patterns/Categories; only spacing separates it from .main-area */
 }
 /* .filter-section, .filter-section-title, .filter-chips, .filter-chip(--active),
    .filter-divider, .filter-check-row, .clear-link(.active) — copied verbatim
@@ -208,7 +209,6 @@ The header block (`.page-header` > `.header-text` with title + subtitle, "+" ico
   .filter-panel {
     width: 100%;
     position: static;
-    border-right: none;
     border-bottom: 1px solid var(--surface-border);
     height: auto;
   }

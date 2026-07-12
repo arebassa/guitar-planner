@@ -59,7 +59,6 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
         height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
         padding: 20px 16px;
-        border-right: 1px solid var(--surface-border);
       }
       .filter-section {
         margin-bottom: 20px;
@@ -182,7 +181,6 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
         .filter-panel {
           width: 100%;
           position: static;
-          border-right: none;
           border-bottom: 1px solid var(--surface-border);
           height: auto;
         }

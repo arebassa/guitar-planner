@@ -317,18 +317,18 @@ Component order (top to bottom):
 
 All two-column pages (exercise library, strumming patterns, categories) use the same **no-background** left panel style:
 
-| Property          | Value                                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Width             | ~240px, fixed                                                                                                           |
-| Background        | **Transparent** — same as page background (`var(--surface-ground)`)                                                     |
-| Right border      | `border-right: 1px solid var(--surface-border)`                                                                         |
-| Padding           | `24px 20px`                                                                                                             |
-| Section labels    | Uppercase, 11px, `var(--text-color-secondary)`, `letter-spacing: 0.08em`                                                |
-| Filter items      | Plain text, no background pill; active item: `color: var(--primary-color)`, weight 600                                  |
-| "Limpiar filtros" | Link style, `var(--text-color-secondary)`, top of panel                                                                 |
-| Sticky            | `position: sticky; top: var(--topnav-height, 56px); height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto` |
+| Property          | Value                                                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Width             | ~240px, fixed                                                                                                                                                                                                                   |
+| Background        | **Transparent** — same as page background (`var(--surface-ground)`)                                                                                                                                                             |
+| Border            | None on desktop — the panel blends fully into the page background, no visual divider against the main area. On mobile (stacked layout), a `border-bottom: 1px solid var(--surface-border)` separates it from the content below. |
+| Padding           | `24px 20px`                                                                                                                                                                                                                     |
+| Section labels    | Uppercase, 11px, `var(--text-color-secondary)`, `letter-spacing: 0.08em`                                                                                                                                                        |
+| Filter items      | Plain text, no background pill; active item: `color: var(--primary-color)`, weight 600                                                                                                                                          |
+| "Limpiar filtros" | Link style, `var(--text-color-secondary)`, top of panel                                                                                                                                                                         |
+| Sticky            | `position: sticky; top: var(--topnav-height, 56px); height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto`                                                                                                         |
 
-The panel blends into the page background — the only visual separator is the right border line. No card, no shadow.
+The panel blends into the page background with no card, no shadow, and — on desktop — no border at all; spacing alone separates it from the main content.
 
 ---
 
