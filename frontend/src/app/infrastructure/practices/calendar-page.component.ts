@@ -753,10 +753,10 @@ interface CalendarDay {
           }
           <div class="panel-title">{{ templateNameById(selectedPractice()!.templateId) }}</div>
           <div class="panel-meta">
-            {{ selectedPractice()!.plannedExercises.length }}
-            {{ 'practice.exercises' | translate }} ·
             {{ selectedPractice()!.totalDurationMinutes }}
-            {{ 'practice.minutes' | translate }}
+            {{ 'practice.minutes' | translate }} ·
+            {{ selectedPractice()!.plannedExercises.length }}
+            {{ 'practice.exercises' | translate }}
           </div>
 
           @if (panelMode() === 'info') {
