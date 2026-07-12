@@ -21,6 +21,11 @@ import type { PracticeTemplate } from '../../domain/template'
         grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
         gap: 16px;
       }
+      .template-stack--grid .card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
       .template-header {
         display: flex;
         align-items: center;
@@ -56,6 +61,7 @@ import type { PracticeTemplate } from '../../domain/template'
         display: flex;
         gap: 8px;
         flex-wrap: wrap;
+        margin-top: auto;
       }
     `,
   ],
