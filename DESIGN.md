@@ -178,6 +178,8 @@ Every action has exactly one visual level. Never use two primary buttons side by
 | Ghost     | `p-button text`                    | Inline actions, table row actions      |
 | Icon only | `p-button icon="..." rounded text` | Compact actions in lists               |
 
+Icon-only buttons always pair `ariaLabel` (accessibility) with a visible `pTooltip` (sighted users) — `ariaLabel` alone leaves no on-screen hint of what the icon does.
+
 ### Rich text fields
 
 Use `p-editor` (PrimeNG's Quill wrapper) for any multi-line content field — description, notes, content, objectives. Never use `<textarea>` for these.
@@ -351,6 +353,18 @@ Mobile: `p-dataview` in list mode — one exercise per row, swipeable actions.
 Mastery bar: `p-progressbar` — color based on score: `< 0.4` danger, `0.4–0.7` warning, `> 0.7` success. "No data" shown as `--text-color-secondary` placeholder.
 
 See `specs/ui/exercises-page.spec.md` for the zero-ambiguity implementation spec.
+
+### Templates library
+
+Flat list (no hierarchy), so — unlike Categories — uses `p-table` on desktop, per this file's own "What NOT to do" guidance to prefer table over cards for lists. **No left Filter panel**: too few real filtering dimensions (duration, block count, archived state) to justify one — a search-by-name bar plus the existing "Mostrar archivadas" toggle are enough.
+
+**Desktop** — `p-table` with columns: name (sortable), duration, block count, state (`p-tag`: active/archived), actions (icon buttons with both `ariaLabel` and a visible `pTooltip`, per the Icon-only row under Button hierarchy above).
+
+**Mobile** (< 768px) — falls back to a card list (same content, one card per template) instead of a horizontally-scrolling table, per the responsive strategy above. The block list inside each card is collapsed behind a "N bloques" expand toggle rather than always rendering every block as a tag — keeps card height bounded regardless of how many blocks a template has.
+
+The desktop/mobile split here is pure CSS (`@media (min-width: 768px)`) toggling which of the two components renders — both mount unconditionally, no `BreakpointObserver`. Reuse this pattern for any other flat-list page that needs the same split.
+
+See `specs/ui/templates-page.spec.md` for the zero-ambiguity implementation spec.
 
 ### Practice execution
 

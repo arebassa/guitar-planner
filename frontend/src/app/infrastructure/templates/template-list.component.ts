@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core'
+import { Component, EventEmitter, Input, Output, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Tag } from 'primeng/tag'
@@ -37,6 +37,9 @@ import type { PracticeTemplate } from '../../domain/template'
         font-size: 0.85rem;
         color: var(--text-secondary);
       }
+      .blocks-toggle {
+        margin-bottom: 12px;
+      }
       .blocks-row {
         display: flex;
         flex-wrap: wrap;
@@ -53,7 +56,7 @@ import type { PracticeTemplate } from '../../domain/template'
   template: `
     @if (templates.length === 0) {
       <div class="empty-state">
-        <p>{{ 'template.empty' | translate }}</p>
+        <p>{{ emptyMessageKey | translate }}</p>
       </div>
     }
 
@@ -62,9 +65,12 @@ import type { PracticeTemplate } from '../../domain/template'
         <div class="card">
           <div class="template-header">
             <span class="template-name">{{ t.name }}</span>
-            @if (t.archived) {
-              <p-tag [value]="'template.archived' | translate" severity="secondary" />
-            }
+            <p-tag
+              [value]="
+                (t.archived ? 'template.state.archived' : 'template.state.active') | translate
+              "
+              [severity]="t.archived ? 'secondary' : 'success'"
+            />
           </div>
 
           <div class="template-meta">
@@ -73,11 +79,27 @@ import type { PracticeTemplate } from '../../domain/template'
             <span>{{ t.blocks.length }} {{ 'template.blocks_count' | translate }}</span>
           </div>
 
-          <div class="blocks-row">
-            @for (b of t.blocks; track b.id) {
-              <p-tag [value]="(b.mode === 'pinned' ? b.exerciseName : b.categoryName) ?? ''" />
-            }
+          <div class="blocks-toggle">
+            <p-button
+              [text]="true"
+              size="small"
+              severity="secondary"
+              [icon]="isExpanded(t.id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+              [label]="
+                (isExpanded(t.id) ? 'template.blocks_collapse' : 'template.blocks_expand')
+                  | translate
+              "
+              (onClick)="toggleExpanded(t.id)"
+            />
           </div>
+
+          @if (isExpanded(t.id)) {
+            <div class="blocks-row">
+              @for (b of t.blocks; track b.id) {
+                <p-tag [value]="(b.mode === 'pinned' ? b.exerciseName : b.categoryName) ?? ''" />
+              }
+            </div>
+          }
 
           <div class="template-actions">
             <p-button
@@ -118,8 +140,24 @@ import type { PracticeTemplate } from '../../domain/template'
 })
 export class TemplateListComponent {
   @Input() templates: PracticeTemplate[] = []
+  @Input() emptyMessageKey = 'template.empty'
   @Output() selected = new EventEmitter<PracticeTemplate>()
   @Output() editRequested = new EventEmitter<PracticeTemplate>()
   @Output() duplicated = new EventEmitter<string>()
   @Output() archived = new EventEmitter<string>()
+
+  private readonly expandedIds = signal<ReadonlySet<string>>(new Set())
+
+  isExpanded(id: string): boolean {
+    return this.expandedIds().has(id)
+  }
+
+  toggleExpanded(id: string): void {
+    this.expandedIds.update((ids) => {
+      const next = new Set(ids)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 }

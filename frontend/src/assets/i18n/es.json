@@ -464,12 +464,26 @@
     "save": "Guardar",
     "close": "Cerrar",
     "archive": "Archivar",
-    "archived": "archivada",
     "duplicate": "Duplicar",
     "view": "Ver detalle",
     "edit_btn": "Editar",
     "show_archived": "Mostrar archivadas",
     "empty": "No hay plantillas. Crea la primera.",
+    "empty_filtered": "No hay plantillas que coincidan con la búsqueda.",
+    "search_placeholder": "Buscar plantilla...",
+    "state": {
+      "active": "Activa",
+      "archived": "Archivada"
+    },
+    "col": {
+      "name": "Nombre",
+      "duration": "Duración",
+      "blocks": "Bloques",
+      "state": "Estado",
+      "actions": "Acciones"
+    },
+    "blocks_expand": "Ver bloques",
+    "blocks_collapse": "Ocultar bloques",
     "name": "Nombre",
     "description": "Descripción",
     "total_duration": "Duración total (min)",

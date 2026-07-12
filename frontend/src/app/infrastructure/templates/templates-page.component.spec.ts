@@ -20,6 +20,8 @@ const TPL: PracticeTemplate = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 }
 
+const TPL_2: PracticeTemplate = { ...TPL, id: 'tpl-2', name: 'Evening Wind-down' }
+
 describe('TemplatesPageComponent', () => {
   let comp: TemplatesPageComponent
   let mockSvc: {
@@ -91,6 +93,39 @@ describe('TemplatesPageComponent', () => {
       comp.showArchivedVal = true
       await comp.toggleArchived()
       expect(mockSvc.getAll).toHaveBeenCalledWith(true)
+    })
+  })
+
+  describe('filteredTemplates', () => {
+    it('returns every template when the search query is empty', async () => {
+      mockSvc.getAll.mockResolvedValue([TPL, TPL_2])
+      await comp.ngOnInit()
+      expect(comp.filteredTemplates().map((t) => t.id)).toEqual(['tpl-1', 'tpl-2'])
+    })
+
+    it('filters by name, case-insensitively', async () => {
+      mockSvc.getAll.mockResolvedValue([TPL, TPL_2])
+      await comp.ngOnInit()
+      comp.searchQuery.set('evening')
+      expect(comp.filteredTemplates().map((t) => t.id)).toEqual(['tpl-2'])
+    })
+
+    it('returns no templates when the query matches nothing', async () => {
+      mockSvc.getAll.mockResolvedValue([TPL, TPL_2])
+      await comp.ngOnInit()
+      comp.searchQuery.set('nonexistent')
+      expect(comp.filteredTemplates()).toEqual([])
+    })
+  })
+
+  describe('emptyMessageKey', () => {
+    it('is the plain empty key with no search query', () => {
+      expect(comp.emptyMessageKey()).toBe('template.empty')
+    })
+
+    it('switches to the filtered-empty key once a search query is set', () => {
+      comp.searchQuery.set('anything')
+      expect(comp.emptyMessageKey()).toBe('template.empty_filtered')
     })
   })
 })
