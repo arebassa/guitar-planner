@@ -12,8 +12,27 @@ import type { PracticeTemplate } from '../../domain/template'
   imports: [TranslatePipe, Button, Tag, TableModule, Tooltip],
   styles: [
     `
-      .template-table :deep(tr) {
+      .template-table ::ng-deep .p-datatable-table {
+        border-collapse: separate;
+        border-spacing: 0 8px;
+      }
+      .template-table ::ng-deep .p-datatable-tbody > tr {
+        background: var(--surface-card);
         cursor: pointer;
+      }
+      .template-table ::ng-deep .p-datatable-tbody > tr > td {
+        border-top: 1px solid var(--surface-border);
+        border-bottom: 1px solid var(--surface-border);
+      }
+      .template-table ::ng-deep .p-datatable-tbody > tr > td:first-child {
+        border-left: 1px solid var(--surface-border);
+        border-top-left-radius: var(--radius);
+        border-bottom-left-radius: var(--radius);
+      }
+      .template-table ::ng-deep .p-datatable-tbody > tr > td:last-child {
+        border-right: 1px solid var(--surface-border);
+        border-top-right-radius: var(--radius);
+        border-bottom-right-radius: var(--radius);
       }
       .template-table__actions {
         display: flex;
@@ -26,7 +45,6 @@ import type { PracticeTemplate } from '../../domain/template'
       styleClass="template-table"
       [value]="templates"
       [tableStyle]="{ 'min-width': '40rem' }"
-      stripedRows
     >
       <ng-template #header>
         <tr>

@@ -130,6 +130,8 @@ The header block (`.page-header` > `.header-text` with title + subtitle, "+" ico
   - **Bloques** — `{{ t.blocks.length }}`
   - **Estado** — `p-tag`, `template.state.active` (severity `success`) / `template.state.archived` (severity `secondary`)
   - **Acciones** — icon buttons (`pi-eye`/`pi-pencil`/`pi-copy`/`pi-inbox`, `[text]="true"`), each with **both** `[ariaLabel]` and `[pTooltip]` (unlike the pre-existing Exercises/Chords tables, which only set `ariaLabel` — no visible tooltip). Edit/duplicate/archive hidden for archived templates, `pi-eye` (view) always shown. Actions cell stops row-click propagation.
+- **Row styling** (follow-up fix): the header row keeps the standard `p-table` look (sortable columns, sort icon), but the body rows do **not** use PrimeNG's default striped/edge-to-edge table look — that visually clashed with the bordered-card row style used by every other list in the app (Exercises, Strumming patterns). Body rows are restyled via `::ng-deep` (see below) to render as individually bordered, rounded, gapped rows — same visual language as `.exercise-card`/`.pattern-card`, while keeping the real `<table>`/sortable-header semantics. `stripedRows` was removed.
+  - **Note on piercing PrimeNG internals**: `:deep(...)` (the Vue-style function syntax) silently does **not** pierce view encapsulation in this Angular version — a rule written that way is accepted by the compiler but never matches anything, with no error. Use `::ng-deep` instead. This had already caused an earlier `cursor: pointer` rule to silently no-op before this fix.
 - Empty state (`templates.length === 0`): `.empty-state` with `{{ emptyMessageKey | translate }}`.
 
 ## `app-template-list` (mobile + desktop-grid, existing — modified)
@@ -139,6 +141,7 @@ The header block (`.page-header` > `.header-text` with title + subtitle, "+" ico
 - **Card header** always shows a state `p-tag` (`template.state.active`/`template.state.archived`), not just when archived as before.
 - **Blocks list is no longer always visible.** A `p-button` `[text]="true"` toggle (`pi-chevron-down`/`pi-chevron-up`, label `template.blocks_expand`/`template.blocks_collapse`) sits where the tag row used to be; the `.blocks-row` of per-block tags only renders `@if (isExpanded(t.id))`.
 - `expandedIds = signal<ReadonlySet<string>>(new Set())`, private to the component — `isExpanded(id)`/`toggleExpanded(id)` track per-card state independently, not persisted (resets on reload, matching every other ephemeral UI-only toggle in this app).
+- **Actions are icon-only** (`pi-eye`/`pi-pencil`/`pi-copy`/`pi-inbox`, `[text]="true"`, both `[ariaLabel]` and `[pTooltip]`) — follow-up fix: these were originally labeled buttons (`[label]="'template.view' | translate"` etc.), which read as visually inconsistent once compared side-by-side against `TemplateTableComponent`'s icon actions and against every other card-row list in the app (`ExerciseListComponent`, the Strumming patterns list/grid cards), none of which use labeled action buttons at any breakpoint.
 - `layout` toggles a `.template-stack--grid` class (`[class.template-stack--grid]="layout === 'grid'"`) on the wrapping `.template-stack` div: `display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;` vs the default `display: flex; flex-direction: column;`. Same card markup either way — reused verbatim rather than a bespoke desktop grid-card design (per the #345 follow-up decision).
 - **Testing note**: an `@Input()` mutated directly on an already-rendered fixture (`comp.layout = 'grid'; fixture.detectChanges()`) does **not** reflect in the DOM in this Angular version — use `fixture.componentRef.setInput('layout', 'grid')` instead. See the project memory on this if it resurfaces elsewhere.
 
@@ -154,6 +157,35 @@ The header block (`.page-header` > `.header-text` with title + subtitle, "+" ico
 - **clearFilters()**: resets both bucket signals to empty sets (does not touch `searchQuery` or `showArchived`)
 
 ## CSS classes
+
+`template-table.component.ts`'s row styling (pierces PrimeNG's internal markup — must use `::ng-deep`, not `:deep()`):
+
+```css
+.template-table ::ng-deep .p-datatable-table {
+  border-collapse: separate;
+  border-spacing: 0 8px;
+}
+.template-table ::ng-deep .p-datatable-tbody > tr {
+  background: var(--surface-card);
+  cursor: pointer;
+}
+.template-table ::ng-deep .p-datatable-tbody > tr > td {
+  border-top: 1px solid var(--surface-border);
+  border-bottom: 1px solid var(--surface-border);
+}
+.template-table ::ng-deep .p-datatable-tbody > tr > td:first-child {
+  border-left: 1px solid var(--surface-border);
+  border-top-left-radius: var(--radius);
+  border-bottom-left-radius: var(--radius);
+}
+.template-table ::ng-deep .p-datatable-tbody > tr > td:last-child {
+  border-right: 1px solid var(--surface-border);
+  border-top-right-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+}
+```
+
+`templates-page.component.ts`'s layout:
 
 ```css
 .templates-layout {

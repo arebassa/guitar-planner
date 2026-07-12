@@ -2,12 +2,13 @@ import { Component, EventEmitter, Input, Output, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Tag } from 'primeng/tag'
+import { Tooltip } from 'primeng/tooltip'
 import type { PracticeTemplate } from '../../domain/template'
 
 @Component({
   selector: 'app-template-list',
   standalone: true,
-  imports: [TranslatePipe, Button, Tag],
+  imports: [TranslatePipe, Button, Tag, Tooltip],
   styles: [
     `
       .template-stack {
@@ -108,32 +109,37 @@ import type { PracticeTemplate } from '../../domain/template'
 
           <div class="template-actions">
             <p-button
-              [label]="'template.view' | translate"
-              size="small"
-              severity="secondary"
-              [outlined]="true"
+              [text]="true"
+              icon="pi pi-eye"
+              [ariaLabel]="'template.view' | translate"
+              [pTooltip]="'template.view' | translate"
+              tooltipPosition="top"
               (onClick)="selected.emit(t)"
             />
             @if (!t.archived) {
               <p-button
-                [label]="'template.edit_btn' | translate"
-                size="small"
-                severity="secondary"
-                [outlined]="true"
+                [text]="true"
+                icon="pi pi-pencil"
+                [ariaLabel]="'template.edit_btn' | translate"
+                [pTooltip]="'template.edit_btn' | translate"
+                tooltipPosition="top"
                 (onClick)="editRequested.emit(t)"
               />
               <p-button
-                [label]="'template.duplicate' | translate"
-                size="small"
-                severity="secondary"
-                [outlined]="true"
+                [text]="true"
+                icon="pi pi-copy"
+                [ariaLabel]="'template.duplicate' | translate"
+                [pTooltip]="'template.duplicate' | translate"
+                tooltipPosition="top"
                 (onClick)="duplicated.emit(t.id)"
               />
               <p-button
-                [label]="'template.archive' | translate"
-                size="small"
+                [text]="true"
                 severity="danger"
-                [outlined]="true"
+                icon="pi pi-inbox"
+                [ariaLabel]="'template.archive' | translate"
+                [pTooltip]="'template.archive' | translate"
+                tooltipPosition="top"
                 (onClick)="archived.emit(t.id)"
               />
             }
