@@ -151,6 +151,32 @@ describe('CalendarPageComponent', () => {
     ])
   })
 
+  it('shows duration and exercise count on the chip, adapting to label length', () => {
+    // no label: always shows both
+    const noLabel = practice({ label: null, totalDurationMinutes: 60, plannedExercises: [] })
+    expect(comp.chipLabelText(noLabel)).toBeNull()
+    expect(comp.chipShowDuration(noLabel)).toBe(true)
+    expect(comp.chipShowCount(noLabel)).toBe(true)
+
+    // short label (<= 8 chars): all three fit
+    const shortLabel = practice({ label: 'Mañana' })
+    expect(comp.chipLabelText(shortLabel)).toBe('Mañana')
+    expect(comp.chipShowDuration(shortLabel)).toBe(true)
+    expect(comp.chipShowCount(shortLabel)).toBe(true)
+
+    // medium label (9-14 chars): exercise count dropped, duration kept
+    const mediumLabel = practice({ label: 'Entrenamiento' }) // 13 chars
+    expect(comp.chipLabelText(mediumLabel)).toBe('Entrenamiento')
+    expect(comp.chipShowDuration(mediumLabel)).toBe(true)
+    expect(comp.chipShowCount(mediumLabel)).toBe(false)
+
+    // long label (> 14 chars): truncated with an ellipsis, duration and count both dropped
+    const longLabel = practice({ label: 'Sesión de calentamiento' }) // 23 chars
+    expect(comp.chipLabelText(longLabel)).toBe('Sesión de cale…')
+    expect(comp.chipShowDuration(longLabel)).toBe(false)
+    expect(comp.chipShowCount(longLabel)).toBe(false)
+  })
+
   it('moves the current period with prev and next', () => {
     comp.prev()
     expect(localDate(comp.currentDate())).toBe('2026-06-01')

@@ -214,6 +214,17 @@ interface CalendarDay {
         border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
       }
 
+      .chip-metric {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        margin-left: 4px;
+      }
+
+      .chip-metric .pi {
+        font-size: 9px;
+      }
+
       .practice-chip.completed {
         background: var(--surface-ground);
         color: var(--text-color-secondary);
@@ -516,7 +527,19 @@ interface CalendarDay {
                           @if (p.state === 'completed' || p.state === 'partially_completed') {
                             ✓
                           }
-                          {{ p.label ?? p.totalDurationMinutes + ' min' }}
+                          @if (chipLabelText(p); as labelText) {
+                            <span class="chip-label">{{ labelText }}</span>
+                          }
+                          @if (chipShowDuration(p)) {
+                            <span class="chip-metric"
+                              ><i class="pi pi-clock"></i>{{ p.totalDurationMinutes }}'</span
+                            >
+                          }
+                          @if (chipShowCount(p)) {
+                            <span class="chip-metric"
+                              ><i class="pi pi-list"></i>{{ p.plannedExercises.length }}</span
+                            >
+                          }
                         </span>
                       }
                     </td>
@@ -975,6 +998,29 @@ export class CalendarPageComponent implements OnInit {
     const minutes = Math.floor(secs / 60)
     const seconds = secs % 60
     return `${minutes}:${String(seconds).padStart(2, '0')}`
+  }
+
+  // Calendar chip: adaptive info by label length (issue #337). Priority to
+  // keep is label > duration > exercise count — the exercise count is the
+  // first thing dropped when the label leaves little room, and a very long
+  // label is truncated with an ellipsis rather than pushed off entirely.
+  private static readonly CHIP_LABEL_SHORT_MAX = 8
+  private static readonly CHIP_LABEL_MEDIUM_MAX = 14
+
+  protected chipLabelText(p: Practice): string | null {
+    if (!p.label) return null
+    if (p.label.length > CalendarPageComponent.CHIP_LABEL_MEDIUM_MAX) {
+      return p.label.slice(0, CalendarPageComponent.CHIP_LABEL_MEDIUM_MAX) + '…'
+    }
+    return p.label
+  }
+
+  protected chipShowDuration(p: Practice): boolean {
+    return !p.label || p.label.length <= CalendarPageComponent.CHIP_LABEL_MEDIUM_MAX
+  }
+
+  protected chipShowCount(p: Practice): boolean {
+    return !p.label || p.label.length <= CalendarPageComponent.CHIP_LABEL_SHORT_MAX
   }
 
   // Unscheduled stack controls
