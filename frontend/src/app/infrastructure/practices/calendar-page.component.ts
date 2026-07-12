@@ -722,7 +722,7 @@ interface CalendarDay {
     />
 
     <!-- ─── Per-session side panel ─── -->
-    <p-popover #sessionPanel>
+    <p-popover #sessionPanel (onHide)="onPanelHide()">
       @if (selectedPractice()) {
         <div class="side-panel" (mouseenter)="cancelHide()" (mouseleave)="onPanelLeave()">
           @if (selectedPractice()!.label) {
@@ -1055,6 +1055,10 @@ export class CalendarPageComponent implements OnInit {
   }
 
   onChipHover(practice: Practice, event: MouseEvent): void {
+    // While a panel is anchored (actions mode, opened by a click), ignore
+    // hover on other chips entirely — otherwise the mouse passing over a
+    // stacked chip on its way to the panel's buttons hijacks the panel.
+    if (this.panelMode() === 'actions') return
     this.clearHideTimer()
     this.selectedPractice.set(practice)
     this.panelMode.set('info')
@@ -1070,6 +1074,10 @@ export class CalendarPageComponent implements OnInit {
   onPracticeChipClick(practice: Practice, event: MouseEvent): void {
     event.stopPropagation()
     this.clearHideTimer()
+    if (this.selectedPractice() === practice && this.panelMode() === 'actions') {
+      this.sessionPanelRef.hide()
+      return
+    }
     this.selectedPractice.set(practice)
     this.panelMode.set('actions')
     this.sessionPanelRef.show(event)
@@ -1083,6 +1091,12 @@ export class CalendarPageComponent implements OnInit {
     if (this.panelMode() === 'info') {
       this.hideTimer = setTimeout(() => this.sessionPanelRef.hide(), 180)
     }
+  }
+
+  onPanelHide(): void {
+    this.clearHideTimer()
+    this.panelMode.set('info')
+    this.selectedPractice.set(null)
   }
 
   private clearHideTimer(): void {

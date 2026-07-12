@@ -196,6 +196,49 @@ describe('CalendarPageComponent', () => {
     expect(comp.panelMode()).toBe('actions')
   })
 
+  it('ignores hover on other chips while a panel is anchored (actions mode)', () => {
+    const first = practice({ id: 'first' })
+    const second = practice({ id: 'second' })
+
+    comp.onPracticeChipClick(first, { stopPropagation: vi.fn() } as never)
+    expect(comp.selectedPractice()).toBe(first)
+    expect(comp.panelMode()).toBe('actions')
+
+    comp.onChipHover(second, new MouseEvent('mouseenter'))
+    expect(comp.selectedPractice()).toBe(first)
+    expect(comp.panelMode()).toBe('actions')
+  })
+
+  it('clicking a different chip while one is anchored replaces the anchor', () => {
+    const first = practice({ id: 'first' })
+    const second = practice({ id: 'second' })
+
+    comp.onPracticeChipClick(first, { stopPropagation: vi.fn() } as never)
+    comp.onPracticeChipClick(second, { stopPropagation: vi.fn() } as never)
+
+    expect(comp.selectedPractice()).toBe(second)
+    expect(comp.panelMode()).toBe('actions')
+  })
+
+  it('clicking the same anchored chip again toggles the panel closed', () => {
+    const item = practice()
+    comp.onPracticeChipClick(item, { stopPropagation: vi.fn() } as never)
+    expect(comp.panelMode()).toBe('actions')
+
+    comp.onPracticeChipClick(item, { stopPropagation: vi.fn() } as never)
+    expect(panel.hide).toHaveBeenCalled()
+  })
+
+  it('resets panel mode and selection when the popover hides itself', () => {
+    const item = practice()
+    comp.onPracticeChipClick(item, { stopPropagation: vi.fn() } as never)
+    expect(comp.panelMode()).toBe('actions')
+
+    comp.onPanelHide()
+    expect(comp.panelMode()).toBe('info')
+    expect(comp.selectedPractice()).toBeNull()
+  })
+
   it('generates, starts, regenerates and discards practices', async () => {
     await comp.generateUnscheduled()
     expect(practiceSvc.generate).not.toHaveBeenCalled()
