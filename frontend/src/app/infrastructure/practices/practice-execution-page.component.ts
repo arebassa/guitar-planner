@@ -24,7 +24,12 @@ import { InputNumber } from 'primeng/inputnumber'
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
-import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
+import {
+  DEFAULT_GUITAR_PRO_DISPLAY,
+  DEFAULT_KEYBINDINGS,
+  type ExecutionKeybindings,
+  type GuitarProDisplayPreferences,
+} from '../../domain/user-settings'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
 import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator'
@@ -909,9 +914,14 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       ref.setInput('payload', pe.snapshotPayload ?? {})
       ref.setInput('bpm', pe.snapshotVariationBpm ?? pe.snapshotBpm ?? null)
       ref.setInput('keybindings', this.keybindings())
+      ref.setInput('guitarProDisplay', this.guitarProDisplay())
       this.dynamicComponentSub = ref.instance.completed.subscribe(() =>
         this.dynamicExecutionCompleted.set(true),
       )
+      this.dynamicDisplayPrefsSub =
+        ref.instance.guitarProDisplayChange?.subscribe((partial) =>
+          this.onGuitarProDisplayChange(partial),
+        ) ?? null
       this.dynamicComponentRef.set(ref)
     })
   }
@@ -919,9 +929,22 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private destroyDynamicComponent(): void {
     this.dynamicComponentSub?.unsubscribe()
     this.dynamicComponentSub = null
+    this.dynamicDisplayPrefsSub?.unsubscribe()
+    this.dynamicDisplayPrefsSub = null
     this.dynamicComponentRef()?.destroy()
     this.dynamicComponentRef.set(null)
     this.dynamicComponentExerciseId = null
+  }
+
+  private async onGuitarProDisplayChange(
+    partial: Partial<GuitarProDisplayPreferences>,
+  ): Promise<void> {
+    this.guitarProDisplay.set({ ...this.guitarProDisplay(), ...partial })
+    try {
+      await this.settingsSvc.updateGuitarProDisplay(partial)
+    } catch {
+      // best-effort persistence; the in-session value above still applies
+    }
   }
 
   /** Called by the shared shell's "Terminar" button — no per-type knowledge here. */
@@ -1006,6 +1029,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly overallRating = signal(0)
   readonly overallNotes = signal<string | null>(null)
   readonly keybindings = signal<ExecutionKeybindings>(DEFAULT_KEYBINDINGS)
+  readonly guitarProDisplay = signal<GuitarProDisplayPreferences>(DEFAULT_GUITAR_PRO_DISPLAY)
   readonly showRatingRequired = signal(false)
 
   // Registry-driven execution component (ADR-0042). A type opts into this path
@@ -1033,6 +1057,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   })
   private dynamicComponentExerciseId: string | null = null
   private dynamicComponentSub: Subscription | null = null
+  private dynamicDisplayPrefsSub: Subscription | null = null
 
   readonly nextExercise = computed<PlannedExercise | null>(() => {
     return this.orchestrator.nextExercise(this.practice(), this.currentExercise())
@@ -1070,6 +1095,9 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       const settings = await this.settingsSvc.get()
       if (settings.keybindings) {
         this.keybindings.set(settings.keybindings)
+      }
+      if (settings.guitarProDisplay) {
+        this.guitarProDisplay.set(settings.guitarProDisplay)
       }
     } catch {
       // keep defaults

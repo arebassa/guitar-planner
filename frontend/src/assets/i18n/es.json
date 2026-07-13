@@ -358,7 +358,22 @@
         "play": "Reproducir",
         "pause": "Pausar",
         "heatmap_toggle": "Mapa de calor",
-        "heatmap_tooltip": "Muestra las posiciones del mástil usadas en esta pieza, más intensas cuanto más se repiten"
+        "heatmap_tooltip": "Muestra las posiciones del mástil usadas en esta pieza, más intensas cuanto más se repiten",
+        "settings_toggle": "Ajustes de vista",
+        "settings_tooltip": "Tamaño, zoom, diagramas de acordes y color del mapa de calor",
+        "size_label": "Tamaño",
+        "size_compact": "Compacto",
+        "size_comfortable": "Cómodo",
+        "size_full": "Completo",
+        "zoom_label": "Zoom",
+        "chord_diagrams_label": "Diagramas de acordes",
+        "chord_diagrams_visible": "Visibles",
+        "chord_diagrams_hidden": "Ocultos",
+        "heatmap_color_label": "Color del mapa de calor",
+        "heatmap_color_singleAccent": "Acento único",
+        "heatmap_color_cyanRed": "Cian → Rojo",
+        "heatmap_color_cyanAmberRed": "Cian → Ámbar → Rojo",
+        "heatmap_color_categorical": "Categorías"
       }
     },
     "fretboard_sweep": {

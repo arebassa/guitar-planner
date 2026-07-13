@@ -16,6 +16,24 @@ export const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
   nextNote: 'n',
 }
 
+export type GuitarProDisplaySize = 'compact' | 'comfortable' | 'full'
+export type GuitarProDisplayZoom = 75 | 100 | 125 | 150
+export type HeatmapColorScheme = 'singleAccent' | 'cyanRed' | 'cyanAmberRed' | 'categorical'
+
+export interface GuitarProDisplayPreferences {
+  size: GuitarProDisplaySize
+  zoom: GuitarProDisplayZoom
+  showChordDiagrams: boolean
+  heatmapColorScheme: HeatmapColorScheme
+}
+
+export const DEFAULT_GUITAR_PRO_DISPLAY: GuitarProDisplayPreferences = {
+  size: 'comfortable',
+  zoom: 100,
+  showChordDiagrams: true,
+  heatmapColorScheme: 'singleAccent',
+}
+
 export interface UserSettings {
   id: string
   level: string
@@ -26,6 +44,7 @@ export interface UserSettings {
   importBackupRetention: number
   defaultOptimalTemplateId: string | null
   keybindings: ExecutionKeybindings | null
+  guitarProDisplay: GuitarProDisplayPreferences | null
   createdAt: string
   updatedAt: string
 }
