@@ -261,6 +261,7 @@
     "type_fretboard_sweep": "Sweep de mástil",
     "type_degree_changes": "Grados de escala",
     "type_sight_reading": "Lectura a primera vista",
+    "type_guitar_pro": "Guitar Pro",
     "type_not_supported": "Tipo de ejercicio no soportado",
     "form_coming_soon": "Formulario en construcción",
     "not_found": "Ejercicio no encontrado",
@@ -274,6 +275,7 @@
     "type_desc_fretboard_sweep": "Localiza una nota en todas las cuerdas",
     "type_desc_degree_changes": "Recuerda qué acorde corresponde a cada grado diatónico",
     "type_desc_sight_reading": "Lee y toca notas en el pentagrama sobre una posición de escala",
+    "type_desc_guitar_pro": "Importa un archivo Guitar Pro y practica con tablatura y reproducción",
     "sight_reading": {
       "new_title": "Nuevo ejercicio — Lectura a primera vista",
       "section": {
@@ -341,6 +343,20 @@
         "advance_mode": "Avance",
         "beats_per_chord": "Tiempos por acorde",
         "beats": "tiempos"
+      }
+    },
+    "guitar_pro": {
+      "new_title": "Nuevo ejercicio — Guitar Pro",
+      "section_config": "Archivo Guitar Pro",
+      "file_label": "Archivo (.gp, .gp3, .gp4, .gp5, .gpx)",
+      "parsing": "Analizando el archivo...",
+      "parse_error": "No se ha podido leer el archivo. Comprueba que sea un archivo Guitar Pro válido.",
+      "track_label": "Pista de guitarra",
+      "no_guitar_tracks": "Este archivo no contiene ninguna pista de guitarra.",
+      "execution": {
+        "load_error": "No se ha podido cargar o reproducir el archivo Guitar Pro.",
+        "play": "Reproducir",
+        "pause": "Pausar"
       }
     },
     "fretboard_sweep": {
@@ -1468,6 +1484,9 @@
       "strings_required": "Selecciona al menos una cuerda",
       "fret_range_invalid": "El traste hasta debe ser mayor que el traste desde",
       "drill_required": "Selecciona un sweep drill"
+    },
+    "guitar_pro": {
+      "file_required": "Sube un archivo Guitar Pro"
     }
   },
   "form": {

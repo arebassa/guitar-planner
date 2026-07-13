@@ -14,6 +14,29 @@ import { DuplicateExercise } from '../application/usecases/DuplicateExercise.js'
 import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise-type/exercise-type-registry.adapter.js'
 import { FreeExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/free-exercise-type.plugin.js'
 import { RepertoireExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/repertoire-exercise-type.plugin.js'
+import { GuitarProExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/guitar-pro-exercise-type.plugin.js'
+import { UploadGuitarProFile } from '../application/usecases/UploadGuitarProFile.js'
+import type { FileStoragePort } from '../domain/ports/file-storage.port.js'
+import FormData from 'form-data'
+
+function makeInMemoryStorage(): FileStoragePort {
+  const store = new Map<string, Buffer>()
+  const root = '/fake-uploads'
+  return {
+    uploadsRoot: root,
+    async save(exerciseId, filename, buffer) {
+      const path = `${root}/exercises/${exerciseId}/${filename}`
+      store.set(path, buffer)
+      return path
+    },
+    async delete(filePath) {
+      store.delete(filePath)
+    },
+    buildPublicUrl(filePath) {
+      return filePath.replace(root, '/uploads')
+    },
+  }
+}
 
 let prisma: PrismaClient | null = null
 try {
@@ -98,7 +121,9 @@ describe('Exercise routes (integration)', () => {
     const registry = new ExerciseTypeRegistryAdapter()
     registry.register(new FreeExerciseTypePlugin())
     registry.register(new RepertoireExerciseTypePlugin())
+    registry.register(new GuitarProExerciseTypePlugin())
     const app = await createApp()
+    const storage = makeInMemoryStorage()
     registerExerciseRoutes(app, {
       create: new CreateExercise(repo, catalog, registry),
       update: new UpdateExercise(repo, catalog),
@@ -106,6 +131,8 @@ describe('Exercise routes (integration)', () => {
       getAll: new GetExercises(repo),
       getOne: new GetExercise(repo),
       duplicate: new DuplicateExercise(repo),
+      uploadGuitarProFile: new UploadGuitarProFile(repo, storage),
+      storage,
     })
     return app
   }
@@ -290,5 +317,133 @@ describe('Exercise routes (integration)', () => {
     expect(copy.pieceStatusKey).toBe('tempo')
     expect(copy.currentBpm).toBe(80)
     expect(copy.targetBpm).toBe(120)
+  })
+
+  describe('guitar_pro', () => {
+    it('creates a guitar_pro exercise with the default placeholder payload', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Canon en Re',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'guitar_pro',
+        },
+      })
+      expect(res.statusCode).toBe(201)
+      const body = res.json()
+      expect(body.type).toBe('guitar_pro')
+      expect(body.payload).toEqual({
+        version: 1,
+        filePath: '',
+        originalFilename: '',
+        trackIndex: 0,
+        artist: null,
+      })
+    })
+
+    it('POST /exercises/:id/guitar-pro-file uploads a file and returns its path + url', async () => {
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: { name: 'Pieza GP', difficulty: 3, categoryIds: [categoryId], type: 'guitar_pro' },
+      })
+      const { id } = created.json()
+
+      const form = new FormData()
+      form.append('file', Buffer.from('fake gp5 bytes'), { filename: 'song.gp5' })
+      const res = await app.inject({
+        method: 'POST',
+        url: `/exercises/${id}/guitar-pro-file`,
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(200)
+      const body = res.json()
+      expect(body.originalFilename).toBe('song.gp5')
+      expect(body.filePath).toContain(id)
+      expect(body.url).toContain('/uploads')
+
+      const patched = await app.inject({
+        method: 'PATCH',
+        url: `/exercises/${id}`,
+        payload: {
+          payload: {
+            version: 1,
+            filePath: body.filePath,
+            originalFilename: 'song.gp5',
+            trackIndex: 0,
+            artist: null,
+          },
+        },
+      })
+      expect(patched.statusCode).toBe(200)
+      expect(patched.json().payload.filePath).toBe(body.filePath)
+      expect(patched.json().payload.url).toBe(body.url)
+
+      const fetched = await app.inject({ method: 'GET', url: `/exercises/${id}` })
+      expect(fetched.json().payload.url).toBe(body.url)
+    })
+
+    it('POST /exercises/:id/guitar-pro-file rejects a disallowed extension', async () => {
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: { name: 'Pieza GP', difficulty: 3, categoryIds: [categoryId], type: 'guitar_pro' },
+      })
+      const { id } = created.json()
+
+      const form = new FormData()
+      form.append('file', Buffer.from('not a gp file'), { filename: 'notes.txt' })
+      const res = await app.inject({
+        method: 'POST',
+        url: `/exercises/${id}/guitar-pro-file`,
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(422)
+    })
+
+    it('POST /exercises/:id/guitar-pro-file rejects upload for a non guitar_pro exercise', async () => {
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Ejercicio libre',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'free',
+        },
+      })
+      const { id } = created.json()
+
+      const form = new FormData()
+      form.append('file', Buffer.from('fake gp5 bytes'), { filename: 'song.gp5' })
+      const res = await app.inject({
+        method: 'POST',
+        url: `/exercises/${id}/guitar-pro-file`,
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(422)
+    })
+
+    it('POST /exercises/:id/guitar-pro-file returns 404 for unknown exercise', async () => {
+      const app = await buildApp()
+      const form = new FormData()
+      form.append('file', Buffer.from('fake gp5 bytes'), { filename: 'song.gp5' })
+      const res = await app.inject({
+        method: 'POST',
+        url: '/exercises/00000000-0000-0000-0000-000000000000/guitar-pro-file',
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(404)
+    })
   })
 })

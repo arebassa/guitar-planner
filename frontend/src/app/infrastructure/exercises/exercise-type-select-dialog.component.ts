@@ -70,6 +70,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_sight_reading',
     descKey: 'exercise.type_desc_sight_reading',
   },
+  {
+    type: 'guitar_pro',
+    icon: 'pi pi-file',
+    labelKey: 'exercise.type_guitar_pro',
+    descKey: 'exercise.type_desc_guitar_pro',
+  },
 ]
 
 @Component({

@@ -80,6 +80,7 @@ import { FretboardSweepExerciseTypePlugin } from '../adapters/exercise-type/fret
 import { DegreeChangesExerciseTypePlugin } from '../adapters/exercise-type/degree-changes-exercise-type.plugin.js'
 import { SightReadingExerciseTypePlugin } from '../adapters/exercise-type/sight-reading-exercise-type.plugin.js'
 import { ScalesExerciseTypePlugin } from '../adapters/exercise-type/scales-exercise-type.plugin.js'
+import { GuitarProExerciseTypePlugin } from '../adapters/exercise-type/guitar-pro-exercise-type.plugin.js'
 import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
 import { FreeCriterionPlugin } from '../adapters/success-criterion/free-criterion.plugin.js'
 import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
@@ -89,6 +90,7 @@ import { ChecklistCriterionPlugin } from '../adapters/success-criterion/checklis
 import { DatabaseAttachmentAdapter } from '../adapters/attachment/database-attachment.adapter.js'
 import { DiskFileStorageAdapter } from '../adapters/attachment/disk-file-storage.adapter.js'
 import { UploadAttachment } from '../../application/usecases/UploadAttachment.js'
+import { UploadGuitarProFile } from '../../application/usecases/UploadGuitarProFile.js'
 import { DeleteAttachment } from '../../application/usecases/DeleteAttachment.js'
 import { GetAttachments } from '../../application/usecases/GetAttachments.js'
 import { registerAttachmentRoutes } from './routes/attachment.routes.js'
@@ -219,6 +221,7 @@ exerciseTypeRegistry.register(new FretboardSweepExerciseTypePlugin())
 exerciseTypeRegistry.register(new DegreeChangesExerciseTypePlugin())
 exerciseTypeRegistry.register(new SightReadingExerciseTypePlugin())
 exerciseTypeRegistry.register(new ScalesExerciseTypePlugin())
+exerciseTypeRegistry.register(new GuitarProExerciseTypePlugin())
 
 const criterionRegistry = new SuccessCriterionRegistryAdapter()
 criterionRegistry.register(new FreeCriterionPlugin())
@@ -241,6 +244,7 @@ const generatePractice = new GeneratePractice(
   scoring,
   DEFAULT_SCORING_CONFIG.varietyGateRecentCount,
   fretboardDrillRepo,
+  fileStorage,
 )
 
 const app = await createApp()
@@ -259,6 +263,8 @@ registerExerciseRoutes(app, {
   getAll: new GetExercises(exerciseRepo),
   getOne: new GetExercise(exerciseRepo),
   duplicate: new DuplicateExercise(exerciseRepo),
+  uploadGuitarProFile: new UploadGuitarProFile(exerciseRepo, fileStorage),
+  storage: fileStorage,
 })
 registerVariationRoutes(app, {
   create: new CreateVariation(variationRepo, exerciseRepo),

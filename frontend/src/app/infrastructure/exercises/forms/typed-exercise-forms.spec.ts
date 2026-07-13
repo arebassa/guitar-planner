@@ -15,6 +15,8 @@ import { ChordService } from '../../../application/chord.service'
 import { ChordProgressionService } from '../../../application/chord-progression.service'
 import { SweepDrillService } from '../../../application/sweep-drill.service'
 import { FretboardDrillService } from '../../../application/fretboard-drill.service'
+import { CatalogService } from '../../../application/catalog.service'
+import { GuitarProFileService } from '../../../application/guitar-pro-file.service'
 import { ScalesExerciseFormComponent } from './scales-exercise-form.component'
 import { DegreeChangesExerciseFormComponent } from './degree-changes-exercise-form.component'
 import { StrummingExerciseFormComponent } from './strumming-exercise-form.component'
@@ -23,7 +25,9 @@ import { ChordProgressionExerciseFormComponent } from './chord-progression-exerc
 import { SightReadingExerciseFormComponent } from './sight-reading-exercise-form.component'
 import { FretboardSweepExerciseFormComponent } from './fretboard-sweep-exercise-form.component'
 import { FretboardNotesExerciseFormComponent } from './fretboard-notes-exercise-form.component'
+import { GuitarProExerciseFormComponent } from './guitar-pro-exercise-form.component'
 import type { Exercise } from '../../../domain/exercise'
+import type { CatalogEntry } from '../../../application/catalog.service'
 import type { Scale } from '../../../domain/scale'
 import type { DegreesDrill } from '../../../domain/degrees-drill'
 import type { StrummingPattern } from '../../../domain/strumming-pattern'
@@ -246,6 +250,10 @@ describe('typed exercise forms', () => {
   }
   let sweepDrillService: { getAll: Mock<() => Promise<SweepDrill[]>> }
   let fretboardDrillService: { getAll: Mock<() => Promise<FretboardDrill[]>> }
+  let catalogService: { getValues: Mock<() => Promise<CatalogEntry[]>> }
+  let guitarProFileService: {
+    upload: Mock<() => Promise<{ filePath: string; originalFilename: string; url: string }>>
+  }
   let router: { navigate: Mock<() => Promise<boolean>> }
   let messageService: { add: Mock }
   let confirmationService: { confirm: Mock }
@@ -295,6 +303,21 @@ describe('typed exercise forms', () => {
     fretboardDrillService = {
       getAll: vi.fn<() => Promise<FretboardDrill[]>>().mockResolvedValue([FRETBOARD_DRILL]),
     }
+    catalogService = {
+      getValues: vi.fn<() => Promise<CatalogEntry[]>>().mockResolvedValue([
+        { key: 'reading', i18nKey: 'catalog.repertoire_status.reading', sortOrder: 1 },
+        { key: 'tempo', i18nKey: 'catalog.repertoire_status.tempo', sortOrder: 2 },
+      ]),
+    }
+    guitarProFileService = {
+      upload: vi
+        .fn<() => Promise<{ filePath: string; originalFilename: string; url: string }>>()
+        .mockResolvedValue({
+          filePath: '/uploads/exercises/ex-1/song.gp5',
+          originalFilename: 'song.gp5',
+          url: '/uploads/exercises/ex-1/song.gp5',
+        }),
+    }
     router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     messageService = { add: vi.fn() }
     confirmationService = { confirm: vi.fn() }
@@ -312,6 +335,8 @@ describe('typed exercise forms', () => {
         { provide: ChordProgressionService, useValue: chordProgressionService },
         { provide: SweepDrillService, useValue: sweepDrillService },
         { provide: FretboardDrillService, useValue: fretboardDrillService },
+        { provide: CatalogService, useValue: catalogService },
+        { provide: GuitarProFileService, useValue: guitarProFileService },
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: makeRoute() },
         { provide: MessageService, useValue: messageService },
@@ -975,6 +1000,101 @@ describe('typed exercise forms', () => {
         'fretboard-1',
         'edit',
       ])
+    })
+  })
+
+  describe('GuitarProExerciseFormComponent', () => {
+    const GUITAR_PRO_EXERCISE: Exercise = {
+      ...EXERCISE,
+      type: 'guitar_pro',
+      pieceStatusKey: 'tempo',
+      payload: {
+        version: 1,
+        filePath: '/uploads/exercises/ex-1/song.gp5',
+        originalFilename: 'song.gp5',
+        trackIndex: 2,
+        artist: 'Nightwish',
+        // no `url` — keeps this test from triggering a real AlphaTab parse
+      },
+    }
+
+    it('loads the piece-status catalog options', async () => {
+      const comp = createComponent(GuitarProExerciseFormComponent)
+
+      await comp.ngOnInit()
+      await nextTick()
+
+      expect(catalogService.getValues).toHaveBeenCalledWith('repertoire_status')
+      expect(comp.statusOptions()).toEqual([
+        { value: '', labelKey: 'exercise.status_none' },
+        { value: 'reading', labelKey: 'catalog.repertoire_status.reading' },
+        { value: 'tempo', labelKey: 'catalog.repertoire_status.tempo' },
+      ])
+    })
+
+    it('gates canSave on having a file, even with an otherwise-valid form', async () => {
+      const comp = createComponent(GuitarProExerciseFormComponent)
+      await comp.ngOnInit()
+      fillBaseForm(comp as never)
+
+      expect(comp.canSave()).toBe(false)
+      expect(comp.hasFile()).toBe(false)
+    })
+
+    it('reports the missing-file validation once touched', async () => {
+      const comp = createComponent(GuitarProExerciseFormComponent)
+      await comp.ngOnInit()
+      fillBaseForm(comp as never)
+
+      await comp.onSave()
+
+      expect(exerciseService.create).not.toHaveBeenCalled()
+      expect(comp.pendingValidations()).toContainEqual({
+        key: 'validation.guitar_pro.file_required',
+        fieldId: 'gp-file',
+      })
+    })
+
+    it('prefills artist, status, and track index from an existing exercise', async () => {
+      exerciseService.getOne.mockResolvedValue(GUITAR_PRO_EXERCISE)
+      const comp = createComponent(GuitarProExerciseFormComponent)
+      comp.exerciseInput = GUITAR_PRO_EXERCISE
+
+      await comp.ngOnInit()
+      await nextTick()
+
+      expect(comp.artist()).toBe('Nightwish')
+      expect(comp.pieceStatusKey()).toBe('tempo')
+      expect(comp.trackIndex()).toBe(2)
+      expect(comp.hasFile()).toBe(true)
+      expect(comp.fileName()).toBe('song.gp5')
+    })
+
+    it('updates an existing exercise without re-uploading when no new file is staged', async () => {
+      exerciseService.getOne.mockResolvedValue(GUITAR_PRO_EXERCISE)
+      const comp = createComponent(GuitarProExerciseFormComponent)
+      comp.exerciseInput = GUITAR_PRO_EXERCISE
+      await comp.ngOnInit()
+      await nextTick()
+      fillBaseForm(comp as never)
+
+      await comp.onSave()
+
+      expect(guitarProFileService.upload).not.toHaveBeenCalled()
+      expect(exerciseService.update).toHaveBeenCalledWith(
+        'ex-1',
+        expect.objectContaining({
+          type: 'guitar_pro',
+          payload: {
+            version: 1,
+            filePath: '/uploads/exercises/ex-1/song.gp5',
+            originalFilename: 'song.gp5',
+            trackIndex: 2,
+            artist: 'Nightwish',
+          },
+        }),
+      )
+      expect(router.navigate).toHaveBeenCalledWith(['/exercises'])
     })
   })
 })

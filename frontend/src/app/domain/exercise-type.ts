@@ -12,6 +12,7 @@ export const EXERCISE_TYPES = [
   'fretboard_sweep',
   'degree_changes',
   'sight_reading',
+  'guitar_pro',
 ] as const
 
 export type ExerciseType = (typeof EXERCISE_TYPES)[number]

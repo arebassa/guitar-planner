@@ -16,7 +16,34 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.json",
             "polyfills": ["zone.js"],
-            "assets": ["src/assets"],
+            "assets": [
+              "src/assets",
+              {
+                "glob": "**/*",
+                "input": "node_modules/@coderline/alphatab/dist/font",
+                "output": "assets/alphatab/font"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/@coderline/alphatab/dist/soundfont",
+                "output": "assets/alphatab/soundfont"
+              },
+              {
+                "glob": "alphaTab.worker.mjs",
+                "input": "node_modules/@coderline/alphatab/dist",
+                "output": "assets/alphatab"
+              },
+              {
+                "glob": "alphaTab.worklet.mjs",
+                "input": "node_modules/@coderline/alphatab/dist",
+                "output": "assets/alphatab"
+              },
+              {
+                "glob": "alphaTab.core.mjs",
+                "input": "node_modules/@coderline/alphatab/dist",
+                "output": "assets/alphatab"
+              }
+            ],
             "styles": ["src/styles.css"],
             "scripts": [],
             "allowedCommonJsDependencies": ["quill-delta"]
@@ -40,7 +67,8 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "proxyConfig": "proxy.conf.mjs"
+            "proxyConfig": "proxy.conf.mjs",
+            "prebundle": { "exclude": ["@coderline/alphatab"] }
           },
           "configurations": {
             "production": { "buildTarget": "guitar-planner:build:production" },

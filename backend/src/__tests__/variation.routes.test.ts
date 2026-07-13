@@ -21,6 +21,27 @@ import { GetVariation } from '../application/usecases/GetVariation.js'
 import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise-type/exercise-type-registry.adapter.js'
 import { FreeExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/free-exercise-type.plugin.js'
 import { RepertoireExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/repertoire-exercise-type.plugin.js'
+import { UploadGuitarProFile } from '../application/usecases/UploadGuitarProFile.js'
+import type { FileStoragePort } from '../domain/ports/file-storage.port.js'
+
+function makeInMemoryStorage(): FileStoragePort {
+  const store = new Map<string, Buffer>()
+  const root = '/fake-uploads'
+  return {
+    uploadsRoot: root,
+    async save(exerciseId, filename, buffer) {
+      const path = `${root}/exercises/${exerciseId}/${filename}`
+      store.set(path, buffer)
+      return path
+    },
+    async delete(filePath) {
+      store.delete(filePath)
+    },
+    buildPublicUrl(filePath) {
+      return filePath.replace(root, '/uploads')
+    },
+  }
+}
 
 let prisma: PrismaClient | null = null
 try {
@@ -75,6 +96,7 @@ describe('Variation routes (integration)', () => {
     registry.register(new FreeExerciseTypePlugin())
     registry.register(new RepertoireExerciseTypePlugin())
     const app = await createApp()
+    const storage = makeInMemoryStorage()
     registerExerciseRoutes(app, {
       create: new CreateExercise(exerciseRepo, catalog, registry),
       update: new UpdateExercise(exerciseRepo, catalog),
@@ -82,6 +104,8 @@ describe('Variation routes (integration)', () => {
       getAll: new GetExercises(exerciseRepo),
       getOne: new GetExercise(exerciseRepo),
       duplicate: new DuplicateExercise(exerciseRepo),
+      uploadGuitarProFile: new UploadGuitarProFile(exerciseRepo, storage),
+      storage,
     })
     registerVariationRoutes(app, {
       create: new CreateVariation(variationRepo, exerciseRepo),

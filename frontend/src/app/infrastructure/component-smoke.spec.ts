@@ -41,7 +41,9 @@ import { FreeExecutionComponent } from './exercise-types/free-execution.componen
 import { StrummingExecutionComponent } from './exercise-types/strumming-execution.component'
 import { ScalesExecutionComponent } from './exercises/scales-execution.component'
 import { RepertoireExecutionComponent } from './exercise-types/repertoire-execution.component'
+import { GuitarProExecutionComponent } from './exercise-types/guitar-pro-execution.component'
 import { ExerciseFormComponent } from './exercises/exercise-form.component'
+import { GuitarProExerciseFormComponent } from './exercises/forms/guitar-pro-exercise-form.component'
 import { ChecklistTemplateFormPageComponent } from './library/checklist-template-form-page.component'
 import { LibraryBookFormPageComponent } from './library/library-book-form-page.component'
 import { LibraryChordFormPageComponent } from './library/library-chord-form-page.component'
@@ -168,7 +170,9 @@ describe('infrastructure component smoke coverage', () => {
     StrummingExecutionComponent,
     ScalesExecutionComponent,
     RepertoireExecutionComponent,
+    GuitarProExecutionComponent,
     ExerciseFormComponent,
+    GuitarProExerciseFormComponent,
     ChecklistTemplateFormPageComponent,
     LibraryBookFormPageComponent,
     LibraryChordFormPageComponent,

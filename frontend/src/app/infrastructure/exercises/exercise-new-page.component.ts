@@ -12,6 +12,7 @@ import { FretboardNotesExerciseFormComponent } from './forms/fretboard-notes-exe
 import { FretboardSweepExerciseFormComponent } from './forms/fretboard-sweep-exercise-form.component'
 import { DegreeChangesExerciseFormComponent } from './forms/degree-changes-exercise-form.component'
 import { SightReadingExerciseFormComponent } from './forms/sight-reading-exercise-form.component'
+import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form.component'
 
 @Component({
   selector: 'app-exercise-new-page',
@@ -29,6 +30,7 @@ import { SightReadingExerciseFormComponent } from './forms/sight-reading-exercis
     FretboardSweepExerciseFormComponent,
     DegreeChangesExerciseFormComponent,
     SightReadingExerciseFormComponent,
+    GuitarProExerciseFormComponent,
   ],
   template: `
     @switch (exerciseType()) {
@@ -61,6 +63,9 @@ import { SightReadingExerciseFormComponent } from './forms/sight-reading-exercis
       }
       @case ('sight_reading') {
         <app-sight-reading-exercise-form />
+      }
+      @case ('guitar_pro') {
+        <app-guitar-pro-exercise-form />
       }
       @default {
         <div class="page-content">

@@ -245,6 +245,50 @@ describe('GeneratePractice', () => {
     })
   })
 
+  it('computes the guitar_pro public url in the snapshot payload from the raw filePath', async () => {
+    const guitarProExercise = {
+      ...pinnedExercise,
+      type: 'guitar_pro',
+      payload: {
+        version: 1,
+        filePath: '/app/uploads/exercises/ex-pinned/song.gp5',
+        originalFilename: 'song.gp5',
+        trackIndex: 2,
+        artist: null,
+      },
+    }
+    const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
+    const practiceRepo = makePracticeRepo({
+      findExerciseForPinning: vi.fn().mockResolvedValue(guitarProExercise),
+    })
+    const storage = {
+      uploadsRoot: '/app/uploads',
+      save: vi.fn(),
+      delete: vi.fn(),
+      buildPublicUrl: vi.fn((filePath: string) => filePath.replace('/app/uploads', '/uploads')),
+    }
+
+    await new GeneratePractice(
+      tmplRepo,
+      practiceRepo,
+      makeScoring(),
+      3,
+      undefined,
+      storage,
+    ).execute('tmpl-1', 1)
+
+    expect(storage.buildPublicUrl).toHaveBeenCalledWith('/app/uploads/exercises/ex-pinned/song.gp5')
+    const created = createdArg(practiceRepo)
+    expect(created.plannedExercises[0].snapshotPayload).toEqual({
+      version: 1,
+      filePath: '/app/uploads/exercises/ex-pinned/song.gp5',
+      originalFilename: 'song.gp5',
+      trackIndex: 2,
+      artist: null,
+      url: '/uploads/exercises/ex-pinned/song.gp5',
+    })
+  })
+
   it('skips an archived pinned exercise without aborting generation', async () => {
     const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
     const practiceRepo = makePracticeRepo({

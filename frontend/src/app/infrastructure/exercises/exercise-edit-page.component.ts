@@ -11,6 +11,9 @@ import { ScalesExerciseFormComponent } from './forms/scales-exercise-form.compon
 import { RepertoireExerciseFormComponent } from './forms/repertoire-exercise-form.component'
 import { FretboardNotesExerciseFormComponent } from './forms/fretboard-notes-exercise-form.component'
 import { FretboardSweepExerciseFormComponent } from './forms/fretboard-sweep-exercise-form.component'
+import { DegreeChangesExerciseFormComponent } from './forms/degree-changes-exercise-form.component'
+import { SightReadingExerciseFormComponent } from './forms/sight-reading-exercise-form.component'
+import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form.component'
 import type { Exercise } from '../../domain/exercise'
 
 const KNOWN_TYPES = new Set([
@@ -22,6 +25,9 @@ const KNOWN_TYPES = new Set([
   'repertoire',
   'fretboard_notes',
   'fretboard_sweep',
+  'degree_changes',
+  'sight_reading',
+  'guitar_pro',
 ])
 
 @Component({
@@ -38,6 +44,9 @@ const KNOWN_TYPES = new Set([
     RepertoireExerciseFormComponent,
     FretboardNotesExerciseFormComponent,
     FretboardSweepExerciseFormComponent,
+    DegreeChangesExerciseFormComponent,
+    SightReadingExerciseFormComponent,
+    GuitarProExerciseFormComponent,
   ],
   template: `
     @if (loading()) {
@@ -77,6 +86,15 @@ const KNOWN_TYPES = new Set([
         }
         @case ('fretboard_sweep') {
           <app-fretboard-sweep-exercise-form [exerciseInput]="exercise()" />
+        }
+        @case ('degree_changes') {
+          <app-degree-changes-exercise-form [exerciseInput]="exercise()" />
+        }
+        @case ('sight_reading') {
+          <app-sight-reading-exercise-form [exerciseInput]="exercise()" />
+        }
+        @case ('guitar_pro') {
+          <app-guitar-pro-exercise-form [exerciseInput]="exercise()" />
         }
       }
     }
