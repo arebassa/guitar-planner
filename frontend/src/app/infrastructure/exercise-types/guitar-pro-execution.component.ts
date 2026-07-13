@@ -12,6 +12,8 @@ import {
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Message } from 'primeng/message'
+import { Tooltip } from 'primeng/tooltip'
+import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import type { ExecutionKeybindings } from '../../domain/user-settings'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
@@ -31,10 +33,66 @@ type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number]
 const WORKER_SCRIPT = '/assets/alphatab/alphaTab.worker.mjs'
 const WORKLET_SCRIPT = '/assets/alphatab/alphaTab.worklet.mjs'
 
+const HEATMAP_STRINGS = [1, 2, 3, 4, 5, 6]
+const HEATMAP_MIN_FRET_TO = 12
+// Opacity range for the least/most frequently used position — a single accent
+// color at varying intensity, not a multi-color gradient (ADR-0045).
+const HEATMAP_MIN_OPACITY_PCT = 25
+const HEATMAP_MAX_OPACITY_PCT = 100
+
+interface ScoreLike {
+  tracks: {
+    staves: {
+      bars: {
+        voices: {
+          beats: {
+            notes: { string: number; fret: number }[]
+          }[]
+        }[]
+      }[]
+    }[]
+  }[]
+}
+
+/** Walks every note of the given track and counts how often each (string, fret)
+ *  position occurs across the whole piece, then maps that count to a
+ *  FretboardMarker whose opacity reflects relative frequency. */
+function buildHeatmapMarkers(track: ScoreLike['tracks'][number]): FretboardMarker[] {
+  const counts = new Map<string, number>()
+  for (const staff of track.staves) {
+    for (const bar of staff.bars) {
+      for (const voice of bar.voices) {
+        for (const beat of voice.beats) {
+          for (const note of beat.notes) {
+            if (note.string < 1 || note.fret < 0) continue
+            const key = `${note.string}-${note.fret}`
+            counts.set(key, (counts.get(key) ?? 0) + 1)
+          }
+        }
+      }
+    }
+  }
+
+  const maxCount = Math.max(1, ...counts.values())
+  const markers: FretboardMarker[] = []
+  for (const [key, count] of counts) {
+    const [stringPart, fretPart] = key.split('-')
+    const opacityPct =
+      HEATMAP_MIN_OPACITY_PCT +
+      (count / maxCount) * (HEATMAP_MAX_OPACITY_PCT - HEATMAP_MIN_OPACITY_PCT)
+    markers.push({
+      string: Number(stringPart),
+      fret: Number(fretPart),
+      color: `color-mix(in srgb, var(--primary-color) ${Math.round(opacityPct)}%, transparent)`,
+    })
+  }
+  return markers
+}
+
 @Component({
   selector: 'app-guitar-pro-execution',
   standalone: true,
-  imports: [TranslatePipe, Button, Message],
+  imports: [TranslatePipe, Button, Message, Tooltip, FretboardSvgComponent],
   styles: [
     `
       .gp-execution {
@@ -74,18 +132,28 @@ const WORKLET_SCRIPT = '/assets/alphatab/alphaTab.worklet.mjs'
         background: #fff;
         border-radius: var(--radius);
       }
+      .gp-heatmap {
+        padding: 16px;
+        border-bottom: 1px solid var(--surface-border);
+        display: flex;
+        justify-content: center;
+        flex-shrink: 0;
+      }
     `,
   ],
   template: `
     @if (loadError()) {
-      <p-message severity="error" [text]="'guitar_pro.execution.load_error' | translate" />
+      <p-message severity="error" [text]="'exercise.guitar_pro.execution.load_error' | translate" />
     } @else {
       <div class="gp-execution">
         <div class="gp-controls">
           <p-button
             [icon]="isPlaying() ? 'pi pi-pause' : 'pi pi-play'"
             [ariaLabel]="
-              (isPlaying() ? 'guitar_pro.execution.pause' : 'guitar_pro.execution.play') | translate
+              (isPlaying()
+                ? 'exercise.guitar_pro.execution.pause'
+                : 'exercise.guitar_pro.execution.play'
+              ) | translate
             "
             [disabled]="!ready()"
             (onClick)="togglePlay()"
@@ -103,7 +171,28 @@ const WORKLET_SCRIPT = '/assets/alphatab/alphaTab.worklet.mjs'
               </button>
             }
           </div>
+          <p-button
+            [outlined]="true"
+            [severity]="showHeatmap() ? undefined : 'secondary'"
+            icon="pi pi-th-large"
+            [label]="'exercise.guitar_pro.execution.heatmap_toggle' | translate"
+            [disabled]="!ready()"
+            [pTooltip]="'exercise.guitar_pro.execution.heatmap_tooltip' | translate"
+            tooltipPosition="bottom"
+            (onClick)="toggleHeatmap()"
+          />
         </div>
+        @if (showHeatmap()) {
+          <div class="gp-heatmap">
+            <app-fretboard-svg
+              [fretFrom]="0"
+              [fretTo]="heatmapFretTo()"
+              [strings]="heatmapStrings"
+              [markers]="heatmapMarkers()"
+              size="lg"
+            />
+          </div>
+        }
         <div #atContainer class="gp-tab-container"></div>
       </div>
     }
@@ -122,6 +211,10 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
   readonly isPlaying = signal(false)
   readonly speed = signal<PlaybackSpeed>(100)
   readonly speedOptions = PLAYBACK_SPEEDS
+
+  readonly showHeatmap = signal(false)
+  readonly heatmapMarkers = signal<FretboardMarker[]>([])
+  readonly heatmapStrings = HEATMAP_STRINGS
 
   private api?: import('@coderline/alphatab').AlphaTabApi
 
@@ -161,8 +254,14 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
       api.error.on(() => this.loadError.set(true))
       api.scoreLoaded.on((score) => {
         const track = score.tracks[trackIndex]
-        if (track) api.renderTracks([track])
-        else this.loadError.set(true)
+        if (track) {
+          api.renderTracks([track])
+          this.heatmapMarkers.set(
+            buildHeatmapMarkers(track as unknown as ScoreLike['tracks'][number]),
+          )
+        } else {
+          this.loadError.set(true)
+        }
       })
       api.renderFinished.on(() => this.ready.set(true))
       api.playerStateChanged.on((e) => {
@@ -185,6 +284,15 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
   setSpeed(speed: PlaybackSpeed): void {
     this.speed.set(speed)
     if (this.api) this.api.playbackSpeed = speed / 100
+  }
+
+  toggleHeatmap(): void {
+    this.showHeatmap.update((v) => !v)
+  }
+
+  heatmapFretTo(): number {
+    const usedFrets = this.heatmapMarkers().map((m) => m.fret)
+    return Math.max(HEATMAP_MIN_FRET_TO, ...usedFrets)
   }
 
   finish(): void {

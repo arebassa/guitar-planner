@@ -356,7 +356,9 @@
       "execution": {
         "load_error": "No se ha podido cargar o reproducir el archivo Guitar Pro.",
         "play": "Reproducir",
-        "pause": "Pausar"
+        "pause": "Pausar",
+        "heatmap_toggle": "Mapa de calor",
+        "heatmap_tooltip": "Muestra las posiciones del mástil usadas en esta pieza, más intensas cuanto más se repiten"
       }
     },
     "fretboard_sweep": {
