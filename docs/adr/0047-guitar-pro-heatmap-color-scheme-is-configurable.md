@@ -50,3 +50,43 @@ option to deviate now exists, but it's opt-in.
   scheme, replacing the single `color-mix(..., transparent)` call with one of: a single
   color-mix-to-transparent (singleAccent), a two- or three-stop color-mix interpolation
   (cyanRed / cyanAmberRed), or a quintile-to-fixed-color lookup (categorical).
+
+## Amendment: configurable marker labels + tonic source
+
+Requested next: showing text inside each heatmap marker (not just color) — the raw usage count,
+the note name, or a scale-degree interval — so the heatmap doubles as a note/interval reference,
+not just an intensity map.
+
+Note/interval labeling already has a precedent: `ScaleFingeringDiagramComponent`'s `displayMode`
+(`empty`/`finger`/`note`/`interval`) computes exactly this via `noteAtPosition()` /
+`intervalFromRoot()` (EADGBE tuning, sharps-only chromatic names, ADR-0034). That logic is
+duplicated locally in `guitar-pro-execution.component.ts` rather than extracted into a shared
+utility — this codebase already independently duplicates the same small computation in 4 other
+fretboard-related components, and extracting a 5th call site into a shared utility is out of this
+feature's scope.
+
+Interval labels need a tonic, which the heatmap has no independent source for (it isn't backed by
+a library `Scale`). Three options existed: read it from the Guitar Pro file's embedded
+`keySignature`/`keySignatureType` (automatic, but only as accurate as the tab's own metadata — many
+tabs leave this at the default C major regardless of the piece's actual key); let the user pick a
+tonic manually (always accurate, one more manual step); or guess it from the heatmap's own
+usage-count histogram via a key-detection algorithm (fully automatic, but a new, unproven
+algorithm with no precedent in this codebase, likely to misfire on chromatic/modal pieces).
+Decided to offer both of the first two as a configurable choice — `auto` and `manual` — rather
+than commit to one, for the same reason `heatmapColorScheme` is configurable: no single answer is
+right for every file.
+
+Added to `GuitarProDisplayPreferences`:
+
+- `heatmapLabelMode: 'none' | 'count' | 'note' | 'interval'` (**default `none`** — today's
+  color-only behavior, unchanged for existing users)
+- `heatmapRootSource: 'auto' | 'manual'` (**default `auto`**), only consulted when
+  `heatmapLabelMode === 'interval'`
+- `heatmapManualRoot: ChromaticRoot` (**default `'C'`**), only consulted when
+  `heatmapRootSource === 'manual'`
+
+`auto` reads `Bar.keySignature` / `Bar.keySignatureType` off the first bar of the selected track
+(AlphaTab deprecated these at `MasterBar` level in favor of per-`Bar` values). The major tonic's
+semitone is `((7 * keySignature) % 12 + 12) % 12` (circle-of-fifths stepping, anchored at C=0); for
+`Minor`, the relative minor is 3 semitones below that. No key-detection algorithm — this is exact
+music theory over data the file itself declares, not a guess.

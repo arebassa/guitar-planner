@@ -23,7 +23,10 @@ import {
   type GuitarProDisplaySize,
   type GuitarProDisplayZoom,
   type HeatmapColorScheme,
+  type HeatmapLabelMode,
+  type HeatmapRootSource,
 } from '../../domain/user-settings'
+import { CHROMATIC_ROOTS, INTERVAL_LABELS, type ChromaticRoot } from '../../domain/scale'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
 export interface GuitarProPayloadV1 {
@@ -61,6 +64,39 @@ const HEATMAP_COLOR_SCHEME_OPTIONS: HeatmapColorScheme[] = [
   'cyanAmberRed',
   'categorical',
 ]
+const HEATMAP_LABEL_MODE_OPTIONS: HeatmapLabelMode[] = ['none', 'count', 'note', 'interval']
+const HEATMAP_ROOT_SOURCE_OPTIONS: HeatmapRootSource[] = ['auto', 'manual']
+const MANUAL_ROOT_OPTIONS: ChromaticRoot[] = [...CHROMATIC_ROOTS]
+
+// Standard EADGBE tuning: string 1 (high e) = E4 ... string 6 (low E) = E2 — the
+// same semitone table `ScaleFingeringDiagramComponent` uses. Duplicated locally
+// rather than shared: this codebase already independently re-derives this same
+// small computation in 4 other fretboard-related components (no existing utility
+// to reuse), see ADR-0047 amendment.
+const OPEN_NOTE_SEMITONES = [4, 11, 7, 2, 9, 4] // strings 1–6
+
+function noteAtPosition(str: number, fret: number): ChromaticRoot {
+  const open = OPEN_NOTE_SEMITONES[str - 1]
+  const semitone = (open + fret) % 12
+  return CHROMATIC_ROOTS[semitone]
+}
+
+function intervalFromRoot(root: ChromaticRoot, str: number, fret: number): string {
+  const rootIdx = CHROMATIC_ROOTS.indexOf(root)
+  const noteIdx = CHROMATIC_ROOTS.indexOf(noteAtPosition(str, fret))
+  const interval = (noteIdx - rootIdx + 12) % 12
+  return INTERVAL_LABELS[interval]
+}
+
+/** Circle-of-fifths math over the Guitar Pro file's own declared key signature
+ *  (`Bar.keySignature`: -7..7, `Bar.keySignatureType`: 0=Major/1=Minor) — exact
+ *  music theory over data the file itself declares, not a key-detection guess.
+ *  Only as accurate as that file's own metadata (ADR-0047 amendment). */
+function rootFromKeySignature(keySignature: number, keySignatureType: number): ChromaticRoot {
+  const majorSemitone = (((7 * keySignature) % 12) + 12) % 12
+  const semitone = keySignatureType === 1 ? (((majorSemitone - 3) % 12) + 12) % 12 : majorSemitone
+  return CHROMATIC_ROOTS[semitone]
+}
 
 // AlphaTab's own default stretchForce is 1 — 'comfortable' keeps it unchanged.
 const SIZE_STRETCH_FORCE: Record<GuitarProDisplaySize, number> = {
@@ -159,6 +195,33 @@ function resolveHeatmapColor(scheme: HeatmapColorScheme, ratio: number): string 
     }
   }
 }
+
+/** Resolves the text shown inside a heatmap marker, independent of its color. */
+function resolveHeatmapLabel(
+  mode: HeatmapLabelMode,
+  root: ChromaticRoot,
+  c: HeatmapCount,
+): string | undefined {
+  switch (mode) {
+    case 'count':
+      return String(c.count)
+    case 'note':
+      return noteAtPosition(c.string, c.fret)
+    case 'interval':
+      return intervalFromRoot(root, c.string, c.fret)
+    case 'none':
+    default:
+      return undefined
+  }
+}
+
+// Only these prefs affect AlphaTab's own rendering — heatmap-only prefs
+// (color/label/root) never need `applyDisplaySettings()`.
+const ALPHATAB_AFFECTING_KEYS = new Set<keyof GuitarProDisplayPreferences>([
+  'size',
+  'zoom',
+  'showChordDiagrams',
+])
 
 @Component({
   selector: 'app-guitar-pro-execution',
@@ -360,6 +423,63 @@ function resolveHeatmapColor(scheme: HeatmapColorScheme, ratio: number): string 
                 }
               </div>
             </div>
+            <div class="gp-settings-group">
+              <span class="gp-settings-label">{{
+                'exercise.guitar_pro.execution.heatmap_label_mode_label' | translate
+              }}</span>
+              <div class="gp-chip-row">
+                @for (mode of heatmapLabelModeOptions; track mode) {
+                  <button
+                    type="button"
+                    class="speed-chip"
+                    [class.speed-chip--active]="displayPrefs().heatmapLabelMode === mode"
+                    (click)="setHeatmapLabelMode(mode)"
+                  >
+                    {{ 'exercise.guitar_pro.execution.heatmap_label_mode_' + mode | translate }}
+                  </button>
+                }
+              </div>
+            </div>
+            @if (displayPrefs().heatmapLabelMode === 'interval') {
+              <div class="gp-settings-group">
+                <span class="gp-settings-label">{{
+                  'exercise.guitar_pro.execution.heatmap_root_source_label' | translate
+                }}</span>
+                <div class="gp-chip-row">
+                  @for (source of heatmapRootSourceOptions; track source) {
+                    <button
+                      type="button"
+                      class="speed-chip"
+                      [class.speed-chip--active]="displayPrefs().heatmapRootSource === source"
+                      (click)="setHeatmapRootSource(source)"
+                    >
+                      {{
+                        'exercise.guitar_pro.execution.heatmap_root_source_' + source | translate
+                      }}
+                    </button>
+                  }
+                </div>
+              </div>
+              @if (displayPrefs().heatmapRootSource === 'manual') {
+                <div class="gp-settings-group">
+                  <span class="gp-settings-label">{{
+                    'exercise.guitar_pro.execution.heatmap_manual_root_label' | translate
+                  }}</span>
+                  <div class="gp-chip-row">
+                    @for (root of manualRootOptions; track root) {
+                      <button
+                        type="button"
+                        class="speed-chip"
+                        [class.speed-chip--active]="displayPrefs().heatmapManualRoot === root"
+                        (click)="setHeatmapManualRoot(root)"
+                      >
+                        {{ root }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            }
           </div>
         </p-popover>
         @if (showHeatmap()) {
@@ -404,17 +524,25 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
   readonly sizeOptions = SIZE_OPTIONS
   readonly zoomOptions = ZOOM_OPTIONS
   readonly heatmapColorSchemeOptions = HEATMAP_COLOR_SCHEME_OPTIONS
+  readonly heatmapLabelModeOptions = HEATMAP_LABEL_MODE_OPTIONS
+  readonly heatmapRootSourceOptions = HEATMAP_ROOT_SOURCE_OPTIONS
+  readonly manualRootOptions = MANUAL_ROOT_OPTIONS
 
   readonly showHeatmap = signal(false)
   private readonly heatmapCounts = signal<HeatmapCount[]>([])
   private readonly heatmapMaxCount = signal(1)
+  /** Tonic derived from the file's own key signature (ADR-0047 amendment);
+   *  only used when `heatmapRootSource === 'auto'` and `heatmapLabelMode === 'interval'`. */
+  private readonly autoRoot = signal<ChromaticRoot>('C')
   readonly heatmapMarkers = computed<FretboardMarker[]>(() => {
-    const scheme = this.displayPrefs().heatmapColorScheme
+    const prefs = this.displayPrefs()
     const maxCount = this.heatmapMaxCount()
+    const root = prefs.heatmapRootSource === 'manual' ? prefs.heatmapManualRoot : this.autoRoot()
     return this.heatmapCounts().map((c) => ({
       string: c.string,
       fret: c.fret,
-      color: resolveHeatmapColor(scheme, c.count / maxCount),
+      color: resolveHeatmapColor(prefs.heatmapColorScheme, c.count / maxCount),
+      label: resolveHeatmapLabel(prefs.heatmapLabelMode, root, c),
     }))
   })
   readonly heatmapStrings = HEATMAP_STRINGS
@@ -464,6 +592,12 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
         const track = score.tracks[trackIndex]
         if (track) {
           api.renderTracks([track])
+          const firstBar = track.staves[0]?.bars[0]
+          if (firstBar) {
+            this.autoRoot.set(
+              rootFromKeySignature(firstBar.keySignature, firstBar.keySignatureType),
+            )
+          }
           const { counts, maxCount } = computeHeatmapCounts(
             track as unknown as ScoreLike['tracks'][number],
           )
@@ -525,13 +659,25 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
     this.updateDisplayPref('heatmapColorScheme', scheme)
   }
 
+  setHeatmapLabelMode(mode: HeatmapLabelMode): void {
+    this.updateDisplayPref('heatmapLabelMode', mode)
+  }
+
+  setHeatmapRootSource(source: HeatmapRootSource): void {
+    this.updateDisplayPref('heatmapRootSource', source)
+  }
+
+  setHeatmapManualRoot(root: ChromaticRoot): void {
+    this.updateDisplayPref('heatmapManualRoot', root)
+  }
+
   private updateDisplayPref<K extends keyof GuitarProDisplayPreferences>(
     key: K,
     value: GuitarProDisplayPreferences[K],
   ): void {
     this.displayPrefs.update((prefs) => ({ ...prefs, [key]: value }))
     this.guitarProDisplayChange.emit({ [key]: value } as Partial<GuitarProDisplayPreferences>)
-    if (key !== 'heatmapColorScheme') this.applyDisplaySettings()
+    if (ALPHATAB_AFFECTING_KEYS.has(key)) this.applyDisplaySettings()
   }
 
   private applyDisplaySettings(): void {

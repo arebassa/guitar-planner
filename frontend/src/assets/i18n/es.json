@@ -373,7 +373,16 @@
         "heatmap_color_singleAccent": "Acento único",
         "heatmap_color_cyanRed": "Cian → Rojo",
         "heatmap_color_cyanAmberRed": "Cian → Ámbar → Rojo",
-        "heatmap_color_categorical": "Categorías"
+        "heatmap_color_categorical": "Categorías",
+        "heatmap_label_mode_label": "Contenido de cada nota",
+        "heatmap_label_mode_none": "Ninguno",
+        "heatmap_label_mode_count": "Nº de veces",
+        "heatmap_label_mode_note": "Nota",
+        "heatmap_label_mode_interval": "Intervalo",
+        "heatmap_root_source_label": "Tónica",
+        "heatmap_root_source_auto": "Automática",
+        "heatmap_root_source_manual": "Manual",
+        "heatmap_manual_root_label": "Elegir tónica"
       }
     },
     "fretboard_sweep": {

@@ -64,6 +64,9 @@ describe('Settings routes (integration)', () => {
       zoom: 125,
       showChordDiagrams: true,
       heatmapColorScheme: 'singleAccent',
+      heatmapLabelMode: 'none',
+      heatmapRootSource: 'auto',
+      heatmapManualRoot: 'C',
     })
   })
 
@@ -86,6 +89,34 @@ describe('Settings routes (integration)', () => {
       zoom: 150,
       showChordDiagrams: true,
       heatmapColorScheme: 'cyanRed',
+      heatmapLabelMode: 'none',
+      heatmapRootSource: 'auto',
+      heatmapManualRoot: 'C',
+    })
+  })
+
+  it('PATCH /settings merges heatmapLabelMode/heatmapRootSource/heatmapManualRoot independently', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'PATCH',
+      url: '/settings',
+      payload: {
+        guitarProDisplay: {
+          heatmapLabelMode: 'interval',
+          heatmapRootSource: 'manual',
+          heatmapManualRoot: 'F#',
+        },
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().guitarProDisplay).toEqual({
+      size: 'compact',
+      zoom: 150,
+      showChordDiagrams: true,
+      heatmapColorScheme: 'cyanRed',
+      heatmapLabelMode: 'interval',
+      heatmapRootSource: 'manual',
+      heatmapManualRoot: 'F#',
     })
   })
 

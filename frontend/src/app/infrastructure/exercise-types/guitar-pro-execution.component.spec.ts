@@ -133,4 +133,46 @@ describe('GuitarProExecutionComponent', () => {
     expect(fixture.componentInstance.displayPrefs().heatmapColorScheme).toBe('categorical')
     expect(emitted).toEqual([{ heatmapColorScheme: 'categorical' }])
   })
+
+  it('setHeatmapLabelMode updates displayPrefs and emits only the changed field', async () => {
+    create(PAYLOAD_WITHOUT_URL)
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    const emitted: Record<string, unknown>[] = []
+    fixture.componentInstance.guitarProDisplayChange.subscribe((v) => emitted.push(v))
+
+    fixture.componentInstance.setHeatmapLabelMode('interval')
+
+    expect(fixture.componentInstance.displayPrefs().heatmapLabelMode).toBe('interval')
+    expect(emitted).toEqual([{ heatmapLabelMode: 'interval' }])
+  })
+
+  it('setHeatmapRootSource updates displayPrefs and emits only the changed field', async () => {
+    create(PAYLOAD_WITHOUT_URL)
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    const emitted: Record<string, unknown>[] = []
+    fixture.componentInstance.guitarProDisplayChange.subscribe((v) => emitted.push(v))
+
+    fixture.componentInstance.setHeatmapRootSource('manual')
+
+    expect(fixture.componentInstance.displayPrefs().heatmapRootSource).toBe('manual')
+    expect(emitted).toEqual([{ heatmapRootSource: 'manual' }])
+  })
+
+  it('setHeatmapManualRoot updates displayPrefs and emits only the changed field', async () => {
+    create(PAYLOAD_WITHOUT_URL)
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    const emitted: Record<string, unknown>[] = []
+    fixture.componentInstance.guitarProDisplayChange.subscribe((v) => emitted.push(v))
+
+    fixture.componentInstance.setHeatmapManualRoot('F#')
+
+    expect(fixture.componentInstance.displayPrefs().heatmapManualRoot).toBe('F#')
+    expect(emitted).toEqual([{ heatmapManualRoot: 'F#' }])
+  })
 })

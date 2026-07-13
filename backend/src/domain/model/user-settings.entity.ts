@@ -19,12 +19,30 @@ export const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 export type GuitarProDisplaySize = 'compact' | 'comfortable' | 'full'
 export type GuitarProDisplayZoom = 75 | 100 | 125 | 150
 export type HeatmapColorScheme = 'singleAccent' | 'cyanRed' | 'cyanAmberRed' | 'categorical'
+export type HeatmapLabelMode = 'none' | 'count' | 'note' | 'interval'
+export type HeatmapRootSource = 'auto' | 'manual'
+export type ChromaticRoot =
+  | 'C'
+  | 'C#'
+  | 'D'
+  | 'D#'
+  | 'E'
+  | 'F'
+  | 'F#'
+  | 'G'
+  | 'G#'
+  | 'A'
+  | 'A#'
+  | 'B'
 
 export interface GuitarProDisplayPreferences {
   size: GuitarProDisplaySize
   zoom: GuitarProDisplayZoom
   showChordDiagrams: boolean
   heatmapColorScheme: HeatmapColorScheme
+  heatmapLabelMode: HeatmapLabelMode
+  heatmapRootSource: HeatmapRootSource
+  heatmapManualRoot: ChromaticRoot
 }
 
 export const DEFAULT_GUITAR_PRO_DISPLAY: GuitarProDisplayPreferences = {
@@ -32,6 +50,9 @@ export const DEFAULT_GUITAR_PRO_DISPLAY: GuitarProDisplayPreferences = {
   zoom: 100,
   showChordDiagrams: true,
   heatmapColorScheme: 'singleAccent',
+  heatmapLabelMode: 'none',
+  heatmapRootSource: 'auto',
+  heatmapManualRoot: 'C',
 }
 
 export interface UserSettings {
