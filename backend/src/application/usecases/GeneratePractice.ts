@@ -10,6 +10,7 @@ import type {
   CandidateExercise,
 } from '../../domain/ports/exercise-scoring.port.js'
 import type { FretboardDrillRepository } from '../../domain/ports/fretboard-drill.repository.js'
+import type { FileStoragePort } from '../../domain/ports/file-storage.port.js'
 
 export class GeneratePractice {
   constructor(
@@ -18,6 +19,7 @@ export class GeneratePractice {
     private readonly scoring: ExerciseScoringPort,
     private readonly varietyGateRecentCount = 3,
     private readonly fretboardDrillRepo?: FretboardDrillRepository,
+    private readonly storage?: FileStoragePort,
   ) {}
 
   async execute(templateId: string, count = 1, regeneratedFromId?: string): Promise<Practice[]> {
@@ -229,6 +231,19 @@ export class GeneratePractice {
         }
       }
     }
+
+    // guitar_pro's filePath is a raw filesystem path — never fetchable by the
+    // browser directly (see exercise.routes.ts's withGuitarProUrl). The
+    // Functional Snapshot needs the same computed public url, since the
+    // execution component only ever sees snapshotPayload, not a live GET
+    // /exercises/:id response.
+    if (type === 'guitar_pro' && payload && this.storage) {
+      const filePath = payload['filePath']
+      if (typeof filePath === 'string' && filePath) {
+        return { ...payload, url: this.storage.buildPublicUrl(filePath) }
+      }
+    }
+
     return payload ?? undefined
   }
 }
