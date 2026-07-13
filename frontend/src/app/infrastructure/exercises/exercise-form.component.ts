@@ -306,8 +306,8 @@ interface SelectOption {
             <div class="field" style="margin-bottom:10px">
               <label>{{ 'exercise.repertoire_status' | translate }}</label>
               <p-select
-                [(ngModel)]="repertoireStatusKey"
-                name="repertoireStatusKey"
+                [(ngModel)]="pieceStatusKey"
+                name="pieceStatusKey"
                 [options]="repoStatusOptions()"
                 optionValue="value"
               >
@@ -453,7 +453,7 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
   title = ''
   artistComposer = ''
   section = ''
-  repertoireStatusKey = ''
+  pieceStatusKey = ''
   currentBpm: number | null = null
   targetBpm: number | null = null
 
@@ -490,7 +490,7 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
         this.title = ex.title ?? ''
         this.artistComposer = ex.artistComposer ?? ''
         this.section = ex.section ?? ''
-        this.repertoireStatusKey = ex.repertoireStatusKey ?? ''
+        this.pieceStatusKey = ex.pieceStatusKey ?? ''
         this.currentBpm = ex.currentBpm
         this.targetBpm = ex.targetBpm
         await this.onTypeChange('repertoire')
@@ -551,7 +551,7 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
       input.title = this.title || null
       input.artistComposer = this.artistComposer || null
       input.section = this.section || null
-      input.repertoireStatusKey = this.repertoireStatusKey || null
+      input.pieceStatusKey = this.pieceStatusKey || null
       input.currentBpm = this.currentBpm
       input.targetBpm = this.targetBpm
     }
@@ -615,7 +615,7 @@ export class ExerciseFormComponent implements OnInit, OnDestroy {
     this.title = ''
     this.artistComposer = ''
     this.section = ''
-    this.repertoireStatusKey = ''
+    this.pieceStatusKey = ''
     this.currentBpm = null
     this.targetBpm = null
     this.blobUrls.forEach((url) => URL.revokeObjectURL(url))

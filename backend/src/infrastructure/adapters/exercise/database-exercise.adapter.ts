@@ -35,7 +35,7 @@ type PrismaExercise = {
   title: string | null
   artistComposer: string | null
   section: string | null
-  repertoireStatusKey: string | null
+  pieceStatusKey: string | null
   currentBpm: number | null
   targetBpm: number | null
   createdAt: Date
@@ -103,7 +103,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         title: data.title,
         artistComposer: data.artistComposer,
         section: data.section,
-        repertoireStatusKey: data.repertoireStatusKey,
+        pieceStatusKey: data.pieceStatusKey,
         currentBpm: data.currentBpm,
         targetBpm: data.targetBpm,
         categories: {
@@ -149,8 +149,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     if (data.title !== undefined) updateData['title'] = data.title
     if (data.artistComposer !== undefined) updateData['artistComposer'] = data.artistComposer
     if (data.section !== undefined) updateData['section'] = data.section
-    if (data.repertoireStatusKey !== undefined)
-      updateData['repertoireStatusKey'] = data.repertoireStatusKey
+    if (data.pieceStatusKey !== undefined) updateData['pieceStatusKey'] = data.pieceStatusKey
     if (data.currentBpm !== undefined) updateData['currentBpm'] = data.currentBpm
     if (data.targetBpm !== undefined) updateData['targetBpm'] = data.targetBpm
 
@@ -207,7 +206,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         title: original.title,
         artistComposer: original.artistComposer,
         section: original.section,
-        repertoireStatusKey: original.repertoireStatusKey,
+        pieceStatusKey: original.pieceStatusKey,
         currentBpm: original.currentBpm,
         targetBpm: original.targetBpm,
         categories: {
@@ -274,7 +273,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       title: row.title,
       artistComposer: row.artistComposer,
       section: row.section,
-      repertoireStatusKey: row.repertoireStatusKey,
+      pieceStatusKey: row.pieceStatusKey,
       currentBpm: row.currentBpm,
       targetBpm: row.targetBpm,
       createdAt: row.createdAt,

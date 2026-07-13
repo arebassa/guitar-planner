@@ -45,7 +45,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         title: body['title'] as string | undefined,
         artistComposer: body['artistComposer'] as string | undefined,
         section: body['section'] as string | undefined,
-        repertoireStatusKey: body['repertoireStatusKey'] as string | undefined,
+        pieceStatusKey: body['pieceStatusKey'] as string | undefined,
         currentBpm: body['currentBpm'] as number | undefined,
         targetBpm: body['targetBpm'] as number | undefined,
       })
@@ -107,7 +107,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         title: body['title'] as string | undefined,
         artistComposer: body['artistComposer'] as string | undefined,
         section: body['section'] as string | undefined,
-        repertoireStatusKey: body['repertoireStatusKey'] as string | undefined,
+        pieceStatusKey: body['pieceStatusKey'] as string | undefined,
         currentBpm: body['currentBpm'] as number | undefined,
         targetBpm: body['targetBpm'] as number | undefined,
       })

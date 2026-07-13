@@ -222,11 +222,11 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
               <span class="prop-value">{{ exercise.section }}</span>
             </div>
           }
-          @if (exercise.repertoireStatusKey) {
+          @if (exercise.pieceStatusKey) {
             <div class="prop-row">
               <span class="prop-label">{{ 'exercise.repertoire_status' | translate }}</span>
               <span class="prop-value">{{
-                'catalog.repertoire_status.' + exercise.repertoireStatusKey | translate
+                'catalog.repertoire_status.' + exercise.pieceStatusKey | translate
               }}</span>
             </div>
           }

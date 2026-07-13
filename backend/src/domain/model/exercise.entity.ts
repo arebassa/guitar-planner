@@ -30,7 +30,7 @@ export interface Exercise {
   readonly title: string | null
   readonly artistComposer: string | null
   readonly section: string | null
-  readonly repertoireStatusKey: string | null
+  readonly pieceStatusKey: string | null
   readonly currentBpm: number | null
   readonly targetBpm: number | null
   readonly createdAt: Date

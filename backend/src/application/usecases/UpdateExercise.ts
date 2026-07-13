@@ -32,14 +32,13 @@ export class UpdateExercise {
       this.criterionRegistry.validate(input.successCriteria)
     }
 
-    if (input.repertoireStatusKey) {
+    if (input.pieceStatusKey) {
       const statuses = await this.catalog.getValues('repertoire_status')
-      const valid = statuses.some((s) => s.key === input.repertoireStatusKey)
+      const valid = statuses.some((s) => s.key === input.pieceStatusKey)
       if (!valid) {
-        throw Object.assign(
-          new Error(`Invalid repertoireStatusKey: "${input.repertoireStatusKey}"`),
-          { status: 422 },
-        )
+        throw Object.assign(new Error(`Invalid pieceStatusKey: "${input.pieceStatusKey}"`), {
+          status: 422,
+        })
       }
     }
 
@@ -66,7 +65,7 @@ export class UpdateExercise {
       title: input.title,
       artistComposer: input.artistComposer,
       section: input.section,
-      repertoireStatusKey: input.repertoireStatusKey,
+      pieceStatusKey: input.pieceStatusKey,
       currentBpm: input.currentBpm,
       targetBpm: input.targetBpm,
     })
