@@ -17,7 +17,8 @@ export const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 }
 
 export type GuitarProDisplaySize = 'compact' | 'comfortable' | 'full'
-export type GuitarProDisplayZoom = 75 | 100 | 125 | 150
+/** AlphaTab `display.scale` as a percentage (50–200, step 5) — a slider, not a fixed set of values. */
+export type GuitarProDisplayZoom = number
 export type HeatmapColorScheme = 'singleAccent' | 'cyanRed' | 'cyanAmberRed' | 'categorical'
 export type HeatmapLabelMode = 'none' | 'count' | 'note' | 'interval'
 export type HeatmapRootSource = 'auto' | 'manual'

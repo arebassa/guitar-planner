@@ -96,7 +96,7 @@ describe('GuitarProExecutionComponent', () => {
     expect(emitted).toEqual([{ size: 'full' }])
   })
 
-  it('setZoom updates displayPrefs and emits only the changed field', async () => {
+  it('onZoomInput updates displayPrefs live without emitting or persisting', async () => {
     create(PAYLOAD_WITHOUT_URL)
     await fixture.whenStable()
     fixture.detectChanges()
@@ -104,7 +104,21 @@ describe('GuitarProExecutionComponent', () => {
     const emitted: Record<string, unknown>[] = []
     fixture.componentInstance.guitarProDisplayChange.subscribe((v) => emitted.push(v))
 
-    fixture.componentInstance.setZoom(125)
+    fixture.componentInstance.onZoomInput(125)
+
+    expect(fixture.componentInstance.displayPrefs().zoom).toBe(125)
+    expect(emitted).toEqual([])
+  })
+
+  it('onZoomCommit updates displayPrefs and emits only the changed field', async () => {
+    create(PAYLOAD_WITHOUT_URL)
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    const emitted: Record<string, unknown>[] = []
+    fixture.componentInstance.guitarProDisplayChange.subscribe((v) => emitted.push(v))
+
+    fixture.componentInstance.onZoomCommit({ value: 125, originalEvent: new Event('change') })
 
     expect(fixture.componentInstance.displayPrefs().zoom).toBe(125)
     expect(emitted).toEqual([{ zoom: 125 }])

@@ -10,10 +10,12 @@ import {
   computed,
   signal,
 } from '@angular/core'
+import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Message } from 'primeng/message'
 import { Popover } from 'primeng/popover'
+import { Slider, type SliderSlideEndEvent } from 'primeng/slider'
 import { Tooltip } from 'primeng/tooltip'
 import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import {
@@ -21,7 +23,6 @@ import {
   type ExecutionKeybindings,
   type GuitarProDisplayPreferences,
   type GuitarProDisplaySize,
-  type GuitarProDisplayZoom,
   type HeatmapColorScheme,
   type HeatmapLabelMode,
   type HeatmapRootSource,
@@ -57,7 +58,9 @@ const HEATMAP_RED = '#F43F5E'
 const CATEGORICAL_COLORS = ['#22D3EE', '#34D399', '#FBBF24', '#FB923C', '#EF4444']
 
 const SIZE_OPTIONS: GuitarProDisplaySize[] = ['compact', 'comfortable', 'full']
-const ZOOM_OPTIONS: GuitarProDisplayZoom[] = [75, 100, 125, 150]
+const ZOOM_MIN = 50
+const ZOOM_MAX = 200
+const ZOOM_STEP = 5
 const HEATMAP_COLOR_SCHEME_OPTIONS: HeatmapColorScheme[] = [
   'singleAccent',
   'cyanRed',
@@ -239,7 +242,16 @@ const ALPHATAB_AFFECTING_KEYS = new Set<keyof GuitarProDisplayPreferences>([
 @Component({
   selector: 'app-guitar-pro-execution',
   standalone: true,
-  imports: [TranslatePipe, Button, Message, Tooltip, Popover, FretboardSvgComponent],
+  imports: [
+    TranslatePipe,
+    Button,
+    Message,
+    Popover,
+    Slider,
+    Tooltip,
+    FormsModule,
+    FretboardSvgComponent,
+  ],
   styles: [
     `
       .gp-execution {
@@ -383,21 +395,18 @@ const ALPHATAB_AFFECTING_KEYS = new Set<keyof GuitarProDisplayPreferences>([
               </div>
             </div>
             <div class="gp-settings-group">
-              <span class="gp-settings-label">{{
-                'exercise.guitar_pro.execution.zoom_label' | translate
-              }}</span>
-              <div class="gp-chip-row">
-                @for (z of zoomOptions; track z) {
-                  <button
-                    type="button"
-                    class="speed-chip"
-                    [class.speed-chip--active]="displayPrefs().zoom === z"
-                    (click)="setZoom(z)"
-                  >
-                    {{ z }}%
-                  </button>
-                }
-              </div>
+              <span class="gp-settings-label"
+                >{{ 'exercise.guitar_pro.execution.zoom_label' | translate }}:
+                {{ displayPrefs().zoom }}%</span
+              >
+              <p-slider
+                [ngModel]="displayPrefs().zoom"
+                (ngModelChange)="onZoomInput($event)"
+                (onSlideEnd)="onZoomCommit($event)"
+                [min]="zoomMin"
+                [max]="zoomMax"
+                [step]="zoomStep"
+              />
             </div>
             <div class="gp-settings-group">
               <span class="gp-settings-label">{{
@@ -535,7 +544,9 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
 
   readonly displayPrefs = signal<GuitarProDisplayPreferences>(DEFAULT_GUITAR_PRO_DISPLAY)
   readonly sizeOptions = SIZE_OPTIONS
-  readonly zoomOptions = ZOOM_OPTIONS
+  readonly zoomMin = ZOOM_MIN
+  readonly zoomMax = ZOOM_MAX
+  readonly zoomStep = ZOOM_STEP
   readonly heatmapColorSchemeOptions = HEATMAP_COLOR_SCHEME_OPTIONS
   readonly heatmapLabelModeOptions = HEATMAP_LABEL_MODE_OPTIONS
   readonly heatmapRootSourceOptions = HEATMAP_ROOT_SOURCE_OPTIONS
@@ -662,8 +673,18 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
     this.updateDisplayPref('size', size)
   }
 
-  setZoom(zoom: GuitarProDisplayZoom): void {
-    this.updateDisplayPref('zoom', zoom)
+  /** Live slider drag — updates the displayed % and the slider handle, but
+   *  doesn't re-render AlphaTab or persist on every tick (only on release). */
+  onZoomInput(zoom: number): void {
+    this.displayPrefs.update((prefs) => ({ ...prefs, zoom }))
+  }
+
+  /** Drag released — apply the final zoom to AlphaTab and persist it. */
+  onZoomCommit(event: SliderSlideEndEvent): void {
+    const zoom = event.value ?? this.displayPrefs().zoom
+    this.displayPrefs.update((prefs) => ({ ...prefs, zoom }))
+    this.guitarProDisplayChange.emit({ zoom })
+    this.applyDisplaySettings()
   }
 
   toggleShowChordDiagrams(): void {
