@@ -24,7 +24,7 @@ export interface CreateExerciseInput {
   title?: string | null
   artistComposer?: string | null
   section?: string | null
-  repertoireStatusKey?: string | null
+  pieceStatusKey?: string | null
   currentBpm?: number | null
   targetBpm?: number | null
 }

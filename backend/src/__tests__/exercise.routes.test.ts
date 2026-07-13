@@ -234,7 +234,7 @@ describe('Exercise routes (integration)', () => {
         title: 'Romance Anónimo',
         artistComposer: 'Anónimo',
         section: 'Intro',
-        repertoireStatusKey: 'reading',
+        pieceStatusKey: 'reading',
         currentBpm: 60,
         targetBpm: 100,
       },
@@ -244,12 +244,12 @@ describe('Exercise routes (integration)', () => {
     expect(body.type).toBe('repertoire')
     expect(body.title).toBe('Romance Anónimo')
     expect(body.artistComposer).toBe('Anónimo')
-    expect(body.repertoireStatusKey).toBe('reading')
+    expect(body.pieceStatusKey).toBe('reading')
     expect(body.currentBpm).toBe(60)
     expect(body.targetBpm).toBe(100)
   })
 
-  it('POST /exercises with invalid repertoireStatusKey returns 422', async () => {
+  it('POST /exercises with invalid pieceStatusKey returns 422', async () => {
     const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
@@ -258,7 +258,7 @@ describe('Exercise routes (integration)', () => {
         name: 'Test',
         difficulty: 3,
         categoryIds: [categoryId],
-        repertoireStatusKey: 'not_a_real_status',
+        pieceStatusKey: 'not_a_real_status',
       },
     })
     expect(res.statusCode).toBe(422)
@@ -275,7 +275,7 @@ describe('Exercise routes (integration)', () => {
         categoryIds: [categoryId],
         type: 'repertoire',
         title: 'La Pieza',
-        repertoireStatusKey: 'tempo',
+        pieceStatusKey: 'tempo',
         currentBpm: 80,
         targetBpm: 120,
       },
@@ -287,7 +287,7 @@ describe('Exercise routes (integration)', () => {
     const copy = res.json()
     expect(copy.type).toBe('repertoire')
     expect(copy.title).toBe('La Pieza')
-    expect(copy.repertoireStatusKey).toBe('tempo')
+    expect(copy.pieceStatusKey).toBe('tempo')
     expect(copy.currentBpm).toBe(80)
     expect(copy.targetBpm).toBe(120)
   })

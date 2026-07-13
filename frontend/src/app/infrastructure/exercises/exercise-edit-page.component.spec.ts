@@ -32,7 +32,7 @@ const EX: Exercise = {
   title: null,
   artistComposer: null,
   section: null,
-  repertoireStatusKey: null,
+  pieceStatusKey: null,
   currentBpm: null,
   targetBpm: null,
   createdAt: '2024-01-01T00:00:00Z',

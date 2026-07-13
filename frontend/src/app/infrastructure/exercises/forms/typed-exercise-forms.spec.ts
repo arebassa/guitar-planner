@@ -61,7 +61,7 @@ const EXERCISE: Exercise = {
   title: null,
   artistComposer: null,
   section: null,
-  repertoireStatusKey: null,
+  pieceStatusKey: null,
   currentBpm: null,
   targetBpm: null,
   createdAt: '2026-07-05T00:00:00.000Z',

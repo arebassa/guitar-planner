@@ -30,7 +30,7 @@ function makeExercise(id = 'ex-1'): Exercise {
     title: null,
     artistComposer: null,
     section: null,
-    repertoireStatusKey: null,
+    pieceStatusKey: null,
     currentBpm: null,
     targetBpm: null,
     createdAt: new Date(),

@@ -66,9 +66,11 @@ model Exercise {
   title               String?
   artistComposer      String?
   section             String?
-  repertoireStatusKey String? // CatalogValue key in 'repertoire_status'
   currentBpm          Int?
   targetBpm           Int?
+
+  // Shared "real piece" progress tracking (repertoire, guitar_pro) — CatalogValue key in 'repertoire_status'
+  pieceStatusKey String?
 
   variations            Variation[]
   progressionRules      ProgressionRule[]

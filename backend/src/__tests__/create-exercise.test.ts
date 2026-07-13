@@ -39,7 +39,7 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
           title: data.title ?? null,
           artistComposer: data.artistComposer ?? null,
           section: data.section ?? null,
-          repertoireStatusKey: data.repertoireStatusKey ?? null,
+          pieceStatusKey: data.pieceStatusKey ?? null,
           currentBpm: data.currentBpm ?? null,
           targetBpm: data.targetBpm ?? null,
           createdAt: new Date(),
@@ -120,19 +120,19 @@ describe('CreateExercise', () => {
       type: 'repertoire',
       title: 'Romance Anónimo',
       artistComposer: 'Anónimo',
-      repertoireStatusKey: 'reading',
+      pieceStatusKey: 'reading',
       currentBpm: 80,
       targetBpm: 120,
     })
 
     expect(result.type).toBe('repertoire')
     expect(result.title).toBe('Romance Anónimo')
-    expect(result.repertoireStatusKey).toBe('reading')
+    expect(result.pieceStatusKey).toBe('reading')
     expect(result.currentBpm).toBe(80)
     expect(result.targetBpm).toBe(120)
   })
 
-  it('throws 422 when repertoireStatusKey is invalid', async () => {
+  it('throws 422 when pieceStatusKey is invalid', async () => {
     const useCase = new CreateExercise(
       makeRepo(),
       makeCatalog(['reading', 'tempo']),
@@ -145,7 +145,7 @@ describe('CreateExercise', () => {
         difficulty: 3,
         categoryIds: ['cat-1'],
         type: 'repertoire',
-        repertoireStatusKey: 'invalid_key',
+        pieceStatusKey: 'invalid_key',
       }),
     ).rejects.toMatchObject({ status: 422 })
   })
