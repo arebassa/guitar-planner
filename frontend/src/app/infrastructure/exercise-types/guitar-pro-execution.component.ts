@@ -133,8 +133,20 @@ interface HeatmapCount {
 /** Walks every note of the given track and counts how often each (string, fret)
  *  position occurs across the whole piece. Colors are resolved separately
  *  (see `resolveHeatmapColor`) so changing the color scheme doesn't require
- *  re-walking the score. */
-function computeHeatmapCounts(track: ScoreLike['tracks'][number]): {
+ *  re-walking the score.
+ *
+ *  AlphaTab's `Note.string` numbers strings from the LOWEST string up (1 = low
+ *  E, increasing towards the highest string) — documented on `Note.string`
+ *  itself. Every other string-numbered thing in this app (`FretboardMarker`,
+ *  `app-fretboard-svg`'s `STRING_NAMES`, `ScaleFingeringDiagramComponent`'s
+ *  tuning table) numbers the OPPOSITE way (1 = highest string / high e, at the
+ *  top of the diagram). `stringCount + 1 - note.string` converts between the
+ *  two; `stringCount` comes from the real track's tuning length rather than a
+ *  hardcoded 6, though every consumer here only ever renders 6 strings. */
+function computeHeatmapCounts(
+  track: ScoreLike['tracks'][number],
+  stringCount: number,
+): {
   counts: HeatmapCount[]
   maxCount: number
 } {
@@ -145,7 +157,8 @@ function computeHeatmapCounts(track: ScoreLike['tracks'][number]): {
         for (const beat of voice.beats) {
           for (const note of beat.notes) {
             if (note.string < 1 || note.fret < 0) continue
-            const key = `${note.string}-${note.fret}`
+            const displayString = stringCount + 1 - note.string
+            const key = `${displayString}-${note.fret}`
             counts.set(key, (counts.get(key) ?? 0) + 1)
           }
         }
@@ -598,8 +611,10 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
               rootFromKeySignature(firstBar.keySignature, firstBar.keySignatureType),
             )
           }
+          const stringCount = track.staves[0]?.tuning.length ?? 6
           const { counts, maxCount } = computeHeatmapCounts(
             track as unknown as ScoreLike['tracks'][number],
+            stringCount,
           )
           this.heatmapCounts.set(counts)
           this.heatmapMaxCount.set(maxCount)
