@@ -375,4 +375,55 @@ describe('PracticeExecutionPageComponent', () => {
 
     expect(comp.execError()).toBe('rating rejected')
   })
+
+  describe('Maximized Execution Mode (issue #373)', () => {
+    it('toggles the maximized signal', () => {
+      expect(comp.maximized()).toBe(false)
+
+      comp.toggleMaximized()
+      expect(comp.maximized()).toBe(true)
+
+      comp.toggleMaximized()
+      expect(comp.maximized()).toBe(false)
+    })
+
+    it('resets to normal when the current exercise actually advances', async () => {
+      comp.practice.set(practice())
+      await nextTick()
+      comp.toggleMaximized()
+      expect(comp.maximized()).toBe(true)
+
+      // Same pending exercise, new practice() object reference (e.g. a
+      // pause/resume refresh) — must NOT reset maximized.
+      comp.practice.set(practice())
+      await nextTick()
+      expect(comp.maximized()).toBe(true)
+
+      // The exercise actually advances — must reset.
+      comp.practice.set(
+        practice([
+          planned({ state: 'done' }),
+          planned({ id: 'pe-2', exerciseId: 'exercise-2', order: 2 }),
+        ]),
+      )
+      await nextTick()
+      expect(comp.maximized()).toBe(false)
+    })
+
+    it('exits maximized mode on Escape, and does nothing when not maximized', () => {
+      const onKeydown = (comp as unknown as { onKeydown(e: KeyboardEvent): void }).onKeydown.bind(
+        comp,
+      )
+      const escape = new KeyboardEvent('keydown', { key: 'Escape' })
+
+      onKeydown(escape)
+      expect(comp.maximized()).toBe(false)
+
+      comp.toggleMaximized()
+      expect(comp.maximized()).toBe(true)
+
+      onKeydown(escape)
+      expect(comp.maximized()).toBe(false)
+    })
+  })
 })

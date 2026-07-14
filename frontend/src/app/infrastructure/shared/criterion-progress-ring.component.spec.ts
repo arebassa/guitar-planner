@@ -53,4 +53,16 @@ describe('CriterionProgressRingComponent', () => {
     create(4, 8, false)
     expect(fixture.nativeElement.querySelector('.criterion-ring--reached')).toBeFalsy()
   })
+
+  it('applies the compact modifier class only when size is compact', () => {
+    fixture = TestBed.createComponent(CriterionProgressRingComponent)
+    fixture.componentRef.setInput('current', 2)
+    fixture.componentRef.setInput('goal', 8)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.criterion-ring--compact')).toBeFalsy()
+
+    fixture.componentRef.setInput('size', 'compact')
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.criterion-ring--compact')).toBeTruthy()
+  })
 })

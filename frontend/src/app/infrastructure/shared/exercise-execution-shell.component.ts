@@ -33,6 +33,10 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         gap: 24px;
       }
 
+      .exercise-shell--maximized {
+        max-width: none;
+      }
+
       .exercise-shell__header {
         display: flex;
         align-items: flex-start;
@@ -151,6 +155,43 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         padding: 12px 0;
       }
 
+      .exercise-shell__mini-widgets {
+        position: fixed;
+        bottom: 76px;
+        right: 16px;
+        z-index: 200;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+        opacity: 1;
+        transition: opacity 0.2s ease;
+      }
+
+      .exercise-shell__mini-timer {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--surface-card);
+        border: 1px solid var(--surface-border);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        font-size: var(--text-base);
+        font-variant-numeric: tabular-nums;
+        color: var(--text-color);
+      }
+
+      .exercise-shell__mini-timer i {
+        font-size: 14px;
+        color: var(--text-color-secondary);
+      }
+
+      .exercise-shell__mini-timer--expired,
+      .exercise-shell__mini-timer--expired i {
+        color: var(--warning-color);
+      }
+
       @media (max-width: 767px) {
         .exercise-shell {
           max-width: none;
@@ -163,56 +204,63 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         .exercise-shell__timer {
           align-items: flex-start;
         }
+
+        .exercise-shell__mini-widgets {
+          bottom: 88px;
+          right: 12px;
+        }
       }
     `,
   ],
   template: `
-    <section class="exercise-shell">
-      <header class="exercise-shell__header">
-        <div class="exercise-shell__header-left">
-          <h2 class="exercise-shell__title">{{ title }}</h2>
-          @if (variationName) {
-            <p class="exercise-shell__variation">
-              {{ 'execution.exercise.variation' | translate: { name: variationName } }}
-            </p>
+    <section class="exercise-shell" [class.exercise-shell--maximized]="maximized">
+      @if (!maximized) {
+        <header class="exercise-shell__header">
+          <div class="exercise-shell__header-left">
+            <h2 class="exercise-shell__title">{{ title }}</h2>
+            @if (variationName) {
+              <p class="exercise-shell__variation">
+                {{ 'execution.exercise.variation' | translate: { name: variationName } }}
+              </p>
+            }
+            <div class="exercise-shell__meta">
+              @if (exerciseType) {
+                <span class="exercise-shell__type">
+                  {{ 'execution.exercise.type' | translate }}:
+                  {{ 'exercise.type_' + exerciseType | translate }}
+                </span>
+              }
+              @if (difficulty !== null) {
+                <span>
+                  {{ 'execution.exercise.difficulty' | translate: { value: difficulty } }}
+                </span>
+              }
+              @if (bpm !== null) {
+                <span>{{ 'execution.exercise.bpm' | translate: { value: bpm } }}</span>
+              }
+              @if (categoryName) {
+                <span>{{ 'execution.exercise.category' | translate }}: {{ categoryName }}</span>
+              }
+            </div>
+          </div>
+
+          @if (timeRemaining) {
+            <div class="exercise-shell__timer">
+              <span class="exercise-shell__timer-label">
+                {{ 'execution.exercise.time_remaining' | translate }}
+              </span>
+              <span
+                class="exercise-shell__timer-value"
+                [class.exercise-shell__timer-value--expired]="timerExpired"
+              >
+                {{ timeRemaining }}
+              </span>
+            </div>
           }
-          <div class="exercise-shell__meta">
-            @if (exerciseType) {
-              <span class="exercise-shell__type">
-                {{ 'execution.exercise.type' | translate }}:
-                {{ 'exercise.type_' + exerciseType | translate }}
-              </span>
-            }
-            @if (difficulty !== null) {
-              <span>
-                {{ 'execution.exercise.difficulty' | translate: { value: difficulty } }}
-              </span>
-            }
-            @if (bpm !== null) {
-              <span>{{ 'execution.exercise.bpm' | translate: { value: bpm } }}</span>
-            }
-            @if (categoryName) {
-              <span>{{ 'execution.exercise.category' | translate }}: {{ categoryName }}</span>
-            }
-          </div>
-        </div>
+        </header>
+      }
 
-        @if (timeRemaining) {
-          <div class="exercise-shell__timer">
-            <span class="exercise-shell__timer-label">
-              {{ 'execution.exercise.time_remaining' | translate }}
-            </span>
-            <span
-              class="exercise-shell__timer-value"
-              [class.exercise-shell__timer-value--expired]="timerExpired"
-            >
-              {{ timeRemaining }}
-            </span>
-          </div>
-        }
-      </header>
-
-      @if (instructionsHtml) {
+      @if (!maximized && instructionsHtml) {
         <section class="exercise-shell__instructions">
           <h3 class="exercise-shell__section-title">
             {{ 'execution.exercise.instructions' | translate }}
@@ -221,7 +269,7 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         </section>
       }
 
-      @if (successCriterion) {
+      @if (!maximized && successCriterion) {
         <section class="exercise-shell__criterion">
           <h3 class="exercise-shell__section-title">
             {{ 'execution.criterion.title' | translate }}
@@ -298,6 +346,43 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
           (onClick)="skip.emit()"
         />
       </footer>
+
+      @if (maximized) {
+        <div class="exercise-shell__mini-widgets">
+          @if (timeRemaining) {
+            <div
+              class="exercise-shell__mini-timer"
+              [class.exercise-shell__mini-timer--expired]="timerExpired"
+            >
+              <i class="pi pi-clock"></i>
+              <span>{{ timeRemaining }}</span>
+            </div>
+          }
+
+          @if (hasCompactCriterion()) {
+            @switch (successCriterion!.type) {
+              @case ('repetitions') {
+                <app-criterion-counter
+                  [criterion]="successCriterion!"
+                  [keybindings]="keybindings"
+                  [compact]="true"
+                  (countChange)="repCountChange.emit($event)"
+                  (reachedChange)="criteriaMetChange.emit($event)"
+                />
+              }
+              @case ('consecutive_repetitions') {
+                <app-criterion-consecutive
+                  [criterion]="successCriterion!"
+                  [keybindings]="keybindings"
+                  [compact]="true"
+                  (countChange)="repCountChange.emit($event)"
+                  (reachedChange)="criteriaMetChange.emit($event)"
+                />
+              }
+            }
+          }
+        </div>
+      }
     </section>
   `,
 })
@@ -321,6 +406,7 @@ export class ExerciseExecutionShellComponent {
   @Input() showFinishButton = false
   @Input() showPauseButton = false
   @Input() paused = false
+  @Input() maximized = false
 
   @Output() readonly done = new EventEmitter<void>()
   @Output() readonly skip = new EventEmitter<void>()
@@ -332,4 +418,19 @@ export class ExerciseExecutionShellComponent {
     checklistResults: { text: string; met: boolean }[]
     criteriaMet: boolean
   }>()
+
+  /** Only these two Success Criterion types get a compact floating widget
+   *  while maximized — `free`/`bpm_target` are informational-only (useful
+   *  before starting, not during), and `checklist` items can be arbitrarily
+   *  long text, so no mini form makes sense for it.
+   *
+   *  Plain method, not computed() — `successCriterion` is a classic
+   *  @Input() property, not a signal, so computed() would never see it
+   *  change after the first read (same reasoning as
+   *  CriterionProgressRingComponent's current/goal getters). Standard
+   *  change detection re-evaluates this on every CD cycle instead. */
+  hasCompactCriterion(): boolean {
+    const t = this.successCriterion?.type
+    return t === 'repetitions' || t === 'consecutive_repetitions'
+  }
 }

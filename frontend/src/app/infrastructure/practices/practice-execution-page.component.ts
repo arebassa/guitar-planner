@@ -21,6 +21,7 @@ import { Skeleton } from 'primeng/skeleton'
 import { Message } from 'primeng/message'
 import { Dialog } from 'primeng/dialog'
 import { InputNumber } from 'primeng/inputnumber'
+import { Tooltip } from 'primeng/tooltip'
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
@@ -52,6 +53,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     Message,
     Dialog,
     InputNumber,
+    Tooltip,
     ExerciseExecutionShellComponent,
     RichTextEditorComponent,
   ],
@@ -464,6 +466,26 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
         gap: 20px;
       }
 
+      .maximize-toggle-floating {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        z-index: 200;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--surface-card);
+        border: 1px solid var(--surface-border);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        color: var(--text-color);
+        cursor: pointer;
+        opacity: 1;
+        transition: opacity 0.2s ease;
+      }
+
       @media (max-width: 767px) {
         .execution-header {
           padding: 0 16px;
@@ -492,6 +514,11 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
         .bottom-panel__content {
           max-height: calc(80vh - 48px);
         }
+
+        .maximize-toggle-floating {
+          top: 12px;
+          right: 12px;
+        }
       }
     `,
   ],
@@ -517,43 +544,54 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
       </div>
     } @else if (practice()) {
       <div class="execution-page">
-        <div class="execution-header">
-          <div class="execution-header__progress">
-            <p-progressbar [value]="progressPercent()" [showValue]="false" />
-            <span class="progress-text">
-              {{ 'execution.progress' | translate: { done: doneCount(), total: totalCount() } }}
-            </span>
-          </div>
+        @if (!maximized()) {
+          <div class="execution-header">
+            <div class="execution-header__progress">
+              <p-progressbar [value]="progressPercent()" [showValue]="false" />
+              <span class="progress-text">
+                {{ 'execution.progress' | translate: { done: doneCount(), total: totalCount() } }}
+              </span>
+            </div>
 
-          <div class="execution-header__timer">
-            <span class="timer-label">{{ 'execution.elapsed_label' | translate }}</span>
-            <span class="timer">{{ formattedElapsed() }}</span>
-          </div>
+            <div class="execution-header__timer">
+              <span class="timer-label">{{ 'execution.elapsed_label' | translate }}</span>
+              <span class="timer">{{ formattedElapsed() }}</span>
+            </div>
 
-          <div class="execution-header__actions">
-            @if (practice()!.state === 'in_progress') {
+            <div class="execution-header__actions">
+              @if (practice()!.state === 'in_progress') {
+                <p-button
+                  [outlined]="true"
+                  [label]="'execution.pause' | translate"
+                  icon="pi pi-pause"
+                  (onClick)="pause()"
+                />
+              } @else if (practice()!.state === 'paused') {
+                <p-button
+                  [outlined]="true"
+                  [label]="'execution.resume' | translate"
+                  icon="pi pi-play"
+                  (onClick)="resume()"
+                />
+              }
               <p-button
-                [outlined]="true"
-                [label]="'execution.pause' | translate"
-                icon="pi pi-pause"
-                (onClick)="pause()"
+                severity="secondary"
+                [label]="'execution.finish' | translate"
+                icon="pi pi-stop"
+                (onClick)="showFinishDialog.set(true)"
               />
-            } @else if (practice()!.state === 'paused') {
               <p-button
-                [outlined]="true"
-                [label]="'execution.resume' | translate"
-                icon="pi pi-play"
-                (onClick)="resume()"
+                [text]="true"
+                severity="secondary"
+                icon="pi pi-window-maximize"
+                [ariaLabel]="'execution.maximize.enter' | translate"
+                [pTooltip]="'execution.maximize.enter' | translate"
+                tooltipPosition="bottom"
+                (onClick)="toggleMaximized()"
               />
-            }
-            <p-button
-              severity="secondary"
-              [label]="'execution.finish' | translate"
-              icon="pi pi-stop"
-              (onClick)="showFinishDialog.set(true)"
-            />
+            </div>
           </div>
-        </div>
+        }
 
         @if (practice()!.state === 'paused') {
           <div class="paused-banner">
@@ -611,6 +649,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               [showFinishButton]="hasDynamicExecutionComponent() && !dynamicExecutionCompleted()"
               [showPauseButton]="showPauseExecutionButton()"
               [paused]="executionPaused()"
+              [maximized]="maximized()"
               (criteriaMetChange)="criteriaMet.set($event)"
               (repCountChange)="repCount.set($event)"
               (checklistResult)="onChecklistResult($event)"
@@ -782,42 +821,57 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
           }
         </div>
 
-        <div class="bottom-panel" [class.bottom-panel--expanded]="bottomPanelExpanded()">
-          <div class="bottom-panel__handle" (click)="bottomPanelExpanded.update((v) => !v)">
-            <span class="bottom-panel__summary">
-              {{ doneCount() }}/{{ totalCount() }}
-              @if (currentExercise()) {
-                · {{ currentExercise()!.snapshotExerciseName }}
-              }
-            </span>
-            <i
-              class="pi"
-              [class.pi-chevron-up]="bottomPanelExpanded()"
-              [class.pi-chevron-down]="!bottomPanelExpanded()"
-            ></i>
-          </div>
-          @if (bottomPanelExpanded()) {
-            <div class="bottom-panel__content">
-              @for (pe of practice()!.plannedExercises; track pe.id) {
-                <div
-                  class="pe-row"
-                  [class.pe-row--pending]="pe.state === 'pending'"
-                  [class.pe-row--performed]="pe.state === 'performed'"
-                  [class.pe-row--skipped]="pe.state === 'skipped'"
-                  [class.pe-row--not-performed]="pe.state === 'not_performed'"
-                >
-                  <span class="pe-row__name">{{ pe.snapshotExerciseName }}</span>
-                  <span class="pe-row__state">{{
-                    'execution.list.state.' + pe.state | translate
-                  }}</span>
-                  @if (pe.execution) {
-                    <span class="pe-row__rating">★{{ pe.execution.rating }}</span>
-                  }
-                </div>
-              }
+        @if (!maximized()) {
+          <div class="bottom-panel" [class.bottom-panel--expanded]="bottomPanelExpanded()">
+            <div class="bottom-panel__handle" (click)="bottomPanelExpanded.update((v) => !v)">
+              <span class="bottom-panel__summary">
+                {{ doneCount() }}/{{ totalCount() }}
+                @if (currentExercise()) {
+                  · {{ currentExercise()!.snapshotExerciseName }}
+                }
+              </span>
+              <i
+                class="pi"
+                [class.pi-chevron-up]="bottomPanelExpanded()"
+                [class.pi-chevron-down]="!bottomPanelExpanded()"
+              ></i>
             </div>
-          }
-        </div>
+            @if (bottomPanelExpanded()) {
+              <div class="bottom-panel__content">
+                @for (pe of practice()!.plannedExercises; track pe.id) {
+                  <div
+                    class="pe-row"
+                    [class.pe-row--pending]="pe.state === 'pending'"
+                    [class.pe-row--performed]="pe.state === 'performed'"
+                    [class.pe-row--skipped]="pe.state === 'skipped'"
+                    [class.pe-row--not-performed]="pe.state === 'not_performed'"
+                  >
+                    <span class="pe-row__name">{{ pe.snapshotExerciseName }}</span>
+                    <span class="pe-row__state">{{
+                      'execution.list.state.' + pe.state | translate
+                    }}</span>
+                    @if (pe.execution) {
+                      <span class="pe-row__rating">★{{ pe.execution.rating }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @if (maximized()) {
+          <button
+            type="button"
+            class="maximize-toggle-floating"
+            [attr.aria-label]="'execution.maximize.exit' | translate"
+            [pTooltip]="'execution.maximize.exit' | translate"
+            tooltipPosition="left"
+            (click)="toggleMaximized()"
+          >
+            <i class="pi pi-window-minimize"></i>
+          </button>
+        }
 
         <p-dialog
           [visible]="showFinishDialog()"
@@ -924,6 +978,19 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
         ) ?? null
       this.dynamicComponentRef.set(ref)
     })
+
+    // Maximized Execution Mode is scoped to a single exercise (issue #373) —
+    // reset it whenever the current exercise actually advances. Tracks the
+    // exercise id, not object identity: practice() gets a new object
+    // reference on every pause/resume/register/skip for the *same* pending
+    // exercise, which would otherwise reset this on every such refresh.
+    effect(() => {
+      const id = this.currentExercise()?.id ?? null
+      if (id !== this.lastMaximizedResetExerciseId) {
+        this.lastMaximizedResetExerciseId = id
+        this.maximized.set(false)
+      }
+    })
   }
 
   private destroyDynamicComponent(): void {
@@ -997,6 +1064,15 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   readonly bottomPanelExpanded = signal(false)
   readonly showFinishDialog = signal(false)
+
+  /** Maximized Execution Mode (issue #373) — CSS-only, never persisted,
+   *  scoped to a single exercise (reset by the constructor effect above). */
+  readonly maximized = signal(false)
+  private lastMaximizedResetExerciseId: string | null = null
+
+  toggleMaximized(): void {
+    this.maximized.update((v) => !v)
+  }
 
   readonly rating = signal(0)
   readonly actualBpm = signal<number | null>(null)
@@ -1296,6 +1372,10 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   private onKeydown(e: KeyboardEvent): void {
+    if (e.key === 'Escape' && this.maximized()) {
+      this.maximized.set(false)
+      return
+    }
     if (
       e.target instanceof HTMLInputElement ||
       e.target instanceof HTMLTextAreaElement ||

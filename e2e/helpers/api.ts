@@ -49,6 +49,7 @@ export async function createExercise(input: {
   categoryIds: string[]
   difficulty?: number
   payload?: Record<string, unknown>
+  successCriteria?: Record<string, unknown>
 }): Promise<TestExercise> {
   return api<TestExercise>('/exercises', {
     method: 'POST',
@@ -58,6 +59,7 @@ export async function createExercise(input: {
       categoryIds: input.categoryIds,
       difficulty: input.difficulty ?? 1,
       payload: input.payload,
+      successCriteria: input.successCriteria,
     },
   })
 }
@@ -154,6 +156,12 @@ export async function generatePractice(templateId: string): Promise<TestPractice
   return practices[0]
 }
 
+// Deliberately no startPractice()/completePractice() helper: this app only
+// allows one active practice system-wide (StartPractice.findActive()), so
+// starting a practice from a test risks colliding with the developer's own
+// real, concurrent practice session on this shared dev stack — confirmed to
+// happen in practice. Scenarios needing an in_progress practice are covered
+// at the unit level instead (practice-execution-page.component.spec.ts).
 export async function deletePractice(id: string): Promise<void> {
   await api(`/practices/${id}`, { method: 'DELETE' })
 }
@@ -227,6 +235,30 @@ export async function createFreePractice(namePrefix: string): Promise<PracticeFi
     name: namePrefix,
     type: 'free',
     categoryIds: [category.id],
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+  }
+}
+
+/** Composite setup for a `free`-type exercise carrying a given Success
+ *  Criterion — used to verify Maximized Execution Mode's mini criterion
+ *  widget (only rendered for `repetitions`/`consecutive_repetitions`). */
+export async function createPracticeWithCriterion(
+  namePrefix: string,
+  successCriteria: Record<string, unknown>,
+): Promise<PracticeFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'free',
+    categoryIds: [category.id],
+    successCriteria,
   })
   const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
   const practice = await generatePractice(template.id)
