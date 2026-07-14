@@ -634,6 +634,10 @@
     "pause": "Pausar",
     "resume": "Reanudar",
     "finish": "Finalizar",
+    "maximize": {
+      "enter": "Maximizar",
+      "exit": "Restaurar"
+    },
     "exercises_done": "ejercicios completados",
     "paused": "Práctica pausada",
     "paused_banner": "⏸ Práctica pausada",

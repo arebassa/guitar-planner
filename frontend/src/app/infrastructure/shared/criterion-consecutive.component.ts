@@ -12,6 +12,7 @@ import {
 } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
+import { Tooltip } from 'primeng/tooltip'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { SuccessCriterionPayload } from '../../domain/practice'
 import { CriterionProgressRingComponent } from './criterion-progress-ring.component'
@@ -32,7 +33,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 @Component({
   selector: 'app-criterion-consecutive',
   standalone: true,
-  imports: [TranslatePipe, Button, CriterionProgressRingComponent],
+  imports: [TranslatePipe, Button, Tooltip, CriterionProgressRingComponent],
   styles: [
     `
       .criterion-counter {
@@ -75,21 +76,37 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
           display: none;
         }
       }
+
+      .criterion-counter--compact {
+        background: var(--surface-card);
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        padding: 12px;
+        gap: 8px;
+      }
     `,
   ],
   template: `
-    <div class="criterion-counter" [class.criterion-counter--reached]="reached()">
-      <p class="criterion-counter__target">
-        {{ 'execution.criterion.consecutive.target' | translate: { count: criterion.count } }}
-      </p>
+    <div
+      class="criterion-counter"
+      [class.criterion-counter--reached]="reached()"
+      [class.criterion-counter--compact]="compact"
+    >
+      @if (!compact) {
+        <p class="criterion-counter__target">
+          {{ 'execution.criterion.consecutive.target' | translate: { count: criterion.count } }}
+        </p>
+      }
 
       <app-criterion-progress-ring
         [current]="count()"
         [goal]="criterion.count ?? 0"
         [reached]="reached()"
+        [size]="compact ? 'compact' : 'normal'"
       />
 
-      @if (reached()) {
+      @if (reached() && !compact) {
         <p class="criterion-counter__reached-msg">
           {{ 'execution.criterion.consecutive.reached' | translate }}
         </p>
@@ -100,23 +117,28 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
           <p-button
             icon="pi pi-refresh"
             [rounded]="true"
+            [size]="compact ? 'small' : undefined"
             severity="secondary"
             [ariaLabel]="'execution.criterion.btn.reset' | translate"
+            [pTooltip]="compact ? ('execution.criterion.btn.reset' | translate) : undefined"
             (onClick)="reset()"
           />
-          @if (!isTouch) {
+          @if (!isTouch && !compact) {
             <span class="kb-hint">{{ keyLabel(kb.reset) }}</span>
           }
         </div>
         <div class="btn-wrap">
           <p-button
-            [label]="'execution.criterion.consecutive.fail' | translate"
+            [label]="compact ? undefined : ('execution.criterion.consecutive.fail' | translate)"
+            [icon]="compact ? 'pi pi-times' : undefined"
             [rounded]="true"
+            [size]="compact ? 'small' : undefined"
             severity="danger"
             [ariaLabel]="'execution.criterion.btn.fail' | translate"
+            [pTooltip]="compact ? ('execution.criterion.btn.fail' | translate) : undefined"
             (onClick)="fail()"
           />
-          @if (!isTouch) {
+          @if (!isTouch && !compact) {
             <span class="kb-hint">{{ keyLabel(kb.fail) }}</span>
           }
         </div>
@@ -124,11 +146,13 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
           <p-button
             icon="pi pi-plus"
             [rounded]="true"
+            [size]="compact ? 'small' : undefined"
             severity="primary"
             [ariaLabel]="'execution.criterion.btn.increment' | translate"
+            [pTooltip]="compact ? ('execution.criterion.btn.increment' | translate) : undefined"
             (onClick)="increment()"
           />
-          @if (!isTouch) {
+          @if (!isTouch && !compact) {
             <span class="kb-hint">{{ keyLabel(kb.increment) }}</span>
           }
         </div>
@@ -139,6 +163,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 export class CriterionConsecutiveComponent implements OnInit, OnDestroy {
   @Input({ required: true }) criterion!: SuccessCriterionPayload
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() compact = false
 
   @Output() countChange = new EventEmitter<number>()
   @Output() reachedChange = new EventEmitter<boolean>()

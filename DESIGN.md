@@ -386,7 +386,7 @@ See `specs/ui/templates-page.spec.md` for the zero-ambiguity implementation spec
 - Action row: performed / skip buttons — large, full-width on mobile.
 - Rating: `p-rating` — large stars, only shown after marking as "performed".
 - Rest countdown: full-width overlay card with countdown and "Skip rest" button.
-- Minimalist mode toggle: accessible from header, hides everything except current exercise and action row.
+- Maximized Execution Mode: a floating corner toggle (top-right) hides the session bar, exercise header/instructions, and session-progress panel, keeping only the exercise's own content and the action footer. An interactive Success Criterion (repetitions/consecutive repetitions counter) and a running exercise countdown survive as small floating widgets, bottom-right — everything else non-actionable during the exercise (free text, bpm_target, checklist) is hidden along with the rest of the chrome. Escape also exits. Per-exercise only, not persisted — see `specs/ui/execution-maximized-mode.spec.md`.
 
 ### Statistics
 

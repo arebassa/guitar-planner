@@ -49,6 +49,7 @@ export async function createExercise(input: {
   categoryIds: string[]
   difficulty?: number
   payload?: Record<string, unknown>
+  successCriteria?: Record<string, unknown>
 }): Promise<TestExercise> {
   return api<TestExercise>('/exercises', {
     method: 'POST',
@@ -58,6 +59,7 @@ export async function createExercise(input: {
       categoryIds: input.categoryIds,
       difficulty: input.difficulty ?? 1,
       payload: input.payload,
+      successCriteria: input.successCriteria,
     },
   })
 }
@@ -139,6 +141,30 @@ export async function createPinnedTemplate(
   })
 }
 
+/** Same as createPinnedTemplate, but with one pinned block per exerciseId —
+ *  the generated practice deterministically contains all of them, in order. */
+export async function createPinnedTemplateMulti(
+  name: string,
+  exerciseIds: string[],
+): Promise<TestTemplate> {
+  return api<TestTemplate>('/templates', {
+    method: 'POST',
+    body: {
+      name,
+      restBetweenExercises: false,
+      blocks: exerciseIds.map((exerciseId, i) => ({
+        mode: 'pinned',
+        exerciseId,
+        durationMode: 'fixed',
+        durationSeconds: 300,
+        minExercises: 1,
+        maxExercises: 1,
+        order: i + 1,
+      })),
+    },
+  })
+}
+
 export async function archiveTemplate(id: string): Promise<void> {
   await api(`/templates/${id}/archive`, { method: 'POST' })
 }
@@ -156,6 +182,18 @@ export async function generatePractice(templateId: string): Promise<TestPractice
 
 export async function deletePractice(id: string): Promise<void> {
   await api(`/practices/${id}`, { method: 'DELETE' })
+}
+
+/** Only a 'pending' practice can be discarded (DiscardPractice) — a started
+ *  one must instead be completed to leave a clean terminal state (never left
+ *  'in_progress', which would otherwise show as a stray active-practice
+ *  banner elsewhere in the app). */
+export async function startPractice(id: string): Promise<void> {
+  await api(`/practices/${id}/start`, { method: 'POST' })
+}
+
+export async function completePractice(id: string): Promise<void> {
+  await api(`/practices/${id}/complete`, { method: 'POST' })
 }
 
 export interface GuitarProDisplayPreferences {
@@ -238,9 +276,75 @@ export async function createFreePractice(namePrefix: string): Promise<PracticeFi
   }
 }
 
+/** Composite setup for a `free`-type exercise carrying a given Success
+ *  Criterion — used to verify Maximized Execution Mode's mini criterion
+ *  widget (only rendered for `repetitions`/`consecutive_repetitions`). */
+export async function createPracticeWithCriterion(
+  namePrefix: string,
+  successCriteria: Record<string, unknown>,
+): Promise<PracticeFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'free',
+    categoryIds: [category.id],
+    successCriteria,
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+  }
+}
+
 export async function teardownPracticeFixture(f: PracticeFixture): Promise<void> {
   await deletePractice(f.practiceId)
   await archiveTemplate(f.templateId)
   await archiveExercise(f.exerciseId)
+  await archiveCategory(f.categoryId)
+}
+
+export interface MultiPracticeFixture {
+  categoryId: string
+  exerciseIds: string[]
+  templateId: string
+  practiceId: string
+}
+
+/** Composite setup for a practice with 2 `free`-type exercises in a fixed
+ *  order — used to verify Maximized Execution Mode resets automatically once
+ *  the current exercise actually advances. */
+export async function createTwoExercisePractice(namePrefix: string): Promise<MultiPracticeFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const first = await createExercise({
+    name: `${namePrefix} 1`,
+    type: 'free',
+    categoryIds: [category.id],
+  })
+  const second = await createExercise({
+    name: `${namePrefix} 2`,
+    type: 'free',
+    categoryIds: [category.id],
+  })
+  const template = await createPinnedTemplateMulti(`${namePrefix} template`, [first.id, second.id])
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseIds: [first.id, second.id],
+    templateId: template.id,
+    practiceId: practice.id,
+  }
+}
+
+/** Unlike teardownPracticeFixture, never attempts to discard the practice —
+ *  this fixture type is used for scenarios that call startPractice(), and a
+ *  started practice can no longer be discarded (only completed, which the
+ *  caller is expected to have already done before tearing down). */
+export async function teardownMultiPracticeFixture(f: MultiPracticeFixture): Promise<void> {
+  await archiveTemplate(f.templateId)
+  for (const id of f.exerciseIds) await archiveExercise(id)
   await archiveCategory(f.categoryId)
 }

@@ -72,10 +72,31 @@ import { PracticeExecutionOrchestrator } from '../practices/practice-execution-o
           height: 130px;
         }
       }
+
+      .criterion-ring--compact,
+      .criterion-ring--compact .criterion-ring__svg {
+        width: 72px;
+        height: 72px;
+      }
+
+      .criterion-ring--compact .criterion-ring__track,
+      .criterion-ring--compact .criterion-ring__fill {
+        stroke-width: 6;
+      }
+
+      .criterion-ring--compact .criterion-ring__value,
+      .criterion-ring--compact .criterion-ring__separator,
+      .criterion-ring--compact .criterion-ring__goal {
+        font-size: var(--text-lg);
+      }
     `,
   ],
   template: `
-    <div class="criterion-ring" [class.criterion-ring--reached]="reached">
+    <div
+      class="criterion-ring"
+      [class.criterion-ring--reached]="reached"
+      [class.criterion-ring--compact]="size === 'compact'"
+    >
       <svg class="criterion-ring__svg" viewBox="0 0 120 120">
         <circle class="criterion-ring__track" cx="60" cy="60" r="54" />
         <circle
@@ -98,6 +119,7 @@ export class CriterionProgressRingComponent {
   @Input({ required: true }) current!: number
   @Input({ required: true }) goal!: number
   @Input() reached = false
+  @Input() size: 'normal' | 'compact' = 'normal'
 
   private readonly orchestrator = new PracticeExecutionOrchestrator()
 
