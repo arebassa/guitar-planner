@@ -59,7 +59,7 @@ describe('FretboardSvgComponent', () => {
     expect(twoStrings.neckBottomY()).toBe(Math.ceil(twoStrings.stringY(2) + halfStroke))
     // Regression: the canvas reserves extra bottom margin for fret-number
     // labels, so this must not equal the old svgHeight()-derived extent.
-    expect(twoStrings.neckBottomY()).not.toBe(twoStrings.svgHeight() - twoStrings.padV)
+    expect(twoStrings.neckBottomY()).not.toBe(twoStrings.svgHeight() - twoStrings.padV())
 
     const sixStrings = create(0, 5, [1, 2, 3, 4, 5, 6])
     expect(sixStrings.neckTopY()).toBe(Math.floor(sixStrings.stringY(1) - halfStroke))
@@ -247,6 +247,24 @@ describe('FretboardSvgComponent — Maximized Fretboard Sizing (issue #375)', ()
     const scale = comp.scale()
     expect(comp.fretSpacing()).toBeCloseTo(baseFretSpacing * scale, 5)
     expect(comp.dotRadius()).toBeCloseTo(baseDotRadius * scale, 5)
+  })
+
+  it('scales the vertical margin (padV) together with dotRadius, so an outermost-string marker never pokes past the canvas edge', () => {
+    // Regression: padV used to be a fixed 20px regardless of scale, so a
+    // marker on the top/bottom string — centred exactly padV from the SVG's
+    // own edge — got visibly clipped once dotRadius grew past it.
+    const { comp, observer } = createMaximized(0, 5, true)
+    const basePadV = comp.basePreset().padV
+    observer.trigger(comp.svgWidth() * 3)
+    const scale = comp.scale()
+    expect(scale).toBeGreaterThan(1)
+    expect(comp.padV()).toBeCloseTo(basePadV * scale, 5)
+
+    const topStringY = comp.stringY(comp.sortedStrings()[0])
+    expect(topStringY - comp.dotRadius()).toBeGreaterThanOrEqual(0)
+
+    const bottomStringY = comp.stringY(comp.sortedStrings()[comp.sortedStrings().length - 1])
+    expect(bottomStringY + comp.dotRadius()).toBeLessThanOrEqual(comp.svgHeight())
   })
 
   it('returns to the normal preset the instant maximized goes back to false', () => {
