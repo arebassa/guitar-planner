@@ -33,6 +33,10 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         gap: 24px;
       }
 
+      .exercise-shell--maximized {
+        max-width: none;
+      }
+
       .exercise-shell__header {
         display: flex;
         align-items: flex-start;
@@ -209,7 +213,7 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
     `,
   ],
   template: `
-    <section class="exercise-shell">
+    <section class="exercise-shell" [class.exercise-shell--maximized]="maximized">
       @if (!maximized) {
         <header class="exercise-shell__header">
           <div class="exercise-shell__header-left">

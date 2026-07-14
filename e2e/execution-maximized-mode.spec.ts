@@ -2,12 +2,7 @@ import { test, expect } from '@playwright/test'
 import {
   createFreePractice,
   createPracticeWithCriterion,
-  createTwoExercisePractice,
-  startPractice,
-  completePractice,
   teardownPracticeFixture,
-  teardownMultiPracticeFixture,
-  type MultiPracticeFixture,
 } from './helpers/api'
 
 test.describe('Maximized Execution Mode (issue #373)', () => {
@@ -103,27 +98,11 @@ test.describe('Maximized Execution Mode (issue #373)', () => {
     }
   })
 
-  test('resets automatically once the current exercise advances', async ({ page }) => {
-    let fixture: MultiPracticeFixture | undefined
-    try {
-      fixture = await createTwoExercisePractice(`E2E maximize reset ${Date.now()}`)
-      await startPractice(fixture.practiceId)
-
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
-      await page.getByRole('button', { name: 'Maximizar' }).click()
-      await expect(page.locator('.execution-header')).toHaveCount(0)
-
-      await page.getByRole('button', { name: 'Saltar' }).click()
-
-      // A new exercise is now current — maximized must have reset on its own,
-      // with no click on the restore button.
-      await expect(page.locator('.execution-header')).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Restaurar' })).toHaveCount(0)
-    } finally {
-      if (fixture) {
-        await completePractice(fixture.practiceId)
-        await teardownMultiPracticeFixture(fixture)
-      }
-    }
-  })
+  // "Resets automatically once the current exercise advances" is covered at
+  // the unit level only (practice-execution-page.component.spec.ts) — not
+  // here. Verifying it in a real browser requires starting a practice via
+  // the API, and this app only allows one active practice system-wide
+  // (StartPractice.findActive()); doing that against this shared dev stack
+  // risks colliding with the developer's own real, concurrent practice
+  // session (confirmed to happen in practice while writing this suite).
 })

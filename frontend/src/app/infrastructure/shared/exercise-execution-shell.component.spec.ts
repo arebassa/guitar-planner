@@ -176,6 +176,19 @@ describe('ExerciseExecutionShellComponent', () => {
     expect(fixture.debugElement.query(By.directive(CriterionFreeComponent))).toBeNull()
     expect(fixture.debugElement.query(By.css('.exercise-shell__mini-timer'))).toBeTruthy()
   })
+
+  it('drops the 960px max-width cap when maximized, so the exercise content can use the full width', () => {
+    expect(
+      fixture.debugElement.query(By.css('.exercise-shell.exercise-shell--maximized')),
+    ).toBeNull()
+
+    fixture.componentInstance.maximized = true
+    fixture.detectChanges()
+
+    expect(
+      fixture.debugElement.query(By.css('.exercise-shell.exercise-shell--maximized')),
+    ).toBeTruthy()
+  })
 })
 
 describe('ExerciseExecutionShellComponent — maximized mini widgets', () => {

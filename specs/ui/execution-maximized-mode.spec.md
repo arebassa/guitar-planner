@@ -203,6 +203,10 @@ p-button severity="danger"
 
 ## Layout
 
+### Exercise shell width (maximized)
+
+`.exercise-shell` normally caps at `max-width: 960px; margin: 0 auto`, so hiding the header/instructions/criterion alone would still leave the exercise's own content (the actual point of maximizing) boxed into that same 960px column, unchanged. `[class.exercise-shell--maximized]="maximized"` adds `max-width: none`, so the shell — and everything still rendered inside it (the exercise's own content, the feedback section, the action footer) — stretches to the full width available inside `.execution-content`'s padding. Mirrors the existing mobile override (`.exercise-shell { max-width: none }` under `@media (max-width: 767px)`), now applied on desktop too whenever maximized.
+
 ### Header-inline toggle button (not maximized)
 
 Renders as the last item in `.execution-header__actions`, same flex row as Pausar/Finalizar — no special positioning, inherits the row's `gap: 8px` / `align-items: center`.
@@ -280,6 +284,10 @@ N/A — no list or panel introduced by this feature can be empty. The mini-widge
 
 ```css
 /* exercise-execution-shell.component.ts additions */
+.exercise-shell--maximized {
+  max-width: none;
+}
+
 .exercise-shell__mini-widgets {
   position: fixed;
   bottom: 76px;
