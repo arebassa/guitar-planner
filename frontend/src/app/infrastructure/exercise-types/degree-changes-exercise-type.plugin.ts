@@ -10,6 +10,7 @@ export const DEGREE_CHANGES_TYPE_ID = 'degree_changes' as const
 export class DegreeChangesExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = DEGREE_CHANGES_TYPE_ID
   readonly executionComponent = DegreeChangesExecutionComponent
+  readonly hasMaximizableContent = true
 
   defaultPayload(): Record<string, unknown> {
     return { version: 1, degreesDrillId: '' }

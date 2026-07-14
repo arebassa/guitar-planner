@@ -580,15 +580,17 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                 icon="pi pi-stop"
                 (onClick)="showFinishDialog.set(true)"
               />
-              <p-button
-                [text]="true"
-                severity="secondary"
-                icon="pi pi-window-maximize"
-                [ariaLabel]="'execution.maximize.enter' | translate"
-                [pTooltip]="'execution.maximize.enter' | translate"
-                tooltipPosition="bottom"
-                (onClick)="toggleMaximized()"
-              />
+              @if (canMaximize()) {
+                <p-button
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-window-maximize"
+                  [ariaLabel]="'execution.maximize.enter' | translate"
+                  [pTooltip]="'execution.maximize.enter' | translate"
+                  tooltipPosition="bottom"
+                  (onClick)="toggleMaximized()"
+                />
+              }
             </div>
           </div>
         }
@@ -993,6 +995,18 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       }
     })
 
+    // Maximized Execution Mode auto-restore (issue #377): exiting is automatic
+    // and silent the instant it stops making sense — when the rating form
+    // appears after Terminar, or when a Rest interval begins. Doesn't touch
+    // `lastMaximizedResetExerciseId` above; that effect already resets on the
+    // *next* exercise, this one only reacts while the current one is active.
+    effect(() => {
+      const shouldRestore = this.dynamicExecutionCompleted() || this.restCountdown() > 0
+      if (shouldRestore && this.maximized()) {
+        this.maximized.set(false)
+      }
+    })
+
     // Maximized Fretboard Sizing (issue #375) — the toggle can flip while the
     // same exercise stays current (no new component gets created), so the
     // creation effect's one-time setInput above isn't enough on its own; this
@@ -1129,6 +1143,14 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     const pe = this.currentExercise()
     if (!pe?.snapshotExerciseType) return false
     return !!this.exerciseTypeRegistry.resolve(pe.snapshotExerciseType)?.executionComponent
+  })
+  // Maximized Execution Mode (issue #377): only offered for types whose
+  // execution component renders an enlargeable visual diagram, and never
+  // during a Rest interval — there's nothing to enlarge in either case.
+  readonly canMaximize = computed(() => {
+    const pe = this.currentExercise()
+    if (!pe?.snapshotExerciseType || this.restCountdown() > 0) return false
+    return !!this.exerciseTypeRegistry.resolve(pe.snapshotExerciseType)?.hasMaximizableContent
   })
   private readonly dynamicComponentRef = signal<ComponentRef<ExerciseExecutionComponent> | null>(
     null,

@@ -195,12 +195,23 @@ function toVexKey(pitch: string): string {
         padding: 16px;
         display: flex;
         flex-direction: column;
-        align-items: center;
+        /* Not align-items: center — see scales-execution.component.ts's
+         * .fingering-block comment (issue #375): a centered flex item
+         * shrink-wraps to its own content width, which defeats Maximized
+         * Fretboard Sizing's ResizeObserver (it measures this element as the
+         * fretboard diagram's parent). p-selectbutton and .fretboard-diagram
+         * both center themselves explicitly instead. */
         gap: 12px;
+      }
+      .fretboard-section > p-selectbutton {
+        align-self: center;
       }
       .fretboard-diagram {
         max-width: 360px;
         width: 100%;
+      }
+      .fretboard-diagram--maximized {
+        max-width: none;
       }
       .finish-cta {
         padding: 16px;
@@ -352,12 +363,13 @@ function toVexKey(pitch: string): string {
                   optionValue="value"
                   [allowEmpty]="false"
                 />
-                <div class="fretboard-diagram">
+                <div class="fretboard-diagram" [class.fretboard-diagram--maximized]="maximized">
                   <app-scale-fingering-diagram
                     [fingering]="fing"
                     [root]="$any(scale.root)"
                     [scaleType]="scale.scaleType"
                     [displayMode]="fretboardDisplayMode()"
+                    [maximized]="maximized"
                   />
                 </div>
               </div>
@@ -374,6 +386,7 @@ export class SightReadingExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   @ViewChild('staffContainer') private staffContainer?: ElementRef<HTMLDivElement>

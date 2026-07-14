@@ -81,4 +81,10 @@ describe('StrummingExecutionComponent', () => {
 
     expect(emitted).toEqual([null])
   })
+
+  it('defaults maximized to false (issue #377)', () => {
+    create({ version: 2, strummingPatternId: 'sp-1' })
+
+    expect(fixture.componentInstance.maximized).toBe(false)
+  })
 })

@@ -295,9 +295,42 @@ export async function createScalesPractice(
   }
 }
 
-/** Composite setup for a `free`-type exercise carrying a given Success
- *  Criterion — used to verify Maximized Execution Mode's mini criterion
- *  widget (only rendered for `repetitions`/`consecutive_repetitions`). */
+/** Composite setup for a `strumming`-type exercise rendering a real rhythm
+ *  grid via an embedded v1 payload (no library StrummingPattern reference
+ *  needed) — used to verify Maximized Execution Mode's strumming/
+ *  chord_progression scaling gap fix (issue #377). */
+export async function createStrummingPractice(namePrefix: string): Promise<PracticeFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'strumming',
+    categoryIds: [category.id],
+    payload: {
+      version: 1,
+      timeSignature: '4/4',
+      subdivision: 'eighth',
+      bars: 1,
+      generationMode: 'fixed',
+      pattern: [{ beat: 1, stroke: 'down' }],
+    },
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+  }
+}
+
+/** Composite setup for an exercise carrying a given Success Criterion — used
+ *  to verify Maximized Execution Mode's mini criterion widget (only rendered
+ *  for `repetitions`/`consecutive_repetitions`). Uses `strumming` (with an
+ *  embedded v1 payload, no library reference needed) rather than `free`:
+ *  `free` has no visual content and (issue #377) no longer offers the
+ *  Maximizar toggle at all, but these tests are about the criterion widget,
+ *  not about `free` specifically. */
 export async function createPracticeWithCriterion(
   namePrefix: string,
   successCriteria: Record<string, unknown>,
@@ -305,8 +338,16 @@ export async function createPracticeWithCriterion(
   const category = await createCategory(`${namePrefix} category`)
   const exercise = await createExercise({
     name: namePrefix,
-    type: 'free',
+    type: 'strumming',
     categoryIds: [category.id],
+    payload: {
+      version: 1,
+      timeSignature: '4/4',
+      subdivision: 'eighth',
+      bars: 1,
+      generationMode: 'fixed',
+      pattern: [{ beat: 1, stroke: 'down' }],
+    },
     successCriteria,
   })
   const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)

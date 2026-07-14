@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import {
-  createFreePractice,
+  createStrummingPractice,
   createPracticeWithCriterion,
   teardownPracticeFixture,
 } from './helpers/api'
@@ -9,7 +9,10 @@ test.describe('Maximized Execution Mode (issue #373)', () => {
   test('maximizing hides the session bar and session-progress panel, and the floating restore button appears; the footer stays reachable', async ({
     page,
   }) => {
-    const fixture = await createFreePractice(`E2E maximize toggle ${Date.now()}`)
+    // Uses a maximizable type (strumming) — `free` no longer offers the
+    // Maximizar toggle at all (issue #377), but this test is about the
+    // general chrome-hiding behavior, not about `free` specifically.
+    const fixture = await createStrummingPractice(`E2E maximize toggle ${Date.now()}`)
     try {
       await page.goto(`/practices/${fixture.practiceId}/execute`)
       await expect(page.locator('.execution-header')).toBeVisible()
@@ -34,7 +37,7 @@ test.describe('Maximized Execution Mode (issue #373)', () => {
   })
 
   test('Escape exits maximized mode', async ({ page }) => {
-    const fixture = await createFreePractice(`E2E maximize escape ${Date.now()}`)
+    const fixture = await createStrummingPractice(`E2E maximize escape ${Date.now()}`)
     try {
       await page.goto(`/practices/${fixture.practiceId}/execute`)
       await page.getByRole('button', { name: 'Maximizar' }).click()

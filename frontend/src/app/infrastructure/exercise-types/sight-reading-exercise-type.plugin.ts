@@ -10,6 +10,7 @@ export const SIGHT_READING_TYPE_ID = 'sight_reading' as const
 export class SightReadingExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = SIGHT_READING_TYPE_ID
   readonly executionComponent = SightReadingExecutionComponent
+  readonly hasMaximizableContent = true
 
   defaultPayload(): Record<string, unknown> {
     return {

@@ -113,3 +113,87 @@ describe('DegreeChangesExecutionComponent', () => {
     expect(fixture.componentInstance.isPaused()).toBe(false)
   })
 })
+
+describe('DegreeChangesExecutionComponent — Maximized Execution Mode scaling (issue #377)', () => {
+  class MockResizeObserver {
+    static instances: MockResizeObserver[] = []
+    constructor(private readonly cb: ResizeObserverCallback) {
+      MockResizeObserver.instances.push(this)
+    }
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+    trigger(width: number): void {
+      this.cb(
+        [{ contentRect: { width } } as ResizeObserverEntry],
+        this as unknown as ResizeObserver,
+      )
+    }
+  }
+
+  let fixture: ComponentFixture<DegreeChangesExecutionComponent>
+  let originalResizeObserver: typeof ResizeObserver
+
+  beforeEach(() => {
+    originalResizeObserver = globalThis.ResizeObserver
+    MockResizeObserver.instances = []
+    globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver
+  })
+
+  afterEach(() => {
+    globalThis.ResizeObserver = originalResizeObserver
+    fixture.componentInstance.ngOnDestroy()
+  })
+
+  function create(maximized: boolean) {
+    const drillSvc: { getById: Mock<() => Promise<DegreesDrill>> } = {
+      getById: vi.fn<() => Promise<DegreesDrill>>().mockResolvedValue(DRILL),
+    }
+    const scaleSvc: { getById: Mock<() => Promise<Scale>> } = {
+      getById: vi.fn<() => Promise<Scale>>().mockResolvedValue(SCALE),
+    }
+    TestBed.configureTestingModule({
+      imports: [DegreeChangesExecutionComponent],
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        { provide: DegreesDrillService, useValue: drillSvc },
+        { provide: ScaleService, useValue: scaleSvc },
+      ],
+    })
+    fixture = TestBed.createComponent(DegreeChangesExecutionComponent)
+    fixture.componentRef.setInput('payload', { version: 1, degreesDrillId: 'drill-1' })
+    fixture.componentRef.setInput('maximized', maximized)
+    fixture.detectChanges()
+    const observer = MockResizeObserver.instances[MockResizeObserver.instances.length - 1]
+    return { comp: fixture.componentInstance, observer }
+  }
+
+  it('never scales when not maximized, regardless of container width', () => {
+    const { comp, observer } = create(false)
+    observer.trigger(4000)
+    expect(comp.maximizedScale()).toBe(1)
+  })
+
+  it('scales proportionally to the container width past the normal 960px shell width', () => {
+    const { comp, observer } = create(true)
+    observer.trigger(1920)
+    expect(comp.maximizedScale()).toBeCloseTo(1920 / 960, 5)
+  })
+
+  it('caps the scale factor at 4x even on a very wide container', () => {
+    const { comp, observer } = create(true)
+    observer.trigger(960 * 100)
+    expect(comp.maximizedScale()).toBe(4)
+  })
+
+  it('scales chord-slot min-width, padding, and font sizes together by the same factor', () => {
+    const { comp, observer } = create(true)
+    observer.trigger(1920)
+    const scale = comp.maximizedScale()
+    expect(comp.chordSlotMinWidth()).toBeCloseTo(56 * scale, 5)
+    expect(comp.chordSlotPaddingV()).toBeCloseTo(8 * scale, 5)
+    expect(comp.chordSlotPaddingH()).toBeCloseTo(12 * scale, 5)
+    expect(comp.chordSlotRomanFontSize()).toBeCloseTo(22.4 * scale, 5)
+    expect(comp.chordSlotNameFontSize()).toBeCloseTo(13 * scale, 5)
+  })
+})
