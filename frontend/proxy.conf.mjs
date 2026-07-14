@@ -26,4 +26,5 @@ export default {
   '/dashboard': backendProxy(),
   '/uploads': backendProxy(),
   '/library': backendProxy(),
+  '/settings': backendProxy(),
 }
