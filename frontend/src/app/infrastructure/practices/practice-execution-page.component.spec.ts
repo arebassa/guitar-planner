@@ -426,4 +426,51 @@ describe('PracticeExecutionPageComponent', () => {
       expect(comp.maximized()).toBe(false)
     })
   })
+
+  describe('Maximized Execution Mode gaps (issue #377)', () => {
+    it('offers Maximizar for a type with visual content (scales)', () => {
+      comp.practice.set(practice([planned({ snapshotExerciseType: 'scales' })]))
+      expect(comp.canMaximize()).toBe(true)
+    })
+
+    it('withholds Maximizar for a type with no visual content (free)', () => {
+      comp.practice.set(practice([planned({ snapshotExerciseType: 'free' })]))
+      expect(comp.canMaximize()).toBe(false)
+    })
+
+    it('withholds Maximizar for a type unknown to the registry', () => {
+      comp.practice.set(practice([planned({ snapshotExerciseType: 'unregistered_type' })]))
+      expect(comp.canMaximize()).toBe(false)
+    })
+
+    it('withholds Maximizar during a Rest interval even for a maximizable type', () => {
+      comp.practice.set(practice([planned({ snapshotExerciseType: 'scales' })]))
+      expect(comp.canMaximize()).toBe(true)
+
+      comp.restCountdown.set(20)
+      expect(comp.canMaximize()).toBe(false)
+    })
+
+    it('auto-restores to normal when a Rest interval begins', async () => {
+      comp.practice.set(practice([planned({ snapshotExerciseType: 'scales' })]))
+      await nextTick()
+      comp.toggleMaximized()
+      expect(comp.maximized()).toBe(true)
+
+      comp.restCountdown.set(20)
+      await nextTick()
+      expect(comp.maximized()).toBe(false)
+    })
+
+    it('auto-restores to normal when the rating form appears after Terminar', async () => {
+      comp.practice.set(practice([planned({ snapshotExerciseType: 'scales' })]))
+      await nextTick()
+      comp.toggleMaximized()
+      expect(comp.maximized()).toBe(true)
+
+      comp.dynamicExecutionCompleted.set(true)
+      await nextTick()
+      expect(comp.maximized()).toBe(false)
+    })
+  })
 })

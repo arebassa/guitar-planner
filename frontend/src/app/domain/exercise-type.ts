@@ -38,9 +38,9 @@ export interface ExerciseExecutionComponent {
   /** Emits when the component itself changes a `guitarProDisplay` field (e.g.
    *  a chip in its own "Ajustes de vista" panel) and wants it persisted. */
   readonly guitarProDisplayChange?: EventEmitter<Partial<GuitarProDisplayPreferences>>
-  /** Only meaningful for scales/fretboard_notes/fretboard_sweep/guitar_pro
-   *  (any type rendering a fretboard diagram) — other types ignore it. See
-   *  Maximized Fretboard Sizing in CONTEXT.md. */
+  /** Only meaningful when the type's plugin declares
+   *  `hasMaximizableContent: true` — other types ignore it. See Maximized
+   *  Execution Mode / Maximized Fretboard Sizing in CONTEXT.md. */
   maximized?: boolean
   /** Emits when the user finishes practicing. Carries whether the success
    *  criterion was met when the component can auto-evaluate it, `null`
@@ -67,6 +67,11 @@ export interface ExerciseTypePlugin {
   readonly pdfComponent?: Type<unknown>
   /** Angular component driving practice execution. Implements {@link ExerciseExecutionComponent}. */
   readonly executionComponent?: Type<ExerciseExecutionComponent>
+  /** Whether Maximized Execution Mode's toggle is offered for this type — true
+   *  when the type's execution component renders an enlargeable visual
+   *  diagram, false when there's nothing to enlarge (`free`, `repertoire`).
+   *  Defaults to false when omitted. */
+  readonly hasMaximizableContent?: boolean
 }
 
 export interface ExerciseTypeRegistry {

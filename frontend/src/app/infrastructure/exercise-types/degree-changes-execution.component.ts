@@ -25,6 +25,20 @@ import { BeatCursorService } from '../shared/beat-cursor.service'
 
 const CHROMATIC = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
+// Maximized Execution Mode (issue #377) — same mechanism and 4x cap as
+// StrummingPatternDiagramComponent: this chart is already scroll-if-needed
+// rather than width-fluid (`min-width: fit-content`), so bigger available
+// space alone doesn't change anything unless the slot dimensions themselves
+// scale up. Scaled against the exercise shell's known normal width, same as
+// the strumming diagram.
+const NORMAL_SHELL_WIDTH = 960
+const MAX_SCALE = 4
+const BASE_CHORD_SLOT_MIN_WIDTH = 56
+const BASE_CHORD_SLOT_PADDING_V = 8
+const BASE_CHORD_SLOT_PADDING_H = 12
+const BASE_CHORD_SLOT_ROMAN_FONT_SIZE = 22.4 // 1.4rem at the default 16px root
+const BASE_CHORD_SLOT_NAME_FONT_SIZE = 13 // --text-sm, see DESIGN.md
+
 function keyLabel(key: string): string {
   if (key === 'Space') return '␣'
   if (key === 'Enter') return '↵'
@@ -194,11 +208,22 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
                     class="chord-slot"
                     [class.active]="cursorIndex() === i"
                     [attr.data-index]="i"
+                    [style.min-width.px]="maximized ? chordSlotMinWidth() : null"
+                    [style.padding]="
+                      maximized ? chordSlotPaddingV() + 'px ' + chordSlotPaddingH() + 'px' : null
+                    "
                   >
-                    <span class="chord-slot__roman">{{ item.roman }}</span>
-                    <span class="chord-slot__name" [class.hidden]="!hintsVisible()">{{
-                      deriveChordName(item.index)
-                    }}</span>
+                    <span
+                      class="chord-slot__roman"
+                      [style.font-size.px]="maximized ? chordSlotRomanFontSize() : null"
+                      >{{ item.roman }}</span
+                    >
+                    <span
+                      class="chord-slot__name"
+                      [class.hidden]="!hintsVisible()"
+                      [style.font-size.px]="maximized ? chordSlotNameFontSize() : null"
+                      >{{ deriveChordName(item.index) }}</span
+                    >
                   </div>
                 }
               </div>
@@ -239,6 +264,7 @@ export class DegreeChangesExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly scaleService = inject(ScaleService)
@@ -250,6 +276,14 @@ export class DegreeChangesExecutionComponent
   readonly drillError = signal(false)
   readonly scale = signal<Scale | null>(null)
   readonly scaleLoading = signal(true)
+
+  // Maximized Execution Mode (issue #377) — real available width of this
+  // component's own host, tracked via ResizeObserver. Not a `computed()`:
+  // `maximized` above is a plain `@Input`, not a signal, so a memoized
+  // computed wouldn't re-run when it toggles; these are plain methods,
+  // recomputed on every template check like the rest of this component.
+  private resizeObserver: ResizeObserver | null = null
+  private readonly containerWidth = signal(0)
 
   readonly sequence = signal<DegreeInfo[]>([])
   readonly cursorIndex = signal(0)
@@ -285,8 +319,39 @@ export class DegreeChangesExecutionComponent
     return chordRoot + suffix
   }
 
+  maximizedScale(): number {
+    if (!this.maximized) return 1
+    const available = this.containerWidth()
+    if (!available) return 1
+    return Math.min(MAX_SCALE, Math.max(1, available / NORMAL_SHELL_WIDTH))
+  }
+
+  chordSlotMinWidth(): number {
+    return BASE_CHORD_SLOT_MIN_WIDTH * this.maximizedScale()
+  }
+
+  chordSlotPaddingV(): number {
+    return BASE_CHORD_SLOT_PADDING_V * this.maximizedScale()
+  }
+
+  chordSlotPaddingH(): number {
+    return BASE_CHORD_SLOT_PADDING_H * this.maximizedScale()
+  }
+
+  chordSlotRomanFontSize(): number {
+    return BASE_CHORD_SLOT_ROMAN_FONT_SIZE * this.maximizedScale()
+  }
+
+  chordSlotNameFontSize(): number {
+    return BASE_CHORD_SLOT_NAME_FONT_SIZE * this.maximizedScale()
+  }
+
   async ngOnInit(): Promise<void> {
     document.addEventListener('keydown', this.onKeydown)
+    this.resizeObserver = new ResizeObserver((entries) => {
+      this.containerWidth.set(entries[0]?.contentRect.width ?? 0)
+    })
+    this.resizeObserver.observe(this.el.nativeElement)
     const id = this.payload['degreesDrillId'] as string | undefined
     if (!id) {
       this.drillError.set(true)
@@ -304,6 +369,7 @@ export class DegreeChangesExecutionComponent
   ngOnDestroy(): void {
     this.beatCursor.stop()
     document.removeEventListener('keydown', this.onKeydown)
+    this.resizeObserver?.disconnect()
   }
 
   private async loadScale(): Promise<void> {

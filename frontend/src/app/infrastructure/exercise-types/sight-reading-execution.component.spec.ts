@@ -102,4 +102,12 @@ describe('SightReadingExecutionComponent', () => {
     fixture.componentInstance.resume()
     expect(fixture.componentInstance.isPaused()).toBe(false)
   })
+
+  it('defaults maximized to false (issue #377)', async () => {
+    create(PAYLOAD)
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    expect(fixture.componentInstance.maximized).toBe(false)
+  })
 })

@@ -302,7 +302,7 @@ interface DegreeEntry {
                 >{{ 'exercise.chord_progression.strumming_pattern' | translate }}:
                 {{ sp.name }}</span
               >
-              <app-strumming-pattern-diagram [pattern]="sp" />
+              <app-strumming-pattern-diagram [pattern]="sp" [maximized]="maximized" />
             </div>
           }
         </div>
@@ -316,6 +316,7 @@ export class ChordProgressionExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly strummingSvc = inject(StrummingPatternService)

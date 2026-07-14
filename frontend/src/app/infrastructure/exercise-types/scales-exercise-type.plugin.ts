@@ -10,6 +10,7 @@ export class ScalesExerciseTypePlugin implements ExerciseTypePlugin {
   readonly screenComponent = ScalesScreenRendererComponent
   readonly pdfComponent = ScalesPdfRendererComponent
   readonly executionComponent = ScalesExecutionComponent
+  readonly hasMaximizableContent = true
 
   defaultPayload(): Record<string, unknown> {
     return {

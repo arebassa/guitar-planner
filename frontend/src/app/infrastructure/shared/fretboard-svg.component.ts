@@ -40,6 +40,7 @@ const SIZE_PRESETS: Record<
     fretMarkerRadius: number
     openStringGap: number
     padRight: number
+    padV: number
   }
 > = {
   sm: {
@@ -49,6 +50,7 @@ const SIZE_PRESETS: Record<
     fretMarkerRadius: 3,
     openStringGap: 24,
     padRight: 20,
+    padV: 20,
   },
   md: {
     fretSpacing: 40,
@@ -57,6 +59,7 @@ const SIZE_PRESETS: Record<
     fretMarkerRadius: 4,
     openStringGap: 34,
     padRight: 28,
+    padV: 20,
   },
   lg: {
     fretSpacing: 52,
@@ -65,6 +68,7 @@ const SIZE_PRESETS: Record<
     fretMarkerRadius: 5,
     openStringGap: 44,
     padRight: 36,
+    padV: 20,
   },
 }
 
@@ -255,7 +259,6 @@ export class FretboardSvgComponent implements OnInit, OnDestroy {
    *  fixed `size` preset. Only meaningful while `true`; ignored otherwise. */
   readonly maximized = input<boolean>(false)
 
-  readonly padV = 20
   readonly labelTextColor = LABEL_TEXT_COLOR
 
   private readonly elementRef = inject(ElementRef<HTMLElement>)
@@ -316,8 +319,15 @@ export class FretboardSvgComponent implements OnInit, OnDestroy {
       fretMarkerRadius: base.fretMarkerRadius * s,
       openStringGap: base.openStringGap * s,
       padRight: base.padRight * s,
+      padV: base.padV * s,
     }
   })
+  /** Vertical margin above the first string and below the last — must scale
+   *  with `dotRadius` (issue #378 follow-up): a marker on an outermost string
+   *  is centred exactly `padV` from the SVG's own top/bottom edge, so a fixed
+   *  padV got visibly clipped by the canvas edge once Maximized Fretboard
+   *  Sizing (#375) grew the marker radius past it. */
+  readonly padV = computed(() => this.preset().padV)
   readonly fretSpacing = computed(() => this.preset().fretSpacing)
   readonly stringSpacing = computed(() => this.preset().stringSpacing)
   readonly dotRadius = computed(() => this.preset().dotRadius)
@@ -364,7 +374,7 @@ export class FretboardSvgComponent implements OnInit, OnDestroy {
     () => this.padLeft() + this.padRight() + (this.spaceSpan() + 1) * this.fretSpacing(),
   )
   readonly svgHeight = computed(
-    () => this.padV * 2 + this.stringSpacing() * (this.strings().length - 1) + 20,
+    () => this.padV() * 2 + this.stringSpacing() * (this.strings().length - 1) + 20,
   )
 
   fretX(fretIndex: number): number {
@@ -377,7 +387,7 @@ export class FretboardSvgComponent implements OnInit, OnDestroy {
 
   stringY(stringNum: number): number {
     const idx = this.sortedStrings().indexOf(stringNum)
-    return this.padV + idx * this.stringSpacing()
+    return this.padV() + idx * this.stringSpacing()
   }
 
   isNutLine(fretLineIndex: number): boolean {

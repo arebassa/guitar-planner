@@ -8,6 +8,7 @@ export class ChordChangesExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = CHORD_CHANGES_TYPE_ID
   readonly screenComponent = ChordChangesScreenRendererComponent
   readonly executionComponent = ChordChangesExecutionComponent
+  readonly hasMaximizableContent = true
 
   defaultPayload(): Record<string, unknown> {
     return {

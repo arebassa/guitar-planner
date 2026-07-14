@@ -10,6 +10,7 @@ export class FretboardNotesExerciseTypePlugin implements ExerciseTypePlugin {
   readonly screenComponent = FretboardNotesScreenRendererComponent
   readonly pdfComponent = FretboardNotesPdfRendererComponent
   readonly executionComponent = FretboardNotesExecutionComponent
+  readonly hasMaximizableContent = true
 
   defaultPayload(): Record<string, unknown> {
     return { version: 1, fretboardDrillId: '' }

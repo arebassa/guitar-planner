@@ -22,7 +22,6 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
       .strumming-execution {
         display: flex;
         flex-direction: column;
-        align-items: center;
         gap: 24px;
         padding: 32px;
       }
@@ -31,7 +30,11 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
   template: `
     <div class="strumming-execution">
       @if (strummingPattern(); as pattern) {
-        <app-strumming-pattern-diagram [pattern]="pattern" [showLegend]="true" />
+        <app-strumming-pattern-diagram
+          [pattern]="pattern"
+          [showLegend]="true"
+          [maximized]="maximized"
+        />
       }
       @if (loadError()) {
         <p-message severity="error">
@@ -45,6 +48,7 @@ export class StrummingExecutionComponent implements ExerciseExecutionComponent, 
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly strummingSvc = inject(StrummingPatternService)
