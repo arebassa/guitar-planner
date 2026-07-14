@@ -135,7 +135,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
         flex: 1;
         overflow-y: auto;
         padding: 24px;
-        padding-bottom: 80px;
       }
 
       .rest-card {
@@ -474,7 +473,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 
         .execution-content {
           padding: 16px;
-          padding-bottom: 80px;
         }
 
         .timer {
