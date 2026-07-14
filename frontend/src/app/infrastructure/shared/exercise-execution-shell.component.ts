@@ -144,6 +144,11 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         display: flex;
         gap: 12px;
         align-items: center;
+        position: sticky;
+        z-index: 5;
+        bottom: 0;
+        background: var(--surface-ground);
+        padding: 12px 0;
       }
 
       @media (max-width: 767px) {
