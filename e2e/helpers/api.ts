@@ -246,6 +246,55 @@ export async function createFreePractice(namePrefix: string): Promise<PracticeFi
   }
 }
 
+interface TestScaleFingering {
+  id: string
+}
+interface TestScale {
+  id: string
+  fingerings: TestScaleFingering[]
+}
+
+/** Picks the first library Scale that has at least one Fingering — dynamic,
+ *  not a hardcoded id, since library data can differ across dev instances.
+ *  Read-only reference data (like the pre-seeded chord library reused by
+ *  chord-changes-exercise-form.spec.ts) — never created/torn down here. */
+export async function getFirstScaleWithFingering(): Promise<{
+  scaleId: string
+  scaleFingerId: string
+}> {
+  const scales = await api<TestScale[]>('/library/scales')
+  const scale = scales.find((s) => s.fingerings.length > 0)
+  if (!scale) throw new Error('No library Scale with a Fingering found in this dev instance')
+  return { scaleId: scale.id, scaleFingerId: scale.fingerings[0].id }
+}
+
+/** Composite setup for a `scales`-type exercise rendering a real fretboard
+ *  diagram — used to verify Maximized Fretboard Sizing (issue #375).
+ *  `scaleId`/`scaleFingerId` reference pre-seeded library data (like the
+ *  chord library reused by chord-changes-exercise-form.spec.ts) — read-only
+ *  reference data, never created/torn down by the test itself. */
+export async function createScalesPractice(
+  namePrefix: string,
+  scaleId: string,
+  scaleFingerId: string,
+): Promise<PracticeFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'scales',
+    categoryIds: [category.id],
+    payload: { version: 1, scaleId, scaleFingerId, displayMode: 'note', direction: 'both' },
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+  }
+}
+
 /** Composite setup for a `free`-type exercise carrying a given Success
  *  Criterion — used to verify Maximized Execution Mode's mini criterion
  *  widget (only rendered for `repetitions`/`consecutive_repetitions`). */

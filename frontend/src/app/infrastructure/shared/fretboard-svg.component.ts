@@ -1,4 +1,13 @@
-import { Component, computed, input } from '@angular/core'
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core'
 
 export interface FretboardMarker {
   string: number
@@ -17,6 +26,10 @@ const DOUBLE_DOT_FRETS = new Set([12, 24])
 const DEFAULT_COLOR = 'var(--primary-color)'
 const LABEL_TEXT_COLOR = '#0f172a'
 const STRING_STROKE_WIDTH = 1.5
+// Maximized Execution Mode (issue #375): never scale a diagram past 4x its
+// normal preset, so a wide monitor showing very few frets doesn't blow up
+// into an absurdly oversized diagram.
+const MAX_FRETBOARD_SCALE = 4
 
 const SIZE_PRESETS: Record<
   'sm' | 'md' | 'lg',
@@ -222,7 +235,7 @@ const SIZE_PRESETS: Record<
     </svg>
   `,
 })
-export class FretboardSvgComponent {
+export class FretboardSvgComponent implements OnInit, OnDestroy {
   readonly fretFrom = input.required<number>()
   readonly fretTo = input.required<number>()
   readonly strings = input.required<number[]>()
@@ -237,11 +250,74 @@ export class FretboardSvgComponent {
    * automatically whenever the fret grid starts at fret 1 (i.e. `fretFrom` is 0 or 1).
    */
   readonly showNut = input<boolean | null>(null)
+  /** Maximized Execution Mode (issue #375) — grows the diagram to fill 90% of
+   *  the real available container width instead of staying at its normal
+   *  fixed `size` preset. Only meaningful while `true`; ignored otherwise. */
+  readonly maximized = input<boolean>(false)
 
   readonly padV = 20
   readonly labelTextColor = LABEL_TEXT_COLOR
 
-  readonly preset = computed(() => SIZE_PRESETS[this.size()])
+  private readonly elementRef = inject(ElementRef<HTMLElement>)
+  private resizeObserver: ResizeObserver | null = null
+  /** Real available width of the host's parent container, tracked via
+   *  ResizeObserver — not window.innerWidth (would ignore page padding and
+   *  could overflow) and not the host's own width (would create a circular
+   *  feedback loop, since the host's rendered width already reflects
+   *  whatever size the SVG currently is). */
+  private readonly containerWidth = signal(0)
+
+  ngOnInit(): void {
+    const parent = this.elementRef.nativeElement.parentElement
+    if (!parent) return
+    this.resizeObserver = new ResizeObserver((entries) => {
+      this.containerWidth.set(entries[0]?.contentRect.width ?? 0)
+    })
+    this.resizeObserver.observe(parent)
+  }
+
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect()
+  }
+
+  readonly basePreset = computed(() => SIZE_PRESETS[this.size()])
+
+  /** Mirrors the svgWidth formula below, but always at the unscaled base
+   *  preset — deliberately never reads `scale()`, so `scale` can safely
+   *  depend on this without a circular computed graph. */
+  private readonly unscaledSvgWidth = computed(() => {
+    const preset = this.basePreset()
+    const hasGutter = this.fretFrom() === 0
+    const padLeft = hasGutter ? preset.openStringGap + preset.dotRadius + 10 : preset.padRight
+    const spaceSpan = this.fretTo() - (hasGutter ? 1 : this.fretFrom())
+    return padLeft + preset.padRight + (spaceSpan + 1) * preset.fretSpacing
+  })
+
+  readonly scale = computed(() => {
+    if (!this.maximized()) return 1
+    const available = this.containerWidth()
+    if (!available) return 1
+    const unscaled = this.unscaledSvgWidth()
+    if (unscaled <= 0) return 1
+    return Math.min(MAX_FRETBOARD_SCALE, Math.max(1, (available * 0.9) / unscaled))
+  })
+
+  /** Every other computed below reads from `preset()` exactly as before this
+   *  feature existed — they never change, they just receive already-scaled
+   *  numbers when maximized. */
+  readonly preset = computed(() => {
+    const base = this.basePreset()
+    const s = this.scale()
+    if (s === 1) return base
+    return {
+      fretSpacing: base.fretSpacing * s,
+      stringSpacing: base.stringSpacing * s,
+      dotRadius: base.dotRadius * s,
+      fretMarkerRadius: base.fretMarkerRadius * s,
+      openStringGap: base.openStringGap * s,
+      padRight: base.padRight * s,
+    }
+  })
   readonly fretSpacing = computed(() => this.preset().fretSpacing)
   readonly stringSpacing = computed(() => this.preset().stringSpacing)
   readonly dotRadius = computed(() => this.preset().dotRadius)

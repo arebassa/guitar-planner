@@ -281,6 +281,7 @@ type AnswerFeedback = 'correct' | 'wrong' | null
           [strings]="typedPayload.strings"
           [markers]="markers()"
           [showStringNames]="false"
+          [maximized]="maximized"
         />
       </div>
 
@@ -316,6 +317,7 @@ export class FretboardNotesExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   /** `payload` typed to its actual shape — the interface only guarantees
