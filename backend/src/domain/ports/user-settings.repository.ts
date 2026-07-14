@@ -1,7 +1,12 @@
-import type { ExecutionKeybindings, UserSettings } from '../model/user-settings.entity.js'
+import type {
+  ExecutionKeybindings,
+  GuitarProDisplayPreferences,
+  UserSettings,
+} from '../model/user-settings.entity.js'
 
 export interface UpdateSettingsData {
   keybindings?: Partial<ExecutionKeybindings>
+  guitarProDisplay?: Partial<GuitarProDisplayPreferences>
 }
 
 export interface UserSettingsRepository {

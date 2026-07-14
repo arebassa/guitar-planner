@@ -17,6 +17,7 @@ model UserSettings {
   defaultOptimalTemplateId  String?
   defaultOptimalTemplate    PracticeTemplate? @relation(fields: [defaultOptimalTemplateId], references: [id], onDelete: SetNull)
   keybindings               Json?
+  guitarProDisplay          Json?
   createdAt                 DateTime          @default(now())
   updatedAt                 DateTime          @updatedAt
 }

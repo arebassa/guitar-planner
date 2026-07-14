@@ -1,5 +1,5 @@
 import type { EventEmitter, Type } from '@angular/core'
-import type { ExecutionKeybindings } from './user-settings'
+import type { ExecutionKeybindings, GuitarProDisplayPreferences } from './user-settings'
 
 export const EXERCISE_TYPES = [
   'free',
@@ -32,6 +32,12 @@ export interface ExerciseExecutionComponent {
   payload: Record<string, unknown>
   bpm?: number | null
   keybindings?: ExecutionKeybindings | null
+  /** Only meaningful for `guitar_pro`; other types ignore it. Persisted on
+   *  `UserSettings`, see ADR-0046/ADR-0047. */
+  guitarProDisplay?: GuitarProDisplayPreferences | null
+  /** Emits when the component itself changes a `guitarProDisplay` field (e.g.
+   *  a chip in its own "Ajustes de vista" panel) and wants it persisted. */
+  readonly guitarProDisplayChange?: EventEmitter<Partial<GuitarProDisplayPreferences>>
   /** Emits when the user finishes practicing. Carries whether the success
    *  criterion was met when the component can auto-evaluate it, `null`
    *  otherwise (criterion is then confirmed manually via the shared widget). */

@@ -16,6 +16,46 @@ export const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
   nextNote: 'n',
 }
 
+export type GuitarProDisplaySize = 'compact' | 'comfortable' | 'full'
+/** AlphaTab `display.scale` as a percentage (50–200, step 5) — a slider, not a fixed set of values. */
+export type GuitarProDisplayZoom = number
+export type HeatmapColorScheme = 'singleAccent' | 'cyanRed' | 'cyanAmberRed' | 'categorical'
+export type HeatmapLabelMode = 'none' | 'count' | 'note' | 'interval'
+export type HeatmapRootSource = 'auto' | 'manual'
+export type ChromaticRoot =
+  | 'C'
+  | 'C#'
+  | 'D'
+  | 'D#'
+  | 'E'
+  | 'F'
+  | 'F#'
+  | 'G'
+  | 'G#'
+  | 'A'
+  | 'A#'
+  | 'B'
+
+export interface GuitarProDisplayPreferences {
+  size: GuitarProDisplaySize
+  zoom: GuitarProDisplayZoom
+  showChordDiagrams: boolean
+  heatmapColorScheme: HeatmapColorScheme
+  heatmapLabelMode: HeatmapLabelMode
+  heatmapRootSource: HeatmapRootSource
+  heatmapManualRoot: ChromaticRoot
+}
+
+export const DEFAULT_GUITAR_PRO_DISPLAY: GuitarProDisplayPreferences = {
+  size: 'comfortable',
+  zoom: 100,
+  showChordDiagrams: true,
+  heatmapColorScheme: 'singleAccent',
+  heatmapLabelMode: 'none',
+  heatmapRootSource: 'auto',
+  heatmapManualRoot: 'C',
+}
+
 export interface UserSettings {
   id: string
   level: string
@@ -26,6 +66,7 @@ export interface UserSettings {
   importBackupRetention: number
   defaultOptimalTemplateId: string | null
   keybindings: ExecutionKeybindings | null
+  guitarProDisplay: GuitarProDisplayPreferences | null
   createdAt: Date
   updatedAt: Date
 }
