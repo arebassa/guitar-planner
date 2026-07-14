@@ -151,3 +151,120 @@ describe('FretboardSvgComponent', () => {
     expect(Math.max(...fretLineIndices)).toBeLessThan(Math.min(...stringLineIndices))
   })
 })
+
+describe('FretboardSvgComponent — Maximized Fretboard Sizing (issue #375)', () => {
+  class MockResizeObserver {
+    static instances: MockResizeObserver[] = []
+    constructor(private readonly cb: ResizeObserverCallback) {
+      MockResizeObserver.instances.push(this)
+    }
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+    trigger(width: number): void {
+      this.cb(
+        [{ contentRect: { width } } as ResizeObserverEntry],
+        this as unknown as ResizeObserver,
+      )
+    }
+  }
+
+  let originalResizeObserver: typeof ResizeObserver
+  let wrapper: HTMLDivElement
+
+  beforeEach(() => {
+    originalResizeObserver = globalThis.ResizeObserver
+    MockResizeObserver.instances = []
+    globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver
+    wrapper = document.createElement('div')
+    document.body.appendChild(wrapper)
+  })
+
+  afterEach(() => {
+    globalThis.ResizeObserver = originalResizeObserver
+    wrapper.remove()
+  })
+
+  function createMaximized(
+    fretFrom: number,
+    fretTo: number,
+    maximized: boolean,
+  ): { comp: FretboardSvgComponent; observer: MockResizeObserver } {
+    const fixture = TestBed.createComponent(FretboardSvgComponent)
+    wrapper.appendChild(fixture.nativeElement)
+    fixture.componentRef.setInput('fretFrom', fretFrom)
+    fixture.componentRef.setInput('fretTo', fretTo)
+    fixture.componentRef.setInput('strings', [1, 2, 3, 4, 5, 6])
+    fixture.componentRef.setInput('size', 'lg')
+    fixture.componentRef.setInput('maximized', maximized)
+    fixture.detectChanges()
+    const observer = MockResizeObserver.instances[MockResizeObserver.instances.length - 1]
+    return { comp: fixture.componentInstance, observer }
+  }
+
+  it('never scales when not maximized, regardless of container width', () => {
+    const { comp, observer } = createMaximized(0, 5, false)
+    observer.trigger(5000)
+    expect(comp.scale()).toBe(1)
+  })
+
+  it('scales up to fill 90% of the available container width when maximized', () => {
+    const { comp, observer } = createMaximized(0, 5, true)
+    const unscaledWidth = comp.svgWidth()
+    const containerWidth = unscaledWidth * 2
+    observer.trigger(containerWidth)
+    expect(comp.scale()).toBeCloseTo((containerWidth * 0.9) / unscaledWidth, 5)
+  })
+
+  it('never shrinks below the normal preset when the container is narrower than it', () => {
+    const { comp, observer } = createMaximized(0, 5, true)
+    const unscaledWidth = comp.svgWidth()
+    observer.trigger(unscaledWidth * 0.5)
+    expect(comp.scale()).toBe(1)
+  })
+
+  it('caps the scale factor at 4x even on a very wide container', () => {
+    const { comp, observer } = createMaximized(0, 5, true)
+    const unscaledWidth = comp.svgWidth()
+    observer.trigger(unscaledWidth * 100)
+    expect(comp.scale()).toBe(4)
+  })
+
+  it('recalculates when the container is resized again while maximized', () => {
+    const { comp, observer } = createMaximized(0, 5, true)
+    const unscaledWidth = comp.svgWidth()
+    observer.trigger(unscaledWidth * 2)
+    const firstScale = comp.scale()
+    observer.trigger(unscaledWidth * 3)
+    expect(comp.scale()).toBeGreaterThan(firstScale)
+  })
+
+  it('scales every preset dimension (fret spacing, string spacing, dot radius) by the same factor', () => {
+    const { comp, observer } = createMaximized(0, 5, true)
+    const baseFretSpacing = comp.basePreset().fretSpacing
+    const baseDotRadius = comp.basePreset().dotRadius
+    observer.trigger(comp.svgWidth() * 2)
+    const scale = comp.scale()
+    expect(comp.fretSpacing()).toBeCloseTo(baseFretSpacing * scale, 5)
+    expect(comp.dotRadius()).toBeCloseTo(baseDotRadius * scale, 5)
+  })
+
+  it('returns to the normal preset the instant maximized goes back to false', () => {
+    const fixture = TestBed.createComponent(FretboardSvgComponent)
+    wrapper.appendChild(fixture.nativeElement)
+    fixture.componentRef.setInput('fretFrom', 0)
+    fixture.componentRef.setInput('fretTo', 5)
+    fixture.componentRef.setInput('strings', [1, 2, 3, 4, 5, 6])
+    fixture.componentRef.setInput('size', 'lg')
+    fixture.componentRef.setInput('maximized', true)
+    fixture.detectChanges()
+    const observer = MockResizeObserver.instances[MockResizeObserver.instances.length - 1]
+    const unscaledWidth = fixture.componentInstance.svgWidth()
+    observer.trigger(unscaledWidth * 2)
+    expect(fixture.componentInstance.scale()).toBeGreaterThan(1)
+
+    fixture.componentRef.setInput('maximized', false)
+    fixture.detectChanges()
+    expect(fixture.componentInstance.scale()).toBe(1)
+  })
+})

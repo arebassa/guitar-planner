@@ -38,6 +38,10 @@ export interface ExerciseExecutionComponent {
   /** Emits when the component itself changes a `guitarProDisplay` field (e.g.
    *  a chip in its own "Ajustes de vista" panel) and wants it persisted. */
   readonly guitarProDisplayChange?: EventEmitter<Partial<GuitarProDisplayPreferences>>
+  /** Only meaningful for scales/fretboard_notes/fretboard_sweep/guitar_pro
+   *  (any type rendering a fretboard diagram) — other types ignore it. See
+   *  Maximized Fretboard Sizing in CONTEXT.md. */
+  maximized?: boolean
   /** Emits when the user finishes practicing. Carries whether the success
    *  criterion was met when the component can auto-evaluate it, `null`
    *  otherwise (criterion is then confirmed manually via the shared widget). */

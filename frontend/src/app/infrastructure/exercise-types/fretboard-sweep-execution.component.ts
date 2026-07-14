@@ -359,6 +359,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
                   [fretTo]="drill.fretTo"
                   [strings]="drill.strings"
                   [markers]="markers()"
+                  [maximized]="maximized"
                 />
               </div>
             }
@@ -374,6 +375,7 @@ export class FretboardSweepExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly countdownTimerService = inject(CountdownTimerService)

@@ -83,11 +83,19 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         display: flex;
         flex-direction: column;
         gap: 20px;
+        overflow-x: auto;
       }
       .fingering-block {
         display: flex;
         flex-direction: column;
-        align-items: center;
+        /* Not align-items: center — a centered flex item shrinks to its own
+           content width, which is exactly the diagram's current SVG width.
+           That defeats Maximized Fretboard Sizing (issue #375): its
+           ResizeObserver measures this element's child (app-scale-fingering-
+           diagram) as the "available container width", and a shrink-wrapped
+           parent always reports back whatever size the SVG already is — a
+           circular, stuck-at-1x measurement. Centering happens inside
+           ScaleFingeringDiagramComponent's own host instead. */
       }
       .fingering-title {
         font-size: 0.85rem;
@@ -146,6 +154,7 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
               [root]="scale()!.root"
               [scaleType]="scale()!.scaleType"
               size="lg"
+              [maximized]="maximized"
             />
           </div>
         }
@@ -157,6 +166,7 @@ export class ScalesExecutionComponent implements ExerciseExecutionComponent, OnI
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm?: number | null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly scaleService = inject(ScaleService)

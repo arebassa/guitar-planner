@@ -969,6 +969,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       ref.setInput('bpm', pe.snapshotVariationBpm ?? pe.snapshotBpm ?? null)
       ref.setInput('keybindings', this.keybindings())
       ref.setInput('guitarProDisplay', this.guitarProDisplay())
+      ref.setInput('maximized', this.maximized())
       this.dynamicComponentSub = ref.instance.completed.subscribe(() =>
         this.dynamicExecutionCompleted.set(true),
       )
@@ -990,6 +991,17 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
         this.lastMaximizedResetExerciseId = id
         this.maximized.set(false)
       }
+    })
+
+    // Maximized Fretboard Sizing (issue #375) — the toggle can flip while the
+    // same exercise stays current (no new component gets created), so the
+    // creation effect's one-time setInput above isn't enough on its own; this
+    // re-pushes the live value into whatever is currently mounted. Re-runs
+    // whenever either maximized() changes (user toggles) or
+    // dynamicComponentRef() changes (a new exercise's component was just
+    // created, already covered above but harmless to set again).
+    effect(() => {
+      this.dynamicComponentRef()?.setInput('maximized', this.maximized())
     })
   }
 

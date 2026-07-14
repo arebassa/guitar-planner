@@ -512,6 +512,7 @@ const ALPHATAB_AFFECTING_KEYS = new Set<keyof GuitarProDisplayPreferences>([
               [strings]="heatmapStrings"
               [markers]="heatmapMarkers()"
               size="lg"
+              [maximized]="maximized"
             />
           </div>
         }
@@ -529,6 +530,7 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
   @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
   @Output() readonly guitarProDisplayChange = new EventEmitter<
     Partial<GuitarProDisplayPreferences>

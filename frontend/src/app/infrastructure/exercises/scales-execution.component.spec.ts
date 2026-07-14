@@ -84,4 +84,56 @@ describe('ScalesExecutionComponent', () => {
 
     expect(emitted).toEqual([null])
   })
+
+  describe('Maximized Fretboard Sizing (issue #375)', () => {
+    class MockResizeObserver {
+      static instances: MockResizeObserver[] = []
+      constructor(private readonly cb: ResizeObserverCallback) {
+        MockResizeObserver.instances.push(this)
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+      trigger(width: number): void {
+        this.cb(
+          [{ contentRect: { width } } as ResizeObserverEntry],
+          this as unknown as ResizeObserver,
+        )
+      }
+    }
+
+    let originalResizeObserver: typeof ResizeObserver
+    let wrapper: HTMLDivElement
+
+    beforeEach(() => {
+      originalResizeObserver = globalThis.ResizeObserver
+      MockResizeObserver.instances = []
+      globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver
+      wrapper = document.createElement('div')
+      document.body.appendChild(wrapper)
+    })
+
+    afterEach(() => {
+      globalThis.ResizeObserver = originalResizeObserver
+      wrapper.remove()
+    })
+
+    it('forwards [maximized] all the way to the rendered fretboard SVG, growing it when there is room', async () => {
+      create({ version: 1, scaleId: 'scale-1', displayMode: 'note', direction: 'both' })
+      wrapper.appendChild(fixture.nativeElement)
+      fixture.componentRef.setInput('maximized', true)
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      const svg = fixture.nativeElement.querySelector('svg') as SVGSVGElement
+      const unmaximizedWidth = Number(svg.getAttribute('width'))
+
+      const observer = MockResizeObserver.instances[MockResizeObserver.instances.length - 1]
+      observer.trigger(unmaximizedWidth * 3)
+      fixture.detectChanges()
+
+      const maximizedWidth = Number(svg.getAttribute('width'))
+      expect(maximizedWidth).toBeGreaterThan(unmaximizedWidth)
+    })
+  })
 })

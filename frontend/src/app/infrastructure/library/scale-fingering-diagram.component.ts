@@ -37,6 +37,23 @@ function intervalFromRoot(root: ChromaticRoot, str: number, fret: number): strin
   selector: 'app-scale-fingering-diagram',
   standalone: true,
   imports: [CommonModule, FretboardSvgComponent],
+  styles: [
+    `
+      /* Own host stretches to fill its parent's width (see
+       * scales-execution.component.ts's .fingering-block comment) so
+       * FretboardSvgComponent's ResizeObserver — which observes *this*
+       * element as its parent — measures the real available width, not a
+       * shrink-wrapped one. justify-content centers the diagram within that
+       * width exactly like the other 3 app-fretboard-svg consumers already
+       * do (fretboard_notes' .fretboard-wrap, fretboard_sweep's
+       * .fretboard-section, Guitar Pro's .gp-heatmap).
+       */
+      :host {
+        display: flex;
+        justify-content: center;
+      }
+    `,
+  ],
   template: `<app-fretboard-svg
     [fretFrom]="startFret"
     [fretTo]="fretTo"
@@ -44,6 +61,7 @@ function intervalFromRoot(root: ChromaticRoot, str: number, fret: number): strin
     [showStringNames]="false"
     [size]="size"
     [markers]="markers"
+    [maximized]="maximized"
   />`,
 })
 export class ScaleFingeringDiagramComponent {
@@ -52,6 +70,7 @@ export class ScaleFingeringDiagramComponent {
   @Input() root: ChromaticRoot = 'C'
   @Input() scaleType: ScaleType | null = null
   @Input() size: 'sm' | 'md' | 'lg' = 'md'
+  @Input() maximized = false
 
   readonly ALL_STRINGS = ALL_STRINGS
 
