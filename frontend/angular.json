@@ -68,7 +68,8 @@
           "builder": "@angular/build:dev-server",
           "options": {
             "proxyConfig": "proxy.conf.mjs",
-            "prebundle": { "exclude": ["@coderline/alphatab"] }
+            "prebundle": { "exclude": ["@coderline/alphatab"] },
+            "allowedHosts": ["frontend"]
           },
           "configurations": {
             "production": { "buildTarget": "guitar-planner:build:production" },

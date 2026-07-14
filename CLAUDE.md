@@ -69,6 +69,9 @@ docker compose up
 docker compose run --rm backend npm test
 docker compose run --rm frontend npm test
 
+# Run E2E tests (real Chromium against the running dev stack — requires `docker compose up` first)
+docker compose run --rm e2e npm test
+
 # Run a Prisma migration against the DEV database (always inside the container)
 docker compose exec backend npx prisma migrate dev --name <migration-name>
 
@@ -89,6 +92,31 @@ docker compose -f docker-compose.prod.yml --profile maintenance run --rm seed  #
 
 The `backend/` and `frontend/` directories are mounted as volumes — code changes on the host are immediately reflected inside the containers without rebuilding. This does **not** apply to the real-use stack, which runs a compiled production image — rebuild it explicitly to deploy new code.
 
+## E2E testing (Playwright)
+
+`e2e/` (top-level, sibling to `backend/`/`frontend/`) holds real-browser tests that exercise the
+full stack — a layer neither the backend's Postgres-only integration tests nor the frontend's
+`jsdom`-based component tests cover. See ADR-0048.
+
+- Runs against the already-running dev stack (`docker compose up`, `guitar_planner` dev DB) — not
+  a dedicated test database. Dev is safe to reseed/reset (ADR-0043); it was never real
+  practice-tracking data (that's `guitar_planner_prod`).
+- Each test creates whatever data it needs via real API calls and deletes it again in
+  `afterEach`/`afterAll` — never depends on specific pre-existing rows. Tests needing real binary
+  file content impossible to fabricate via API (e.g. a valid Guitar Pro file) use a small fixture
+  committed under `e2e/fixtures/`.
+- Chromium only, headless, parallel workers — this is an internal single-user tool, not a
+  multi-browser product; keep the suite fast.
+- The `e2e` Docker service is gated behind `profiles: [e2e]` — it never starts with a plain
+  `docker compose up`, and Playwright's browser binaries never bloat the normal `frontend` image.
+- **Run `docker compose run --rm e2e npm test` before opening a PR** — a broken E2E test blocks
+  the PR, same as a broken unit test. Not wired into the backend's pre-commit hook (a real browser
+  loading a real page is much slower than the unit suites — that would make every commit painfully
+  slow, not just the pre-PR check).
+- **Every issue and bugfix that touches UI behavior must add or update at least one E2E test
+  covering it, in the same PR.** Ad-hoc Playwright verification during development should be
+  written directly as a permanent test in `e2e/`, not thrown away once the manual check passes.
+
 ## Issue workflow
 
 Every issue is implemented on its own feature branch and merged via PR. Never commit implementation work directly to `main`.
@@ -97,16 +125,24 @@ Every issue is implemented on its own feature branch and merged via PR. Never co
 # 1. Create branch before touching any code
 git checkout -b feature/issue-N-short-description
 
-# 2. Implement, commit on the branch (pre-commit hooks run normally)
+# 2. Implement, commit on the branch (pre-commit hooks run normally).
+#    UI-touching work adds/updates an E2E test in e2e/ alongside the change.
 
-# 3. Push and open PR
+# 3. Before opening the PR: backend test+typecheck, frontend test+build, and E2E all green
+docker compose run --rm backend npm run typecheck
+docker compose run --rm backend npm test
+docker compose run --rm frontend npm run build
+docker compose run --rm frontend npm test
+docker compose run --rm e2e npm test
+
+# 4. Push and open PR
 git push -u origin feature/issue-N-short-description
 gh pr create --title "..." --body "..."
 
-# 4. Merge and delete branch
+# 5. Merge and delete branch
 gh pr merge <number> --merge --delete-branch
 
-# 5. Close the issue referencing the merge commit
+# 6. Close the issue referencing the merge commit
 gh issue close N --comment "..."
 ```
 
@@ -171,3 +207,4 @@ See `docs/adr/` for all recorded decisions. Summary of the most impactful ones:
 - **Physical intensity separate from difficulty.** `physicalIntensity: Int` (0–5) on Exercise captures muscular/tendon load, orthogonal to `difficulty` (technical demand). 0 = zero load (ear training, theory), 5 = maximum. Default 3. Used by the Selection Algorithm to cap cumulative load per session and order exercises within a generated Practice. Not overridable at Variation level. (ADR-0030)
 - **Warmup as a flag, not a type.** `isWarmup: boolean` on Exercise marks it as session-opening material. Warmup exercises are promoted to the front of a generated Practice (before intensity ordering), but selection still goes through the normal Block system. Same exercise can serve as warmup or main content depending on the session. (ADR-0031)
 - **Session Load derived from Execution history.** Cross-session physical fatigue is a calculated metric (no new table) — sum of `physicalIntensity` weights from recent Executions, decayed by days elapsed, over a configurable window (default 7 days). High load increases the penalty for selecting further high-intensity exercises. Shown as low/moderate/high indicator on dashboard. (ADR-0032)
+- **E2E testing with Playwright, mandatory per UI change.** `e2e/` (top-level) runs real-browser tests against the dev stack (never a dedicated test DB — dev is already safe to reseed, ADR-0043). Self-contained tests create/delete their own data via API. Chromium-only, headless, run manually before opening a PR — not on every commit. Every issue/bugfix touching UI must add or update an E2E test in the same PR. (ADR-0048)
