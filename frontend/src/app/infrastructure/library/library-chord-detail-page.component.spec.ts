@@ -183,6 +183,13 @@ describe('LibraryChordDetailPageComponent', () => {
     })
   })
 
+  describe('displayMode (issue #379)', () => {
+    it('defaults to "none" and offers Ninguno/Nota/Intervalo', () => {
+      expect(comp.displayMode()).toBe('none')
+      expect(comp.displayModeOptions.map((o) => o.value)).toEqual(['none', 'note', 'interval'])
+    })
+  })
+
   describe('navigateBack', () => {
     it('navigates to /library/chords', () => {
       comp.navigateBack()
