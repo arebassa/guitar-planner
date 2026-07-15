@@ -201,6 +201,10 @@ export class RepertoireExecutionComponent implements ExerciseExecutionComponent,
     }
   }
 
+  start(): void {
+    // Display-only — no timer/quiz of its own to start.
+  }
+
   finish(): void {
     this.completed.emit(null)
   }

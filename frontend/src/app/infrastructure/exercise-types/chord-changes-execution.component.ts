@@ -10,7 +10,6 @@ import {
   signal,
 } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { ProgressSpinner } from 'primeng/progressspinner'
 import { ChordDiagramComponent } from '../library/chord-diagram.component'
 import { ChordService } from '../../application/chord.service'
@@ -41,7 +40,7 @@ interface ResolvedChord {
 @Component({
   selector: 'app-chord-changes-execution',
   standalone: true,
-  imports: [TranslatePipe, Button, ProgressSpinner, ChordDiagramComponent],
+  imports: [TranslatePipe, ProgressSpinner, ChordDiagramComponent],
   styles: [
     `
       .cc-execution {
@@ -79,9 +78,6 @@ interface ResolvedChord {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-      }
-      .prep-start-btn {
-        width: 100%;
       }
       .exec-screen {
         display: flex;
@@ -207,13 +203,6 @@ interface ResolvedChord {
               <span class="chord-chip">{{ nameOf(ref.chordId) }}</span>
             }
           </div>
-          <p-button
-            severity="primary"
-            styleClass="prep-start-btn"
-            icon="pi pi-play"
-            [label]="'chord_changes.execution.start' | translate"
-            (onClick)="startExecution()"
-          />
         </div>
       } @else {
         <div class="exec-screen">
@@ -386,7 +375,7 @@ export class ChordChangesExecutionComponent
     return s
   }
 
-  startExecution(): void {
+  start(): void {
     this.cursorIndex.set(0)
     this.beat.set(0)
     this.phase.set('executing')

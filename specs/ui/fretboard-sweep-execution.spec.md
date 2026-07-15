@@ -23,6 +23,8 @@ Componente de ejecución del tipo `fretboard_sweep`. Autosuficiente — carga su
 Ya no existe `drill` como input precargado ni `finishRequest`. El componente carga su propio `SweepDrill` en `ngOnInit()` a partir de `payload.sweepDrillId` (señales `drill: signal<SweepDrill | null>`, `drillError: signal<boolean>`); si falla o falta el id, muestra `fretboard_sweep.execution.drill_load_error` en vez del contenido.
 
 > **Corrección (issue #333, ADR-0044)**: la fase `'rating'` y la señal `notesShown` eran código muerto (`phase.set('rating')` nunca se llamaba) y se eliminaron junto con la pantalla de resumen y el botón "Volver a la práctica". El botón de stop en `.exec-header` (`fretboard_sweep.execution.finish_early`/`finishEarly()`) también se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar", y el componente implementa `finish(): void`, `pause()`/`resume()`/`isPaused()` delegando en el `CountdownTimerService` (que ahora soporta pausa/reanudación con compensación de tiempo transcurrido). Son no-ops seguros cuando `drill.timer.mode !== 'countdown'` (nada corriendo que pausar).
+>
+> **Corrección (issue #386, ADR-0049)**: el botón "Empezar" propio de la fase `preparation` se eliminó — la configuración del propio tipo (chips de notas permitidas, toggle de mostrar mástil) sigue mostrándose antes de empezar, pero el arranque ahora lo dispara el botón "Empezar" compartido de `ExerciseExecutionShellComponent`. `startExecution()` se renombró a `start(): void` (método requerido por la interfaz `ExerciseExecutionComponent`), invocado por `practice-execution-page.component.ts` en vez de un `(onClick)` local.
 
 ## State
 

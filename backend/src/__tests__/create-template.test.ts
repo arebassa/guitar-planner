@@ -31,6 +31,7 @@ const baseTemplate: PracticeTemplate = {
   restBetweenExercises: true,
   restDurationSeconds: 30,
   longRestEveryNExercises: null,
+  preStartCountdownSeconds: 0,
   archived: false,
   blocks: [baseBlock],
   createdAt: new Date(),
@@ -136,6 +137,61 @@ describe('CreateTemplate', () => {
       }),
     ).rejects.toThrow('Template name cannot be empty')
   })
+
+  it('defaults preStartCountdownSeconds to 0 when omitted', async () => {
+    const repo = makeRepo()
+    const uc = new CreateTemplate(repo)
+    await uc.execute({
+      name: 'Rutina',
+      totalDurationMinutes: 60,
+      blocks: [
+        { categoryId: 'cat-1', durationPercent: 100, minExercises: 2, maxExercises: 5, order: 1 },
+      ],
+    })
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ preStartCountdownSeconds: 0 }),
+    )
+  })
+
+  it('persists an explicit preStartCountdownSeconds', async () => {
+    const repo = makeRepo()
+    const uc = new CreateTemplate(repo)
+    await uc.execute({
+      name: 'Rutina',
+      totalDurationMinutes: 60,
+      preStartCountdownSeconds: 5,
+      blocks: [
+        { categoryId: 'cat-1', durationPercent: 100, minExercises: 2, maxExercises: 5, order: 1 },
+      ],
+    })
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ preStartCountdownSeconds: 5 }),
+    )
+  })
+
+  it.each([-1, 11, 3.5])(
+    'throws 422 when preStartCountdownSeconds is out of range (%s)',
+    async (value) => {
+      const repo = makeRepo()
+      const uc = new CreateTemplate(repo)
+      await expect(
+        uc.execute({
+          name: 'Rutina',
+          totalDurationMinutes: 60,
+          preStartCountdownSeconds: value,
+          blocks: [
+            {
+              categoryId: 'cat-1',
+              durationPercent: 100,
+              minExercises: 2,
+              maxExercises: 5,
+              order: 1,
+            },
+          ],
+        }),
+      ).rejects.toMatchObject({ status: 422 })
+    },
+  )
 })
 
 describe('ArchiveTemplate', () => {

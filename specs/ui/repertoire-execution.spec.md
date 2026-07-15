@@ -95,6 +95,8 @@ div.repertoire-execution
 ```
 
 > **Corrección (issue #333, ADR-0044)**: el `div.repertoire-execution__footer` con el botón "Terminar" se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar" para todos los tipos.
+>
+> **Corrección (issue #386, ADR-0049)**: implementa `start(): void` como no-op — es un componente puramente informativo, no hay ningún timer propio que arrancar.
 
 ## Interactions
 

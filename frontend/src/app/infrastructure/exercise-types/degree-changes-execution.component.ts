@@ -382,12 +382,15 @@ export class DegreeChangesExecutionComponent
     try {
       this.scale.set(await this.scaleService.getById(this.drill()!.scaleId))
       this.generateSequence()
-      if (this.drill()!.advanceMode === 'bpm') this.startBpmTimer()
     } catch {
       this.scale.set(null)
     } finally {
       this.scaleLoading.set(false)
     }
+  }
+
+  start(): void {
+    if (this.drill()?.advanceMode === 'bpm') this.startBpmTimer()
   }
 
   private generateSequence(): void {

@@ -1,5 +1,9 @@
 import type { PracticeTemplate } from '../../domain/model/template.entity.js'
-import { validateTemplate, validateBlocks } from '../../domain/model/template.entity.js'
+import {
+  validateTemplate,
+  validateBlocks,
+  validatePreStartCountdownSeconds,
+} from '../../domain/model/template.entity.js'
 import type {
   TemplateRepository,
   CreateBlockData,
@@ -14,6 +18,7 @@ export interface UpdateTemplateInput {
   restBetweenExercises?: boolean
   restDurationSeconds?: number
   longRestEveryNExercises?: number | null
+  preStartCountdownSeconds?: number
   blocks?: CreateBlockInput[]
 }
 
@@ -25,6 +30,8 @@ export class UpdateTemplate {
     if (!template) throw Object.assign(new Error('Template not found'), { status: 404 })
 
     if (input.name !== undefined) validateTemplate(input.name)
+    if (input.preStartCountdownSeconds !== undefined)
+      validatePreStartCountdownSeconds(input.preStartCountdownSeconds)
     const totalDurationMinutes =
       input.totalDurationMinutes === null
         ? null
@@ -44,6 +51,8 @@ export class UpdateTemplate {
       data.restBetweenExercises = input.restBetweenExercises
     if (input.restDurationSeconds !== undefined)
       data.restDurationSeconds = input.restDurationSeconds
+    if (input.preStartCountdownSeconds !== undefined)
+      data.preStartCountdownSeconds = input.preStartCountdownSeconds
     if ('longRestEveryNExercises' in input)
       data.longRestEveryNExercises = input.longRestEveryNExercises ?? null
 

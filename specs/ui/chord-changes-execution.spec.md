@@ -20,6 +20,8 @@ Drive an interactive chord-changes practice: a tempo-locked cursor advances thro
 > **Corrección (issue #305)**: la sección "Rating" más abajo (`successCriterion`/`criterionResult`/`emitResult`) describe un diseño que nunca coincidió con el código real — el criterio de éxito lo gestiona el widget compartido de `ExerciseExecutionShellComponent` desde #299, no este componente.
 >
 > **Corrección (issue #333, ADR-0044)**: la fase `'rating'` descrita abajo era código muerto (`phase.set('rating')` nunca se llamaba) y se eliminó junto con `loopsCompleted` y el botón "Volver a la práctica". El botón de terminar (`finish_early`/`finishEarly()`) también se eliminó del `.exec-header` — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar", y el componente implementa `finish(): void` (para el `EventEmitter` `completed`), `pause()`/`resume()`/`isPaused()`. El `setInterval` manual del beat timer fue reemplazado por el servicio compartido `BeatCursorService` (`frontend/src/app/infrastructure/shared/beat-cursor.service.ts`), que ya soporta pausa/reanudación con compensación de tiempo transcurrido.
+>
+> **Corrección (issue #386, ADR-0049)**: el botón "Empezar" propio de la fase `preparation` se eliminó — el `prep-strip` con la secuencia de acordes sigue mostrándose antes de empezar, pero el arranque ahora lo dispara el botón "Empezar" compartido de `ExerciseExecutionShellComponent`. `startExecution()` se renombró a `start(): void` (método requerido por la interfaz `ExerciseExecutionComponent`), invocado por `practice-execution-page.component.ts` en vez de un `(onClick)` local.
 
 ## State
 

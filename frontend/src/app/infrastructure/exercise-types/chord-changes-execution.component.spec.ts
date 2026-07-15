@@ -60,7 +60,7 @@ describe('ChordChangesExecutionComponent', () => {
     await fixture.whenStable()
     fixture.detectChanges()
 
-    fixture.componentInstance.startExecution()
+    fixture.componentInstance.start()
     expect(fixture.componentInstance.isPaused()).toBe(false)
 
     fixture.componentInstance.pause()

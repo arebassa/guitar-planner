@@ -111,6 +111,16 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 
 **Content projection**: inside `[exercise-content]`, the first branch is `@if (hasDynamicExecutionComponent())`: while `!dynamicExecutionCompleted()`, only `<ng-container #dynamicExecutionHost>` renders (the component fills it via `createComponent`); once completed, the standard rating/notes form renders (stars, BPM actual input if the exercise has a BPM target, notes editor, book references, error message). The `@else` branch is a generic, type-agnostic fallback rendering the same rating/notes form directly — reachable only if a type is ever registered without an `executionComponent`.
 
+**Unified Exercise Start + Pre-Start Countdown (issue #386, ADR-0049)**: `ExerciseExecutionComponent` now also requires `start(): void`. The shell renders one generic "Empezar" button (see `exercise-execution-shell.component.ts`'s own spec section below) instead of each type gating its own timer/quiz in `ngOnInit()`.
+
+- `exerciseStarted = signal(false)` — reset alongside `maximized` in the same id-change effect (same pattern: tracks `currentExercise()?.id`, not object identity). Bound to the shell's `[started]` input.
+- `exerciseElapsedSeconds` no longer ticks unless both `!dynamicExecutionCompleted()` **and** `exerciseStarted()` — duration time never elapses before "Empezar" is pressed.
+- `onStartClicked()`: if the current Practice's Template configured `preStartCountdownSeconds > 0` (fetched once via `TemplateService.getOne(practice.templateId)` right after the practice loads, defaulting to `0` — i.e. disabled — on any fetch failure), shows the full-screen `<app-start-countdown-overlay>` first; otherwise calls `activateExercise()` directly.
+- `activateExercise()`: sets `exerciseStarted.set(true)` and calls `dynamicComponentRef()?.instance.start()`.
+- `preStartCountdownActive`/`preStartCountdownRemaining`/`preStartCountdownTotal` signals drive the overlay; a `setInterval` ticks every second, calling `activateExercise()` when it reaches zero. `skipPreStartCountdown()` (tap-to-skip on the overlay) stops the interval and calls `activateExercise()` immediately.
+- Shell bindings: `[started]="exerciseStarted()"`, `(start)="onStartClicked()"`.
+- Overlay rendered at the top level of the template (sibling of the shell, not nested inside it) so it can be a true full-viewport fixed overlay: `@if (preStartCountdownActive()) { <app-start-countdown-overlay [remaining]="preStartCountdownRemaining()" [total]="preStartCountdownTotal()" (skip)="skipPreStartCountdown()" /> }`.
+
 ## Template
 
 ### Loading state

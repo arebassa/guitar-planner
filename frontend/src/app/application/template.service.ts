@@ -10,6 +10,7 @@ export interface CreateTemplateInput {
   restBetweenExercises?: boolean
   restDurationSeconds?: number
   longRestEveryNExercises?: number | null
+  preStartCountdownSeconds?: number
   blocks: BlockInput[]
 }
 

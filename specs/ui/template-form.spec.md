@@ -39,6 +39,7 @@ NgModel fields (template-driven form via `NgForm`):
 - `restBetweenExercises: boolean` — default true
 - `restDurationSeconds: number` — default 30
 - `longRestEveryNExercises: number | null` — default null
+- `preStartCountdownSeconds: number` — default 0 (disabled), range 0–10 (issue #386, ADR-0049)
 
 Computeds:
 
@@ -197,6 +198,15 @@ div.sticky-header
                 name: 'longRestEveryNExercises'
                 [min]: 1
                 [inputStyle]: { width: '80px' }
+
+        div.field
+          label  i18n: 'template.pre_start_countdown'
+          p-inputnumber
+            [(ngModel)]: preStartCountdownSeconds
+            name: 'preStartCountdownSeconds'
+            [min]: 0
+            [max]: 10
+          span.derived-total-hint  i18n: 'template.pre_start_countdown_hint'
 
       // ── Section: blocks ────────────────────────────────────
       p-card
@@ -987,48 +997,50 @@ Edit mode: `loading()` shows two `p-skeleton` in `.page-content`. Sticky header 
 
 ## i18n keys
 
-| Key                                    | Spanish                                                     |
-| -------------------------------------- | ----------------------------------------------------------- |
-| `template.new`                         | Nueva plantilla                                             |
-| `template.edit`                        | Editar plantilla                                            |
-| `template.section.basic`               | Información básica                                          |
-| `template.section.rest`                | Descansos                                                   |
-| `template.name`                        | Nombre                                                      |
-| `template.description`                 | Descripción                                                 |
-| `template.total_duration`              | Duración total (minutos)                                    |
-| `template.total_duration_placeholder`  | Opcional — déjalo vacío para derivar del total de bloques   |
-| `template.derived_total`               | Duración calculada                                          |
-| `template.rest_between`                | Descanso entre ejercicios                                   |
-| `template.rest_duration`               | Duración (segundos)                                         |
-| `template.long_rest_every`             | Descanso largo cada N ejercicios                            |
-| `template.blocks`                      | Bloques                                                     |
-| `template.total_percent`               | Total                                                       |
-| `template.percent_must_be_100`         | debe sumar 100%                                             |
-| `template.block.mode.category`         | Por categoría                                               |
-| `template.block.mode.pinned`           | Ejercicio fijado                                            |
-| `template.block.duration_mode.percent` | Duración en porcentaje                                      |
-| `template.block.duration_mode.fixed`   | Duración fija (MM:SS)                                       |
-| `template.block.category_placeholder`  | Categoría...                                                |
-| `template.block.duration_percent`      | Duración (%)                                                |
-| `template.block.duration_minutes`      | Minutos                                                     |
-| `template.block.duration_seconds`      | Segundos                                                    |
-| `template.block.min`                   | Mín. ejercicios                                             |
-| `template.block.max`                   | Máx. ejercicios                                             |
-| `template.block.inherit_subcategories` | Incluir subcategorías                                       |
-| `template.block.no_exercise_selected`  | Sin ejercicio                                               |
-| `template.block.select_exercise`       | Seleccionar...                                              |
-| `template.block.remove`                | Quitar bloque                                               |
-| `template.add_block`                   | Añadir bloque                                               |
-| `template.distribute.uniform`          | Distribución uniforme                                       |
-| `template.distribute.incremental`      | Incremental ↑                                               |
-| `template.distribute.decremental`      | Decremental ↓                                               |
-| `template.distribute.step_invalid`     | El incremento es demasiado grande para el número de bloques |
-| `template.save_error`                  | Error al guardar la plantilla                               |
-| `template.load_error`                  | Error al cargar la plantilla                                |
-| `action.save`                          | Guardar                                                     |
-| `action.back`                          | Volver                                                      |
-| `action.clear`                         | Limpiar                                                     |
-| `action.change`                        | Cambiar...                                                  |
+| Key                                    | Spanish                                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------------- |
+| `template.new`                         | Nueva plantilla                                                                        |
+| `template.edit`                        | Editar plantilla                                                                       |
+| `template.section.basic`               | Información básica                                                                     |
+| `template.section.rest`                | Descansos                                                                              |
+| `template.name`                        | Nombre                                                                                 |
+| `template.description`                 | Descripción                                                                            |
+| `template.total_duration`              | Duración total (minutos)                                                               |
+| `template.total_duration_placeholder`  | Opcional — déjalo vacío para derivar del total de bloques                              |
+| `template.derived_total`               | Duración calculada                                                                     |
+| `template.rest_between`                | Descanso entre ejercicios                                                              |
+| `template.rest_duration`               | Duración (segundos)                                                                    |
+| `template.long_rest_every`             | Descanso largo cada N ejercicios                                                       |
+| `template.pre_start_countdown`         | Cuenta atrás antes de empezar (seg)                                                    |
+| `template.pre_start_countdown_hint`    | 0 = desactivada. Se muestra tras pulsar Empezar, antes de que arranque cada ejercicio. |
+| `template.blocks`                      | Bloques                                                                                |
+| `template.total_percent`               | Total                                                                                  |
+| `template.percent_must_be_100`         | debe sumar 100%                                                                        |
+| `template.block.mode.category`         | Por categoría                                                                          |
+| `template.block.mode.pinned`           | Ejercicio fijado                                                                       |
+| `template.block.duration_mode.percent` | Duración en porcentaje                                                                 |
+| `template.block.duration_mode.fixed`   | Duración fija (MM:SS)                                                                  |
+| `template.block.category_placeholder`  | Categoría...                                                                           |
+| `template.block.duration_percent`      | Duración (%)                                                                           |
+| `template.block.duration_minutes`      | Minutos                                                                                |
+| `template.block.duration_seconds`      | Segundos                                                                               |
+| `template.block.min`                   | Mín. ejercicios                                                                        |
+| `template.block.max`                   | Máx. ejercicios                                                                        |
+| `template.block.inherit_subcategories` | Incluir subcategorías                                                                  |
+| `template.block.no_exercise_selected`  | Sin ejercicio                                                                          |
+| `template.block.select_exercise`       | Seleccionar...                                                                         |
+| `template.block.remove`                | Quitar bloque                                                                          |
+| `template.add_block`                   | Añadir bloque                                                                          |
+| `template.distribute.uniform`          | Distribución uniforme                                                                  |
+| `template.distribute.incremental`      | Incremental ↑                                                                          |
+| `template.distribute.decremental`      | Decremental ↓                                                                          |
+| `template.distribute.step_invalid`     | El incremento es demasiado grande para el número de bloques                            |
+| `template.save_error`                  | Error al guardar la plantilla                                                          |
+| `template.load_error`                  | Error al cargar la plantilla                                                           |
+| `action.save`                          | Guardar                                                                                |
+| `action.back`                          | Volver                                                                                 |
+| `action.clear`                         | Limpiar                                                                                |
+| `action.change`                        | Cambiar...                                                                             |
 
 ## Validation
 

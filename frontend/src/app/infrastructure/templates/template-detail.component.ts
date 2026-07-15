@@ -142,6 +142,13 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
         </div>
       }
 
+      @if (template.preStartCountdownSeconds > 0) {
+        <div class="prop-row">
+          <span class="prop-label">{{ 'template.pre_start_countdown' | translate }}</span>
+          <span class="prop-value mono">{{ template.preStartCountdownSeconds }}s</span>
+        </div>
+      }
+
       <h4 class="section-title">{{ 'template.blocks' | translate }}</h4>
 
       <div class="block-list">

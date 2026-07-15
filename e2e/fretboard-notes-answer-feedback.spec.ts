@@ -15,6 +15,7 @@ test.describe('Fretboard Notes answer feedback colors (issue #383)', () => {
     const fixture = await createFretboardNotesPractice(`E2E answer feedback ${Date.now()}`)
     try {
       await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await page.getByRole('button', { name: 'Empezar' }).click()
       await page.waitForSelector('.answer-btn')
 
       let sawCorrect = false

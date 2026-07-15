@@ -319,25 +319,31 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
       </section>
 
       <footer class="exercise-shell__actions">
-        @if (showDoneButton) {
-          <p-button
-            [label]="doneLabelKey | translate"
-            [disabled]="doneDisabled"
-            (onClick)="done.emit()"
-          />
-        }
-        @if (showFinishButton) {
-          <p-button [label]="'execution.action.finish' | translate" (onClick)="finish.emit()" />
-        }
-        @if (showPauseButton) {
-          <p-button
-            [text]="true"
-            severity="secondary"
-            [icon]="paused ? 'pi pi-play' : 'pi pi-pause'"
-            [pTooltip]="(paused ? 'execution.action.resume' : 'execution.action.pause') | translate"
-            tooltipPosition="bottom"
-            (onClick)="pauseToggle.emit()"
-          />
+        @if (!started) {
+          <p-button [label]="'execution.action.start' | translate" (onClick)="start.emit()" />
+        } @else {
+          @if (showDoneButton) {
+            <p-button
+              [label]="doneLabelKey | translate"
+              [disabled]="doneDisabled"
+              (onClick)="done.emit()"
+            />
+          }
+          @if (showFinishButton) {
+            <p-button [label]="'execution.action.finish' | translate" (onClick)="finish.emit()" />
+          }
+          @if (showPauseButton) {
+            <p-button
+              [text]="true"
+              severity="secondary"
+              [icon]="paused ? 'pi pi-play' : 'pi pi-pause'"
+              [pTooltip]="
+                (paused ? 'execution.action.resume' : 'execution.action.pause') | translate
+              "
+              tooltipPosition="bottom"
+              (onClick)="pauseToggle.emit()"
+            />
+          }
         }
         <p-button
           [text]="true"
@@ -407,7 +413,13 @@ export class ExerciseExecutionShellComponent {
   @Input() showPauseButton = false
   @Input() paused = false
   @Input() maximized = false
+  /** Unified Exercise Start (issue #386, ADR-0049) — while `false`, only a
+   *  single "Empezar" button shows (plus Saltar); Terminar/Pausar are hidden
+   *  until the student presses it. Defaults to `true` so existing callers
+   *  that don't wire this up keep today's immediate-controls behavior. */
+  @Input() started = true
 
+  @Output() readonly start = new EventEmitter<void>()
   @Output() readonly done = new EventEmitter<void>()
   @Output() readonly skip = new EventEmitter<void>()
   @Output() readonly finish = new EventEmitter<void>()

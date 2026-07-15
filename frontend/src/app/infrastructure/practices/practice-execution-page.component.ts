@@ -25,6 +25,7 @@ import { Tooltip } from 'primeng/tooltip'
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
+import { TemplateService } from '../../application/template.service'
 import {
   DEFAULT_GUITAR_PRO_DISPLAY,
   DEFAULT_KEYBINDINGS,
@@ -36,6 +37,7 @@ import type { BookReference } from '../../domain/book-reference'
 import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator'
 import { ExerciseExecutionShellComponent } from '../shared/exercise-execution-shell.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
+import { StartCountdownOverlayComponent } from '../shared/start-countdown-overlay.component'
 import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
@@ -56,6 +58,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     Tooltip,
     ExerciseExecutionShellComponent,
     RichTextEditorComponent,
+    StartCountdownOverlayComponent,
   ],
   styles: [
     `
@@ -652,6 +655,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               [showPauseButton]="showPauseExecutionButton()"
               [paused]="executionPaused()"
               [maximized]="maximized()"
+              [started]="exerciseStarted()"
               (criteriaMetChange)="criteriaMet.set($event)"
               (repCountChange)="repCount.set($event)"
               (checklistResult)="onChecklistResult($event)"
@@ -659,6 +663,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               (skip)="skipExercise()"
               (finish)="onFinishExecution()"
               (pauseToggle)="onPauseToggleExecution()"
+              (start)="onStartClicked()"
             >
               <ng-container ngProjectAs="[exercise-content]">
                 @if (hasDynamicExecutionComponent()) {
@@ -875,6 +880,14 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
           </button>
         }
 
+        @if (preStartCountdownActive()) {
+          <app-start-countdown-overlay
+            [remaining]="preStartCountdownRemaining()"
+            [total]="preStartCountdownTotal()"
+            (skip)="skipPreStartCountdown()"
+          />
+        }
+
         <p-dialog
           [visible]="showFinishDialog()"
           (visibleChange)="showFinishDialog.set($event)"
@@ -938,6 +951,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private readonly practiceSvc = inject(PracticeService)
   private readonly bookRefSvc = inject(BookReferenceService)
   private readonly settingsSvc = inject(UserSettingsService)
+  private readonly templateSvc = inject(TemplateService)
   private readonly cdr = inject(ChangeDetectorRef)
   private readonly exerciseTypeRegistry = inject(ExerciseTypeRegistryService)
   private readonly orchestrator = new PracticeExecutionOrchestrator()
@@ -992,6 +1006,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       if (id !== this.lastMaximizedResetExerciseId) {
         this.lastMaximizedResetExerciseId = id
         this.maximized.set(false)
+        this.exerciseStarted.set(false)
+        this.stopPreStartCountdown()
       }
     })
 
@@ -1098,6 +1114,61 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   toggleMaximized(): void {
     this.maximized.update((v) => !v)
+  }
+
+  /** Unified Exercise Start (issue #386, ADR-0049) — reset per exercise
+   *  alongside `maximized` above (same effect). Gates the exercise duration
+   *  countdown (`exerciseElapsedSeconds`): it never ticks before the student
+   *  presses "Empezar" (and, if configured, the Pre-Start Countdown finishes
+   *  or is skipped). */
+  readonly exerciseStarted = signal(false)
+  private preStartCountdownSeconds = 0
+  readonly preStartCountdownActive = signal(false)
+  readonly preStartCountdownRemaining = signal(0)
+  readonly preStartCountdownTotal = signal(0)
+  private preStartCountdownRef: ReturnType<typeof setInterval> | null = null
+
+  onStartClicked(): void {
+    if (this.preStartCountdownSeconds > 0) {
+      this.beginPreStartCountdown(this.preStartCountdownSeconds)
+    } else {
+      this.activateExercise()
+    }
+  }
+
+  skipPreStartCountdown(): void {
+    this.stopPreStartCountdown()
+    this.activateExercise()
+  }
+
+  private beginPreStartCountdown(seconds: number): void {
+    this.preStartCountdownTotal.set(seconds)
+    this.preStartCountdownRemaining.set(seconds)
+    this.preStartCountdownActive.set(true)
+    this.preStartCountdownRef = setInterval(() => {
+      this.preStartCountdownRemaining.update((n) => {
+        if (n <= 1) {
+          this.stopPreStartCountdown()
+          this.activateExercise()
+          return 0
+        }
+        return n - 1
+      })
+      this.cdr.markForCheck()
+    }, 1000)
+  }
+
+  private stopPreStartCountdown(): void {
+    if (this.preStartCountdownRef) {
+      clearInterval(this.preStartCountdownRef)
+      this.preStartCountdownRef = null
+    }
+    this.preStartCountdownActive.set(false)
+  }
+
+  private activateExercise(): void {
+    this.exerciseStarted.set(true)
+    this.dynamicComponentRef()?.instance.start()
   }
 
   readonly rating = signal(0)
@@ -1224,6 +1295,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       void this.loadBookRefs(
         p.plannedExercises.map((pe) => pe.exerciseId).filter((id): id is string => id !== null),
       )
+      if (p.templateId) void this.loadPreStartCountdownSeconds(p.templateId)
     } catch {
       this.error.set('load-failed')
       this.loading.set(false)
@@ -1234,8 +1306,10 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       if (this.practice()?.state === 'in_progress') {
         this.elapsedSeconds.update((s) => s + 1)
         // Freeze the per-exercise timer once the exercise's active phase is done
-        // (a criterion-owning exercise the user is now rating, not practising).
-        if (!this.dynamicExecutionCompleted()) {
+        // (a criterion-owning exercise the user is now rating, not practising),
+        // and don't let it tick at all before the student presses "Empezar"
+        // (issue #386, ADR-0049).
+        if (!this.dynamicExecutionCompleted() && this.exerciseStarted()) {
           this.exerciseElapsedSeconds.update((s) => s + 1)
         }
         this.cdr.markForCheck()
@@ -1263,6 +1337,15 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.bookRefsByExercise.set(map)
   }
 
+  private async loadPreStartCountdownSeconds(templateId: string): Promise<void> {
+    try {
+      const template = await this.templateSvc.getOne(templateId)
+      this.preStartCountdownSeconds = template.preStartCountdownSeconds
+    } catch {
+      // best-effort — falls back to 0 (no Pre-Start Countdown)
+    }
+  }
+
   ngOnDestroy(): void {
     this.destroyDynamicComponent()
     if (this.timerRef) {
@@ -1273,6 +1356,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       clearInterval(this.restRef)
       this.restRef = null
     }
+    this.stopPreStartCountdown()
     if (this.boundKeydown) {
       document.removeEventListener('keydown', this.boundKeydown)
     }

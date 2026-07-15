@@ -41,6 +41,7 @@ test.describe('Maximized Execution Mode gaps (issue #377)', () => {
     const fixture = await createFreePractice(`E2E free no-maximize ${Date.now()}`)
     try {
       await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await page.getByRole('button', { name: 'Empezar' }).click()
 
       await expect(page.getByRole('button', { name: 'Terminar' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Maximizar' })).toHaveCount(0)
@@ -58,6 +59,7 @@ test.describe('Maximized Execution Mode gaps (issue #377)', () => {
     )
     try {
       await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await page.getByRole('button', { name: 'Empezar' }).click()
 
       await page.getByRole('button', { name: 'Maximizar' }).click()
       await expect(page.getByRole('button', { name: 'Restaurar' })).toBeVisible()

@@ -22,6 +22,11 @@ export class FreeExecutionComponent implements ExerciseExecutionComponent {
   @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
+  start(): void {
+    // No timer/quiz of its own — the shared exercise duration countdown
+    // (gated on Empezar at the page level) is all that applies here.
+  }
+
   finish(): void {
     this.completed.emit(null)
   }

@@ -46,6 +46,14 @@ export interface ExerciseExecutionComponent {
    *  criterion was met when the component can auto-evaluate it, `null`
    *  otherwise (criterion is then confirmed manually via the shared widget). */
   readonly completed: EventEmitter<boolean | null>
+  /** Called once the student presses the shared shell's "Empezar" button
+   *  (and, if the Practice Template configures one, the Pre-Start Countdown
+   *  finishes or is skipped). Must start whatever the type's own logic is
+   *  (timer, quiz, beat cursor...) — `ngOnInit` no longer starts anything
+   *  time-sensitive on its own. A no-op is a valid implementation (e.g.
+   *  `guitar_pro`, which already renders independently of readiness). See
+   *  ADR-0049. */
+  start(): void
   /** Called when the user clicks the shared shell's "Terminar" button. Must
    *  do any of its own cleanup (stop a timer, stop a metronome...) and emit
    *  `completed`. */

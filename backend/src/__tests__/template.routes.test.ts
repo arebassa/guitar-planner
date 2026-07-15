@@ -242,6 +242,77 @@ describe('Template routes (integration)', () => {
     expect(copy.longRestEveryNExercises).toBe(3)
   })
 
+  it('POST /templates persists preStartCountdownSeconds, defaulting to 0 when omitted', async () => {
+    const app = await buildApp()
+
+    const withValue = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Con cuenta atrás',
+        totalDurationMinutes: 30,
+        preStartCountdownSeconds: 5,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 1, maxExercises: 3, order: 1 }],
+      },
+    })
+    expect(withValue.json().preStartCountdownSeconds).toBe(5)
+
+    const withoutValue = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Sin cuenta atrás',
+        totalDurationMinutes: 30,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 1, maxExercises: 3, order: 1 }],
+      },
+    })
+    expect(withoutValue.json().preStartCountdownSeconds).toBe(0)
+  })
+
+  it('POST /templates returns 422 when preStartCountdownSeconds is out of range', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Rango inválido',
+        totalDurationMinutes: 30,
+        preStartCountdownSeconds: 11,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 1, maxExercises: 3, order: 1 }],
+      },
+    })
+    expect(res.statusCode).toBe(422)
+  })
+
+  it('PATCH /templates/:id updates preStartCountdownSeconds', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Para actualizar cuenta atrás',
+        totalDurationMinutes: 30,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 1, maxExercises: 3, order: 1 }],
+      },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/templates/${id}`,
+      payload: { preStartCountdownSeconds: 8 },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().preStartCountdownSeconds).toBe(8)
+
+    const invalid = await app.inject({
+      method: 'PATCH',
+      url: `/templates/${id}`,
+      payload: { preStartCountdownSeconds: -1 },
+    })
+    expect(invalid.statusCode).toBe(422)
+  })
+
   it('GET /templates/:id/block-warnings returns warnings for under-stocked blocks', async () => {
     const app = await buildApp()
     const created = await app.inject({

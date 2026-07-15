@@ -64,11 +64,11 @@ model Exercise {
   categories ExerciseCategory[]
 
   // Repertoire-specific fields (null when type = free; preserved for future repertoire plugin)
-  title               String?
-  artistComposer      String?
-  section             String?
-  currentBpm          Int?
-  targetBpm           Int?
+  title          String?
+  artistComposer String?
+  section        String?
+  currentBpm     Int?
+  targetBpm      Int?
 
   // Shared "real piece" progress tracking (repertoire, guitar_pro) — CatalogValue key in 'repertoire_status'
   pieceStatusKey String?
@@ -127,19 +127,20 @@ model ProgressionRule {
 }
 
 model PracticeTemplate {
-  id                      String         @id @default(uuid())
-  name                    String
-  description             String?
-  totalDurationMinutes    Int
-  restBetweenExercises    Boolean        @default(true)
-  restDurationSeconds     Int            @default(30)
-  longRestEveryNExercises Int?
-  archived                Boolean        @default(false)
-  blocks                  Block[]
-  practices               Practice[]
-  defaultInUserSettings   UserSettings[]
-  createdAt               DateTime       @default(now())
-  updatedAt               DateTime       @updatedAt
+  id                       String         @id @default(uuid())
+  name                     String
+  description              String?
+  totalDurationMinutes     Int
+  restBetweenExercises     Boolean        @default(true)
+  restDurationSeconds      Int            @default(30)
+  longRestEveryNExercises  Int?
+  preStartCountdownSeconds Int            @default(0)
+  archived                 Boolean        @default(false)
+  blocks                   Block[]
+  practices                Practice[]
+  defaultInUserSettings    UserSettings[]
+  createdAt                DateTime       @default(now())
+  updatedAt                DateTime       @updatedAt
 }
 
 model Block {

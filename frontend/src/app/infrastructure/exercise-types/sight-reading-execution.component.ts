@@ -151,9 +151,6 @@ function toVexKey(pitch: string): string {
         font-size: var(--text-xs);
         color: var(--text-color-secondary);
       }
-      .prep-start-btn {
-        width: 100%;
-      }
       .reading-header {
         display: flex;
         align-items: center;
@@ -260,7 +257,7 @@ function toVexKey(pitch: string): string {
           />
         </div>
       } @else if (scale(); as scale) {
-        @if (phase() === 'preparation') {
+        @if (phase() === 'preparation' && typedPayload.showPreparationScreen) {
           <div class="prep-screen">
             <div>
               <h2 class="prep-title">{{ scale.name }}</h2>
@@ -291,13 +288,6 @@ function toVexKey(pitch: string): string {
                 }
               </div>
             </div>
-            <p-button
-              severity="primary"
-              styleClass="prep-start-btn"
-              icon="pi pi-play"
-              [label]="'sight_reading.execution.start' | translate"
-              (onClick)="startReading()"
-            />
           </div>
         } @else if (phase() === 'reading') {
           <div class="reading-header">
@@ -335,20 +325,39 @@ function toVexKey(pitch: string): string {
           </div>
 
           @if (emptyRange()) {
-            <div style="padding:24px 16px; max-width:480px; margin:0 auto; width:100%">
+            <div class="prep-screen">
               <p-message
                 severity="warn"
                 [text]="'sight_reading.execution.empty_range' | translate"
                 styleClass="w-full"
               />
-              <div style="margin-top: 12px">
-                <p-button
-                  severity="secondary"
-                  styleClass="w-full"
-                  [label]="'sight_reading.execution.start' | translate"
-                  (onClick)="phase.set('preparation')"
-                />
+              <div>
+                <label class="prep-field-label">{{
+                  'sight_reading.execution.select_range' | translate
+                }}</label>
+                <div class="range-options">
+                  @for (range of typedPayload.noteRanges; track $index; let i = $index) {
+                    <button
+                      class="range-option"
+                      [class.range-option--active]="activeRangeIndex() === i"
+                      (click)="activeRangeIndex.set(i)"
+                    >
+                      <span class="range-option__name">{{ rangeDisplayName(range) }}</span>
+                      @if (i === 0) {
+                        <span class="range-option__badge">{{
+                          'sight_reading.execution.default_badge' | translate
+                        }}</span>
+                      }
+                    </button>
+                  }
+                </div>
               </div>
+              <p-button
+                severity="secondary"
+                styleClass="w-full"
+                [label]="'sight_reading.execution.retry_range' | translate"
+                (onClick)="start()"
+              />
             </div>
           } @else {
             <div #staffContainer class="staff-container"></div>
@@ -446,10 +455,6 @@ export class SightReadingExecutionComponent
       this.scale.set(await this.scaleService.getById(id))
     } catch {
       this.scaleError.set(true)
-      return
-    }
-    if (!this.typedPayload.showPreparationScreen) {
-      this.startReading()
     }
   }
 
@@ -461,7 +466,7 @@ export class SightReadingExecutionComponent
     return range.name?.trim() ? range.name : `${range.from}–${range.to}`
   }
 
-  startReading(): void {
+  start(): void {
     const seq = this.generateSequence()
     if (seq.length === 0) {
       this.emptyRange.set(true)

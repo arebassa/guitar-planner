@@ -28,6 +28,7 @@ export interface PracticeTemplate {
   readonly restBetweenExercises: boolean
   readonly restDurationSeconds: number
   readonly longRestEveryNExercises: number | null
+  readonly preStartCountdownSeconds: number
   readonly archived: boolean
   readonly blocks: Block[]
   readonly createdAt: Date
@@ -59,6 +60,14 @@ export type BlockWarning =
 
 export function validateTemplate(name: string): void {
   if (!name.trim()) throw new Error('Template name cannot be empty')
+}
+
+export function validatePreStartCountdownSeconds(seconds: number): void {
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > 10) {
+    throw Object.assign(new Error('preStartCountdownSeconds must be an integer between 0 and 10'), {
+      status: 422,
+    })
+  }
 }
 
 export function validateBlocks(

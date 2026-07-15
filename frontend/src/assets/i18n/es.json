@@ -549,6 +549,8 @@
     "rest_between": "Descanso entre ejercicios",
     "rest_duration": "Duración del descanso (seg)",
     "long_rest_every": "Descanso largo cada N ejercicios",
+    "pre_start_countdown": "Cuenta atrás antes de empezar (seg)",
+    "pre_start_countdown_hint": "0 = desactivada. Se muestra tras pulsar Empezar, antes de que arranque cada ejercicio.",
     "exercises": "ejercicios",
     "blocks": "Bloques",
     "blocks_count": "bloques",
@@ -704,9 +706,14 @@
     "action": {
       "register": "Hecho",
       "skip": "Saltar",
+      "start": "Empezar",
       "finish": "Terminar",
       "pause": "Pausar",
       "resume": "Reanudar"
+    },
+    "pre_start_countdown": {
+      "hint": "Toca para saltar",
+      "skip": "Saltar cuenta atrás"
     },
     "all_done": {
       "message": "Todos los ejercicios completados",
@@ -1358,7 +1365,7 @@
     "execution": {
       "select_range": "Selecciona el rango de notas",
       "default_badge": "por defecto",
-      "start": "Empezar",
+      "retry_range": "Reintentar con este rango",
       "bars": "compases",
       "bar_counter": "Compás {current} / {total}",
       "finished": "Completado",
@@ -1380,7 +1387,6 @@
       "title": "Cambios de acordes",
       "chords_in_sequence": "acordes en la secuencia",
       "beats_hint": "4 pulsos por acorde",
-      "start": "Empezar",
       "next_label": "Siguiente",
       "bpm_reference": "BPM de referencia:",
       "summary": {
@@ -1400,7 +1406,6 @@
       "degrees_in_progression": "grados en la progresión",
       "beats_hint": "4 pulsos por grado",
       "key": "Tonalidad",
-      "start": "Empezar",
       "next_label": "Siguiente",
       "bpm_reference": "BPM de referencia:",
       "summary": {
@@ -1422,7 +1427,6 @@
       "allowed_notes": "Notas",
       "show_fretboard_toggle": "Mostrar posiciones en el mástil",
       "fretboard_toggle_hint": "Desactívalo para practicar de memoria",
-      "start": "Empezar",
       "note_counter": "Nota {{current}} / {{total}}",
       "note_counter_open": "Nota {{current}}",
       "seconds_label": "s",

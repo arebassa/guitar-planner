@@ -2,7 +2,6 @@ import {
   Component,
   Input,
   OnDestroy,
-  OnInit,
   Output,
   EventEmitter,
   inject,
@@ -312,9 +311,7 @@ type AnswerFeedback = 'correct' | 'wrong' | null
     }
   `,
 })
-export class FretboardNotesExecutionComponent
-  implements ExerciseExecutionComponent, OnInit, OnDestroy
-{
+export class FretboardNotesExecutionComponent implements ExerciseExecutionComponent, OnDestroy {
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
@@ -384,13 +381,13 @@ export class FretboardNotesExecutionComponent
     return pos ? [{ string: pos.string, fret: pos.fret, color: this.dotColor() }] : []
   })
 
-  ngOnInit(): void {
-    this.pickNextPosition()
-    this.startTimer()
-  }
-
   ngOnDestroy(): void {
     this.clearTimers()
+  }
+
+  start(): void {
+    this.pickNextPosition()
+    this.startTimer()
   }
 
   noteLabel(note: string): string {

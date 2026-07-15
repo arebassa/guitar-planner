@@ -116,16 +116,20 @@ export interface TestTemplate {
 
 /** Creates a template with a single pinned block referencing `exerciseId` —
  *  bypasses the Selection Algorithm entirely (ADR-0035), so the generated
- *  practice deterministically contains exactly this exercise. */
+ *  practice deterministically contains exactly this exercise. `preStartCountdownSeconds`
+ *  defaults to 0 (disabled) — pass a value to exercise the Pre-Start Countdown
+ *  overlay (issue #386, ADR-0049). */
 export async function createPinnedTemplate(
   name: string,
   exerciseId: string,
+  preStartCountdownSeconds = 0,
 ): Promise<TestTemplate> {
   return api<TestTemplate>('/templates', {
     method: 'POST',
     body: {
       name,
       restBetweenExercises: false,
+      preStartCountdownSeconds,
       blocks: [
         {
           mode: 'pinned',
@@ -237,6 +241,33 @@ export async function createFreePractice(namePrefix: string): Promise<PracticeFi
     categoryIds: [category.id],
   })
   const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+  }
+}
+
+/** Same as `createFreePractice`, but the template configures a Pre-Start
+ *  Countdown (issue #386, ADR-0049) — for exercising the full-screen
+ *  countdown overlay shown after pressing "Empezar". */
+export async function createFreePracticeWithPreStartCountdown(
+  namePrefix: string,
+  preStartCountdownSeconds: number,
+): Promise<PracticeFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'free',
+    categoryIds: [category.id],
+  })
+  const template = await createPinnedTemplate(
+    `${namePrefix} template`,
+    exercise.id,
+    preStartCountdownSeconds,
+  )
   const practice = await generatePractice(template.id)
   return {
     categoryId: category.id,

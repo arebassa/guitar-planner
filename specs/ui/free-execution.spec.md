@@ -12,6 +12,8 @@
 Componente de ejecución del tipo `free`. Sin contenido interactivo propio — el ejercicio se practica físicamente sin ninguna guía en pantalla (las instrucciones y el criterio de éxito ya los muestra `ExerciseExecutionShellComponent` por encima). Implementa `ExerciseExecutionComponent` (ver `frontend/src/app/domain/exercise-type.ts`).
 
 > **Corrección (issue #333, ADR-0044)**: el botón "Terminar" que este componente renderizaba se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar" para todos los tipos. El template del componente queda vacío (`template: \`\`\`\``); su única responsabilidad es implementar `finish(): void` para que el shell pueda invocarlo.
+>
+> **Corrección (issue #386, ADR-0049)**: implementa `start(): void` como no-op — no hay ningún timer/lógica propia que arrancar; el único efecto real de "Empezar" para este tipo es que el shell deja de bloquear el contador de duración del ejercicio.
 
 ## Inputs / Outputs
 

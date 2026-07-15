@@ -61,6 +61,8 @@ div.strumming-execution
 ```
 
 > **Corrección (issue #333, ADR-0044)**: el `div.strumming-execution__footer` con el botón "Terminar" se eliminó — el shell ahora renderiza un botón "Terminar" genérico junto a "Saltar" para todos los tipos.
+>
+> **Corrección (issue #386, ADR-0049)**: implementa `start(): void` como no-op — la carga del patrón (`ngOnInit`) no es sensible al tiempo y sigue ocurriendo de inmediato; no hay ningún timer propio que arrancar.
 
 ## Interactions
 

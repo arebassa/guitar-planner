@@ -731,6 +731,11 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
     this.api.render()
   }
 
+  /** No-op: AlphaTab already renders independently of student readiness in
+   *  `ngOnInit`, and playback itself is already controlled manually via its
+   *  own transport buttons regardless of exercise "start". See ADR-0049. */
+  start(): void {}
+
   finish(): void {
     this.api?.pause()
     this.completed.emit(null)
