@@ -2,12 +2,11 @@ import {
   AfterViewInit,
   Component,
   DestroyRef,
-  ElementRef,
   EventEmitter,
   Input,
   OnInit,
   Output,
-  ViewChild,
+  computed,
   inject,
   signal,
 } from '@angular/core'
@@ -19,6 +18,7 @@ import { InputText } from 'primeng/inputtext'
 import { InputNumber } from 'primeng/inputnumber'
 import { Button } from 'primeng/button'
 import type { StringState, BarreData, ChordFingeringData } from '../../domain/chord-fingering'
+import { ChordDiagramComponent } from './chord-diagram.component'
 
 export function createChordFingeringFormControls() {
   return {
@@ -52,7 +52,15 @@ const SVG_H = MT + FRET_ROWS * FS + 12
 @Component({
   selector: 'app-chord-fingering-editor',
   standalone: true,
-  imports: [ReactiveFormsModule, TranslatePipe, FloatLabel, InputText, InputNumber, Button],
+  imports: [
+    ReactiveFormsModule,
+    TranslatePipe,
+    FloatLabel,
+    InputText,
+    InputNumber,
+    Button,
+    ChordDiagramComponent,
+  ],
   styles: [
     `
       .editor-wrap {
@@ -316,10 +324,13 @@ const SVG_H = MT + FRET_ROWS * FS + 12
           }
         </div>
 
-        <!-- svguitar preview -->
+        <!-- svguitar preview, via the shared ChordDiagramComponent (same
+             palette as everywhere else app-chord-diagram is used) -->
         <div class="preview-wrap">
           <label>{{ 'library.chord.fingering.preview' | translate }}</label>
-          <div class="preview-diagram" #diagram></div>
+          <div class="preview-diagram">
+            <app-chord-diagram [fingeringData]="previewFingeringData()" />
+          </div>
         </div>
       </div>
     </div>
@@ -328,7 +339,6 @@ const SVG_H = MT + FRET_ROWS * FS + 12
 export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
   @Input({ required: true }) form!: FormGroup<ReturnType<typeof createChordFingeringFormControls>>
   @Output() touched = new EventEmitter<void>()
-  @ViewChild('diagram') diagramRef!: ElementRef<HTMLDivElement>
 
   private readonly destroyRef = inject(DestroyRef)
 
@@ -336,6 +346,17 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     Array.from({ length: 6 }, () => ({ type: 'open' as const })),
   )
   readonly barre = signal<BarreData | null>(null)
+  readonly startFret = signal<number>(1)
+
+  /** Fed straight into the shared ChordDiagramComponent for the "Vista
+   *  previa" panel — same shape (and same palette) as what gets persisted,
+   *  see extractChordFingeringData. */
+  readonly previewFingeringData = computed<ChordFingeringData>(() => ({
+    version: 1,
+    startFret: this.startFret(),
+    strings: this.strings(),
+    barre: this.barre(),
+  }))
 
   // SVG layout constants exposed to template
   readonly ml = ML
@@ -404,27 +425,24 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     const initialStrings = this.form.controls.strings.value
     if (initialStrings?.length === 6) this.strings.set([...initialStrings])
     this.barre.set(this.form.controls.barre.value)
+    this.startFret.set(this.form.controls.startFret.value ?? 1)
   }
 
   ngAfterViewInit(): void {
-    this.renderDiagram()
+    // Keep internal signals in sync when the parent sets the form externally
+    // (e.g. editorForm.setValue when opening a fingering for editing) — the
+    // preview (previewFingeringData) reacts to these automatically.
     this.form.controls.startFret.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.renderDiagram())
-    // Keep internal signals in sync when the parent sets the form externally
-    // (e.g. editorForm.setValue when opening a fingering for editing)
+      .subscribe((value) => this.startFret.set(value ?? 1))
     this.form.controls.strings.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
         if (value && value.length === 6) this.strings.set([...value])
-        this.renderDiagram()
       })
     this.form.controls.barre.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => {
-        this.barre.set(value)
-        this.renderDiagram()
-      })
+      .subscribe((value) => this.barre.set(value))
   }
 
   // True when string si (model index 0=high-e) falls within the active barre span
@@ -450,7 +468,6 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     // Shrink barre at its edge when the edge string is muted
     if (this.barre()) this.recomputeBarreRange(updated, si)
     this.touched.emit()
-    this.renderDiagram()
   }
 
   toggleFretCell(si: number, absoluteFret: number): void {
@@ -464,7 +481,6 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     this.strings.set(updated)
     this.form.controls.strings.setValue(updated, { emitEvent: false })
     this.touched.emit()
-    this.renderDiagram()
   }
 
   toggleBarre(absoluteFret: number): void {
@@ -487,7 +503,6 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     this.barre.set(newBarre)
     this.form.controls.barre.setValue(newBarre, { emitEvent: false })
     this.touched.emit()
-    this.renderDiagram()
   }
 
   private recomputeBarreRange(strings: StringState[], changedSi: number): void {
@@ -519,49 +534,5 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
     this.barre.set(null)
     this.form.controls.barre.setValue(null, { emitEvent: false })
     this.touched.emit()
-    this.renderDiagram()
-  }
-
-  private renderDiagram(): void {
-    const strings = this.strings()
-    const barre = this.barre()
-    const startFret = this.startFretVal()
-
-    if (!this.diagramRef?.nativeElement) return
-
-    void import('svguitar').then(({ SVGuitarChord, OPEN, SILENT }) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const fingers: any[] = strings
-        .map((s, i) => {
-          const sn = i + 1
-          const inBarre = barre && sn >= barre.toString && sn <= barre.fromString
-          if (s.type === 'fret') {
-            // Skip the finger dot when the barre itself covers this string at this fret
-            if (inBarre && s.fret === barre!.fret) return null
-            return [sn, s.fret - startFret + 1]
-          }
-          if (s.type === 'open' && !inBarre) return [sn, OPEN]
-          if (s.type === 'muted') return [sn, SILENT]
-          return null // open inside barre — barre bar covers it, no ○ shown
-        })
-        .filter((f): f is [number, number] => f !== null)
-
-      const barres = barre
-        ? [
-            {
-              fret: barre.fret - startFret + 1,
-              fromString: barre.fromString,
-              toString: barre.toString,
-            },
-          ]
-        : []
-
-      const el = this.diagramRef.nativeElement
-      el.innerHTML = ''
-      new SVGuitarChord(el)
-        .chord({ fingers, barres })
-        .configure({ strings: 6, frets: FRET_ROWS, position: startFret })
-        .draw()
-    })
   }
 }

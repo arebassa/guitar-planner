@@ -92,7 +92,6 @@ describe('ChordFingeringEditorComponent', () => {
 
     form = makeForm()
     component.form = form
-    vi.spyOn(component as any, 'renderDiagram').mockImplementation(() => undefined)
     component.ngOnInit()
   })
 
@@ -414,6 +413,36 @@ describe('ChordFingeringEditorComponent', () => {
       form.controls.barre.setValue(null)
       component.ngOnInit()
       expect(component.barre()).toBeNull()
+    })
+  })
+
+  describe('previewFingeringData', () => {
+    it('reflects the current strings/barre/startFret signals, fed to the shared ChordDiagramComponent', () => {
+      const strings: StringState[] = [
+        { type: 'fret', fret: 2 },
+        { type: 'muted' },
+        { type: 'open' },
+        { type: 'fret', fret: 4 },
+        { type: 'open' },
+        { type: 'open' },
+      ]
+      const barre: BarreData = { fret: 2, fromString: 4, toString: 2 }
+      form.controls.strings.setValue(strings)
+      form.controls.barre.setValue(barre)
+      form.controls.startFret.setValue(2)
+      component.ngOnInit()
+
+      expect(component.previewFingeringData()).toEqual({
+        version: 1,
+        startFret: 2,
+        strings,
+        barre,
+      })
+    })
+
+    it('updates reactively when a string is toggled', () => {
+      component.toggleFretCell(0, 3)
+      expect(component.previewFingeringData().strings[0]).toEqual({ type: 'fret', fret: 3 })
     })
   })
 })
