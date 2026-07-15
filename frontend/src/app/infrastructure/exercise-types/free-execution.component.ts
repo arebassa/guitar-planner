@@ -1,6 +1,6 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
-import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 
 /**
  * Execution component for the `free` exercise type. No interactive content —
@@ -18,6 +18,8 @@ export class FreeExecutionComponent implements ExerciseExecutionComponent {
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   finish(): void {

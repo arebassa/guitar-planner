@@ -30,7 +30,7 @@ import {
   type NoteRangeEntry,
 } from '../../domain/sight-reading'
 import type { Scale, ScaleDisplayMode } from '../../domain/scale'
-import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
 // Standard EADGBE tuning — open pitch (chromatic index, octave) per string number.
@@ -386,6 +386,7 @@ export class SightReadingExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
   @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 

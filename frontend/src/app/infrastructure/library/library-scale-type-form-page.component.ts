@@ -117,7 +117,7 @@ const SEMITONES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
       }
       .error-msg {
         font-size: 0.82rem;
-        color: var(--red-400, #f87171);
+        color: var(--danger-color);
         margin-top: 4px;
       }
     `,

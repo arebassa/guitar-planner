@@ -19,7 +19,11 @@ import { ScaleService } from '../../application/scale.service'
 import { deriveScaleDegrees, type Scale, type DegreeInfo } from '../../domain/scale'
 import { DegreesDrillService } from '../../application/degrees-drill.service'
 import type { DegreesDrill } from '../../domain/degrees-drill'
-import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
+import {
+  DEFAULT_KEYBINDINGS,
+  type ExecutionKeybindings,
+  type GuitarProDisplayPreferences,
+} from '../../domain/user-settings'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 import { BeatCursorService } from '../shared/beat-cursor.service'
 
@@ -264,6 +268,7 @@ export class DegreeChangesExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
   @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 

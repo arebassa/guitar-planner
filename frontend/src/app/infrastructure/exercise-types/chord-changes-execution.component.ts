@@ -17,7 +17,7 @@ import { ChordService } from '../../application/chord.service'
 import { ChordFingeringService } from '../../application/chord-fingering.service'
 import { BeatCursorService } from '../shared/beat-cursor.service'
 import type { ChordFingeringData } from '../../domain/chord-fingering'
-import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
 interface ChordRef {
@@ -188,7 +188,7 @@ interface ResolvedChord {
         <div class="cc-loading"><p-progressspinner [strokeWidth]="'3'" /></div>
       } @else if (loadError()) {
         <div class="cc-error">
-          <p style="color: var(--red-400)">
+          <p style="color: var(--danger-color)">
             {{ 'chord_changes.execution.load_error' | translate }}
           </p>
         </div>
@@ -259,6 +259,8 @@ export class ChordChangesExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly chordService = inject(ChordService)
