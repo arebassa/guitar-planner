@@ -16,7 +16,7 @@ import { ProgressBar } from 'primeng/progressbar'
 import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import { CountdownTimerService } from '../shared/countdown-timer.service'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
-import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 
 // Standard EADGBE tuning: open note index for each string (1=E4, 2=B3, 3=G3, 4=D3, 5=A2, 6=E2)
 // Chromatic scale index: C=0, C#=1, D=2, D#=3, E=4, F=5, F#=6, G=7, G#=8, A=9, A#=10, B=11
@@ -108,10 +108,10 @@ type AnswerFeedback = 'correct' | 'wrong' | null
         line-height: 1.2;
       }
       .counter-value.correct {
-        color: var(--green-500);
+        color: var(--success-color);
       }
       .counter-value.wrong {
-        color: var(--red-400);
+        color: var(--danger-color);
       }
       .counter-value.streak {
         color: var(--primary-color);
@@ -144,14 +144,14 @@ type AnswerFeedback = 'correct' | 'wrong' | null
         border-color: var(--primary-color);
       }
       .answer-btn.correct-answer {
-        border-color: var(--green-500);
-        background: color-mix(in srgb, var(--green-500) 15%, var(--surface-card));
-        color: var(--green-500);
+        border-color: var(--success-color);
+        background: color-mix(in srgb, var(--success-color) 15%, var(--surface-card));
+        color: var(--success-color);
       }
       .answer-btn.wrong-answer {
-        border-color: var(--red-400);
-        background: color-mix(in srgb, var(--red-400) 15%, var(--surface-card));
-        color: var(--red-400);
+        border-color: var(--danger-color);
+        background: color-mix(in srgb, var(--danger-color) 15%, var(--surface-card));
+        color: var(--danger-color);
       }
       .answer-btn:disabled {
         opacity: 0.7;
@@ -208,11 +208,13 @@ type AnswerFeedback = 'correct' | 'wrong' | null
         <div>
           <div class="result-row">
             <span>{{ 'exercise.fretboard_notes.execution.correct_count' | translate }}</span>
-            <span class="result-value" style="color: var(--green-500)">{{ correctCount() }}</span>
+            <span class="result-value" style="color: var(--success-color)">{{
+              correctCount()
+            }}</span>
           </div>
           <div class="result-row">
             <span>{{ 'exercise.fretboard_notes.execution.wrong_count' | translate }}</span>
-            <span class="result-value" style="color: var(--red-400)">{{ wrongCount() }}</span>
+            <span class="result-value" style="color: var(--danger-color)">{{ wrongCount() }}</span>
           </div>
           <div class="result-row">
             <span>{{ 'exercise.fretboard_notes.execution.accuracy' | translate }}</span>
@@ -317,6 +319,7 @@ export class FretboardNotesExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
   @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
@@ -372,8 +375,8 @@ export class FretboardNotesExecutionComponent
 
   readonly dotColor = computed(() => {
     const fb = this.feedback()
-    if (fb === 'correct') return 'var(--green-500)'
-    if (fb === 'wrong') return 'var(--red-400)'
+    if (fb === 'correct') return 'var(--success-color)'
+    if (fb === 'wrong') return 'var(--danger-color)'
     return 'var(--primary-color)'
   })
 

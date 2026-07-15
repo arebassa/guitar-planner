@@ -81,7 +81,7 @@ const BASE_STROKE_ICON_FONT_SIZE = 18
       }
       .stroke-up,
       .stroke-accent_up {
-        color: var(--green-500);
+        color: var(--success-color);
       }
       .stroke-muted {
         color: var(--text-color-secondary);

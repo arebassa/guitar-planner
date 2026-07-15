@@ -25,7 +25,7 @@ import {
   resolveDegree,
   AVAILABLE_KEYS,
 } from '../exercises/forms/degree-resolver.utils'
-import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 
 interface DegreeEntry {
   degree: number
@@ -316,6 +316,7 @@ export class ChordProgressionExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
   @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 

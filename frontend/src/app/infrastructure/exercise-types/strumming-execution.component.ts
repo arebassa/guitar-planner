@@ -5,7 +5,7 @@ import { StrummingPatternDiagramComponent } from '../shared/strumming-pattern-di
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
-import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 
 /**
  * Execution component for the `strumming` exercise type. Self-sufficient —
@@ -48,6 +48,7 @@ export class StrummingExecutionComponent implements ExerciseExecutionComponent, 
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
   @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 

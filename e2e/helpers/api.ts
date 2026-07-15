@@ -315,6 +315,54 @@ export async function createScalesPractice(
   }
 }
 
+export interface FretboardDrillFixture extends PracticeFixture {
+  fretboardDrillId: string
+}
+
+/** Composite setup for a `fretboard_notes`-type exercise using a real
+ *  FretboardDrill configured with a strict subset of strings (never all 6) —
+ *  used to verify that string-name labels are shown (issue #381) and that
+ *  wrong/correct answer clicks render real, visible colors (issue #383). */
+export async function createFretboardNotesPractice(
+  namePrefix: string,
+): Promise<FretboardDrillFixture> {
+  const drill = await api<{ id: string }>('/library/fretboard-drills', {
+    method: 'POST',
+    body: {
+      name: `${namePrefix} drill`,
+      fretFrom: 0,
+      fretTo: 5,
+      strings: [1, 2, 3],
+      allowedNotes: ['C', 'D', 'E'],
+      noteCount: null,
+      timer: { mode: 'free' },
+      answerMode: { mode: 'pool_only' },
+      onWrongAnswer: 'manual_advance',
+    },
+  })
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'fretboard_notes',
+    categoryIds: [category.id],
+    payload: { version: 1, fretboardDrillId: drill.id },
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+    fretboardDrillId: drill.id,
+  }
+}
+
+export async function teardownFretboardNotesPractice(f: FretboardDrillFixture): Promise<void> {
+  await teardownPracticeFixture(f)
+  await api(`/library/fretboard-drills/${f.fretboardDrillId}`, { method: 'DELETE' })
+}
+
 /** Composite setup for a `strumming`-type exercise rendering a real rhythm
  *  grid via an embedded v1 payload (no library StrummingPattern reference
  *  needed) — used to verify Maximized Execution Mode's strumming/

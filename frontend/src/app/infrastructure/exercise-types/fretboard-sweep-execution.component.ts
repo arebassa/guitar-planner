@@ -19,7 +19,11 @@ import { Tooltip } from 'primeng/tooltip'
 import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import { CountdownTimerService } from '../shared/countdown-timer.service'
 import { SweepDrillService } from '../../application/sweep-drill.service'
-import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
+import {
+  DEFAULT_KEYBINDINGS,
+  type ExecutionKeybindings,
+  type GuitarProDisplayPreferences,
+} from '../../domain/user-settings'
 import type { SweepDrill } from '../../domain/sweep-drill'
 import type { ChromaticNote } from '../../domain/fretboard-drill'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
@@ -375,6 +379,7 @@ export class FretboardSweepExecutionComponent
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
   @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 

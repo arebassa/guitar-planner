@@ -13,7 +13,7 @@ import { Tag } from 'primeng/tag'
 import { ProgressBar } from 'primeng/progressbar'
 import { CatalogService } from '../../application/catalog.service'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
-import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 
 /**
  * Execution component for the `repertoire` exercise type. Displays payload
@@ -154,6 +154,8 @@ export class RepertoireExecutionComponent implements ExerciseExecutionComponent,
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
+  @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly catalogSvc = inject(CatalogService)

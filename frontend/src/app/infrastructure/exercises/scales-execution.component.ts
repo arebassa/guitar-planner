@@ -13,7 +13,7 @@ import { ScaleService } from '../../application/scale.service'
 import { ScaleFingeringDiagramComponent } from '../library/scale-fingering-diagram.component'
 import type { Scale, ScaleFingering, ScaleDisplayMode, ScaleDirection } from '../../domain/scale'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
-import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 
 @Component({
   selector: 'app-scales-execution',
@@ -166,6 +166,7 @@ export class ScalesExecutionComponent implements ExerciseExecutionComponent, OnI
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm?: number | null
   @Input() keybindings: ExecutionKeybindings | null = null
+  @Input() guitarProDisplay: GuitarProDisplayPreferences | null = null
   @Input() maximized = false
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
