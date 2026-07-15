@@ -268,6 +268,26 @@ export async function getFirstScaleWithFingering(): Promise<{
   return { scaleId: scale.id, scaleFingerId: scale.fingerings[0].id }
 }
 
+interface TestChord {
+  id: string
+}
+interface TestChordFingering {
+  fingeringData: { barre: unknown }
+}
+
+/** Picks the id of the first library Chord that has at least one barre
+ *  ChordFingering — used to verify the Nota/Intervalo barre-splitting
+ *  behavior (issue #379). Read-only reference data, same convention as
+ *  `getFirstScaleWithFingering` and `chord-changes-exercise-form.spec.ts`. */
+export async function getFirstChordWithBarreFingering(): Promise<string> {
+  const chords = await api<TestChord[]>('/library/chords')
+  for (const chord of chords) {
+    const fingerings = await api<TestChordFingering[]>(`/library/chords/${chord.id}/fingerings`)
+    if (fingerings.some((f) => f.fingeringData.barre)) return chord.id
+  }
+  throw new Error('No library Chord with a barre ChordFingering found in this dev instance')
+}
+
 /** Composite setup for a `scales`-type exercise rendering a real fretboard
  *  diagram — used to verify Maximized Fretboard Sizing (issue #375).
  *  `scaleId`/`scaleFingerId` reference pre-seeded library data (like the

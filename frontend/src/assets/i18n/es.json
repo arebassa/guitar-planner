@@ -908,7 +908,12 @@
         "toggle_fret": "Marcar traste",
         "toggle_barre": "Activar/desactivar cejilla en este traste",
         "hint": "Clic en cuerda: nota · Clic en número: cejilla · Clic en cabecera: abierta/silenciada",
-        "view": "Ver digitaciones"
+        "view": "Ver digitaciones",
+        "display_mode": {
+          "none": "Ninguno",
+          "note": "Nota",
+          "interval": "Intervalo"
+        }
       },
       "no_fingerings": "Sin digitaciones disponibles",
       "no_position": "Sin posición"

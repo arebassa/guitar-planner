@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
 import { ActivatedRoute, Router } from '@angular/router'
-import { FormGroup } from '@angular/forms'
+import { FormGroup, FormsModule } from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
@@ -9,6 +9,7 @@ import { Skeleton } from 'primeng/skeleton'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Dialog } from 'primeng/dialog'
 import { Tag } from 'primeng/tag'
+import { SelectButton } from 'primeng/selectbutton'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { ChordService } from '../../application/chord.service'
 import { ChordFingeringService } from '../../application/chord-fingering.service'
@@ -19,13 +20,14 @@ import {
   createChordFingeringFormControls,
   extractChordFingeringData,
 } from './chord-fingering-editor.component'
-import { ChordDiagramComponent } from './chord-diagram.component'
+import { ChordDiagramComponent, type ChordDisplayMode } from './chord-diagram.component'
 
 @Component({
   selector: 'app-library-chord-detail-page',
   standalone: true,
   imports: [
     TranslatePipe,
+    FormsModule,
     Button,
     Toast,
     Message,
@@ -33,6 +35,7 @@ import { ChordDiagramComponent } from './chord-diagram.component'
     ConfirmDialog,
     Dialog,
     Tag,
+    SelectButton,
     ChordFingeringEditorComponent,
     ChordDiagramComponent,
   ],
@@ -92,12 +95,6 @@ import { ChordDiagramComponent } from './chord-diagram.component'
       .chord-meta-card__right {
         flex-shrink: 0;
       }
-      .chord-meta__name {
-        margin: 0;
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: var(--primary-color);
-      }
       .chord-meta__subtitle {
         font-size: 0.95rem;
         color: var(--text-color-secondary);
@@ -116,11 +113,18 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         display: flex;
         align-items: center;
         justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
       }
       .fingerings-section__header h3 {
         margin: 0;
         font-size: 1rem;
         font-weight: 600;
+      }
+      .fingerings-section__header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
       }
       .fingerings-grid {
         display: grid;
@@ -231,13 +235,12 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         <!-- Chord metadata card -->
         <div class="chord-meta-card">
           <div class="chord-meta-card__left">
-            <h2 class="chord-meta__name">{{ chord()?.name }}</h2>
             @if (chord()?.root || chord()?.quality) {
               <span class="chord-meta__subtitle">
-                {{ chord()?.root
-                }}{{
-                  chord()?.quality && chord()?.quality !== 'major' ? ' ' + chord()?.quality : ''
-                }}
+                {{ chord()?.root }}
+                @if (chord()?.quality) {
+                  · {{ 'library.chord.quality.' + chord()!.quality | translate }}
+                }
               </span>
             }
             @if ((chord()?.tags ?? []).length > 0) {
@@ -259,13 +262,24 @@ import { ChordDiagramComponent } from './chord-diagram.component'
         <div class="fingerings-section">
           <div class="fingerings-section__header">
             <h3>{{ 'library.chord.fingering.title' | translate }}</h3>
-            <p-button
-              [outlined]="true"
-              severity="secondary"
-              icon="pi pi-plus"
-              [label]="'library.chord.fingering.add' | translate"
-              (onClick)="startCreate()"
-            />
+            <div class="fingerings-section__header-actions">
+              <p-selectbutton
+                [options]="displayModeOptions"
+                [ngModel]="displayMode()"
+                [ngModelOptions]="{ standalone: true }"
+                optionLabel="label"
+                optionValue="value"
+                [allowEmpty]="false"
+                (onChange)="displayMode.set($event.value)"
+              />
+              <p-button
+                [outlined]="true"
+                severity="secondary"
+                icon="pi pi-plus"
+                [label]="'library.chord.fingering.add' | translate"
+                (onClick)="startCreate()"
+              />
+            </div>
           </div>
 
           @if (fingerings().length === 0) {
@@ -275,7 +289,11 @@ import { ChordDiagramComponent } from './chord-diagram.component'
           <div class="fingerings-grid">
             @for (f of fingerings(); track f.id) {
               <div class="fingering-card">
-                <app-chord-diagram [fingeringData]="f.fingeringData" />
+                <app-chord-diagram
+                  [fingeringData]="f.fingeringData"
+                  [displayMode]="displayMode()"
+                  [root]="chord()?.root ?? null"
+                />
                 <span class="fingering-card__label">{{ f.label }}</span>
                 <div class="fingering-card__actions">
                   <p-button
@@ -318,6 +336,20 @@ export class LibraryChordDetailPageComponent implements OnInit {
   readonly editingId = signal<string | null>(null)
   readonly editingLabel = signal<string>('')
   readonly editorTouched = signal(false)
+  readonly displayMode = signal<ChordDisplayMode>('none')
+  // A getter, not a field: translations may still be loading when this
+  // component is constructed (e.g. a fresh deep-link navigation), so
+  // `this.t.instant(...)` can't be called just once at construction time —
+  // it would permanently bake in the raw i18n key. Angular re-reads a
+  // getter on every change detection cycle, so it picks up the real
+  // translated text as soon as it's available.
+  get displayModeOptions(): Array<{ value: ChordDisplayMode; label: string }> {
+    return [
+      { value: 'none', label: this.t.instant('library.chord.fingering.display_mode.none') },
+      { value: 'note', label: this.t.instant('library.chord.fingering.display_mode.note') },
+      { value: 'interval', label: this.t.instant('library.chord.fingering.display_mode.interval') },
+    ]
+  }
 
   readonly dialogTitle = () =>
     this.editingId() ? this.editingLabel() : this.t.instant('library.chord.fingering.add')
