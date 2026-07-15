@@ -81,8 +81,11 @@ describe('ChordDiagramComponent', () => {
     const [settings] = configureCalls[0]
     expect(settings).toMatchObject({
       backgroundColor: 'transparent',
+      // Global fallback — svguitar's open/muted-string (X/O) indicators only
+      // ever read this, with no dedicated setting of their own.
+      color: 'var(--text-color-secondary)',
       stringColor: 'var(--text-color-secondary)',
-      fretColor: 'var(--surface-border)',
+      fretColor: 'var(--text-color-secondary)',
       fingerColor: 'var(--primary-color)',
       fingerTextColor: 'var(--primary-color-text)',
       // svguitar's default 'rectangle' barre style hardcodes its fill to

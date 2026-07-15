@@ -118,8 +118,17 @@ export class ChordDiagramComponent implements OnChanges {
         frets: FRET_ROWS,
         position: startFret,
         backgroundColor: 'transparent',
+        // Global fallback color — svguitar's open/muted-string (X/O)
+        // indicators always use this specifically (there's no dedicated
+        // setting for them), so without it they render in svguitar's own
+        // hardcoded near-black default, invisible against a dark card.
+        color: 'var(--text-color-secondary)',
         stringColor: 'var(--text-color-secondary)',
-        fretColor: 'var(--surface-border)',
+        // Brighter than --surface-border (too close to the dark background
+        // to read as a neck/fret grid at a glance) but dimmer than the
+        // strings, so the grid reads clearly without competing with the
+        // finger dots.
+        fretColor: 'var(--text-color-secondary)',
         fretLabelColor: 'var(--text-color-secondary)',
         fingerColor: 'var(--primary-color)',
         fingerTextColor: 'var(--primary-color-text)',
