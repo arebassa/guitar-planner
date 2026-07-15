@@ -321,8 +321,9 @@ export interface FretboardDrillFixture extends PracticeFixture {
 
 /** Composite setup for a `fretboard_notes`-type exercise using a real
  *  FretboardDrill configured with a strict subset of strings (never all 6) —
- *  used to verify that string-name labels are shown (issue #381) and that
- *  wrong/correct answer clicks render real, visible colors (issue #383). */
+ *  used to verify that string-name labels are shown so the player can tell
+ *  which physical strings are in play (issue #381), and that wrong/correct
+ *  answer clicks render real, visible colors (issue #383). */
 export async function createFretboardNotesPractice(
   namePrefix: string,
 ): Promise<FretboardDrillFixture> {

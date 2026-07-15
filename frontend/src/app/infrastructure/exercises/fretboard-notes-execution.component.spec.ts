@@ -34,6 +34,18 @@ describe('FretboardNotesExecutionComponent', () => {
     expect(fixture.componentInstance.typedPayload.strings).toEqual([1, 2, 3])
   })
 
+  it('shows string-name labels on the fretboard, so a partial string subset is identifiable (issue #381)', () => {
+    // Regression: showStringNames was hardcoded to false, making it
+    // impossible to tell which physical strings a drill using fewer than 6
+    // strings was actually showing.
+    create()
+    const labels = Array.from(fixture.nativeElement.querySelectorAll('svg text'))
+      .map((el: Element) => el.textContent?.trim())
+      .filter(Boolean)
+    // strings [1, 2, 3] => high e, B, G (see FretboardSvgComponent.stringName)
+    expect(labels).toEqual(expect.arrayContaining(['e', 'B', 'G']))
+  })
+
   it('finish() first shows the results phase, only completing on a second call', () => {
     // The shared shell's "Terminar" button calls finish() — the first call
     // moves it to the results phase (shows accuracy/streak summary); only a

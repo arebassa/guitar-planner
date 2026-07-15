@@ -282,7 +282,6 @@ type AnswerFeedback = 'correct' | 'wrong' | null
           [fretTo]="typedPayload.fretTo"
           [strings]="typedPayload.strings"
           [markers]="markers()"
-          [showStringNames]="false"
           [maximized]="maximized"
         />
       </div>
