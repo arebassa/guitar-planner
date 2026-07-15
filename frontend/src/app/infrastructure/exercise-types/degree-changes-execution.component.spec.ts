@@ -103,6 +103,7 @@ describe('DegreeChangesExecutionComponent', () => {
     // macrotask tick to let it settle before asserting.
     await new Promise((resolve) => setTimeout(resolve, 0))
     fixture.detectChanges()
+    fixture.componentInstance.start()
 
     expect(fixture.componentInstance.isPaused()).toBe(false)
 

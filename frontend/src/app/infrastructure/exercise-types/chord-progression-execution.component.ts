@@ -11,7 +11,6 @@ import {
 } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { Select } from 'primeng/select'
 import { ProgressSpinner } from 'primeng/progressspinner'
 import { StrummingPatternDiagramComponent } from '../shared/strumming-pattern-diagram.component'
@@ -44,14 +43,7 @@ interface DegreeEntry {
 @Component({
   selector: 'app-chord-progression-execution',
   standalone: true,
-  imports: [
-    FormsModule,
-    TranslatePipe,
-    Button,
-    Select,
-    ProgressSpinner,
-    StrummingPatternDiagramComponent,
-  ],
+  imports: [FormsModule, TranslatePipe, Select, ProgressSpinner, StrummingPatternDiagramComponent],
   styles: [
     `
       .cp-execution {
@@ -88,9 +80,6 @@ interface DegreeEntry {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-      }
-      .prep-start-btn {
-        width: 100%;
       }
       .key-selector {
         display: flex;
@@ -252,13 +241,6 @@ interface DegreeEntry {
               <span class="chord-chip">{{ roman(d) }}</span>
             }
           </div>
-          <p-button
-            severity="primary"
-            styleClass="prep-start-btn"
-            icon="pi pi-play"
-            [label]="'chord_progression.execution.start' | translate"
-            (onClick)="startExecution()"
-          />
         </div>
       } @else {
         <div class="exec-screen">
@@ -381,7 +363,7 @@ export class ChordProgressionExecutionComponent
     this.selectedKey.set(key)
   }
 
-  startExecution(): void {
+  start(): void {
     this.cursorIndex.set(0)
     this.beat.set(0)
     this.phase.set('executing')

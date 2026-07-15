@@ -165,9 +165,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         color: var(--text-color-secondary);
         margin: 0;
       }
-      .prep-start-btn {
-        width: 100%;
-      }
       .exec-screen {
         display: flex;
         flex-direction: column;
@@ -290,14 +287,6 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
                 {{ 'fretboard_sweep.execution.fretboard_toggle_hint' | translate }}
               </p>
             </div>
-
-            <p-button
-              severity="primary"
-              styleClass="prep-start-btn"
-              [label]="'fretboard_sweep.execution.start' | translate"
-              icon="pi pi-play"
-              (onClick)="startExecution()"
-            />
           </div>
         }
 
@@ -452,7 +441,7 @@ export class FretboardSweepExecutionComponent
     document.removeEventListener('keydown', this.onKeydown)
   }
 
-  startExecution(): void {
+  start(): void {
     const drill = this.drill()!
     const count = drill.noteCount !== null ? drill.noteCount : drill.allowedNotes.length * 3
     this.noteQueue.set(this.randomNotes(count))

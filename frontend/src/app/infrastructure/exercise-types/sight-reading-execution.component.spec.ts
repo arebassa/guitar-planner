@@ -93,7 +93,7 @@ describe('SightReadingExecutionComponent', () => {
     await fixture.whenStable()
     fixture.detectChanges()
 
-    fixture.componentInstance.startReading()
+    fixture.componentInstance.start()
     expect(fixture.componentInstance.isPaused()).toBe(false)
 
     fixture.componentInstance.pause()

@@ -4,7 +4,11 @@ import type {
   BlockDurationMode,
   BlockMode,
 } from '../../domain/model/template.entity.js'
-import { validateTemplate, validateBlocks } from '../../domain/model/template.entity.js'
+import {
+  validateTemplate,
+  validateBlocks,
+  validatePreStartCountdownSeconds,
+} from '../../domain/model/template.entity.js'
 import type { TemplateRepository, CreateBlockData } from '../../domain/ports/template.repository.js'
 
 export interface CreateBlockInput {
@@ -27,6 +31,7 @@ export interface CreateTemplateInput {
   restBetweenExercises?: boolean
   restDurationSeconds?: number
   longRestEveryNExercises?: number | null
+  preStartCountdownSeconds?: number
   blocks: CreateBlockInput[]
 }
 
@@ -36,6 +41,7 @@ export class CreateTemplate {
   async execute(input: CreateTemplateInput): Promise<PracticeTemplate> {
     validateTemplate(input.name)
     validateBlocks(input.blocks, input.totalDurationMinutes)
+    validatePreStartCountdownSeconds(input.preStartCountdownSeconds ?? 0)
     const totalDurationMinutes = this.resolveTotalDuration(input.totalDurationMinutes, input.blocks)
 
     const blocks: CreateBlockData[] = input.blocks.map((b) => ({
@@ -59,6 +65,7 @@ export class CreateTemplate {
       restBetweenExercises: input.restBetweenExercises ?? true,
       restDurationSeconds: input.restDurationSeconds ?? 30,
       longRestEveryNExercises: input.longRestEveryNExercises ?? null,
+      preStartCountdownSeconds: input.preStartCountdownSeconds ?? 0,
       blocks,
     })
   }

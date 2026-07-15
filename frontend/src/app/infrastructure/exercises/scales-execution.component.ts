@@ -225,6 +225,10 @@ export class ScalesExecutionComponent implements ExerciseExecutionComponent, OnI
     }
   }
 
+  start(): void {
+    // Display-only — no timer/quiz of its own to start.
+  }
+
   finish(): void {
     this.completed.emit(null)
   }

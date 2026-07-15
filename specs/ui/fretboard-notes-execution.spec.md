@@ -42,6 +42,8 @@ Ya no existe `finishRequest`.
 > ```
 >
 > `finishWithCriteria(met)` se eliminó por completo (sólo lo llamaba el botón "Volver a la práctica" removido, siempre con `met: null`).
+>
+> **Corrección (issue #386, ADR-0049)**: `pickNextPosition()`/`startTimer()`, antes en `ngOnInit()`, se movieron a un nuevo `start(): void` (método requerido por la interfaz `ExerciseExecutionComponent`) — invocado por el shell tras pulsar "Empezar". `ngOnInit()` ya no existe (no quedaba nada que hacer ahí).
 
 ## State (interno)
 

@@ -74,6 +74,10 @@ export class StrummingExecutionComponent implements ExerciseExecutionComponent, 
     this.loadError.set(true)
   }
 
+  start(): void {
+    // Display-only — no timer/quiz of its own to start.
+  }
+
   finish(): void {
     this.completed.emit(null)
   }

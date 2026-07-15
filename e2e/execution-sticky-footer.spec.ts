@@ -68,6 +68,7 @@ test.describe('Execution sticky footer (issues #362/#368/#370)', () => {
     )
     try {
       await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await page.getByRole('button', { name: 'Empezar' }).click()
       await expect(page.getByRole('button', { name: 'Mapa de calor' })).toBeEnabled({
         timeout: 30_000,
       })
