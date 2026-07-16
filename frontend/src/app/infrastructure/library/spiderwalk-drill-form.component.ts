@@ -71,6 +71,14 @@ const PREVIEW_DEBOUNCE_MS = 300
         display: flex;
         flex-direction: column;
         gap: 20px;
+        /* The page itself is contentWidth="fluid" (no cap from the shell) —
+           needed so the AlphaTab preview has real room to render. Capping
+           the form here instead keeps the step cards at their intended
+           300px and narrows the whole page around them, rather than
+           stretching the cards to fill a full-width viewport. */
+        max-width: 1320px;
+        width: 100%;
+        margin: 0 auto;
       }
       .form-field {
         display: flex;
@@ -127,6 +135,7 @@ const PREVIEW_DEBOUNCE_MS = 300
         grid-template-columns: 1fr;
         gap: 12px;
         align-items: start;
+        justify-content: center;
         max-height: 420px;
         overflow-y: auto;
         padding-right: 4px;
@@ -240,9 +249,25 @@ const PREVIEW_DEBOUNCE_MS = 300
       .preview-container-wrap {
         position: relative;
         min-height: 200px;
+        /* AlphaTab lays out bars to fill whatever width it's given, but a
+           short drill pattern rarely needs the full width of a wide page —
+           center the (now width-capped) container instead of leaving it
+           pinned to the left with empty space on the right. */
+        display: flex;
+        justify-content: center;
       }
       .preview-container {
-        width: 100%;
+        /* AlphaTab's LayoutMode.Horizontal shrink-wraps its rendered content
+           (no stretch-to-fill) — .at-surface gets an explicit inline width
+           matching just the notes it drew. fit-content lets this box follow
+           that real size instead of always claiming the full 900px, so the
+           notation is genuinely centered by the wrap's flexbox rather than
+           just sitting in a big, mostly-empty centered box. max-width caps
+           it for longer patterns; min-width keeps the empty/error/loading
+           states from collapsing to nothing. */
+        width: fit-content;
+        min-width: 200px;
+        max-width: 900px;
         min-height: 200px;
         overflow-x: auto;
         background: #fff;
@@ -713,7 +738,26 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
           soundFont: ALPHATAB_SOUNDFONT,
           outputMode: alphaTab.PlayerOutputMode.WebAudioScriptProcessor,
         },
-        display: { staveProfile: alphaTab.StaveProfile.Tab },
+        display: {
+          staveProfile: alphaTab.StaveProfile.Tab,
+          // One continuous horizontal line instead of wrapping each bar onto
+          // its own system — besides minimizing vertical space, this also
+          // makes .at-surface shrink-wrap to the pattern's real width
+          // (LayoutMode.Page stretches/justifies to fill the given width),
+          // which .preview-container's width: fit-content then relies on to
+          // actually center the notation instead of leaving it pinned to
+          // the left of a much wider box.
+          layoutMode: alphaTab.LayoutMode.Horizontal,
+        },
+        // Minimize used space (issue #388 follow-up): a spiderwalk pattern
+        // is a short finger drill, not a full song — the tuning header and
+        // the tempo marking are noise here, not useful information.
+        notation: {
+          elements: new Map([
+            [alphaTab.NotationElement.GuitarTuning, false],
+            [alphaTab.NotationElement.EffectTempo, false],
+          ]),
+        },
       })
       this.api = api
       api.error.on(() => this.previewError.set(true))

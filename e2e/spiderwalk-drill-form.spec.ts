@@ -206,6 +206,52 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect((await select.boundingBox())!.width).toBeLessThanOrEqual(280)
   })
 
+  test('the preview hides the tuning header and tempo marking to minimize space used', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+
+    const texts = await page.locator('.preview-container svg text').allTextContents()
+    expect(texts.some((t) => t.includes('Tuning'))).toBe(false)
+    expect(texts.some((t) => t.includes('='))).toBe(false)
+  })
+
+  test('the notation is centered in the preview instead of pinned to the left on a wide page', async ({
+    page,
+  }) => {
+    // Regression check: LayoutMode.Page (the default) stretches/justifies
+    // bars to fill whatever width the container is given, and
+    // .preview-container used to be width: 100% — so on a wide page the
+    // white notation box (and the notes inside it) stayed pinned to the
+    // left with a large empty gap on the right. LayoutMode.Horizontal makes
+    // AlphaTab shrink-wrap to the pattern's real width, and
+    // width: fit-content + the wrap's flex centering now center that
+    // correctly-sized box on the page.
+    await page.setViewportSize({ width: 1920, height: 1000 })
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+
+    const info = await page.evaluate(() => {
+      const wrap = document.querySelector('.preview-container-wrap')!
+      const container = document.querySelector('.preview-container')!
+      const wrapRect = wrap.getBoundingClientRect()
+      const containerRect = container.getBoundingClientRect()
+      return {
+        containerWidth: containerRect.width,
+        leftGap: containerRect.x - wrapRect.x,
+        rightGap: wrapRect.x + wrapRect.width - (containerRect.x + containerRect.width),
+      }
+    })
+
+    // Shrink-wrapped to content, not stretched to fill the wide wrap.
+    expect(info.containerWidth).toBeLessThan(500)
+    // Centered: roughly equal gap on both sides.
+    expect(Math.abs(info.leftGap - info.rightGap)).toBeLessThan(5)
+  })
+
   test('the step list scrolls internally instead of growing the page indefinitely', async ({
     page,
   }) => {

@@ -264,7 +264,22 @@ export class SpiderwalkExecutionComponent implements ExerciseExecutionComponent,
           soundFont: ALPHATAB_SOUNDFONT,
           outputMode: alphaTab.PlayerOutputMode.WebAudioScriptProcessor,
         },
-        display: { staveProfile: alphaTab.StaveProfile.Tab },
+        display: {
+          staveProfile: alphaTab.StaveProfile.Tab,
+          // One continuous horizontal line instead of wrapping each bar
+          // onto its own system — a short drill pattern doesn't need the
+          // vertical space multiple stacked systems would otherwise use.
+          layoutMode: alphaTab.LayoutMode.Horizontal,
+        },
+        // Minimize used space (issue #388 follow-up): a spiderwalk pattern
+        // is a short finger drill, not a full song — the tuning header and
+        // the tempo marking are noise here, not useful information.
+        notation: {
+          elements: new Map([
+            [alphaTab.NotationElement.GuitarTuning, false],
+            [alphaTab.NotationElement.EffectTempo, false],
+          ]),
+        },
       })
       this.api = api
       // The full pattern loops indefinitely until the student presses

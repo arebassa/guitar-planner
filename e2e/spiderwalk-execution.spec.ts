@@ -44,6 +44,12 @@ test.describe('Spiderwalk execution (issue #388, ADR-0050)', () => {
     await expect(scoreButton).toHaveAttribute('aria-pressed', 'false')
   })
 
+  test('hides the tuning header and tempo marking to minimize space used', async ({ page }) => {
+    const texts = await page.locator('.tab-container svg text').allTextContents()
+    expect(texts.some((t) => t.includes('Tuning'))).toBe(false)
+    expect(texts.some((t) => t.includes('='))).toBe(false)
+  })
+
   test('the fretboard toggle shows and hides the fretboard diagram', async ({ page }) => {
     await expect(page.locator('.fretboard-section')).toHaveCount(0)
 
