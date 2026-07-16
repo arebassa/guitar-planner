@@ -204,7 +204,7 @@ const PREVIEW_DEBOUNCE_MS = 300
         width: 100%;
         min-width: 0;
         box-sizing: border-box;
-        padding: 6px 42px 6px 6px !important;
+        padding: 6px 30px 6px 8px !important;
         text-align: left;
       }
       .step-technique-select {
@@ -273,12 +273,19 @@ const PREVIEW_DEBOUNCE_MS = 300
       }
       @media (min-width: 600px) {
         .step-list {
-          grid-template-columns: repeat(2, 1fr);
+          /* minmax(0, 300px), not 1fr: 1fr stretches each card to fill
+             whatever space is left over, and on a fluid-width page that
+             meant cards (and the Técnica select at width: 100% inside them)
+             ballooned far past what their content needs on a wide screen.
+             Capping the track size keeps cards a comfortable, fixed width
+             regardless of viewport, left-aligned with the leftover space
+             simply left empty instead of stretched into. */
+          grid-template-columns: repeat(2, minmax(0, 300px));
         }
       }
       @media (min-width: 1400px) {
         .step-list {
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(4, minmax(0, 300px));
         }
       }
       @media (max-width: 767px) {

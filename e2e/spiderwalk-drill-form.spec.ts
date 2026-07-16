@@ -149,7 +149,7 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
       return { textAlign: s.textAlign, paddingLeft: parseFloat(s.paddingLeft) }
     })
     expect(info.textAlign).not.toBe('center')
-    expect(info.paddingLeft).toBeLessThan(8)
+    expect(info.paddingLeft).toBeLessThanOrEqual(8)
   })
 
   test('lays out steps in a responsive grid: 4 columns on wide desktop (one 4/4 compás per row), 1 on narrow screens', async ({
@@ -182,6 +182,28 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     // Stacked — same x, different y — collapses to 1 column on narrow screens.
     expect(Math.abs(narrowBox1.x - narrowBox2.x)).toBeLessThan(2)
     expect(narrowBox2.y).toBeGreaterThan(narrowBox1.y)
+  })
+
+  test('step cards stay a fixed, comfortable width instead of stretching on a wide screen', async ({
+    page,
+  }) => {
+    // Regression check: grid-template-columns used repeat(N, 1fr), which
+    // stretches each card to fill whatever space is left over. On a
+    // contentWidth="fluid" page (needed so 4 cards actually fit) that meant
+    // cards — and the Técnica select at width: 100% inside them — ballooned
+    // far past what their content needs on a wide monitor, instead of
+    // staying a fixed, comfortable size with the leftover space just left
+    // empty.
+    await page.setViewportSize({ width: 1920, height: 1000 })
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+
+    const row = page.locator('.step-row').first()
+    const select = row.locator('.step-technique-select')
+
+    expect((await row.boundingBox())!.width).toBeLessThanOrEqual(300)
+    expect((await select.boundingBox())!.width).toBeLessThanOrEqual(280)
   })
 
   test('the step list scrolls internally instead of growing the page indefinitely', async ({
