@@ -403,6 +403,82 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     }
   })
 
+  test('the traste field clamps an out-of-range typed value before it is saved, not just on blur', async ({
+    page,
+  }) => {
+    // Regression check: onStepFieldChange used to write the raw (onInput)
+    // value straight into the steps signal with no clamping. PrimeNG only
+    // visually corrects an out-of-range value back to min/max on blur — it
+    // doesn't re-fire (onInput) for that correction — so typing e.g. "99"
+    // and saving immediately (no blur in between, e.g. clicking Guardar
+    // right after typing) used to persist the raw out-of-range value.
+    const name = `E2E spiderwalk fret clamp ${Date.now()}`
+    try {
+      await page.goto('/library/spiderwalk-drills/new')
+      await page.locator('#drill-name').fill(name)
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+
+      const fretInput = page
+        .locator('.step-row')
+        .first()
+        .locator('p-inputnumber')
+        .nth(1)
+        .locator('input')
+      await fretInput.focus()
+      await fretInput.selectText()
+      await fretInput.pressSequentially('99')
+
+      await page.getByRole('button', { name: 'Guardar' }).click()
+      await expect(page).toHaveURL(/\/library\/spiderwalk-drills$/, { timeout: 10_000 })
+
+      const res = await fetch(`${API_URL}/library/spiderwalk-drills?q=${encodeURIComponent(name)}`)
+      const drills = (await res.json()) as {
+        id: string
+        name: string
+        steps: { fret: number }[]
+      }[]
+      const created = drills.find((d) => d.name === name)!
+      expect(created.steps[0].fret).toBe(22)
+    } finally {
+      await deleteSpiderwalkDrillByName(name)
+    }
+  })
+
+  test('accepts fret 0 (open string)', async ({ page }) => {
+    const name = `E2E spiderwalk open string ${Date.now()}`
+    try {
+      await page.goto('/library/spiderwalk-drills/new')
+      await page.locator('#drill-name').fill(name)
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+
+      const fretInput = page
+        .locator('.step-row')
+        .first()
+        .locator('p-inputnumber')
+        .nth(1)
+        .locator('input')
+      await fretInput.focus()
+      await fretInput.selectText()
+      await fretInput.pressSequentially('0')
+      await fretInput.blur()
+      await expect(fretInput).toHaveValue('0')
+
+      await page.getByRole('button', { name: 'Guardar' }).click()
+      await expect(page).toHaveURL(/\/library\/spiderwalk-drills$/, { timeout: 10_000 })
+
+      const res = await fetch(`${API_URL}/library/spiderwalk-drills?q=${encodeURIComponent(name)}`)
+      const drills = (await res.json()) as {
+        id: string
+        name: string
+        steps: { fret: number }[]
+      }[]
+      const created = drills.find((d) => d.name === name)!
+      expect(created.steps[0].fret).toBe(0)
+    } finally {
+      await deleteSpiderwalkDrillByName(name)
+    }
+  })
+
   test('creating a drill through the real form saves it and lands back on the list', async ({
     page,
   }) => {

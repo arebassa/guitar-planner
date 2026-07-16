@@ -9,7 +9,7 @@ export type ExecutionTechnique = (typeof EXECUTION_TECHNIQUES)[number]
 
 export interface SpiderwalkStep {
   readonly finger: number // 1-4
-  readonly fret: number // 1-22, absolute value — no automatic transposition (ADR-0050)
+  readonly fret: number // 0-22 (0 = open string), absolute value — no automatic transposition (ADR-0050)
   readonly string: number // 1-6 (app convention: 1 = high e, 6 = low E)
   readonly technique: ExecutionTechnique | null // null = inherits SpiderwalkDrill.defaultTechnique
 }
@@ -44,8 +44,8 @@ export function validateSteps(steps: SpiderwalkStep[] | undefined): void {
     if (!Number.isInteger(step.finger) || step.finger < 1 || step.finger > 4) {
       fail('Each step.finger must be an integer between 1 and 4')
     }
-    if (!Number.isInteger(step.fret) || step.fret < 1 || step.fret > 22) {
-      fail('Each step.fret must be an integer between 1 and 22')
+    if (!Number.isInteger(step.fret) || step.fret < 0 || step.fret > 22) {
+      fail('Each step.fret must be an integer between 0 and 22')
     }
     if (!Number.isInteger(step.string) || step.string < 1 || step.string > 6) {
       fail('Each step.string must be an integer between 1 and 6')

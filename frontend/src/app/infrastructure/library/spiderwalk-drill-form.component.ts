@@ -46,6 +46,19 @@ export interface SpiderwalkDrillFormValue {
 }
 
 const PREVIEW_TEMPO = 60
+
+// Mirrors each p-inputnumber's [min]/[max] and the backend's validateSteps()
+// (spiderwalk-drill.entity.ts). PrimeNG only visually clamps an out-of-range
+// typed value back on blur — it doesn't re-fire (onInput) for that
+// correction — so onStepFieldChange must clamp itself before writing into
+// the steps signal, or an out-of-range value (e.g. typing "99" into Traste)
+// stays committed to the app's actual state for as long as the field hasn't
+// been blurred (e.g. a save triggered by clicking Guardar directly).
+const STEP_FIELD_BOUNDS: Record<'finger' | 'fret' | 'string', readonly [number, number]> = {
+  finger: [1, 4],
+  fret: [0, 22],
+  string: [1, 6],
+}
 const PREVIEW_DEBOUNCE_MS = 300
 
 @Component({
@@ -499,7 +512,7 @@ const PREVIEW_DEBOUNCE_MS = 300
                       <p-inputnumber
                         [ngModel]="step.fret"
                         [ngModelOptions]="{ standalone: true }"
-                        [min]="1"
+                        [min]="0"
                         [max]="22"
                         [showButtons]="true"
                         buttonLayout="stacked"
@@ -851,7 +864,7 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     const newStep: SpiderwalkStep = last
       ? {
           finger: (last.finger % 4) + 1,
-          fret: last.fret + 1,
+          fret: Math.min(last.fret + 1, STEP_FIELD_BOUNDS.fret[1]),
           string: last.string,
           technique: null,
         }
@@ -874,8 +887,10 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     event: InputNumberInputEvent,
   ): void {
     if (this.readOnly) return
-    const value = typeof event.value === 'number' ? event.value : null
-    if (value === null) return
+    const rawValue = typeof event.value === 'number' ? event.value : null
+    if (rawValue === null) return
+    const [min, max] = STEP_FIELD_BOUNDS[field]
+    const value = Math.min(max, Math.max(min, rawValue))
     this.steps.update((s) => {
       const copy = [...s]
       copy[index] = { ...copy[index], [field]: value }

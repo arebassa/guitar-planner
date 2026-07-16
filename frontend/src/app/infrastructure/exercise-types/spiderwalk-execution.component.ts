@@ -156,7 +156,7 @@ export interface SpiderwalkPayloadV1 {
         @if (showFretboard()) {
           <div class="fretboard-section">
             <app-fretboard-svg
-              [fretFrom]="1"
+              [fretFrom]="0"
               [fretTo]="22"
               [strings]="allStrings"
               [markers]="currentStepMarker()"

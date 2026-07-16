@@ -67,6 +67,10 @@ describe('SpiderwalkDrill validation', () => {
     expect(() => validateSteps([baseStep])).not.toThrow()
   })
 
+  it('accepts fret 0 (open string)', () => {
+    expect(() => validateSteps([{ ...baseStep, fret: 0 }])).not.toThrow()
+  })
+
   it('rejects an empty name', () => {
     expect(() => validateName('')).toThrow('Name is required')
     expect(() => validateName('   ')).toThrow('Name is required')
@@ -85,7 +89,7 @@ describe('SpiderwalkDrill validation', () => {
   it.each([
     [{ ...baseStep, finger: 0 }, 'finger'],
     [{ ...baseStep, finger: 5 }, 'finger'],
-    [{ ...baseStep, fret: 0 }, 'fret'],
+    [{ ...baseStep, fret: -1 }, 'fret'],
     [{ ...baseStep, fret: 23 }, 'fret'],
     [{ ...baseStep, string: 0 }, 'string'],
     [{ ...baseStep, string: 7 }, 'string'],
