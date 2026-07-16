@@ -1,5 +1,10 @@
 import type { SpiderwalkStep, ExecutionTechnique } from '../../domain/spiderwalk-drill'
 
+// Fixed 4/4 time signature, one quarter-note beat per Step (ADR-0050) — every
+// 4 Steps fill exactly one bar/compás, matching a real 4/4 measure instead of
+// cramming the whole pattern into a single bar.
+const BEATS_PER_BAR = 4
+
 export interface BuiltSpiderwalkScore {
   score: import('@coderline/alphatab').model.Score
   /** Parallel to the input `steps` array, in the same order — lets callers
@@ -18,6 +23,11 @@ export interface BuiltSpiderwalkScore {
  *  transposition happens here. `string` is converted from this app's
  *  convention (1 = high e, 6 = low E) to AlphaTab's own (1 = lowest string)
  *  via `7 - step.string`.
+ *
+ *  Fixed 4/4 time signature, one quarter-note beat per Step: every 4 Steps
+ *  fill exactly one bar/compás — a new `MasterBar`/`Bar` is started every
+ *  `BEATS_PER_BAR` steps rather than cramming the whole pattern into a
+ *  single bar.
  *
  *  Technique mapping:
  *  - `alternate_picking` sets `Beat.pickStroke`, alternating Down/Up only
@@ -44,30 +54,37 @@ export function buildSpiderwalkScore(
   track.addStaff(staff)
   score.addTrack(track)
 
-  const masterBar = new alphaTab.model.MasterBar()
-  // Score.tempo is a read-only getter derived from the first MasterBar's
-  // tempo automation — there's no direct setter, so the constant tempo is
-  // expressed as a single non-linear automation at the very start of the bar.
-  masterBar.tempoAutomations.push(
-    alphaTab.model.Automation.buildTempoAutomation(false, 0, tempo, 0),
-  )
-  score.addMasterBar(masterBar)
-
-  const bar = new alphaTab.model.Bar()
-  staff.addBar(bar)
-
-  const voice = new alphaTab.model.Voice()
-  bar.addVoice(voice)
-
   const beats: import('@coderline/alphatab').model.Beat[] = []
   const notesInOrder: import('@coderline/alphatab').model.Note[] = []
   let alternatePickToggle: import('@coderline/alphatab').model.PickStroke =
     alphaTab.model.PickStroke.Down
+  let voice: import('@coderline/alphatab').model.Voice | null = null
 
-  for (const step of steps) {
+  steps.forEach((step, index) => {
+    if (index % BEATS_PER_BAR === 0) {
+      const masterBar = new alphaTab.model.MasterBar()
+      masterBar.timeSignatureNumerator = 4
+      masterBar.timeSignatureDenominator = 4
+      if (index === 0) {
+        // Score.tempo is a read-only getter derived from the first
+        // MasterBar's tempo automation — there's no direct setter, so the
+        // constant tempo is expressed as a single non-linear automation at
+        // the very start of the first bar.
+        masterBar.tempoAutomations.push(
+          alphaTab.model.Automation.buildTempoAutomation(false, 0, tempo, 0),
+        )
+      }
+      score.addMasterBar(masterBar)
+
+      const bar = new alphaTab.model.Bar()
+      staff.addBar(bar)
+      voice = new alphaTab.model.Voice()
+      bar.addVoice(voice)
+    }
+
     const beat = new alphaTab.model.Beat()
     beat.duration = alphaTab.model.Duration.Quarter
-    voice.addBeat(beat)
+    voice!.addBeat(beat)
     beats.push(beat)
 
     const note = new alphaTab.model.Note()
@@ -86,7 +103,7 @@ export function buildSpiderwalkScore(
     } else {
       alternatePickToggle = alphaTab.model.PickStroke.Down
     }
-  }
+  })
 
   for (let i = 1; i < steps.length; i++) {
     const technique = steps[i].technique ?? defaultTechnique

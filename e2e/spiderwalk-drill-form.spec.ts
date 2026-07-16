@@ -32,6 +32,46 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     await expect(page.getByText('Error al renderizar el preview')).toHaveCount(0)
   })
 
+  test('does not offer a duplicate-step action, only remove', async ({ page }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+
+    await expect(page.getByRole('button', { name: 'Duplicar step' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Eliminar step' })).toHaveCount(1)
+  })
+
+  test('finger and string number inputs are narrower than the fret input', async ({ page }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+
+    const row = page.locator('.step-row').first()
+    const fingerWidth = (await row.locator('p-inputnumber').nth(0).boundingBox())!.width
+    const fretWidth = (await row.locator('p-inputnumber').nth(1).boundingBox())!.width
+    const stringWidth = (await row.locator('p-inputnumber').nth(2).boundingBox())!.width
+
+    expect(fingerWidth).toBeLessThan(fretWidth)
+    expect(stringWidth).toBeLessThan(fretWidth)
+  })
+
+  test('splits a pattern longer than 4 steps into multiple 4/4 bars in the preview', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+
+    for (let i = 0; i < 9; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
+    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+
+    // AlphaTab renders each bar's number in red (#C80000) — 9 steps at 4
+    // quarter-note beats/bar (4/4 time signature) must produce exactly 3
+    // bars, not one single bar holding all 9 notes.
+    const barNumbers = page.locator('.preview-container svg text[fill="#C80000"]')
+    await expect(barNumbers).toHaveCount(3)
+    await expect(barNumbers).toHaveText(['1  ', '2  ', '3  '])
+  })
+
   test('creating a drill through the real form saves it and lands back on the list', async ({
     page,
   }) => {

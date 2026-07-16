@@ -1285,7 +1285,6 @@
         "string": "Cuerda",
         "technique": "Técnica",
         "reorder": "Arrastrar para reordenar",
-        "duplicate": "Duplicar step",
         "remove": "Eliminar step",
         "add": "Añadir step"
       },

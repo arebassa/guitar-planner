@@ -109,4 +109,76 @@ describe('buildSpiderwalkScore', () => {
 
     expect(score.tempo).toBe(90)
   })
+
+  it('sets a 4/4 time signature on every bar', async () => {
+    const alphaTab = await import('@coderline/alphatab')
+    const steps: SpiderwalkStep[] = Array.from({ length: 5 }, (_, i) => ({
+      finger: 1,
+      fret: i + 1,
+      string: 6,
+      technique: null,
+    }))
+
+    const { score } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+
+    for (const masterBar of score.masterBars) {
+      expect(masterBar.timeSignatureNumerator).toBe(4)
+      expect(masterBar.timeSignatureDenominator).toBe(4)
+    }
+  })
+
+  it('splits steps into multiple 4/4 bars of up to 4 quarter-note beats each', async () => {
+    const alphaTab = await import('@coderline/alphatab')
+    const steps: SpiderwalkStep[] = Array.from({ length: 9 }, (_, i) => ({
+      finger: 1,
+      fret: i + 1,
+      string: 6,
+      technique: null,
+    }))
+
+    const { score, beats } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+
+    expect(beats).toHaveLength(9)
+    expect(score.masterBars).toHaveLength(3)
+    const bars = score.tracks[0].staves[0].bars
+    expect(bars).toHaveLength(3)
+    expect(bars[0].voices[0].beats).toHaveLength(4)
+    expect(bars[1].voices[0].beats).toHaveLength(4)
+    expect(bars[2].voices[0].beats).toHaveLength(1)
+
+    // Frets stay in step order across the bar boundary.
+    expect(bars[0].voices[0].beats.map((b) => b.notes[0].fret)).toEqual([1, 2, 3, 4])
+    expect(bars[1].voices[0].beats.map((b) => b.notes[0].fret)).toEqual([5, 6, 7, 8])
+    expect(bars[2].voices[0].beats.map((b) => b.notes[0].fret)).toEqual([9])
+  })
+
+  it('a pattern of exactly 4 steps fits in a single bar', async () => {
+    const alphaTab = await import('@coderline/alphatab')
+    const steps: SpiderwalkStep[] = Array.from({ length: 4 }, (_, i) => ({
+      finger: 1,
+      fret: i + 1,
+      string: 6,
+      technique: null,
+    }))
+
+    const { score } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+
+    expect(score.masterBars).toHaveLength(1)
+    expect(score.tracks[0].staves[0].bars).toHaveLength(1)
+  })
+
+  it('only the first bar carries the tempo automation', async () => {
+    const alphaTab = await import('@coderline/alphatab')
+    const steps: SpiderwalkStep[] = Array.from({ length: 5 }, (_, i) => ({
+      finger: 1,
+      fret: i + 1,
+      string: 6,
+      technique: null,
+    }))
+
+    const { score } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+
+    expect(score.masterBars[0].tempoAutomations.length).toBeGreaterThan(0)
+    expect(score.masterBars[1].tempoAutomations.length).toBe(0)
+  })
 })

@@ -69,16 +69,6 @@ describe('SpiderwalkDrillFormComponent', () => {
     expect(fixture.componentInstance.steps()[4].finger).toBe(1)
   })
 
-  it('duplicateStep() inserts an identical copy immediately after the given index', () => {
-    create(DRILL)
-    fixture.componentInstance.duplicateStep(0)
-    const steps = fixture.componentInstance.steps()
-    expect(steps).toHaveLength(3)
-    expect(steps[0]).toEqual(DRILL.steps[0])
-    expect(steps[1]).toEqual(DRILL.steps[0])
-    expect(steps[2]).toEqual(DRILL.steps[1])
-  })
-
   it('removeStep() removes exactly that step', () => {
     create(DRILL)
     fixture.componentInstance.removeStep(0)
