@@ -188,18 +188,24 @@ const PREVIEW_DEBOUNCE_MS = 300
          convention: ::ng-deep, not :deep()) to size it explicitly instead.
          min-width: 0 is required because it's a flex item — flex items
          default to min-width: auto and refuse to shrink below their own
-         content's intrinsic size otherwise. PrimeNG's own theme also gives
-         this input an asymmetric ~12px/52px left/right padding (space
-         reserved for an overlaid clear/spinner icon in layouts this app
-         doesn't use) — left uncorrected, that alone ate almost the entire
-         56-84px wrapper width, clipping the digits. Overridden with a
-         small, symmetric padding instead. */
+         content's intrinsic size otherwise.
+
+         The input spans the wrapper's FULL width — .p-inputnumber-button-group
+         is NOT laid out beside it; it's positioned absolute (top: 1px,
+         right: 1px), a 2.5rem/40px overlay on top of the input's own right
+         edge. So the input's own right padding must be large enough to
+         clear that 40px overlay, and text-align must NOT be center
+         (centering across the full width — including the part hidden under
+         the buttons — pushes the digit to the right, under/against the
+         buttons, leaving a misleadingly large gap on the true left edge
+         instead of a small one). Left-aligned with a small left padding and
+         a right padding sized to clear the button overlay instead. */
       ::ng-deep .step-row .p-inputnumber-input {
         width: 100%;
         min-width: 0;
         box-sizing: border-box;
-        padding: 6px 8px 6px 4px !important;
-        text-align: center;
+        padding: 6px 44px 6px 4px !important;
+        text-align: left;
       }
       .step-technique-select {
         width: 100%;

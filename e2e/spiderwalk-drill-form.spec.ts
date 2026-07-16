@@ -107,9 +107,10 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     await fretInput.blur()
     await expect(fretInput).toHaveValue('22')
 
-    // Regression check: PrimeNG's theme gives this input an asymmetric
-    // ~12px/52px left/right padding (space reserved for an overlaid icon
-    // this app's stacked-buttons layout doesn't use) — left uncorrected,
+    // Regression check: PrimeNG's theme gives this input a large default
+    // right padding reserved for its increment/decrement button group,
+    // which is an absolutely-positioned 40px overlay on the input's own
+    // right edge (not a sibling laid out beside it) — left uncorrected,
     // that alone ate almost the entire 56-84px wrapper width, leaving only
     // a sliver of visible room and clipping the digits.
     const metrics = await fretInput.evaluate((el: HTMLInputElement) => {
@@ -122,6 +123,29 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     })
     const visibleTextWidth = metrics.clientWidth - metrics.paddingLeft - metrics.paddingRight
     expect(visibleTextWidth).toBeGreaterThan(24)
+  })
+
+  test('the digit sits near the left edge, not pushed toward the +/- button overlay', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+
+    const input = page.locator('.step-row').first().locator('p-inputnumber').nth(1).locator('input')
+
+    // Regression check: the +/- button group isn't a sibling laid out
+    // beside the input — it's `position: absolute` on top of the input's
+    // own right edge (a 40px overlay). text-align: center therefore centers
+    // the digit across the input's FULL width, including the part hidden
+    // under the buttons — pushing it to the right and leaving a
+    // misleadingly large empty gap on the true left edge instead of a
+    // small, consistent one.
+    const info = await input.evaluate((el: HTMLInputElement) => {
+      const s = getComputedStyle(el)
+      return { textAlign: s.textAlign, paddingLeft: parseFloat(s.paddingLeft) }
+    })
+    expect(info.textAlign).not.toBe('center')
+    expect(info.paddingLeft).toBeLessThan(8)
   })
 
   test('lays out steps in a responsive grid: 4 columns on wide desktop (one 4/4 compás per row), 1 on narrow screens', async ({
