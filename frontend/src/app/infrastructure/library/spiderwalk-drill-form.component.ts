@@ -198,7 +198,7 @@ const PREVIEW_DEBOUNCE_MS = 300
         width: 100%;
         min-width: 0;
         box-sizing: border-box;
-        padding: 6px 8px !important;
+        padding: 6px 8px 6px 4px !important;
         text-align: center;
       }
       .step-technique-select {
@@ -326,7 +326,9 @@ const PREVIEW_DEBOUNCE_MS = 300
             [allowEmpty]="false"
             [disabled]="readOnly"
             (onChange)="setDefaultTechnique($event.value)"
-          />
+          >
+            <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
+          </p-selectbutton>
         </div>
       </div>
 
@@ -346,7 +348,9 @@ const PREVIEW_DEBOUNCE_MS = 300
                 [ngModelOptions]="{ standalone: true }"
                 [allowEmpty]="false"
                 (onChange)="setDisplayMode($event.value)"
-              />
+              >
+                <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
+              </p-selectbutton>
 
               <div class="preview-toolbar-actions">
                 <p-button
@@ -521,7 +525,10 @@ const PREVIEW_DEBOUNCE_MS = 300
                         styleClass="step-technique-select"
                         [disabled]="readOnly"
                         (onChange)="onStepTechniqueChange(i, $event.value)"
-                      />
+                      >
+                        <ng-template #selectedItem let-opt>{{ opt.label | translate }}</ng-template>
+                        <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
+                      </p-select>
                     </div>
                   </div>
                 </div>
@@ -603,20 +610,30 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
   readonly previewLoading = signal(true)
   readonly previewError = signal(false)
 
+  // `label` holds the raw i18n KEY, not a pre-translated string — the
+  // template applies `| translate` reactively via #item/#selectedItem
+  // (same convention as success-criterion-field.component.ts and
+  // strumming-pattern-form.component.ts's generation-mode selectbutton).
+  // Precomputing the label with `this.t.instant(...)` here ran once, at
+  // field-initialization time — before the translations file (loaded async
+  // over HTTP) had necessarily arrived, especially on a hard refresh with an
+  // empty cache. Once initialized to the untranslated fallback (the raw
+  // key), these plain arrays never updated, permanently showing keys like
+  // "library.spiderwalk_drill.display.tab" instead of "Tablatura".
   readonly defaultTechniqueOptions = EXECUTION_TECHNIQUES.map((value) => ({
     value,
-    label: this.t.instant(`library.spiderwalk_drill.technique.${value}`),
+    label: `library.spiderwalk_drill.technique.${value}`,
   }))
 
   readonly stepTechniqueOptions = [
-    { value: null, label: this.t.instant('library.spiderwalk_drill.technique.inherit') },
+    { value: null, label: 'library.spiderwalk_drill.technique.inherit' },
     ...this.defaultTechniqueOptions,
   ]
 
   readonly displayModeOptions = [
-    { value: 'tab', label: this.t.instant('library.spiderwalk_drill.display.tab') },
-    { value: 'score', label: this.t.instant('library.spiderwalk_drill.display.score') },
-    { value: 'scoretab', label: this.t.instant('library.spiderwalk_drill.display.scoretab') },
+    { value: 'tab', label: 'library.spiderwalk_drill.display.tab' },
+    { value: 'score', label: 'library.spiderwalk_drill.display.score' },
+    { value: 'scoretab', label: 'library.spiderwalk_drill.display.scoretab' },
   ]
 
   readonly pendingValidations = computed<ValidationItem[]>(() => {

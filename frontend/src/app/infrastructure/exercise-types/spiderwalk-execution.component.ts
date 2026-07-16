@@ -12,7 +12,7 @@ import {
   signal,
 } from '@angular/core'
 import { FormsModule } from '@angular/forms'
-import { TranslatePipe, TranslateService } from '@ngx-translate/core'
+import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Message } from 'primeng/message'
 import { ProgressSpinner } from 'primeng/progressspinner'
@@ -118,7 +118,9 @@ export interface SpiderwalkPayloadV1 {
             [ngModelOptions]="{ standalone: true }"
             [allowEmpty]="false"
             (onChange)="setDisplayMode($event.value)"
-          />
+          >
+            <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
+          </p-selectbutton>
           <p-button
             [text]="true"
             severity="secondary"
@@ -208,18 +210,17 @@ export class SpiderwalkExecutionComponent implements ExerciseExecutionComponent,
     return step ? [{ string: step.string, fret: step.fret }] : []
   })
 
-  private readonly t = inject(TranslateService)
-
+  // `label` holds the raw i18n key, translated reactively in the template
+  // via `| translate` on the #item content template — precomputing it with
+  // `this.t.instant(...)` here ran once at field-initialization time,
+  // before the async-loaded translations file was necessarily ready,
+  // permanently freezing the label at the untranslated fallback key on a
+  // cold/cache-cleared load (see spiderwalk-drill-form.component.ts for the
+  // same fix).
   readonly displayModeOptions = [
-    { value: 'tab' as const, label: this.t.instant('exercise.spiderwalk.execution.display.tab') },
-    {
-      value: 'score' as const,
-      label: this.t.instant('exercise.spiderwalk.execution.display.score'),
-    },
-    {
-      value: 'scoretab' as const,
-      label: this.t.instant('exercise.spiderwalk.execution.display.scoretab'),
-    },
+    { value: 'tab' as const, label: 'exercise.spiderwalk.execution.display.tab' },
+    { value: 'score' as const, label: 'exercise.spiderwalk.execution.display.score' },
+    { value: 'scoretab' as const, label: 'exercise.spiderwalk.execution.display.scoretab' },
   ]
 
   private api?: import('@coderline/alphatab').AlphaTabApi

@@ -32,6 +32,33 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     await expect(page.getByText('Error al renderizar el preview')).toHaveCount(0)
   })
 
+  test('technique and display-mode labels translate correctly even with a slow/delayed i18n fetch', async ({
+    page,
+    context,
+  }) => {
+    // Regression check: the technique/display-mode option arrays used to
+    // pre-translate their labels once via t.instant() at field-initialization
+    // time — before the async-loaded translations file was necessarily
+    // ready. On a cold/cache-cleared load that race was lost, permanently
+    // freezing the labels at their untranslated i18n keys (e.g.
+    // "library.spiderwalk_drill.display.tab" instead of "Tablatura"), since
+    // those were plain arrays, never re-evaluated once translations arrived.
+    // Delaying the i18n fetch here reliably loses that race every time.
+    await context.route('**/assets/i18n/es.json', async (route) => {
+      await new Promise((r) => setTimeout(r, 800))
+      await route.continue()
+    })
+
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: /Añadir step|Steps/i }).click({ timeout: 15_000 })
+    await page.waitForTimeout(1200)
+
+    await expect(page.getByText('Tablatura', { exact: true })).toBeVisible()
+    await expect(page.getByText('Pentagrama', { exact: true })).toBeVisible()
+    await expect(page.getByText('Por defecto del drill', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText(/library\.spiderwalk_drill/)).toHaveCount(0)
+  })
+
   test('does not offer a duplicate-step action, only remove', async ({ page }) => {
     await page.goto('/library/spiderwalk-drills/new')
 
