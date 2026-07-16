@@ -111,8 +111,12 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     // right padding reserved for its increment/decrement button group,
     // which is an absolutely-positioned 40px overlay on the input's own
     // right edge (not a sibling laid out beside it) — left uncorrected,
-    // that alone ate almost the entire 56-84px wrapper width, leaving only
-    // a sliver of visible room and clipping the digits.
+    // that alone ate almost the entire wrapper width, leaving only a
+    // sliver of visible room and clipping the digits. The field is
+    // deliberately narrow (70px) with tight padding, so the visible text
+    // room is intentionally tight too — this only needs to catch the right
+    // padding ballooning back up (e.g. to PrimeNG's ~52px default), not
+    // police the exact current width.
     const metrics = await fretInput.evaluate((el: HTMLInputElement) => {
       const s = getComputedStyle(el)
       return {
@@ -122,7 +126,7 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
       }
     })
     const visibleTextWidth = metrics.clientWidth - metrics.paddingLeft - metrics.paddingRight
-    expect(visibleTextWidth).toBeGreaterThan(24)
+    expect(visibleTextWidth).toBeGreaterThan(16)
   })
 
   test('the digit sits near the left edge, not pushed toward the +/- button overlay', async ({

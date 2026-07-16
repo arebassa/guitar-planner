@@ -173,10 +173,10 @@ const PREVIEW_DEBOUNCE_MS = 300
         letter-spacing: 0.03em;
       }
       .step-input {
-        width: 84px;
+        width: 70px;
       }
       .step-input--narrow {
-        width: 72px;
+        width: 60px;
       }
       /* PrimeNG's inner input (.p-inputnumber-input) has no type attribute
          (it's driven by inputmode, not type="number"), so the app's global
@@ -204,7 +204,7 @@ const PREVIEW_DEBOUNCE_MS = 300
         width: 100%;
         min-width: 0;
         box-sizing: border-box;
-        padding: 6px 44px 6px 4px !important;
+        padding: 6px 42px 6px 6px !important;
         text-align: left;
       }
       .step-technique-select {
