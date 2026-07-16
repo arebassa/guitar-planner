@@ -1,0 +1,56 @@
+import { test, expect } from '@playwright/test'
+
+// Real API calls, matching the helpers/api.ts convention, to clean up
+// whatever the form creates through the UI (never depends on pre-existing rows).
+const API_URL = process.env['API_URL'] ?? 'http://backend:3000'
+
+async function deleteSpiderwalkDrillByName(name: string): Promise<void> {
+  const res = await fetch(`${API_URL}/library/spiderwalk-drills?q=${encodeURIComponent(name)}`)
+  const drills = (await res.json()) as { id: string; name: string }[]
+  for (const drill of drills.filter((d) => d.name === name)) {
+    await fetch(`${API_URL}/library/spiderwalk-drills/${drill.id}`, { method: 'DELETE' })
+  }
+}
+
+test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
+  test('the live AlphaTab preview renders as steps are added, with no empty-drill crash', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+
+    // Regression check: the #previewContainer div used to only exist in the
+    // DOM once steps().length > 0, but AlphaTab was initialized against it
+    // unconditionally on ngOnInit — crashing on every single "new drill" page
+    // load (an empty drill always starts at 0 steps) and permanently wedging
+    // previewError() to true, since the div could then never reappear.
+    await expect(page.locator('.preview-container')).toBeAttached()
+    await expect(page.getByText('Añade steps para ver el preview')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+
+    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText('Error al renderizar el preview')).toHaveCount(0)
+  })
+
+  test('creating a drill through the real form saves it and lands back on the list', async ({
+    page,
+  }) => {
+    const name = `E2E spiderwalk drill ${Date.now()}`
+    try {
+      await page.goto('/library/spiderwalk-drills/new')
+
+      await page.locator('#drill-name').fill(name)
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+      await expect(page.locator('.preview-container svg').first()).toBeVisible({
+        timeout: 10_000,
+      })
+
+      await page.getByRole('button', { name: 'Guardar' }).click()
+
+      await expect(page).toHaveURL(/\/library\/spiderwalk-drills$/)
+      await expect(page.getByText(name)).toBeVisible()
+    } finally {
+      await deleteSpiderwalkDrillByName(name)
+    }
+  })
+})

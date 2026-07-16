@@ -195,11 +195,20 @@ const PREVIEW_DEBOUNCE_MS = 300
         background: #fff;
         border-radius: 4px;
       }
+      .preview-container--hidden {
+        visibility: hidden;
+      }
       .preview-spinner {
         position: absolute;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
+      }
+      .preview-overlay-message {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
       }
       .form-actions {
         display: flex;
@@ -466,22 +475,28 @@ const PREVIEW_DEBOUNCE_MS = 300
               </div>
             </div>
 
-            @if (steps().length === 0) {
-              <p-message severity="info">
-                {{ 'library.spiderwalk_drill.preview.empty' | translate }}
-              </p-message>
-            } @else if (previewError()) {
-              <p-message severity="error">
-                {{ 'library.spiderwalk_drill.preview.error' | translate }}
-              </p-message>
-            } @else {
-              <div class="preview-container-wrap">
-                @if (previewLoading()) {
-                  <p-progressspinner [strokeWidth]="'3'" styleClass="preview-spinner" />
-                }
-                <div #previewContainer class="preview-container"></div>
-              </div>
-            }
+            <div class="preview-container-wrap">
+              @if (steps().length === 0) {
+                <p-message severity="info" styleClass="preview-overlay-message">
+                  {{ 'library.spiderwalk_drill.preview.empty' | translate }}
+                </p-message>
+              } @else if (previewError()) {
+                <p-message severity="error" styleClass="preview-overlay-message">
+                  {{ 'library.spiderwalk_drill.preview.error' | translate }}
+                </p-message>
+              } @else if (previewLoading()) {
+                <p-progressspinner [strokeWidth]="'3'" styleClass="preview-spinner" />
+              }
+              <!-- Always present, even while empty/error/loading, so the
+                   #previewContainer ViewChild is available for AlphaTab to
+                   attach to as soon as ngOnInit runs — it must never be
+                   structurally removed by an @if/@else swap. -->
+              <div
+                #previewContainer
+                class="preview-container"
+                [class.preview-container--hidden]="steps().length === 0 || previewError()"
+              ></div>
+            </div>
           </div>
         </div>
       </div>
