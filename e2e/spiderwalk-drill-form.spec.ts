@@ -64,6 +64,39 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect(stringBox.x).toBeGreaterThanOrEqual(fretBox.x + fretBox.width)
   })
 
+  test('numeric fields have enough visible text room to show a 2-digit value, not clipped', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+
+    const fretInput = page
+      .locator('.step-row')
+      .first()
+      .locator('p-inputnumber')
+      .nth(1)
+      .locator('input')
+    await fretInput.fill('22')
+    await fretInput.blur()
+    await expect(fretInput).toHaveValue('22')
+
+    // Regression check: PrimeNG's theme gives this input an asymmetric
+    // ~12px/52px left/right padding (space reserved for an overlaid icon
+    // this app's stacked-buttons layout doesn't use) — left uncorrected,
+    // that alone ate almost the entire 56-84px wrapper width, leaving only
+    // a sliver of visible room and clipping the digits.
+    const metrics = await fretInput.evaluate((el: HTMLInputElement) => {
+      const s = getComputedStyle(el)
+      return {
+        clientWidth: el.clientWidth,
+        paddingLeft: parseFloat(s.paddingLeft),
+        paddingRight: parseFloat(s.paddingRight),
+      }
+    })
+    const visibleTextWidth = metrics.clientWidth - metrics.paddingLeft - metrics.paddingRight
+    expect(visibleTextWidth).toBeGreaterThan(24)
+  })
+
   test('lays out steps in a responsive grid: 4 columns on wide desktop (one 4/4 compás per row), 1 on narrow screens', async ({
     page,
   }) => {
