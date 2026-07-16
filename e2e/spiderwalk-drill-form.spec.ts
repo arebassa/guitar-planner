@@ -54,20 +54,27 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect(stringWidth).toBeLessThan(fretWidth)
   })
 
-  test('lays out steps in a responsive 2-column grid on desktop, 1 column on narrow screens', async ({
+  test('lays out steps in a responsive grid: 3 columns on wide desktop, 1 on narrow screens', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1400, height: 1000 })
     await page.goto('/library/spiderwalk-drills/new')
-    await page.getByRole('button', { name: 'Añadir step' }).click()
-    await page.getByRole('button', { name: 'Añadir step' }).click()
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
 
     const rows = page.locator('.step-row')
     const box1 = (await rows.nth(0).boundingBox())!
     const box2 = (await rows.nth(1).boundingBox())!
-    // Same grid row (same y), side by side (different x) — 2 columns.
+    const box3 = (await rows.nth(2).boundingBox())!
+    // Same grid row (same y), side by side (increasing x) — 3 columns, and
+    // none of them overflow past the next one's start (the min-width: auto
+    // default on grid items used to make each row wider than its column,
+    // overlapping the next one instead of fitting neatly beside it).
     expect(Math.abs(box1.y - box2.y)).toBeLessThan(2)
-    expect(box2.x).toBeGreaterThan(box1.x)
+    expect(Math.abs(box2.y - box3.y)).toBeLessThan(2)
+    expect(box2.x).toBeGreaterThanOrEqual(box1.x + box1.width)
+    expect(box3.x).toBeGreaterThanOrEqual(box2.x + box2.width)
 
     await page.setViewportSize({ width: 480, height: 1000 })
     await page.waitForTimeout(200)

@@ -118,11 +118,21 @@ const PREVIEW_DEBOUNCE_MS = 300
       }
       .step-list {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        /* Explicit column counts per breakpoint rather than
+           repeat(auto-fill, minmax(...)): the page content is capped around
+           960px (form-page-shell contentWidth="default"), and auto-fill's
+           "largest non-flexible track size" rule under-counts columns at
+           that width — it rendered only 2 huge, mostly-empty cards instead
+           of 3 snug ones. Fixed steps avoid that miscount. */
+        grid-template-columns: 1fr;
         gap: 12px;
         align-items: start;
       }
       .step-row {
+        /* Grid items default to min-width: auto, refusing to shrink below
+           their content's intrinsic min-content size — without this the row
+           overflowed its assigned 1fr column instead of fitting it. */
+        min-width: 0;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -228,6 +238,16 @@ const PREVIEW_DEBOUNCE_MS = 300
         margin-top: 8px;
         padding-top: 16px;
         border-top: 1px solid var(--surface-border);
+      }
+      @media (min-width: 600px) {
+        .step-list {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (min-width: 1024px) {
+        .step-list {
+          grid-template-columns: repeat(3, 1fr);
+        }
       }
       @media (max-width: 767px) {
         .form-actions {
