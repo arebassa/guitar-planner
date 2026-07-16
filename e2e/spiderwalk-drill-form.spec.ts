@@ -336,6 +336,32 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     await expect(barNumbers).toHaveText(['1  ', '2  ', '3  '])
   })
 
+  test('adding a step settles to a stable size instead of endlessly resizing', async ({ page }) => {
+    // Regression check: a resize-driven re-render used to shrink
+    // .preview-container to its measured content width, which changed the
+    // wrap's height, which the same ResizeObserver was watching — each
+    // resize scheduled another render, which shrank it again, forever. That
+    // showed up as the whole preview visibly resizing/"vibrating" every time
+    // a step was added. The observer must ignore height-only changes and
+    // only react to real width changes, so the size settles once and stays put.
+    await page.setViewportSize({ width: 700, height: 900 })
+    await page.goto('/library/spiderwalk-drills/new')
+    for (let i = 0; i < 16; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
+    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+
+    const heights: number[] = []
+    for (let i = 0; i < 8; i++) {
+      await page.waitForTimeout(500)
+      const h = await page
+        .locator('.preview-container-wrap')
+        .evaluate((el) => el.getBoundingClientRect().height)
+      heights.push(Math.round(h))
+    }
+    expect(new Set(heights.slice(-4)).size).toBe(1)
+  })
+
   test('creating a drill through the real form saves it and lands back on the list', async ({
     page,
   }) => {
