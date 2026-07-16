@@ -14,6 +14,7 @@ import { FretboardSweepExerciseFormComponent } from './forms/fretboard-sweep-exe
 import { DegreeChangesExerciseFormComponent } from './forms/degree-changes-exercise-form.component'
 import { SightReadingExerciseFormComponent } from './forms/sight-reading-exercise-form.component'
 import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form.component'
+import { SpiderwalkExerciseFormComponent } from './forms/spiderwalk-exercise-form.component'
 import type { Exercise } from '../../domain/exercise'
 
 const KNOWN_TYPES = new Set([
@@ -28,6 +29,7 @@ const KNOWN_TYPES = new Set([
   'degree_changes',
   'sight_reading',
   'guitar_pro',
+  'spiderwalk',
 ])
 
 @Component({
@@ -47,6 +49,7 @@ const KNOWN_TYPES = new Set([
     DegreeChangesExerciseFormComponent,
     SightReadingExerciseFormComponent,
     GuitarProExerciseFormComponent,
+    SpiderwalkExerciseFormComponent,
   ],
   template: `
     @if (loading()) {
@@ -95,6 +98,9 @@ const KNOWN_TYPES = new Set([
         }
         @case ('guitar_pro') {
           <app-guitar-pro-exercise-form [exerciseInput]="exercise()" />
+        }
+        @case ('spiderwalk') {
+          <app-spiderwalk-exercise-form [exerciseInput]="exercise()" />
         }
       }
     }

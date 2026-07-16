@@ -1,0 +1,768 @@
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  OnInit,
+  Output,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core'
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms'
+import { FormsModule } from '@angular/forms'
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop'
+import { TranslatePipe, TranslateService } from '@ngx-translate/core'
+import { InputText } from 'primeng/inputtext'
+import { InputNumber, type InputNumberInputEvent } from 'primeng/inputnumber'
+import { Select } from 'primeng/select'
+import { SelectButton } from 'primeng/selectbutton'
+import { Button } from 'primeng/button'
+import { Tooltip } from 'primeng/tooltip'
+import { Message } from 'primeng/message'
+import { ProgressSpinner } from 'primeng/progressspinner'
+import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
+import {
+  ALPHATAB_WORKER_SCRIPT,
+  ALPHATAB_WORKLET_SCRIPT,
+  ALPHATAB_FONT_DIRECTORY,
+  ALPHATAB_SOUNDFONT,
+} from '../shared/alphatab-assets'
+import { buildSpiderwalkScore } from '../shared/spiderwalk-score-builder'
+import {
+  EXECUTION_TECHNIQUES,
+  type SpiderwalkDrill,
+  type SpiderwalkStep,
+  type ExecutionTechnique,
+} from '../../domain/spiderwalk-drill'
+
+export interface SpiderwalkDrillFormValue {
+  name: string
+  defaultTechnique: ExecutionTechnique
+  steps: SpiderwalkStep[]
+}
+
+const PREVIEW_TEMPO = 60
+const PREVIEW_DEBOUNCE_MS = 300
+
+@Component({
+  selector: 'app-spiderwalk-drill-form',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    DragDropModule,
+    TranslatePipe,
+    InputText,
+    InputNumber,
+    Select,
+    SelectButton,
+    Button,
+    Tooltip,
+    Message,
+    ProgressSpinner,
+    ValidationSummaryComponent,
+  ],
+  styles: [
+    `
+      .spiderwalk-drill-form {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .form-label {
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--text-color-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .error-text {
+        color: var(--danger-color);
+        font-size: var(--text-sm);
+        margin-top: 2px;
+      }
+      .help-text {
+        font-size: var(--text-sm);
+        color: var(--text-color-secondary);
+        margin: 0;
+        font-style: italic;
+      }
+      .section-title {
+        font-size: var(--text-lg);
+        font-weight: 700;
+        color: var(--text-color);
+        margin: 0 0 12px;
+      }
+      .section-card {
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        padding: 16px;
+      }
+      .steps-preview-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .steps-editor {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .step-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .step-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        padding: 8px 12px;
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        background: var(--surface-card);
+        flex-wrap: wrap;
+      }
+      .step-drag-handle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 36px;
+        color: var(--text-color-secondary);
+        cursor: grab;
+      }
+      .step-field {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .step-field-label {
+        font-size: var(--text-xs);
+        color: var(--text-color-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .step-input {
+        width: 90px;
+      }
+      .step-field--technique {
+        min-width: 160px;
+      }
+      .step-technique-select {
+        width: 160px;
+      }
+      .add-step-row {
+        display: flex;
+        margin-top: 4px;
+      }
+      .preview-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        background: var(--surface-card);
+        padding: 16px;
+      }
+      .preview-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .preview-toolbar-actions {
+        display: flex;
+        gap: 4px;
+      }
+      .preview-container-wrap {
+        position: relative;
+        min-height: 200px;
+      }
+      .preview-container {
+        width: 100%;
+        min-height: 200px;
+        overflow-x: auto;
+        background: #fff;
+        border-radius: 4px;
+      }
+      .preview-spinner {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+      .form-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 8px;
+        padding-top: 16px;
+        border-top: 1px solid var(--surface-border);
+      }
+      @media (min-width: 1024px) {
+        .steps-preview-grid {
+          grid-template-columns: 1.2fr 1fr;
+        }
+        .step-row {
+          flex-wrap: nowrap;
+        }
+      }
+      @media (max-width: 767px) {
+        .form-actions {
+          flex-direction: column-reverse;
+          align-items: stretch;
+        }
+      }
+    `,
+  ],
+  template: `
+    <div class="spiderwalk-drill-form" [formGroup]="form">
+      <!-- Nombre -->
+      <div class="section-card">
+        <h2 class="section-title">{{ 'library.spiderwalk_drill.section.name' | translate }}</h2>
+        <div class="form-field">
+          <label class="form-label" for="drill-name">{{
+            'library.spiderwalk_drill.field.name' | translate
+          }}</label>
+          <input
+            pInputText
+            id="drill-name"
+            formControlName="name"
+            style="width:100%"
+            [placeholder]="'library.spiderwalk_drill.field.name_placeholder' | translate"
+            (blur)="isTouched.set(true)"
+          />
+          @if (isTouched() && form.controls.name.invalid) {
+            <span class="error-text">{{
+              'validation.spiderwalk_drill.name_required' | translate
+            }}</span>
+          }
+        </div>
+      </div>
+
+      <!-- Técnica por defecto -->
+      <div class="section-card">
+        <h2 class="section-title">
+          {{ 'library.spiderwalk_drill.section.default_technique' | translate }}
+        </h2>
+        <div class="form-field">
+          <label class="form-label">{{
+            'library.spiderwalk_drill.field.default_technique' | translate
+          }}</label>
+          <p-selectbutton
+            [options]="defaultTechniqueOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="defaultTechnique()"
+            [ngModelOptions]="{ standalone: true }"
+            [allowEmpty]="false"
+            [disabled]="readOnly"
+            (onChange)="setDefaultTechnique($event.value)"
+          />
+        </div>
+      </div>
+
+      <!-- Steps + Preview -->
+      <div class="section-card">
+        <h2 class="section-title">{{ 'library.spiderwalk_drill.section.steps' | translate }}</h2>
+
+        <div class="steps-preview-grid">
+          <!-- Editor de steps -->
+          <div class="steps-editor">
+            @if (steps().length === 0) {
+              <p class="help-text">{{ 'library.spiderwalk_drill.field.no_steps' | translate }}</p>
+            }
+
+            <div class="step-list" cdkDropList (cdkDropListDropped)="onStepDropped($event)">
+              @for (step of steps(); track $index; let i = $index) {
+                <div class="step-row" cdkDrag [cdkDragDisabled]="readOnly">
+                  <div
+                    class="step-drag-handle"
+                    cdkDragHandle
+                    [attr.aria-label]="'library.spiderwalk_drill.step.reorder' | translate"
+                  >
+                    <i class="pi pi-bars"></i>
+                  </div>
+
+                  <div class="step-field">
+                    <label class="step-field-label">{{
+                      'library.spiderwalk_drill.step.finger' | translate
+                    }}</label>
+                    <p-inputnumber
+                      [ngModel]="step.finger"
+                      [ngModelOptions]="{ standalone: true }"
+                      [min]="1"
+                      [max]="4"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      [step]="1"
+                      styleClass="step-input"
+                      [disabled]="readOnly"
+                      (onInput)="onStepFieldChange(i, 'finger', $event)"
+                    />
+                  </div>
+
+                  <div class="step-field">
+                    <label class="step-field-label">{{
+                      'library.spiderwalk_drill.step.fret' | translate
+                    }}</label>
+                    <p-inputnumber
+                      [ngModel]="step.fret"
+                      [ngModelOptions]="{ standalone: true }"
+                      [min]="1"
+                      [max]="22"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      [step]="1"
+                      styleClass="step-input"
+                      [disabled]="readOnly"
+                      (onInput)="onStepFieldChange(i, 'fret', $event)"
+                    />
+                  </div>
+
+                  <div class="step-field">
+                    <label class="step-field-label">{{
+                      'library.spiderwalk_drill.step.string' | translate
+                    }}</label>
+                    <p-inputnumber
+                      [ngModel]="step.string"
+                      [ngModelOptions]="{ standalone: true }"
+                      [min]="1"
+                      [max]="6"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      [step]="1"
+                      styleClass="step-input"
+                      [disabled]="readOnly"
+                      (onInput)="onStepFieldChange(i, 'string', $event)"
+                    />
+                  </div>
+
+                  <div class="step-field step-field--technique">
+                    <label class="step-field-label">{{
+                      'library.spiderwalk_drill.step.technique' | translate
+                    }}</label>
+                    <p-select
+                      [options]="stepTechniqueOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      [ngModel]="step.technique"
+                      [ngModelOptions]="{ standalone: true }"
+                      styleClass="step-technique-select"
+                      [disabled]="readOnly"
+                      (onChange)="onStepTechniqueChange(i, $event.value)"
+                    />
+                  </div>
+
+                  @if (!readOnly) {
+                    <p-button
+                      [text]="true"
+                      severity="secondary"
+                      size="small"
+                      icon="pi pi-copy"
+                      [ariaLabel]="'library.spiderwalk_drill.step.duplicate' | translate"
+                      [pTooltip]="'library.spiderwalk_drill.step.duplicate' | translate"
+                      tooltipPosition="top"
+                      (onClick)="duplicateStep(i)"
+                    />
+                    <p-button
+                      [text]="true"
+                      severity="secondary"
+                      size="small"
+                      icon="pi pi-times"
+                      [ariaLabel]="'library.spiderwalk_drill.step.remove' | translate"
+                      [pTooltip]="'library.spiderwalk_drill.step.remove' | translate"
+                      tooltipPosition="top"
+                      (onClick)="removeStep(i)"
+                    />
+                  }
+                </div>
+              }
+            </div>
+
+            @if (!readOnly) {
+              <div class="add-step-row">
+                <p-button
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  [label]="'library.spiderwalk_drill.step.add' | translate"
+                  icon="pi pi-plus"
+                  (onClick)="addStep()"
+                />
+              </div>
+            }
+
+            @if (isTouched() && steps().length === 0) {
+              <span class="error-text">{{
+                'validation.spiderwalk_drill.steps_required' | translate
+              }}</span>
+            }
+          </div>
+
+          <!-- Preview AlphaTab -->
+          <div class="preview-panel">
+            <div class="preview-toolbar">
+              <p-selectbutton
+                [options]="displayModeOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="displayMode()"
+                [ngModelOptions]="{ standalone: true }"
+                [allowEmpty]="false"
+                (onChange)="setDisplayMode($event.value)"
+              />
+
+              <div class="preview-toolbar-actions">
+                <p-button
+                  [text]="true"
+                  size="small"
+                  [icon]="isPlaying() ? 'pi pi-pause' : 'pi pi-play'"
+                  [ariaLabel]="
+                    (isPlaying()
+                      ? 'library.spiderwalk_drill.preview.pause'
+                      : 'library.spiderwalk_drill.preview.play'
+                    ) | translate
+                  "
+                  [pTooltip]="
+                    (isPlaying()
+                      ? 'library.spiderwalk_drill.preview.pause'
+                      : 'library.spiderwalk_drill.preview.play'
+                    ) | translate
+                  "
+                  tooltipPosition="top"
+                  [disabled]="steps().length === 0"
+                  (onClick)="togglePlayPause()"
+                />
+                <p-button
+                  [text]="true"
+                  size="small"
+                  [icon]="isMuted() ? 'pi pi-volume-off' : 'pi pi-volume-up'"
+                  [ariaLabel]="
+                    (isMuted()
+                      ? 'library.spiderwalk_drill.preview.unmute'
+                      : 'library.spiderwalk_drill.preview.mute'
+                    ) | translate
+                  "
+                  [pTooltip]="
+                    (isMuted()
+                      ? 'library.spiderwalk_drill.preview.unmute'
+                      : 'library.spiderwalk_drill.preview.mute'
+                    ) | translate
+                  "
+                  tooltipPosition="top"
+                  (onClick)="toggleMute()"
+                />
+              </div>
+            </div>
+
+            @if (steps().length === 0) {
+              <p-message severity="info">
+                {{ 'library.spiderwalk_drill.preview.empty' | translate }}
+              </p-message>
+            } @else if (previewError()) {
+              <p-message severity="error">
+                {{ 'library.spiderwalk_drill.preview.error' | translate }}
+              </p-message>
+            } @else {
+              <div class="preview-container-wrap">
+                @if (previewLoading()) {
+                  <p-progressspinner [strokeWidth]="'3'" styleClass="preview-spinner" />
+                }
+                <div #previewContainer class="preview-container"></div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <app-validation-summary
+        [items]="pendingValidations()"
+        [visible]="isTouched() && !canSave()"
+      />
+
+      @if (!readOnly) {
+        <div class="form-actions">
+          <p-button
+            severity="secondary"
+            [label]="'action.cancel' | translate"
+            (onClick)="cancelled.emit()"
+          />
+          <span [pTooltip]="firstValidationMsg()" tooltipPosition="top">
+            <p-button
+              [label]="'action.save' | translate"
+              [loading]="saving"
+              [disabled]="!canSave()"
+              (onClick)="onSave()"
+            />
+          </span>
+        </div>
+      }
+    </div>
+  `,
+})
+export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
+  @Input() initialValue: SpiderwalkDrill | null = null
+  @Input() saving = false
+  @Input() readOnly = false
+  @Output() formSaved = new EventEmitter<SpiderwalkDrillFormValue>()
+  @Output() cancelled = new EventEmitter<void>()
+
+  @ViewChild('previewContainer') private previewContainer?: ElementRef<HTMLDivElement>
+
+  private readonly t = inject(TranslateService)
+
+  readonly form = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(1)],
+    }),
+  })
+
+  readonly defaultTechnique = signal<ExecutionTechnique>('free_picking')
+  readonly steps = signal<SpiderwalkStep[]>([])
+  readonly isTouched = signal(false)
+
+  readonly displayMode = signal<'score' | 'tab' | 'scoretab'>('tab')
+  readonly isPlaying = signal(false)
+  readonly isMuted = signal(false)
+  readonly previewLoading = signal(true)
+  readonly previewError = signal(false)
+
+  readonly defaultTechniqueOptions = EXECUTION_TECHNIQUES.map((value) => ({
+    value,
+    label: this.t.instant(`library.spiderwalk_drill.technique.${value}`),
+  }))
+
+  readonly stepTechniqueOptions = [
+    { value: null, label: this.t.instant('library.spiderwalk_drill.technique.inherit') },
+    ...this.defaultTechniqueOptions,
+  ]
+
+  readonly displayModeOptions = [
+    { value: 'tab', label: this.t.instant('library.spiderwalk_drill.display.tab') },
+    { value: 'score', label: this.t.instant('library.spiderwalk_drill.display.score') },
+    { value: 'scoretab', label: this.t.instant('library.spiderwalk_drill.display.scoretab') },
+  ]
+
+  readonly pendingValidations = computed<ValidationItem[]>(() => {
+    if (!this.isTouched()) return []
+    const items: ValidationItem[] = []
+    if (!this.form.controls.name.value?.trim())
+      items.push({ key: 'validation.spiderwalk_drill.name_required', fieldId: 'drill-name' })
+    if (this.steps().length === 0)
+      items.push({ key: 'validation.spiderwalk_drill.steps_required', fieldId: '' })
+    return items
+  })
+
+  // `steps()` (a signal) must be read unconditionally, before combining with
+  // `form.valid` (a plain, non-signal getter) — if `form.valid` were read
+  // first via `&&` and happened to be false on the very first evaluation
+  // (e.g. an empty form), the short-circuit would skip calling `steps()`
+  // entirely, so it would never be registered as a tracked dependency and
+  // this computed would cache `false` forever, never re-evaluating even
+  // after steps are added.
+  readonly canSave = computed(() => {
+    const hasSteps = this.steps().length > 0
+    return this.form.valid && hasSteps
+  })
+
+  private renderDebounceRef: ReturnType<typeof setTimeout> | null = null
+  private api?: import('@coderline/alphatab').AlphaTabApi
+  private alphaTabModule?: typeof import('@coderline/alphatab')
+
+  firstValidationMsg(): string | undefined {
+    const key = this.pendingValidations()[0]?.key
+    return key ? this.t.instant(key) : undefined
+  }
+
+  ngOnInit(): void {
+    if (this.initialValue) {
+      this.form.patchValue({ name: this.initialValue.name })
+      this.defaultTechnique.set(this.initialValue.defaultTechnique)
+      this.steps.set([...this.initialValue.steps])
+    }
+    if (this.readOnly) this.form.disable({ emitEvent: false })
+    void this.initAlphaTab()
+  }
+
+  ngOnDestroy(): void {
+    if (this.renderDebounceRef) clearTimeout(this.renderDebounceRef)
+    this.api?.destroy()
+  }
+
+  private async initAlphaTab(): Promise<void> {
+    try {
+      const alphaTab = await import('@coderline/alphatab')
+      this.alphaTabModule = alphaTab
+
+      alphaTab.Environment.initializeMain(
+        (_settings, nameHint) =>
+          new Worker(ALPHATAB_WORKER_SCRIPT, { type: 'module', name: nameHint }),
+        (context) => context.audioWorklet.addModule(ALPHATAB_WORKLET_SCRIPT),
+      )
+
+      const api = new alphaTab.AlphaTabApi(this.previewContainer!.nativeElement, {
+        core: { fontDirectory: ALPHATAB_FONT_DIRECTORY, useWorkers: true },
+        player: {
+          playerMode: alphaTab.PlayerMode.EnabledSynthesizer,
+          soundFont: ALPHATAB_SOUNDFONT,
+          outputMode: alphaTab.PlayerOutputMode.WebAudioScriptProcessor,
+        },
+        display: { staveProfile: alphaTab.StaveProfile.Tab },
+      })
+      this.api = api
+      api.error.on(() => this.previewError.set(true))
+      api.renderFinished.on(() => this.previewLoading.set(false))
+      api.playerStateChanged.on((e) => {
+        this.isPlaying.set(e.state === alphaTab.synth.PlayerState.Playing)
+      })
+
+      if (this.steps().length > 0) this.renderPreview()
+    } catch {
+      this.previewError.set(true)
+    }
+  }
+
+  private renderPreview(): void {
+    if (!this.api || !this.alphaTabModule) return
+    if (this.steps().length === 0) return
+    this.previewLoading.set(true)
+    const { score } = buildSpiderwalkScore(
+      this.steps(),
+      this.defaultTechnique(),
+      PREVIEW_TEMPO,
+      this.alphaTabModule,
+    )
+    this.api.renderScore(score, [0])
+  }
+
+  private scheduleRenderPreview(): void {
+    if (this.renderDebounceRef) clearTimeout(this.renderDebounceRef)
+    this.renderDebounceRef = setTimeout(() => this.renderPreview(), PREVIEW_DEBOUNCE_MS)
+  }
+
+  addStep(): void {
+    if (this.readOnly) return
+    const current = this.steps()
+    const last = current[current.length - 1]
+    const newStep: SpiderwalkStep = last
+      ? {
+          finger: (last.finger % 4) + 1,
+          fret: last.fret + 1,
+          string: last.string,
+          technique: null,
+        }
+      : { finger: 1, fret: 1, string: 6, technique: null }
+    this.steps.set([...current, newStep])
+    this.isTouched.set(true)
+    this.scheduleRenderPreview()
+  }
+
+  duplicateStep(index: number): void {
+    if (this.readOnly) return
+    const current = this.steps()
+    const copy = { ...current[index] }
+    const next = [...current.slice(0, index + 1), copy, ...current.slice(index + 1)]
+    this.steps.set(next)
+    this.isTouched.set(true)
+    this.scheduleRenderPreview()
+  }
+
+  removeStep(index: number): void {
+    if (this.readOnly) return
+    this.steps.set(this.steps().filter((_, i) => i !== index))
+    this.isTouched.set(true)
+    this.scheduleRenderPreview()
+  }
+
+  onStepFieldChange(
+    index: number,
+    field: 'finger' | 'fret' | 'string',
+    event: InputNumberInputEvent,
+  ): void {
+    if (this.readOnly) return
+    const value = typeof event.value === 'number' ? event.value : null
+    if (value === null) return
+    this.steps.update((s) => {
+      const copy = [...s]
+      copy[index] = { ...copy[index], [field]: value }
+      return copy
+    })
+    this.isTouched.set(true)
+    this.scheduleRenderPreview()
+  }
+
+  onStepTechniqueChange(index: number, technique: ExecutionTechnique | null): void {
+    if (this.readOnly) return
+    this.steps.update((s) => {
+      const copy = [...s]
+      copy[index] = { ...copy[index], technique }
+      return copy
+    })
+    this.isTouched.set(true)
+    this.scheduleRenderPreview()
+  }
+
+  onStepDropped(event: CdkDragDrop<SpiderwalkStep[]>): void {
+    if (this.readOnly) return
+    this.steps.update((s) => {
+      const copy = [...s]
+      moveItemInArray(copy, event.previousIndex, event.currentIndex)
+      return copy
+    })
+    this.isTouched.set(true)
+    this.scheduleRenderPreview()
+  }
+
+  setDefaultTechnique(value: ExecutionTechnique): void {
+    if (this.readOnly) return
+    this.defaultTechnique.set(value)
+    this.isTouched.set(true)
+    this.scheduleRenderPreview()
+  }
+
+  setDisplayMode(mode: 'score' | 'tab' | 'scoretab'): void {
+    this.displayMode.set(mode)
+    if (!this.api || !this.alphaTabModule) return
+    const alphaTab = this.alphaTabModule
+    const profile = {
+      tab: alphaTab.StaveProfile.Tab,
+      score: alphaTab.StaveProfile.Score,
+      scoretab: alphaTab.StaveProfile.ScoreTab,
+    }[mode]
+    this.api.settings.display.staveProfile = profile
+    this.api.updateSettings()
+    this.api.render()
+  }
+
+  togglePlayPause(): void {
+    this.api?.playPause()
+  }
+
+  toggleMute(): void {
+    this.isMuted.update((v) => !v)
+    if (this.api) this.api.masterVolume = this.isMuted() ? 0 : 1
+  }
+
+  onSave(): void {
+    if (this.readOnly) return
+    this.isTouched.set(true)
+    if (!this.canSave()) return
+    this.formSaved.emit({
+      name: this.form.controls.name.value.trim(),
+      defaultTechnique: this.defaultTechnique(),
+      steps: this.steps(),
+    })
+  }
+}

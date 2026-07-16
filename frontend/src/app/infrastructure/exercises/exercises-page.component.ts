@@ -441,6 +441,7 @@ export class ExercisesPageComponent implements OnInit {
     { value: 'degree_changes', labelKey: 'exercise.type_degree_changes', icon: 'pi-sitemap' },
     { value: 'sight_reading', labelKey: 'exercise.type_sight_reading', icon: 'pi-align-left' },
     { value: 'guitar_pro', labelKey: 'exercise.type_guitar_pro', icon: 'pi-file' },
+    { value: 'spiderwalk', labelKey: 'exercise.type_spiderwalk', icon: 'pi-directions' },
   ]
 
   readonly priorityOptions: {

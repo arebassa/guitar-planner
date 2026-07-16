@@ -19,6 +19,12 @@ import { Slider, type SliderSlideEndEvent } from 'primeng/slider'
 import { Tooltip } from 'primeng/tooltip'
 import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import {
+  ALPHATAB_WORKER_SCRIPT,
+  ALPHATAB_WORKLET_SCRIPT,
+  ALPHATAB_FONT_DIRECTORY,
+  ALPHATAB_SOUNDFONT,
+} from '../shared/alphatab-assets'
+import {
   DEFAULT_GUITAR_PRO_DISPLAY,
   type ExecutionKeybindings,
   type GuitarProDisplayPreferences,
@@ -42,9 +48,6 @@ export interface GuitarProPayloadV1 {
 
 const PLAYBACK_SPEEDS = [50, 75, 100, 125] as const
 type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number]
-
-const WORKER_SCRIPT = '/assets/alphatab/alphaTab.worker.mjs'
-const WORKLET_SCRIPT = '/assets/alphatab/alphaTab.worklet.mjs'
 
 const HEATMAP_STRINGS = [1, 2, 3, 4, 5, 6]
 const HEATMAP_MIN_FRET_TO = 12
@@ -595,18 +598,19 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
       // not resolve correctly under Angular's esbuild-based bundler — point
       // it explicitly at the assets copied via angular.json instead.
       alphaTab.Environment.initializeMain(
-        (_settings, nameHint) => new Worker(WORKER_SCRIPT, { type: 'module', name: nameHint }),
-        (context) => context.audioWorklet.addModule(WORKLET_SCRIPT),
+        (_settings, nameHint) =>
+          new Worker(ALPHATAB_WORKER_SCRIPT, { type: 'module', name: nameHint }),
+        (context) => context.audioWorklet.addModule(ALPHATAB_WORKLET_SCRIPT),
       )
 
       const api = new alphaTab.AlphaTabApi(this.container!.nativeElement, {
         core: {
-          fontDirectory: '/assets/alphatab/font/',
+          fontDirectory: ALPHATAB_FONT_DIRECTORY,
           useWorkers: true,
         },
         player: {
           playerMode: alphaTab.PlayerMode.EnabledSynthesizer,
-          soundFont: '/assets/alphatab/soundfont/sonivox.sf2',
+          soundFont: ALPHATAB_SOUNDFONT,
           outputMode: alphaTab.PlayerOutputMode.WebAudioScriptProcessor,
         },
       })

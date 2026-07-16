@@ -262,6 +262,7 @@
     "type_degree_changes": "Grados de escala",
     "type_sight_reading": "Lectura a primera vista",
     "type_guitar_pro": "Guitar Pro",
+    "type_spiderwalk": "Spiderwalk",
     "type_not_supported": "Tipo de ejercicio no soportado",
     "form_coming_soon": "Formulario en construcción",
     "not_found": "Ejercicio no encontrado",
@@ -276,6 +277,7 @@
     "type_desc_degree_changes": "Recuerda qué acorde corresponde a cada grado diatónico",
     "type_desc_sight_reading": "Lee y toca notas en el pentagrama sobre una posición de escala",
     "type_desc_guitar_pro": "Importa un archivo Guitar Pro y practica con tablatura y reproducción",
+    "type_desc_spiderwalk": "Independencia de dedos con un patrón de steps definido",
     "sight_reading": {
       "new_title": "Nuevo ejercicio — Lectura a primera vista",
       "section": {
@@ -398,6 +400,31 @@
         "allowed_notes": "Notas",
         "timer": "Timer",
         "note_count": "Notas por sesión"
+      }
+    },
+    "spiderwalk": {
+      "new_title": "Nuevo ejercicio — Spiderwalk",
+      "section_config": "Configuración del drill",
+      "drill_label": "Spiderwalk Drill",
+      "drill_placeholder": "Selecciona un spiderwalk",
+      "new_drill": "Nuevo spiderwalk",
+      "edit_drill": "Editar drill",
+      "summary": {
+        "default_technique": "Técnica por defecto",
+        "fret_range": "Trastes",
+        "string_count": "Cuerdas",
+        "step_count": "Steps"
+      },
+      "execution": {
+        "drill_load_error": "Error al cargar el spiderwalk",
+        "render_error": "Error al renderizar la partitura",
+        "display": {
+          "tab": "Tablatura",
+          "score": "Pentagrama",
+          "scoretab": "Ambos"
+        },
+        "show_fretboard": "Mostrar mástil",
+        "hide_fretboard": "Ocultar mástil"
       }
     },
     "fretboard_notes": {
@@ -1194,6 +1221,82 @@
         "beats_hint": "Usa el BPM del ejercicio. A 60 BPM con 4 tiempos, cada acorde dura 4 s."
       }
     },
+    "spiderwalk_drill": {
+      "title": "Spiderwalk Drills",
+      "subtitle": "Patrones de independencia de dedos definidos como steps",
+      "new": "Nuevo spiderwalk",
+      "new_title": "Nuevo spiderwalk",
+      "view_title": "Ver spiderwalk",
+      "edit_title": "Editar spiderwalk",
+      "search_placeholder": "Buscar spiderwalk...",
+      "empty": "No hay spiderwalks. Crea el primero.",
+      "empty_filtered": "No hay spiderwalks que coincidan con los filtros.",
+      "load_error": "Error al cargar el spiderwalk",
+      "save_error": "Error al guardar el spiderwalk",
+      "duplicate_prefix": "Copia de",
+      "duplicate_error": "Error al duplicar el spiderwalk",
+      "delete_confirm": "¿Eliminar el drill «{{name}}»?",
+      "delete_error": "Error al eliminar el spiderwalk",
+      "strings_label": "cuerdas",
+      "steps_label": "steps",
+      "section": {
+        "name": "Nombre",
+        "default_technique": "Técnica por defecto",
+        "steps": "Steps"
+      },
+      "filter": {
+        "clear": "Limpiar filtros",
+        "technique": "Técnica por defecto",
+        "fret_range": "Rango de trastes",
+        "fret_bucket": {
+          "low": "Trastes bajos (1–5)",
+          "mid": "Trastes medios (6–12)",
+          "high": "Trastes altos (13–22)"
+        },
+        "string_count": "Cuerdas distintas",
+        "string_bucket": {
+          "12": "1–2 cuerdas",
+          "34": "3–4 cuerdas",
+          "56": "5–6 cuerdas"
+        }
+      },
+      "technique": {
+        "hammer_on": "Hammer-on",
+        "pull_off": "Pull-off",
+        "alternate_picking": "Alternate picking",
+        "free_picking": "Picado libre",
+        "inherit": "Por defecto del drill"
+      },
+      "display": {
+        "tab": "Tablatura",
+        "score": "Pentagrama",
+        "scoretab": "Ambos"
+      },
+      "field": {
+        "name": "Nombre",
+        "name_placeholder": "Ej: Araña cromática 1-4",
+        "default_technique": "Técnica por defecto",
+        "no_steps": "Añade al menos un step para definir el patrón."
+      },
+      "step": {
+        "finger": "Dedo",
+        "fret": "Traste",
+        "string": "Cuerda",
+        "technique": "Técnica",
+        "reorder": "Arrastrar para reordenar",
+        "duplicate": "Duplicar step",
+        "remove": "Eliminar step",
+        "add": "Añadir step"
+      },
+      "preview": {
+        "play": "Reproducir",
+        "pause": "Pausar",
+        "mute": "Silenciar",
+        "unmute": "Activar sonido",
+        "empty": "Añade steps para ver el preview",
+        "error": "Error al renderizar el preview"
+      }
+    },
     "sweep_drill": {
       "title": "Sweep Drills",
       "subtitle": "Configuraciones para practicar la localización de notas en todas las cuerdas",
@@ -1479,6 +1582,11 @@
       "sequence_length": "La longitud mínima es 2 acordes",
       "beats_per_chord": "El mínimo de tiempos por acorde es 1",
       "drill_required": "Selecciona un degrees drill"
+    },
+    "spiderwalk_drill": {
+      "name_required": "El nombre es obligatorio",
+      "steps_required": "Añade al menos un step",
+      "drill_required": "Selecciona un spiderwalk"
     },
     "sight_reading": {
       "scale_required": "Selecciona una escala",

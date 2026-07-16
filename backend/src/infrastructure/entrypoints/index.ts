@@ -81,6 +81,7 @@ import { DegreeChangesExerciseTypePlugin } from '../adapters/exercise-type/degre
 import { SightReadingExerciseTypePlugin } from '../adapters/exercise-type/sight-reading-exercise-type.plugin.js'
 import { ScalesExerciseTypePlugin } from '../adapters/exercise-type/scales-exercise-type.plugin.js'
 import { GuitarProExerciseTypePlugin } from '../adapters/exercise-type/guitar-pro-exercise-type.plugin.js'
+import { SpiderwalkExerciseTypePlugin } from '../adapters/exercise-type/spiderwalk-exercise-type.plugin.js'
 import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
 import { FreeCriterionPlugin } from '../adapters/success-criterion/free-criterion.plugin.js'
 import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
@@ -148,6 +149,13 @@ import { UpdateDegreesDrill } from '../../application/usecases/UpdateDegreesDril
 import { DeleteDegreesDrill } from '../../application/usecases/DeleteDegreesDrill.js'
 import { ListDegreesDrills } from '../../application/usecases/ListDegreesDrills.js'
 import { GetDegreesDrill } from '../../application/usecases/GetDegreesDrill.js'
+import { registerSpiderwalkDrillRoutes } from './routes/spiderwalk-drill.routes.js'
+import { DatabaseSpiderwalkDrillAdapter } from '../adapters/spiderwalk-drill/database-spiderwalk-drill.adapter.js'
+import { CreateSpiderwalkDrill } from '../../application/usecases/CreateSpiderwalkDrill.js'
+import { UpdateSpiderwalkDrill } from '../../application/usecases/UpdateSpiderwalkDrill.js'
+import { DeleteSpiderwalkDrill } from '../../application/usecases/DeleteSpiderwalkDrill.js'
+import { ListSpiderwalkDrills } from '../../application/usecases/ListSpiderwalkDrills.js'
+import { GetSpiderwalkDrill } from '../../application/usecases/GetSpiderwalkDrill.js'
 import { registerBookReferenceRoutes } from './routes/book-reference.routes.js'
 import { DatabaseBookAdapter } from '../adapters/book/database-book.adapter.js'
 import { DatabaseBookReferenceAdapter } from '../adapters/book/database-book-reference.adapter.js'
@@ -204,6 +212,7 @@ const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
 const sweepDrillRepo = new DatabaseSweepDrillAdapter(prisma)
 const degreesDrillRepo = new DatabaseDegreesDrillAdapter(prisma)
+const spiderwalkDrillRepo = new DatabaseSpiderwalkDrillAdapter(prisma)
 const scaleRepo = new DatabaseScaleAdapter(prisma)
 const scaleTypeRepo = new DatabaseScaleTypeAdapter(prisma)
 
@@ -222,6 +231,7 @@ exerciseTypeRegistry.register(new DegreeChangesExerciseTypePlugin())
 exerciseTypeRegistry.register(new SightReadingExerciseTypePlugin())
 exerciseTypeRegistry.register(new ScalesExerciseTypePlugin())
 exerciseTypeRegistry.register(new GuitarProExerciseTypePlugin())
+exerciseTypeRegistry.register(new SpiderwalkExerciseTypePlugin())
 
 const criterionRegistry = new SuccessCriterionRegistryAdapter()
 criterionRegistry.register(new FreeCriterionPlugin())
@@ -393,6 +403,14 @@ registerDegreesDrillRoutes(app, {
   delete: new DeleteDegreesDrill(degreesDrillRepo),
   getAll: new ListDegreesDrills(degreesDrillRepo),
   getOne: new GetDegreesDrill(degreesDrillRepo),
+})
+
+registerSpiderwalkDrillRoutes(app, {
+  create: new CreateSpiderwalkDrill(spiderwalkDrillRepo),
+  update: new UpdateSpiderwalkDrill(spiderwalkDrillRepo),
+  delete: new DeleteSpiderwalkDrill(spiderwalkDrillRepo),
+  getAll: new ListSpiderwalkDrills(spiderwalkDrillRepo),
+  getOne: new GetSpiderwalkDrill(spiderwalkDrillRepo),
 })
 
 registerScaleTypeRoutes(app, {

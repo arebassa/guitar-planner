@@ -76,6 +76,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_guitar_pro',
     descKey: 'exercise.type_desc_guitar_pro',
   },
+  {
+    type: 'spiderwalk',
+    icon: 'pi pi-directions',
+    labelKey: 'exercise.type_spiderwalk',
+    descKey: 'exercise.type_desc_spiderwalk',
+  },
 ]
 
 @Component({

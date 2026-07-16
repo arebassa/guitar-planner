@@ -460,6 +460,52 @@ export async function createPracticeWithCriterion(
   }
 }
 
+export interface SpiderwalkDrillFixture extends PracticeFixture {
+  spiderwalkDrillId: string
+}
+
+/** Composite setup for a `spiderwalk`-type exercise using a real
+ *  SpiderwalkDrill with a few explicit Steps (issue #388, ADR-0050) — used to
+ *  verify the AlphaTab-driven execution component renders a tab/score and
+ *  reacts to the display-mode toggle and fretboard visibility toggle. */
+export async function createSpiderwalkPractice(
+  namePrefix: string,
+): Promise<SpiderwalkDrillFixture> {
+  const drill = await api<{ id: string }>('/library/spiderwalk-drills', {
+    method: 'POST',
+    body: {
+      name: `${namePrefix} drill`,
+      defaultTechnique: 'free_picking',
+      steps: [
+        { finger: 1, fret: 1, string: 6, technique: null },
+        { finger: 2, fret: 2, string: 6, technique: 'hammer_on' },
+        { finger: 3, fret: 3, string: 5, technique: null },
+      ],
+    },
+  })
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'spiderwalk',
+    categoryIds: [category.id],
+    payload: { version: 1, spiderwalkDrillId: drill.id },
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+    spiderwalkDrillId: drill.id,
+  }
+}
+
+export async function teardownSpiderwalkPractice(f: SpiderwalkDrillFixture): Promise<void> {
+  await teardownPracticeFixture(f)
+  await api(`/library/spiderwalk-drills/${f.spiderwalkDrillId}`, { method: 'DELETE' })
+}
+
 export async function teardownPracticeFixture(f: PracticeFixture): Promise<void> {
   await deletePractice(f.practiceId)
   await archiveTemplate(f.templateId)

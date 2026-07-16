@@ -33,6 +33,8 @@ import { LibrarySweepDrillsPageComponent } from './infrastructure/library/librar
 import { LibrarySweepDrillFormPageComponent } from './infrastructure/library/library-sweep-drill-form-page.component'
 import { LibraryDegreesDrillsPageComponent } from './infrastructure/library/library-degrees-drills-page.component'
 import { LibraryDegreesDrillFormPageComponent } from './infrastructure/library/library-degrees-drill-form-page.component'
+import { LibrarySpiderwalkDrillsPageComponent } from './infrastructure/library/library-spiderwalk-drills-page.component'
+import { LibrarySpiderwalkDrillFormPageComponent } from './infrastructure/library/library-spiderwalk-drill-form-page.component'
 import { LibraryScalesPageComponent } from './infrastructure/library/library-scales-page.component'
 import { LibraryScaleFormPageComponent } from './infrastructure/library/library-scale-form-page.component'
 import { LibraryScaleDetailPageComponent } from './infrastructure/library/library-scale-detail-page.component'
@@ -201,6 +203,22 @@ export const routes: Routes = [
               {
                 path: ':id/edit',
                 component: LibraryDegreesDrillFormPageComponent,
+              },
+            ],
+          },
+          {
+            path: 'spiderwalk-drills',
+            children: [
+              { path: '', component: LibrarySpiderwalkDrillsPageComponent },
+              { path: 'new', component: LibrarySpiderwalkDrillFormPageComponent },
+              {
+                path: ':id',
+                component: LibrarySpiderwalkDrillFormPageComponent,
+                data: { viewOnly: true },
+              },
+              {
+                path: ':id/edit',
+                component: LibrarySpiderwalkDrillFormPageComponent,
               },
             ],
           },

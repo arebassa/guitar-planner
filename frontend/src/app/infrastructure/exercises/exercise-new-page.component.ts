@@ -13,6 +13,7 @@ import { FretboardSweepExerciseFormComponent } from './forms/fretboard-sweep-exe
 import { DegreeChangesExerciseFormComponent } from './forms/degree-changes-exercise-form.component'
 import { SightReadingExerciseFormComponent } from './forms/sight-reading-exercise-form.component'
 import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form.component'
+import { SpiderwalkExerciseFormComponent } from './forms/spiderwalk-exercise-form.component'
 
 @Component({
   selector: 'app-exercise-new-page',
@@ -31,6 +32,7 @@ import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form
     DegreeChangesExerciseFormComponent,
     SightReadingExerciseFormComponent,
     GuitarProExerciseFormComponent,
+    SpiderwalkExerciseFormComponent,
   ],
   template: `
     @switch (exerciseType()) {
@@ -66,6 +68,9 @@ import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form
       }
       @case ('guitar_pro') {
         <app-guitar-pro-exercise-form />
+      }
+      @case ('spiderwalk') {
+        <app-spiderwalk-exercise-form />
       }
       @default {
         <div class="page-content">

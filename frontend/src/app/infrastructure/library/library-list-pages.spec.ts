@@ -11,6 +11,7 @@ import { LibraryChecklistTemplatesPageComponent } from './library-checklist-temp
 import { LibrarySweepDrillsPageComponent } from './library-sweep-drills-page.component'
 import { LibraryFretboardDrillsPageComponent } from './library-fretboard-drills-page.component'
 import { LibraryDegreesDrillsPageComponent } from './library-degrees-drills-page.component'
+import { LibrarySpiderwalkDrillsPageComponent } from './library-spiderwalk-drills-page.component'
 import { BookService } from '../../application/book.service'
 import { CategoryService } from '../../application/category.service'
 import { ScaleService } from '../../application/scale.service'
@@ -19,6 +20,7 @@ import { ChecklistTemplateService } from '../../application/checklist-template.s
 import { SweepDrillService } from '../../application/sweep-drill.service'
 import { FretboardDrillService } from '../../application/fretboard-drill.service'
 import { DegreesDrillService } from '../../application/degrees-drill.service'
+import { SpiderwalkDrillService } from '../../application/spiderwalk-drill.service'
 import type { Book } from '../../domain/book'
 import type { CategoryTreeNode } from '../../domain/category'
 import type { Scale, ScaleTypeWithCount } from '../../domain/scale'
@@ -26,6 +28,7 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
 import type { SweepDrill } from '../../domain/sweep-drill'
 import type { FretboardDrill } from '../../domain/fretboard-drill'
 import type { DegreesDrill } from '../../domain/degrees-drill'
+import type { SpiderwalkDrill } from '../../domain/spiderwalk-drill'
 
 const CAT: CategoryTreeNode = {
   id: 'cat-1',
@@ -122,6 +125,17 @@ const DEGREES: DegreesDrill = {
   createdAt: '2026-07-05T00:00:00.000Z',
 }
 
+const SPIDERWALK: SpiderwalkDrill = {
+  id: 'sw-1',
+  name: 'Chromatic 1-4',
+  defaultTechnique: 'free_picking',
+  steps: [
+    { finger: 1, fret: 1, string: 6, technique: null },
+    { finger: 2, fret: 2, string: 5, technique: 'hammer_on' },
+  ],
+  createdAt: '2026-07-16T00:00:00.000Z',
+}
+
 describe('library list pages', () => {
   let router: { navigate: Mock<() => Promise<boolean>> }
   let message: { add: Mock }
@@ -156,6 +170,11 @@ describe('library list pages', () => {
   }
   let degreesService: {
     getAll: Mock<() => Promise<DegreesDrill[]>>
+    delete: Mock<() => Promise<{ affectedExercises: number }>>
+  }
+  let spiderwalkService: {
+    getAll: Mock<() => Promise<SpiderwalkDrill[]>>
+    create: Mock<() => Promise<SpiderwalkDrill>>
     delete: Mock<() => Promise<{ affectedExercises: number }>>
   }
 
@@ -211,6 +230,15 @@ describe('library list pages', () => {
         affectedExercises: 0,
       }),
     }
+    spiderwalkService = {
+      getAll: vi.fn<() => Promise<SpiderwalkDrill[]>>().mockResolvedValue([SPIDERWALK]),
+      create: vi
+        .fn<() => Promise<SpiderwalkDrill>>()
+        .mockResolvedValue({ ...SPIDERWALK, id: 'sw-copy' }),
+      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
+        affectedExercises: 0,
+      }),
+    }
 
     TestBed.configureTestingModule({
       providers: [
@@ -229,6 +257,7 @@ describe('library list pages', () => {
         { provide: SweepDrillService, useValue: sweepService },
         { provide: FretboardDrillService, useValue: fretboardService },
         { provide: DegreesDrillService, useValue: degreesService },
+        { provide: SpiderwalkDrillService, useValue: spiderwalkService },
       ],
     })
   })
@@ -458,5 +487,63 @@ describe('library list pages', () => {
     await acceptLastConfirmation()
 
     expect(degreesService.delete).toHaveBeenCalledWith('degrees-1')
+  })
+
+  it('loads and filters spiderwalk drills by technique, fret range and string count', async () => {
+    const comp = createComponent(LibrarySpiderwalkDrillsPageComponent)
+
+    comp.ngOnInit()
+    await Promise.resolve()
+
+    expect(comp.filteredDrills()).toEqual([SPIDERWALK])
+    expect(comp.fretRangeLabel(SPIDERWALK)).toBe('1–2')
+    expect(comp.stringCountLabel(SPIDERWALK)).toContain('2')
+    expect(comp.stepCountLabel(SPIDERWALK)).toContain('2')
+
+    comp.toggleTechnique('free_picking')
+    expect(comp.hasActiveFilters()).toBe(true)
+    expect(comp.filteredDrills()).toEqual([SPIDERWALK])
+
+    comp.toggleTechnique('free_picking')
+    comp.toggleFretBucket('mid')
+    expect(comp.filteredDrills()).toEqual([])
+
+    comp.toggleFretBucket('mid')
+    comp.toggleStringBucket('34')
+    expect(comp.filteredDrills()).toEqual([])
+
+    comp.clearFilters()
+    expect(comp.hasActiveFilters()).toBe(false)
+    expect(comp.filteredDrills()).toEqual([SPIDERWALK])
+  })
+
+  it('navigates to view/edit spiderwalk drills', async () => {
+    const comp = createComponent(LibrarySpiderwalkDrillsPageComponent)
+
+    comp.viewDrill(SPIDERWALK)
+    comp.editDrill(SPIDERWALK)
+
+    expect(router.navigate).toHaveBeenCalledWith(['/library/spiderwalk-drills', 'sw-1'])
+    expect(router.navigate).toHaveBeenCalledWith(['/library/spiderwalk-drills', 'sw-1', 'edit'])
+  })
+
+  it('duplicates spiderwalk drills and opens the copy for editing', async () => {
+    const comp = createComponent(LibrarySpiderwalkDrillsPageComponent)
+
+    await comp.duplicateDrill(SPIDERWALK)
+
+    expect(spiderwalkService.create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'library.spiderwalk_drill.duplicate_prefix Chromatic 1-4' }),
+    )
+    expect(router.navigate).toHaveBeenCalledWith(['/library/spiderwalk-drills', 'sw-copy', 'edit'])
+  })
+
+  it('deletes spiderwalk drills after confirmation', async () => {
+    const comp = createComponent(LibrarySpiderwalkDrillsPageComponent)
+    comp.confirmDelete(SPIDERWALK)
+
+    await acceptLastConfirmation()
+
+    expect(spiderwalkService.delete).toHaveBeenCalledWith('sw-1')
   })
 })
