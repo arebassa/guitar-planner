@@ -38,7 +38,7 @@ import type { SpiderwalkDrill } from '../../domain/spiderwalk-drill'
       [loading]="loading()"
       [loadError]="loadError()"
       loadErrorKey="library.spiderwalk_drill.load_error"
-      contentWidth="default"
+      contentWidth="fluid"
       largeSkeletonHeight="320px"
       (back)="navigateBack()"
     >

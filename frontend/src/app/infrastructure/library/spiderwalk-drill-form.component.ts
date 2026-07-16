@@ -119,14 +119,17 @@ const PREVIEW_DEBOUNCE_MS = 300
       .step-list {
         display: grid;
         /* Explicit column counts per breakpoint rather than
-           repeat(auto-fill, minmax(...)): the page content is capped around
-           960px (form-page-shell contentWidth="default"), and auto-fill's
-           "largest non-flexible track size" rule under-counts columns at
-           that width — it rendered only 2 huge, mostly-empty cards instead
-           of 3 snug ones. Fixed steps avoid that miscount. */
+           repeat(auto-fill, minmax(...)): auto-fill's "largest non-flexible
+           track size" rule under-counts columns and leaves huge empty gaps
+           inside each card at typical page widths. 4 columns on desktop
+           deliberately mirrors BEATS_PER_BAR (spiderwalk-score-builder.ts)
+           — one grid row of steps lines up with exactly one 4/4 compás. */
         grid-template-columns: 1fr;
         gap: 12px;
         align-items: start;
+        max-height: 420px;
+        overflow-y: auto;
+        padding-right: 4px;
       }
       .step-row {
         /* Grid items default to min-width: auto, refusing to shrink below
@@ -170,10 +173,26 @@ const PREVIEW_DEBOUNCE_MS = 300
         letter-spacing: 0.03em;
       }
       .step-input {
-        width: 64px;
+        width: 84px;
       }
       .step-input--narrow {
-        width: 56px;
+        width: 72px;
+      }
+      /* PrimeNG's inner input (.p-inputnumber-input) has no type attribute
+         (it's driven by inputmode, not type="number"), so the app's global
+         input[type='number'] { width: 100% } rule never matches it — it
+         fell back to the browser's unconstrained intrinsic width (~286px)
+         and overflowed straight out of the narrow/fret wrapper instead of
+         shrinking to fit it, making finger/traste/cuerda visually overlap.
+         ::ng-deep pierces into PrimeNG's internal markup (see CLAUDE.md
+         convention: ::ng-deep, not :deep()) to size it explicitly instead.
+         min-width: 0 is required because it's a flex item — flex items
+         default to min-width: auto and refuse to shrink below their own
+         content's intrinsic size otherwise. */
+      ::ng-deep .step-row .p-inputnumber-input {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
       }
       .step-technique-select {
         width: 100%;
@@ -244,9 +263,9 @@ const PREVIEW_DEBOUNCE_MS = 300
           grid-template-columns: repeat(2, 1fr);
         }
       }
-      @media (min-width: 1024px) {
+      @media (min-width: 1400px) {
         .step-list {
-          grid-template-columns: repeat(3, 1fr);
+          grid-template-columns: repeat(4, 1fr);
         }
       }
       @media (max-width: 767px) {

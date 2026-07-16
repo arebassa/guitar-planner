@@ -41,40 +41,51 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     await expect(page.getByRole('button', { name: 'Eliminar step' })).toHaveCount(1)
   })
 
-  test('finger and string number inputs are narrower than the fret input', async ({ page }) => {
+  test('finger, fret and string number inputs are distinct, non-overlapping boxes', async ({
+    page,
+  }) => {
     await page.goto('/library/spiderwalk-drills/new')
     await page.getByRole('button', { name: 'Añadir step' }).click()
 
     const row = page.locator('.step-row').first()
-    const fingerWidth = (await row.locator('p-inputnumber').nth(0).boundingBox())!.width
-    const fretWidth = (await row.locator('p-inputnumber').nth(1).boundingBox())!.width
-    const stringWidth = (await row.locator('p-inputnumber').nth(2).boundingBox())!.width
+    const fingerBox = (await row.locator('p-inputnumber').nth(0).boundingBox())!
+    const fretBox = (await row.locator('p-inputnumber').nth(1).boundingBox())!
+    const stringBox = (await row.locator('p-inputnumber').nth(2).boundingBox())!
 
-    expect(fingerWidth).toBeLessThan(fretWidth)
-    expect(stringWidth).toBeLessThan(fretWidth)
+    expect(fingerBox.width).toBeLessThan(fretBox.width)
+    expect(stringBox.width).toBeLessThan(fretBox.width)
+
+    // Regression check: PrimeNG's inner <input> has no `type` attribute, so
+    // the app's global `input[type='number'] { width: 100% }` rule silently
+    // didn't match it — the input ignored its 56/64/72px wrapper entirely
+    // and rendered at its unconstrained intrinsic width (~286px), spilling
+    // out of its own field and overlapping the next one.
+    expect(fretBox.x).toBeGreaterThanOrEqual(fingerBox.x + fingerBox.width)
+    expect(stringBox.x).toBeGreaterThanOrEqual(fretBox.x + fretBox.width)
   })
 
-  test('lays out steps in a responsive grid: 3 columns on wide desktop, 1 on narrow screens', async ({
+  test('lays out steps in a responsive grid: 4 columns on wide desktop (one 4/4 compás per row), 1 on narrow screens', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1400, height: 1000 })
+    await page.setViewportSize({ width: 1920, height: 1000 })
     await page.goto('/library/spiderwalk-drills/new')
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       await page.getByRole('button', { name: 'Añadir step' }).click()
     }
 
     const rows = page.locator('.step-row')
-    const box1 = (await rows.nth(0).boundingBox())!
-    const box2 = (await rows.nth(1).boundingBox())!
-    const box3 = (await rows.nth(2).boundingBox())!
-    // Same grid row (same y), side by side (increasing x) — 3 columns, and
-    // none of them overflow past the next one's start (the min-width: auto
-    // default on grid items used to make each row wider than its column,
-    // overlapping the next one instead of fitting neatly beside it).
+    const boxes = await Promise.all([0, 1, 2, 3].map((i) => rows.nth(i).boundingBox()))
+    const [box1, box2, box3, box4] = boxes.map((b) => b!)
+    // Same grid row (same y), side by side (increasing x) — 4 columns, one
+    // per beat of a 4/4 bar — and none overflow past the next one's start
+    // (the min-width: auto default on grid items used to make each row
+    // wider than its column, overlapping the next one instead of fitting).
     expect(Math.abs(box1.y - box2.y)).toBeLessThan(2)
     expect(Math.abs(box2.y - box3.y)).toBeLessThan(2)
+    expect(Math.abs(box3.y - box4.y)).toBeLessThan(2)
     expect(box2.x).toBeGreaterThanOrEqual(box1.x + box1.width)
     expect(box3.x).toBeGreaterThanOrEqual(box2.x + box2.width)
+    expect(box4.x).toBeGreaterThanOrEqual(box3.x + box3.width)
 
     await page.setViewportSize({ width: 480, height: 1000 })
     await page.waitForTimeout(200)
@@ -83,6 +94,29 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     // Stacked — same x, different y — collapses to 1 column on narrow screens.
     expect(Math.abs(narrowBox1.x - narrowBox2.x)).toBeLessThan(2)
     expect(narrowBox2.y).toBeGreaterThan(narrowBox1.y)
+  })
+
+  test('the step list scrolls internally instead of growing the page indefinitely', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    for (let i = 0; i < 12; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
+    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+
+    const list = page.locator('.step-list')
+    const info = await list.evaluate((el) => ({
+      overflowY: getComputedStyle(el).overflowY,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    }))
+
+    expect(info.overflowY).toBe('auto')
+    expect(info.scrollHeight).toBeGreaterThan(info.clientHeight)
+    // The preview and the "Añadir step"/"Guardar" actions stay reachable
+    // without scrolling past a tall step list — only the list itself scrolls.
+    await expect(page.getByRole('button', { name: 'Añadir step' })).toBeInViewport()
   })
 
   test('each step shows its number fields and the technique select on separate lines', async ({
