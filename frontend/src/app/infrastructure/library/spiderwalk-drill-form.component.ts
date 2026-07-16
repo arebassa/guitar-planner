@@ -117,19 +117,24 @@ const PREVIEW_DEBOUNCE_MS = 300
         gap: 12px;
       }
       .step-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 12px;
+        align-items: start;
       }
       .step-row {
         display: flex;
-        align-items: flex-end;
+        flex-direction: column;
         gap: 8px;
         padding: 8px 12px;
         border: 1px solid var(--surface-border);
         border-radius: 8px;
         background: var(--surface-card);
-        flex-wrap: wrap;
+      }
+      .step-row__line {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
       }
       .step-drag-handle {
         display: flex;
@@ -145,6 +150,9 @@ const PREVIEW_DEBOUNCE_MS = 300
         flex-direction: column;
         gap: 2px;
       }
+      .step-field--technique {
+        flex: 1;
+      }
       .step-field-label {
         font-size: var(--text-xs);
         color: var(--text-color-secondary);
@@ -152,16 +160,16 @@ const PREVIEW_DEBOUNCE_MS = 300
         letter-spacing: 0.03em;
       }
       .step-input {
-        width: 90px;
+        width: 64px;
       }
       .step-input--narrow {
         width: 56px;
       }
-      .step-field--technique {
-        min-width: 160px;
-      }
       .step-technique-select {
-        width: 160px;
+        width: 100%;
+      }
+      .step-remove-button {
+        margin-left: auto;
       }
       .add-step-row {
         display: flex;
@@ -220,11 +228,6 @@ const PREVIEW_DEBOUNCE_MS = 300
         margin-top: 8px;
         padding-top: 16px;
         border-top: 1px solid var(--surface-border);
-      }
-      @media (min-width: 1024px) {
-        .step-row {
-          flex-wrap: nowrap;
-        }
       }
       @media (max-width: 767px) {
         .form-actions {
@@ -372,99 +375,109 @@ const PREVIEW_DEBOUNCE_MS = 300
               <p class="help-text">{{ 'library.spiderwalk_drill.field.no_steps' | translate }}</p>
             }
 
-            <div class="step-list" cdkDropList (cdkDropListDropped)="onStepDropped($event)">
+            <div
+              class="step-list"
+              cdkDropList
+              cdkDropListOrientation="mixed"
+              (cdkDropListDropped)="onStepDropped($event)"
+            >
               @for (step of steps(); track $index; let i = $index) {
                 <div class="step-row" cdkDrag [cdkDragDisabled]="readOnly">
-                  <div
-                    class="step-drag-handle"
-                    cdkDragHandle
-                    [attr.aria-label]="'library.spiderwalk_drill.step.reorder' | translate"
-                  >
-                    <i class="pi pi-bars"></i>
+                  <div class="step-row__line">
+                    <div
+                      class="step-drag-handle"
+                      cdkDragHandle
+                      [attr.aria-label]="'library.spiderwalk_drill.step.reorder' | translate"
+                    >
+                      <i class="pi pi-bars"></i>
+                    </div>
+
+                    <div class="step-field">
+                      <label class="step-field-label">{{
+                        'library.spiderwalk_drill.step.finger' | translate
+                      }}</label>
+                      <p-inputnumber
+                        [ngModel]="step.finger"
+                        [ngModelOptions]="{ standalone: true }"
+                        [min]="1"
+                        [max]="4"
+                        [showButtons]="true"
+                        buttonLayout="stacked"
+                        [step]="1"
+                        styleClass="step-input--narrow"
+                        [disabled]="readOnly"
+                        (onInput)="onStepFieldChange(i, 'finger', $event)"
+                      />
+                    </div>
+
+                    <div class="step-field">
+                      <label class="step-field-label">{{
+                        'library.spiderwalk_drill.step.fret' | translate
+                      }}</label>
+                      <p-inputnumber
+                        [ngModel]="step.fret"
+                        [ngModelOptions]="{ standalone: true }"
+                        [min]="1"
+                        [max]="22"
+                        [showButtons]="true"
+                        buttonLayout="stacked"
+                        [step]="1"
+                        styleClass="step-input"
+                        [disabled]="readOnly"
+                        (onInput)="onStepFieldChange(i, 'fret', $event)"
+                      />
+                    </div>
+
+                    <div class="step-field">
+                      <label class="step-field-label">{{
+                        'library.spiderwalk_drill.step.string' | translate
+                      }}</label>
+                      <p-inputnumber
+                        [ngModel]="step.string"
+                        [ngModelOptions]="{ standalone: true }"
+                        [min]="1"
+                        [max]="6"
+                        [showButtons]="true"
+                        buttonLayout="stacked"
+                        [step]="1"
+                        styleClass="step-input--narrow"
+                        [disabled]="readOnly"
+                        (onInput)="onStepFieldChange(i, 'string', $event)"
+                      />
+                    </div>
+
+                    @if (!readOnly) {
+                      <p-button
+                        [text]="true"
+                        severity="secondary"
+                        size="small"
+                        icon="pi pi-times"
+                        styleClass="step-remove-button"
+                        [ariaLabel]="'library.spiderwalk_drill.step.remove' | translate"
+                        [pTooltip]="'library.spiderwalk_drill.step.remove' | translate"
+                        tooltipPosition="top"
+                        (onClick)="removeStep(i)"
+                      />
+                    }
                   </div>
 
-                  <div class="step-field">
-                    <label class="step-field-label">{{
-                      'library.spiderwalk_drill.step.finger' | translate
-                    }}</label>
-                    <p-inputnumber
-                      [ngModel]="step.finger"
-                      [ngModelOptions]="{ standalone: true }"
-                      [min]="1"
-                      [max]="4"
-                      [showButtons]="true"
-                      buttonLayout="stacked"
-                      [step]="1"
-                      styleClass="step-input--narrow"
-                      [disabled]="readOnly"
-                      (onInput)="onStepFieldChange(i, 'finger', $event)"
-                    />
+                  <div class="step-row__line">
+                    <div class="step-field step-field--technique">
+                      <label class="step-field-label">{{
+                        'library.spiderwalk_drill.step.technique' | translate
+                      }}</label>
+                      <p-select
+                        [options]="stepTechniqueOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        [ngModel]="step.technique"
+                        [ngModelOptions]="{ standalone: true }"
+                        styleClass="step-technique-select"
+                        [disabled]="readOnly"
+                        (onChange)="onStepTechniqueChange(i, $event.value)"
+                      />
+                    </div>
                   </div>
-
-                  <div class="step-field">
-                    <label class="step-field-label">{{
-                      'library.spiderwalk_drill.step.fret' | translate
-                    }}</label>
-                    <p-inputnumber
-                      [ngModel]="step.fret"
-                      [ngModelOptions]="{ standalone: true }"
-                      [min]="1"
-                      [max]="22"
-                      [showButtons]="true"
-                      buttonLayout="stacked"
-                      [step]="1"
-                      styleClass="step-input"
-                      [disabled]="readOnly"
-                      (onInput)="onStepFieldChange(i, 'fret', $event)"
-                    />
-                  </div>
-
-                  <div class="step-field">
-                    <label class="step-field-label">{{
-                      'library.spiderwalk_drill.step.string' | translate
-                    }}</label>
-                    <p-inputnumber
-                      [ngModel]="step.string"
-                      [ngModelOptions]="{ standalone: true }"
-                      [min]="1"
-                      [max]="6"
-                      [showButtons]="true"
-                      buttonLayout="stacked"
-                      [step]="1"
-                      styleClass="step-input--narrow"
-                      [disabled]="readOnly"
-                      (onInput)="onStepFieldChange(i, 'string', $event)"
-                    />
-                  </div>
-
-                  <div class="step-field step-field--technique">
-                    <label class="step-field-label">{{
-                      'library.spiderwalk_drill.step.technique' | translate
-                    }}</label>
-                    <p-select
-                      [options]="stepTechniqueOptions"
-                      optionLabel="label"
-                      optionValue="value"
-                      [ngModel]="step.technique"
-                      [ngModelOptions]="{ standalone: true }"
-                      styleClass="step-technique-select"
-                      [disabled]="readOnly"
-                      (onChange)="onStepTechniqueChange(i, $event.value)"
-                    />
-                  </div>
-
-                  @if (!readOnly) {
-                    <p-button
-                      [text]="true"
-                      severity="secondary"
-                      size="small"
-                      icon="pi pi-times"
-                      [ariaLabel]="'library.spiderwalk_drill.step.remove' | translate"
-                      [pTooltip]="'library.spiderwalk_drill.step.remove' | translate"
-                      tooltipPosition="top"
-                      (onClick)="removeStep(i)"
-                    />
-                  }
                 </div>
               }
             </div>

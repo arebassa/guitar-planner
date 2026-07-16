@@ -54,6 +54,43 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect(stringWidth).toBeLessThan(fretWidth)
   })
 
+  test('lays out steps in a responsive 2-column grid on desktop, 1 column on narrow screens', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1400, height: 1000 })
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+
+    const rows = page.locator('.step-row')
+    const box1 = (await rows.nth(0).boundingBox())!
+    const box2 = (await rows.nth(1).boundingBox())!
+    // Same grid row (same y), side by side (different x) — 2 columns.
+    expect(Math.abs(box1.y - box2.y)).toBeLessThan(2)
+    expect(box2.x).toBeGreaterThan(box1.x)
+
+    await page.setViewportSize({ width: 480, height: 1000 })
+    await page.waitForTimeout(200)
+    const narrowBox1 = (await rows.nth(0).boundingBox())!
+    const narrowBox2 = (await rows.nth(1).boundingBox())!
+    // Stacked — same x, different y — collapses to 1 column on narrow screens.
+    expect(Math.abs(narrowBox1.x - narrowBox2.x)).toBeLessThan(2)
+    expect(narrowBox2.y).toBeGreaterThan(narrowBox1.y)
+  })
+
+  test('each step shows its number fields and the technique select on separate lines', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+
+    const row = page.locator('.step-row').first()
+    const fretBox = (await row.locator('p-inputnumber').nth(1).boundingBox())!
+    const techniqueBox = (await row.locator('p-select').boundingBox())!
+
+    expect(techniqueBox.y).toBeGreaterThan(fretBox.y + fretBox.height)
+  })
+
   test('splits a pattern longer than 4 steps into multiple 4/4 bars in the preview', async ({
     page,
   }) => {
