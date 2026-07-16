@@ -13,6 +13,7 @@ import {
 } from '@angular/core'
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms'
 import { FormsModule } from '@angular/forms'
+import { toSignal } from '@angular/core/rxjs-interop'
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
@@ -631,6 +632,17 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     }),
   })
 
+  // Reactive forms' own valid/value getters are plain properties, not
+  // signals — reading them directly inside a computed() never registers a
+  // dependency, so typing into the name field never invalidated
+  // pendingValidations/canSave's cache (they only recompute when a real
+  // signal, like steps, changes). Wrapping valueChanges in toSignal() gives
+  // computed() something to actually track (same pattern as
+  // sweep-drill-form.component.ts).
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  })
+
   readonly defaultTechnique = signal<ExecutionTechnique>('free_picking')
   readonly steps = signal<SpiderwalkStep[]>([])
   readonly isTouched = signal(false)
@@ -668,6 +680,7 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
   ]
 
   readonly pendingValidations = computed<ValidationItem[]>(() => {
+    this.formValue()
     if (!this.isTouched()) return []
     const items: ValidationItem[] = []
     if (!this.form.controls.name.value?.trim())
@@ -677,14 +690,15 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     return items
   })
 
-  // `steps()` (a signal) must be read unconditionally, before combining with
-  // `form.valid` (a plain, non-signal getter) — if `form.valid` were read
-  // first via `&&` and happened to be false on the very first evaluation
-  // (e.g. an empty form), the short-circuit would skip calling `steps()`
-  // entirely, so it would never be registered as a tracked dependency and
-  // this computed would cache `false` forever, never re-evaluating even
-  // after steps are added.
+  // `formValue()` and `steps()` (both signals) must be read unconditionally,
+  // before combining with `form.valid` (a plain, non-signal getter) — if
+  // `form.valid` were read first via `&&` and happened to be false on the
+  // very first evaluation (e.g. an empty form), the short-circuit would
+  // skip calling them entirely, so they'd never be registered as tracked
+  // dependencies and this computed would cache `false` forever, never
+  // re-evaluating even after the name is filled in or steps are added.
   readonly canSave = computed(() => {
+    this.formValue()
     const hasSteps = this.steps().length > 0
     return this.form.valid && hasSteps
   })

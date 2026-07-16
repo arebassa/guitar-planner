@@ -362,6 +362,47 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect(new Set(heights.slice(-4)).size).toBe(1)
   })
 
+  test('filling in the name after touching it empty clears the error and enables Guardar', async ({
+    page,
+  }) => {
+    // Regression check: pendingValidations/canSave are computed() signals
+    // that read the reactive form's plain `.valid`/`.value` getters
+    // directly — those aren't signals, so Angular never tracked them as a
+    // dependency. Once the name field had been touched empty, the "El
+    // nombre es obligatorio" error (and the disabled Guardar button) got
+    // stuck forever: typing a valid name never invalidated the computed's
+    // cache, since only the `steps`/`isTouched` signals were tracked.
+    // Wrapping form.valueChanges in toSignal() gives the computed
+    // something real to react to.
+    const name = `E2E spiderwalk save-fix ${Date.now()}`
+    try {
+      await page.goto('/library/spiderwalk-drills/new')
+
+      await page.locator('#drill-name').click()
+      await page.locator('#drill-name').blur()
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+      await expect(page.locator('.preview-container svg').first()).toBeVisible({
+        timeout: 10_000,
+      })
+      await expect(
+        page.locator('.error-text', { hasText: 'El nombre es obligatorio' }),
+      ).toBeVisible()
+
+      await page.locator('#drill-name').fill(name)
+
+      await expect(
+        page.locator('.error-text', { hasText: 'El nombre es obligatorio' }),
+      ).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Guardar' })).toBeEnabled()
+
+      await page.getByRole('button', { name: 'Guardar' }).click()
+      await expect(page).toHaveURL(/\/library\/spiderwalk-drills$/)
+      await expect(page.getByText(name)).toBeVisible()
+    } finally {
+      await deleteSpiderwalkDrillByName(name)
+    }
+  })
+
   test('creating a drill through the real form saves it and lands back on the list', async ({
     page,
   }) => {
