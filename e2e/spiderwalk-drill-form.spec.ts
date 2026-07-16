@@ -218,38 +218,40 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect(texts.some((t) => t.includes('='))).toBe(false)
   })
 
-  test('the notation is centered in the preview instead of pinned to the left on a wide page', async ({
+  test('the notation fills the full preview width with no horizontal scroll, short or long', async ({
     page,
   }) => {
-    // Regression check: LayoutMode.Page (the default) stretches/justifies
-    // bars to fill whatever width the container is given, and
-    // .preview-container used to be width: 100% — so on a wide page the
-    // white notation box (and the notes inside it) stayed pinned to the
-    // left with a large empty gap on the right. LayoutMode.Horizontal makes
-    // AlphaTab shrink-wrap to the pattern's real width, and
-    // width: fit-content + the wrap's flex centering now center that
-    // correctly-sized box on the page.
+    // Regression check: LayoutMode.Horizontal (tried at one point to force
+    // shrink-wrapping so the notation could be centered) never wraps to a
+    // new line — a longer pattern just kept extending sideways, forcing a
+    // horizontal scrollbar inside a box that still had unused space around
+    // it. Reverted to the default LayoutMode.Page (packs multiple bars per
+    // line, wraps to a new one only when they don't fit) plus
+    // justifyLastSystem: true, which stretches every line — including a
+    // partially-filled last one — edge to edge. That fills the full
+    // preview width on every line and leaves no leftover space to center in
+    // the first place.
     await page.setViewportSize({ width: 1920, height: 1000 })
     await page.goto('/library/spiderwalk-drills/new')
-    await page.getByRole('button', { name: 'Añadir step' }).click()
+    for (let i = 0; i < 12; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
     await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+    await page.waitForTimeout(300)
 
     const info = await page.evaluate(() => {
       const wrap = document.querySelector('.preview-container-wrap')!
       const container = document.querySelector('.preview-container')!
-      const wrapRect = wrap.getBoundingClientRect()
-      const containerRect = container.getBoundingClientRect()
       return {
-        containerWidth: containerRect.width,
-        leftGap: containerRect.x - wrapRect.x,
-        rightGap: wrapRect.x + wrapRect.width - (containerRect.x + containerRect.width),
+        wrapWidth: wrap.getBoundingClientRect().width,
+        containerWidth: container.getBoundingClientRect().width,
+        scrollWidth: (container as HTMLElement).scrollWidth,
+        clientWidth: (container as HTMLElement).clientWidth,
       }
     })
 
-    // Shrink-wrapped to content, not stretched to fill the wide wrap.
-    expect(info.containerWidth).toBeLessThan(500)
-    // Centered: roughly equal gap on both sides.
-    expect(Math.abs(info.leftGap - info.rightGap)).toBeLessThan(5)
+    expect(Math.abs(info.containerWidth - info.wrapWidth)).toBeLessThan(2)
+    expect(info.scrollWidth).toBeLessThanOrEqual(info.clientWidth)
   })
 
   test('the step list scrolls internally instead of growing the page indefinitely', async ({

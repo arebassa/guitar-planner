@@ -249,25 +249,17 @@ const PREVIEW_DEBOUNCE_MS = 300
       .preview-container-wrap {
         position: relative;
         min-height: 200px;
-        /* AlphaTab lays out bars to fill whatever width it's given, but a
-           short drill pattern rarely needs the full width of a wide page —
-           center the (now width-capped) container instead of leaving it
-           pinned to the left with empty space on the right. */
-        display: flex;
-        justify-content: center;
       }
       .preview-container {
-        /* AlphaTab's LayoutMode.Horizontal shrink-wraps its rendered content
-           (no stretch-to-fill) — .at-surface gets an explicit inline width
-           matching just the notes it drew. fit-content lets this box follow
-           that real size instead of always claiming the full 900px, so the
-           notation is genuinely centered by the wrap's flexbox rather than
-           just sitting in a big, mostly-empty centered box. max-width caps
-           it for longer patterns; min-width keeps the empty/error/loading
-           states from collapsing to nothing. */
-        width: fit-content;
-        min-width: 200px;
-        max-width: 900px;
+        /* justifyLastSystem (set on the AlphaTab api) stretches every line —
+           including a partially-filled one — to fill this box's full width,
+           so plain width: 100% is enough: there's no leftover space to
+           center within, and long patterns still wrap on line count instead
+           of scrolling (LayoutMode.Page, the default, packs multiple bars
+           per line and only wraps when they don't fit — no endless single
+           line like LayoutMode.Horizontal, which forced this box to either
+           scroll horizontally or shrink-wrap with empty space around it). */
+        width: 100%;
         min-height: 200px;
         overflow-x: auto;
         background: #fff;
@@ -740,14 +732,15 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
         },
         display: {
           staveProfile: alphaTab.StaveProfile.Tab,
-          // One continuous horizontal line instead of wrapping each bar onto
-          // its own system — besides minimizing vertical space, this also
-          // makes .at-surface shrink-wrap to the pattern's real width
-          // (LayoutMode.Page stretches/justifies to fill the given width),
-          // which .preview-container's width: fit-content then relies on to
-          // actually center the notation instead of leaving it pinned to
-          // the left of a much wider box.
-          layoutMode: alphaTab.LayoutMode.Horizontal,
+          // Default LayoutMode.Page already packs multiple bars per line and
+          // wraps to a new line only when they don't fit (no horizontal
+          // scrolling for long patterns, unlike LayoutMode.Horizontal).
+          // justifyLastSystem additionally stretches a partially-filled
+          // line (including the very last one) to the full given width
+          // instead of leaving it packed to the left — every line ends up
+          // edge-to-edge, which both fills the available width and makes
+          // "left vs. centered" moot since there's no leftover space.
+          justifyLastSystem: true,
         },
         // Minimize used space (issue #388 follow-up): a spiderwalk pattern
         // is a short finger drill, not a full song — the tuning header and
