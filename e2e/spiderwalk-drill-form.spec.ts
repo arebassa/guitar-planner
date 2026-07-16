@@ -218,19 +218,18 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect(texts.some((t) => t.includes('='))).toBe(false)
   })
 
-  test('the notation fills the full preview width with no horizontal scroll, short or long', async ({
+  test('renders all bars on a single line and centers it when it fits the preview', async ({
     page,
   }) => {
-    // Regression check: LayoutMode.Horizontal (tried at one point to force
-    // shrink-wrapping so the notation could be centered) never wraps to a
-    // new line — a longer pattern just kept extending sideways, forcing a
-    // horizontal scrollbar inside a box that still had unused space around
-    // it. Reverted to the default LayoutMode.Page (packs multiple bars per
-    // line, wraps to a new one only when they don't fit) plus
-    // justifyLastSystem: true, which stretches every line — including a
-    // partially-filled last one — edge to edge. That fills the full
-    // preview width on every line and leaves no leftover space to center in
-    // the first place.
+    // Regression check: LayoutMode.Page (the default) wraps each bar onto
+    // its own line whenever the container isn't wide enough to fit two side
+    // by side — a spiderwalk pattern should always read left-to-right as
+    // one continuous sequence, not one bar per line. LayoutMode.Horizontal
+    // fixes that, but never stretches/justifies to fill a given width on
+    // its own, so .preview-container's width is set in JS
+    // (sizePreviewContainerToContent(), driven by renderFinished and a
+    // ResizeObserver on the wrap) to the pattern's real rendered width,
+    // letting the wrap's flexbox center a correctly-sized box.
     await page.setViewportSize({ width: 1920, height: 1000 })
     await page.goto('/library/spiderwalk-drills/new')
     for (let i = 0; i < 12; i++) {
@@ -239,19 +238,48 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
     await page.waitForTimeout(300)
 
+    // All 3 bars (12 steps) on the same line — same y position.
+    const barNumbers = page.locator('.preview-container svg text[fill="#C80000"]')
+    await expect(barNumbers).toHaveCount(3)
+    const ys = await barNumbers.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y))
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(2)
+
+    // Centered within the wrap: roughly equal gap on both sides.
     const info = await page.evaluate(() => {
       const wrap = document.querySelector('.preview-container-wrap')!
       const container = document.querySelector('.preview-container')!
+      const wrapRect = wrap.getBoundingClientRect()
+      const containerRect = container.getBoundingClientRect()
       return {
-        wrapWidth: wrap.getBoundingClientRect().width,
-        containerWidth: container.getBoundingClientRect().width,
-        scrollWidth: (container as HTMLElement).scrollWidth,
-        clientWidth: (container as HTMLElement).clientWidth,
+        leftGap: containerRect.x - wrapRect.x,
+        rightGap: wrapRect.x + wrapRect.width - (containerRect.x + containerRect.width),
       }
     })
+    expect(Math.abs(info.leftGap - info.rightGap)).toBeLessThan(5)
+  })
 
-    expect(Math.abs(info.containerWidth - info.wrapWidth)).toBeLessThan(2)
-    expect(info.scrollWidth).toBeLessThanOrEqual(info.clientWidth)
+  test('never overflows the page horizontally, even for a pattern too long for the given width', async ({
+    page,
+  }) => {
+    // Regression check: the container's width was measured once and cached
+    // — resizing the viewport afterwards (with no new step added, so no
+    // AlphaTab re-render) left it stale, either overflowing a newly
+    // narrower wrap (pushing the whole page into horizontal scroll) or
+    // under-using a newly wider one. A ResizeObserver on the wrap now
+    // re-clamps it on any container size change, not just on re-render.
+    await page.setViewportSize({ width: 1920, height: 1000 })
+    await page.goto('/library/spiderwalk-drills/new')
+    for (let i = 0; i < 12; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
+    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+    await page.waitForTimeout(300)
+
+    await page.setViewportSize({ width: 480, height: 900 })
+    await page.waitForTimeout(300)
+
+    const pageScrollWidth = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(pageScrollWidth).toBeLessThanOrEqual(480)
   })
 
   test('the step list scrolls internally instead of growing the page indefinitely', async ({

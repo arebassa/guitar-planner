@@ -249,16 +249,17 @@ const PREVIEW_DEBOUNCE_MS = 300
       .preview-container-wrap {
         position: relative;
         min-height: 200px;
+        /* Centers .preview-container once its own width is set (in JS, via
+           sizePreviewContainerToContent()) to match the pattern's real
+           rendered width, instead of leaving it pinned to the left of a
+           much wider box. */
+        display: flex;
+        justify-content: center;
       }
       .preview-container {
-        /* justifyLastSystem (set on the AlphaTab api) stretches every line —
-           including a partially-filled one — to fill this box's full width,
-           so plain width: 100% is enough: there's no leftover space to
-           center within, and long patterns still wrap on line count instead
-           of scrolling (LayoutMode.Page, the default, packs multiple bars
-           per line and only wraps when they don't fit — no endless single
-           line like LayoutMode.Horizontal, which forced this box to either
-           scroll horizontally or shrink-wrap with empty space around it). */
+        /* Starts at 100% (fills the wrap) before the first render; JS then
+           narrows it to the pattern's real width every time AlphaTab
+           finishes rendering, capped to the space actually available. */
         width: 100%;
         min-height: 200px;
         overflow-x: auto;
@@ -691,6 +692,7 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
   private renderDebounceRef: ReturnType<typeof setTimeout> | null = null
   private api?: import('@coderline/alphatab').AlphaTabApi
   private alphaTabModule?: typeof import('@coderline/alphatab')
+  private previewResizeObserver?: ResizeObserver
 
   firstValidationMsg(): string | undefined {
     const key = this.pendingValidations()[0]?.key
@@ -709,6 +711,7 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.renderDebounceRef) clearTimeout(this.renderDebounceRef)
+    this.previewResizeObserver?.disconnect()
     this.api?.destroy()
   }
 
@@ -732,15 +735,16 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
         },
         display: {
           staveProfile: alphaTab.StaveProfile.Tab,
-          // Default LayoutMode.Page already packs multiple bars per line and
-          // wraps to a new line only when they don't fit (no horizontal
-          // scrolling for long patterns, unlike LayoutMode.Horizontal).
-          // justifyLastSystem additionally stretches a partially-filled
-          // line (including the very last one) to the full given width
-          // instead of leaving it packed to the left — every line ends up
-          // edge-to-edge, which both fills the available width and makes
-          // "left vs. centered" moot since there's no leftover space.
-          justifyLastSystem: true,
+          // One continuous line, never wrapping onto multiple systems — a
+          // spiderwalk pattern should read left-to-right as a single
+          // sequence. LayoutMode.Page (the default) wraps each bar onto its
+          // own line whenever the container isn't wide enough to fit two
+          // side by side, which looked broken for a narrow preview.
+          // renderFinished below measures the real rendered width and sizes
+          // .previewContainer to match, so the wrap's flexbox can center it
+          // — Horizontal never stretches/justifies bars to fill a given
+          // width on its own.
+          layoutMode: alphaTab.LayoutMode.Horizontal,
         },
         // Minimize used space (issue #388 follow-up): a spiderwalk pattern
         // is a short finger drill, not a full song — the tuning header and
@@ -754,10 +758,24 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
       })
       this.api = api
       api.error.on(() => this.previewError.set(true))
-      api.renderFinished.on(() => this.previewLoading.set(false))
+      api.renderFinished.on(() => {
+        this.previewLoading.set(false)
+        this.sizePreviewContainerToContent()
+      })
       api.playerStateChanged.on((e) => {
         this.isPlaying.set(e.state === alphaTab.synth.PlayerState.Playing)
       })
+
+      // renderFinished only fires on an actual score re-render — a plain
+      // viewport/container resize (no step change) never triggers one, so
+      // without this the container's cached inline width would go stale
+      // and either overflow past a newly-narrower wrap or under-use a
+      // newly-wider one.
+      const wrap = this.previewContainer!.nativeElement.parentElement
+      if (wrap) {
+        this.previewResizeObserver = new ResizeObserver(() => this.sizePreviewContainerToContent())
+        this.previewResizeObserver.observe(wrap)
+      }
 
       if (this.steps().length > 0) this.renderPreview()
     } catch {
@@ -776,6 +794,35 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
       this.alphaTabModule,
     )
     this.api.renderScore(score, [0])
+  }
+
+  // LayoutMode.Horizontal never stretches/justifies bars to fill a given
+  // width — it renders `.at-surface` at exactly the pattern's real width
+  // (available as a plain inline style, set by AlphaTab itself). Sizing
+  // `.preview-container` to match that real width (instead of a CSS-only
+  // `width: fit-content`, which doesn't reliably measure AlphaTab's
+  // absolutely-positioned internal layers) lets the wrap's flexbox center a
+  // correctly-sized box — capped to the space actually available so a very
+  // long pattern fills the width and scrolls normally, rather than
+  // centering an oversized box with confusing overflow on both sides.
+  private sizePreviewContainerToContent(): void {
+    // renderFinished can fire before AlphaTab's own layout pass has fully
+    // settled .at-surface's inline width to its real, final value (it can
+    // still measure as the container's own full width at that instant) —
+    // double rAF pushes the read to after the browser's next layout/paint,
+    // once the DOM AlphaTab just wrote has actually stabilized.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const container = this.previewContainer?.nativeElement
+        if (!container) return
+        const surface = container.querySelector<HTMLElement>('.at-surface')
+        if (!surface) return
+        const contentWidth = surface.getBoundingClientRect().width
+        if (contentWidth <= 0) return
+        const availableWidth = container.parentElement?.clientWidth ?? contentWidth
+        container.style.width = `${Math.min(contentWidth, availableWidth)}px`
+      })
+    })
   }
 
   private scheduleRenderPreview(): void {
