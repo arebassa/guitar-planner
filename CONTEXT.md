@@ -237,6 +237,22 @@ _Avoid_: Chord switching drill, chord swaps.
 An ExerciseType for practicing a transposable harmonic progression over a strumming pattern. Payload: `{ version: 1, mode: 'major'|'minor', degrees: [{ degree: 1–7, quality }], strummingPatternRef, generationMode, randomConstraints }` — abstract scale degrees (no fixed key) plus a reference to a `StrummingPattern`. At execution a two-row display shows Roman numeral + quality on top and the concrete chord resolved for a user-selectable key below (default by mode), beside a read-only render of the referenced strumming pattern; a cursor advances at a fixed 4 beats per chord at the Exercise's BPM (fallback 60), looping (Empezar → loop → Terminar). Degrees are always visible. Success criterion and rating reuse the shared execution widgets. A static renderer shows the progression + strumming in the exercise detail and PDF. See ADR-0019.
 _Avoid_: Degree progression (that recall skill is Degree Changes), chord loop.
 
+**Spiderwalk Step** (within `spiderwalk`):
+A single note within a `SpiderwalkDrill`'s pattern — a real fret, string, and finger, plus an optional Execution Technique override (falls back to the drill's default). Steps are authored explicitly, in order, with absolute values — no automatic transposition or generation across the fretboard; the stored sequence of Steps is exactly what gets played, nothing is derived from it. See ADR-0050.
+_Avoid_: Note, position, drill entry.
+
+**SpiderwalkDrill**:
+A library entity storing an ordered sequence of Spiderwalk Steps and a default Execution Technique. Managed independently at `/library/spiderwalk-drills` with full CRUD, including a live AlphaTab preview of the pattern rendered as it's edited. Referenced from `spiderwalk` Exercises by ID. Hard delete — no archiving. See ADR-0050.
+_Avoid_: Spider exercise config, finger drill config.
+
+**Spiderwalk** (`spiderwalk`):
+An ExerciseType for practicing finger independence and stretching across the fretboard. References a `SpiderwalkDrill` library entity — the payload stores only `{ version: 1, spiderwalkDrillId: string }`. At execution time, the drill's Steps are built into an AlphaTab score programmatically (not an imported file) and rendered as tablature, with Execution Technique shown via AlphaTab's own notation (ties for hammer-on/pull-off, pick-stroke marks for alternate picking). Unlike `guitar_pro`, the Exercise's BPM drives real playback tempo directly, since the score is authored rather than imported; each Step is a fixed quarter note. AlphaTab's own playback engine (audio + cursor) advances through the pattern, looping from the start once finished until the user presses "Terminar". A toggleable fretboard diagram mirrors the current Step's position alongside the tablature, synced to AlphaTab's cursor. Success evaluated manually at session end, like other physical drills. See ADR-0050.
+_Avoid_: Spider exercise, finger exercise, dexterity drill.
+
+**Execution Technique** (within `spiderwalk`):
+The playing technique applied to a Spiderwalk Step: `hammer_on` (legato ascending, no re-picking), `pull_off` (legato descending, no re-picking), `alternate_picking` (alternating down/up strokes), or `free_picking` (no specific technique — the default). Set once as the SpiderwalkDrill's default; any Step can override it individually.
+_Avoid_: Playing style, picking pattern.
+
 **ExerciseTypeRegistry**:
 The infrastructure-layer registry where all ExerciseType plugins register themselves at application startup. Provides a lookup by type identifier, returning the plugin's schema, form component, execution component, renderer, and optional generator. Lives in `infrastructure/` — never referenced from domain or application layers directly.
 _Avoid_: Type manager, exercise factory.

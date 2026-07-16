@@ -5,9 +5,11 @@ import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerFretboardDrillRoutes } from '../infrastructure/entrypoints/routes/fretboard-drill.routes.js'
 import { registerSweepDrillRoutes } from '../infrastructure/entrypoints/routes/sweep-drill.routes.js'
 import { registerDegreesDrillRoutes } from '../infrastructure/entrypoints/routes/degrees-drill.routes.js'
+import { registerSpiderwalkDrillRoutes } from '../infrastructure/entrypoints/routes/spiderwalk-drill.routes.js'
 import { DatabaseFretboardDrillAdapter } from '../infrastructure/adapters/fretboard-drill/database-fretboard-drill.adapter.js'
 import { DatabaseSweepDrillAdapter } from '../infrastructure/adapters/sweep-drill/database-sweep-drill.adapter.js'
 import { DatabaseDegreesDrillAdapter } from '../infrastructure/adapters/degrees-drill/database-degrees-drill.adapter.js'
+import { DatabaseSpiderwalkDrillAdapter } from '../infrastructure/adapters/spiderwalk-drill/database-spiderwalk-drill.adapter.js'
 import { CreateFretboardDrill } from '../application/usecases/CreateFretboardDrill.js'
 import { UpdateFretboardDrill } from '../application/usecases/UpdateFretboardDrill.js'
 import { DeleteFretboardDrill } from '../application/usecases/DeleteFretboardDrill.js'
@@ -23,6 +25,11 @@ import { UpdateDegreesDrill } from '../application/usecases/UpdateDegreesDrill.j
 import { DeleteDegreesDrill } from '../application/usecases/DeleteDegreesDrill.js'
 import { ListDegreesDrills } from '../application/usecases/ListDegreesDrills.js'
 import { GetDegreesDrill } from '../application/usecases/GetDegreesDrill.js'
+import { CreateSpiderwalkDrill } from '../application/usecases/CreateSpiderwalkDrill.js'
+import { UpdateSpiderwalkDrill } from '../application/usecases/UpdateSpiderwalkDrill.js'
+import { DeleteSpiderwalkDrill } from '../application/usecases/DeleteSpiderwalkDrill.js'
+import { ListSpiderwalkDrills } from '../application/usecases/ListSpiderwalkDrills.js'
+import { GetSpiderwalkDrill } from '../application/usecases/GetSpiderwalkDrill.js'
 
 let prisma: PrismaClient | null = null
 try {
@@ -65,12 +72,14 @@ describe('Library drill routes (integration)', () => {
     await p.scaleType.deleteMany()
     await p.fretboardDrill.deleteMany()
     await p.sweepDrill.deleteMany()
+    await p.spiderwalkDrill.deleteMany()
   }
 
   async function buildApp() {
     const fretboardRepo = new DatabaseFretboardDrillAdapter(p)
     const sweepRepo = new DatabaseSweepDrillAdapter(p)
     const degreesRepo = new DatabaseDegreesDrillAdapter(p)
+    const spiderwalkRepo = new DatabaseSpiderwalkDrillAdapter(p)
     const app = await createApp()
     registerFretboardDrillRoutes(app, {
       create: new CreateFretboardDrill(fretboardRepo),
@@ -92,6 +101,13 @@ describe('Library drill routes (integration)', () => {
       delete: new DeleteDegreesDrill(degreesRepo),
       getAll: new ListDegreesDrills(degreesRepo),
       getOne: new GetDegreesDrill(degreesRepo),
+    })
+    registerSpiderwalkDrillRoutes(app, {
+      create: new CreateSpiderwalkDrill(spiderwalkRepo),
+      update: new UpdateSpiderwalkDrill(spiderwalkRepo),
+      delete: new DeleteSpiderwalkDrill(spiderwalkRepo),
+      getAll: new ListSpiderwalkDrills(spiderwalkRepo),
+      getOne: new GetSpiderwalkDrill(spiderwalkRepo),
     })
     return app
   }
@@ -283,6 +299,104 @@ describe('Library drill routes (integration)', () => {
     const deleted = await app.inject({
       method: 'DELETE',
       url: `/library/degrees-drills/${create.json().id}`,
+    })
+    expect(deleted.statusCode).toBe(200)
+    expect(deleted.json()).toEqual({ affectedExercises: 0 })
+  })
+
+  it('covers spiderwalk drill CRUD and validation', async () => {
+    const app = await buildApp()
+
+    const create = await app.inject({
+      method: 'POST',
+      url: '/library/spiderwalk-drills',
+      payload: {
+        name: 'Spiderwalk chromatic 1-4',
+        defaultTechnique: 'free_picking',
+        steps: [
+          { finger: 1, fret: 1, string: 6, technique: null },
+          { finger: 2, fret: 2, string: 6, technique: null },
+          { finger: 3, fret: 3, string: 6, technique: 'hammer_on' },
+          { finger: 4, fret: 4, string: 6, technique: null },
+        ],
+      },
+    })
+    expect(create.statusCode).toBe(201)
+    expect(create.json()).toMatchObject({
+      name: 'Spiderwalk chromatic 1-4',
+      defaultTechnique: 'free_picking',
+    })
+    expect(create.json().steps).toHaveLength(4)
+
+    const all = await app.inject({ method: 'GET', url: '/library/spiderwalk-drills?q=chromatic' })
+    expect(all.statusCode).toBe(200)
+    expect(all.json()).toHaveLength(1)
+
+    const one = await app.inject({
+      method: 'GET',
+      url: `/library/spiderwalk-drills/${create.json().id}`,
+    })
+    expect(one.statusCode).toBe(200)
+
+    const update = await app.inject({
+      method: 'PUT',
+      url: `/library/spiderwalk-drills/${create.json().id}`,
+      payload: {
+        name: 'Araña actualizada',
+        defaultTechnique: 'alternate_picking',
+        steps: [{ finger: 1, fret: 5, string: 1, technique: null }],
+      },
+    })
+    expect(update.statusCode).toBe(200)
+    expect(update.json()).toMatchObject({
+      name: 'Araña actualizada',
+      defaultTechnique: 'alternate_picking',
+    })
+    expect(update.json().steps).toHaveLength(1)
+
+    const invalidName = await app.inject({
+      method: 'POST',
+      url: '/library/spiderwalk-drills',
+      payload: {
+        name: '',
+        defaultTechnique: 'free_picking',
+        steps: [{ finger: 1, fret: 1, string: 6, technique: null }],
+      },
+    })
+    expect(invalidName.statusCode).toBe(422)
+
+    const invalidNoSteps = await app.inject({
+      method: 'POST',
+      url: '/library/spiderwalk-drills',
+      payload: { name: 'Sin steps', defaultTechnique: 'free_picking', steps: [] },
+    })
+    expect(invalidNoSteps.statusCode).toBe(422)
+
+    const invalidStepRange = await app.inject({
+      method: 'POST',
+      url: '/library/spiderwalk-drills',
+      payload: {
+        name: 'Rango inválido',
+        defaultTechnique: 'free_picking',
+        steps: [{ finger: 5, fret: 1, string: 6, technique: null }],
+      },
+    })
+    expect(invalidStepRange.statusCode).toBe(422)
+
+    const invalidTechnique = await app.inject({
+      method: 'POST',
+      url: '/library/spiderwalk-drills',
+      payload: {
+        name: 'Técnica inválida',
+        defaultTechnique: 'bad_technique',
+        steps: [{ finger: 1, fret: 1, string: 6, technique: null }],
+      },
+    })
+    expect(invalidTechnique.statusCode).toBe(422)
+
+    const deleted = await app.inject({
+      method: 'DELETE',
+      url: `/library/spiderwalk-drills/${create.json().id}`,
     })
     expect(deleted.statusCode).toBe(200)
     expect(deleted.json()).toEqual({ affectedExercises: 0 })

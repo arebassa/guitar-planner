@@ -15,6 +15,7 @@ import { ChordService } from '../../../application/chord.service'
 import { ChordProgressionService } from '../../../application/chord-progression.service'
 import { SweepDrillService } from '../../../application/sweep-drill.service'
 import { FretboardDrillService } from '../../../application/fretboard-drill.service'
+import { SpiderwalkDrillService } from '../../../application/spiderwalk-drill.service'
 import { CatalogService } from '../../../application/catalog.service'
 import { GuitarProFileService } from '../../../application/guitar-pro-file.service'
 import { ScalesExerciseFormComponent } from './scales-exercise-form.component'
@@ -26,6 +27,7 @@ import { SightReadingExerciseFormComponent } from './sight-reading-exercise-form
 import { FretboardSweepExerciseFormComponent } from './fretboard-sweep-exercise-form.component'
 import { FretboardNotesExerciseFormComponent } from './fretboard-notes-exercise-form.component'
 import { GuitarProExerciseFormComponent } from './guitar-pro-exercise-form.component'
+import { SpiderwalkExerciseFormComponent } from './spiderwalk-exercise-form.component'
 import type { Exercise } from '../../../domain/exercise'
 import type { CatalogEntry } from '../../../application/catalog.service'
 import type { Scale } from '../../../domain/scale'
@@ -36,6 +38,7 @@ import type { Chord } from '../../../domain/chord'
 import type { ChordProgression } from '../../../domain/chord-progression'
 import type { SweepDrill } from '../../../domain/sweep-drill'
 import type { FretboardDrill } from '../../../domain/fretboard-drill'
+import type { SpiderwalkDrill } from '../../../domain/spiderwalk-drill'
 
 const CATEGORY_NODE = [{ key: 'cat-1', label: 'Technique' }]
 
@@ -166,6 +169,18 @@ const SWEEP_DRILL: SweepDrill = {
   createdAt: '2026-07-05T00:00:00.000Z',
 }
 
+const SPIDERWALK_DRILL: SpiderwalkDrill = {
+  id: 'sw-1',
+  name: 'Chromatic 1-4',
+  defaultTechnique: 'free_picking',
+  steps: [
+    { finger: 1, fret: 1, string: 6, technique: null },
+    { finger: 2, fret: 2, string: 6, technique: 'hammer_on' },
+    { finger: 3, fret: 3, string: 5, technique: null },
+  ],
+  createdAt: '2026-07-16T00:00:00.000Z',
+}
+
 const FRETBOARD_DRILL: FretboardDrill = {
   id: 'fretboard-1',
   name: 'Natural notes',
@@ -250,6 +265,7 @@ describe('typed exercise forms', () => {
   }
   let sweepDrillService: { getAll: Mock<() => Promise<SweepDrill[]>> }
   let fretboardDrillService: { getAll: Mock<() => Promise<FretboardDrill[]>> }
+  let spiderwalkDrillService: { getAll: Mock<() => Promise<SpiderwalkDrill[]>> }
   let catalogService: { getValues: Mock<() => Promise<CatalogEntry[]>> }
   let guitarProFileService: {
     upload: Mock<() => Promise<{ filePath: string; originalFilename: string; url: string }>>
@@ -303,6 +319,9 @@ describe('typed exercise forms', () => {
     fretboardDrillService = {
       getAll: vi.fn<() => Promise<FretboardDrill[]>>().mockResolvedValue([FRETBOARD_DRILL]),
     }
+    spiderwalkDrillService = {
+      getAll: vi.fn<() => Promise<SpiderwalkDrill[]>>().mockResolvedValue([SPIDERWALK_DRILL]),
+    }
     catalogService = {
       getValues: vi.fn<() => Promise<CatalogEntry[]>>().mockResolvedValue([
         { key: 'reading', i18nKey: 'catalog.repertoire_status.reading', sortOrder: 1 },
@@ -335,6 +354,7 @@ describe('typed exercise forms', () => {
         { provide: ChordProgressionService, useValue: chordProgressionService },
         { provide: SweepDrillService, useValue: sweepDrillService },
         { provide: FretboardDrillService, useValue: fretboardDrillService },
+        { provide: SpiderwalkDrillService, useValue: spiderwalkDrillService },
         { provide: CatalogService, useValue: catalogService },
         { provide: GuitarProFileService, useValue: guitarProFileService },
         { provide: Router, useValue: router },
@@ -943,6 +963,48 @@ describe('typed exercise forms', () => {
 
       expect(router.navigate).toHaveBeenCalledWith(['/library/sweep-drills/new'])
       expect(router.navigate).toHaveBeenCalledWith(['/library/sweep-drills', 'sweep-1', 'edit'])
+    })
+  })
+
+  describe('SpiderwalkExerciseFormComponent', () => {
+    it('loads drills, selects one and exposes summary labels', async () => {
+      const comp = createComponent(SpiderwalkExerciseFormComponent)
+
+      await comp.ngOnInit()
+      await nextTick()
+      comp.onDrillChange('sw-1')
+
+      expect(spiderwalkDrillService.getAll).toHaveBeenCalled()
+      expect(comp.selectedDrill()).toEqual(SPIDERWALK_DRILL)
+      expect(comp.fretRangeLabel()).toBe('1–3')
+      expect(comp.stringCountLabel()).toBe('2 library.spiderwalk_drill.strings_label')
+      expect(comp.stepCountLabel()).toBe('3 library.spiderwalk_drill.steps_label')
+    })
+
+    it('creates a spiderwalk exercise with selected drill payload', async () => {
+      const comp = createComponent(SpiderwalkExerciseFormComponent)
+      fillBaseForm(comp as never)
+      comp.onDrillChange('sw-1')
+
+      await comp.onSave()
+
+      expect(exerciseService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'spiderwalk',
+          payload: { version: 1, spiderwalkDrillId: 'sw-1' },
+        }),
+      )
+    })
+
+    it('navigates to create and edit spiderwalk drills', () => {
+      const comp = createComponent(SpiderwalkExerciseFormComponent)
+
+      comp.goToNewDrill()
+      comp.onDrillChange('sw-1')
+      comp.goToEditDrill()
+
+      expect(router.navigate).toHaveBeenCalledWith(['/library/spiderwalk-drills/new'])
+      expect(router.navigate).toHaveBeenCalledWith(['/library/spiderwalk-drills', 'sw-1', 'edit'])
     })
   })
 
