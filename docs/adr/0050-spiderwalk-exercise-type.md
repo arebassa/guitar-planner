@@ -16,15 +16,17 @@ Registered in `ExerciseTypeRegistry` as `'spiderwalk'`, alongside the other fret
 
 ### 2. `SpiderwalkDrill`: an explicit, ordered sequence of Steps — no generation, no auto-transposition
 
-A `SpiderwalkDrill` (library entity, `/library/spiderwalk-drills`) is an ordered list of **Steps** — `{ finger: 1-4, fret: number, string: 1-6, technique?: ExecutionTechnique }` — plus a drill-level default `ExecutionTechnique`. Every Step carries real, absolute values (finger, fret, string) exactly as authored; there is no "window" that automatically walks or transposes across the fretboard. Wanting a pattern to move up 12 frets means authoring 12 frets' worth of Steps. This was a deliberate reversal mid-design: an earlier "author one window position, walk it automatically across a `fretFrom`–`fretTo` range" model was considered and rejected once it became clear the fully-explicit model was simpler to build and reason about, at the cost of more tedious authoring for long patterns (mitigated by the drag/duplicate step-editor UI, not by the data model).
+A `SpiderwalkDrill` (library entity, `/library/spiderwalk-drills`) is an ordered list of **Steps** — `{ finger: 1-4, fret: number, string: 1-6, technique: ExecutionTechnique }`. Every Step carries real, absolute values (finger, fret, string, technique) exactly as authored; there is no "window" that automatically walks or transposes across the fretboard. Wanting a pattern to move up 12 frets means authoring 12 frets' worth of Steps. This was a deliberate reversal mid-design: an earlier "author one window position, walk it automatically across a `fretFrom`–`fretTo` range" model was considered and rejected once it became clear the fully-explicit model was simpler to build and reason about, at the cost of more tedious authoring for long patterns (mitigated by the drag-to-reorder, compact step editor, not by the data model).
 
 ### 3. Looping reuses the existing shared execution shell — no new "repeat block" concept
 
-A drill's Step sequence loops from the start once it finishes, exactly like `chord_changes`/`chord_progression`/`degree_changes` already do (Empezar → loop → Terminar) via the shared execution shell. An in-editor "repeat this range of steps N times" marker was considered and rejected — plain step duplication (already needed for the drag/duplicate editor UI) covers the same need without a second repetition mechanism to reconcile against the shell's own looping.
+A drill's Step sequence loops from the start once it finishes, exactly like `chord_changes`/`chord_progression`/`degree_changes` already do (Empezar → loop → Terminar) via the shared execution shell. An in-editor "repeat this range of steps N times" marker was considered and rejected — a repeated pattern is simply authored as repeated Steps, without a second repetition mechanism to reconcile against the shell's own looping.
 
-### 4. Execution Technique: structural type, drill-level default + per-Step override
+### 4. Execution Technique: structural type, required explicitly on every Step — no drill-level default
 
-`ExecutionTechnique` (`hammer_on` | `pull_off` | `alternate_picking` | `free_picking`) is a closed, code-level structural type (TypeScript union + exhaustive handling, per ADR-0014) — not a `CatalogPort` value — because each technique needs its own AlphaTab notation (ties for hammer-on/pull-off, pick-stroke marks for alternate picking), which is domain-branching logic, not a pure label. `hammer_on` and `pull_off` are kept as two separate values rather than one combined `hammer_on_pull_off` (considered and rejected mid-design) — a pattern may specifically want only ascending legato (hammer-on) or only descending legato (pull-off), not an implied mix of both. Set once as the drill's default; any Step can override it individually, so a pattern can mix techniques without forcing every Step to repeat the same value.
+`ExecutionTechnique` (`hammer_on` | `pull_off` | `alternate_picking` | `free_picking`) is a closed, code-level structural type (TypeScript union + exhaustive handling, per ADR-0014) — not a `CatalogPort` value — because each technique needs its own AlphaTab notation (ties for hammer-on/pull-off, pick-stroke marks for alternate picking), which is domain-branching logic, not a pure label. `hammer_on` and `pull_off` are kept as two separate values rather than one combined `hammer_on_pull_off` (considered and rejected mid-design) — a pattern may specifically want only ascending legato (hammer-on) or only descending legato (pull-off), not an implied mix of both.
+
+Every Step carries its own explicit `technique` value — `SpiderwalkDrill` has no drill-level default and `technique` is never null. A drill-level default with per-Step override was tried first and reversed (see Alternatives considered) once the step editor moved to a compact chip representation: a nullable "inherit" override added a UI/data branch (and its own dedicated select option, its own compact-label case) for a value that in practice was rarely left un-overridden — every step of a real drill tends to specify a deliberate technique anyway.
 
 ### 5. AlphaTab builds and plays the pattern programmatically — Exercise BPM drives real tempo
 
@@ -36,9 +38,9 @@ A pure-rendering approach (AlphaTab draws the tab, but the app's own BPM-locked 
 
 Execution shows both AlphaTab's tablature (technique-aware notation, native cursor) and a toggleable graphical fretboard diagram (`app-fretboard-svg`) highlighting the current Step's fret/string, kept in sync with AlphaTab's cursor. Toggleable at any time during execution, like `sight_reading`'s fretboard toggle — not fixed at the preparation screen like `fretboard_sweep`'s. Considered AlphaTab tablature alone (rejected — some students read a physical fretboard position more easily than tab numbers) and a fretboard diagram alone (rejected — loses AlphaTab's native technique notation, which was the whole point of adopting it).
 
-### 7. Live AlphaTab preview in the drill editor
+### 7. Live AlphaTab preview in the drill editor, synced to a compact chip + detail-panel step editor
 
-The `SpiderwalkDrill` create/edit form re-renders the AlphaTab preview as Steps are added, duplicated, or reordered — the same `renderScore()` call used at execution time, just re-invoked on every edit.
+The `SpiderwalkDrill` create/edit form re-renders the AlphaTab preview as Steps are added or reordered — the same `renderScore()` call used at execution time, just re-invoked on every edit. Steps themselves are edited through a compact chip list (one short label per Step, e.g. `D: 1 Tr: 1 C: 6 Tc: H`) with a single shared detail panel below it that shows the editable fields for whichever Step is currently selected — only one Step's fields are ever open for editing at a time, rather than every Step's inputs being expanded simultaneously. Selecting a chip also highlights the corresponding beat in the AlphaTab preview via `AlphaTabApi.highlightPlaybackRange()` (a selection-marker API distinct from setting an actual playback range), giving a direct visual link between the chip being edited and its position in the rendered tab, without needing to build a parallel cursor mechanism.
 
 ### 8. Success evaluation: manual, same as other physical drills
 
@@ -53,6 +55,8 @@ No auto-detection of correct playing — AlphaTab's audio is the app's own refer
 **Closed list of named finger-pattern presets** (e.g. "Ascending 1-2-3-4", "Descending 4-3-2-1"): rejected — same reasoning, an explicit step sequence covers unlimited combinations without needing to keep growing a preset list.
 
 **In-editor repeat-block loop marker**: rejected — see Decision 3.
+
+**Drill-level default Execution Technique with per-Step nullable override**: tried first, then reversed — see Decision 4. Every Step now specifies its technique explicitly.
 
 **`ExecutionTechnique` as a `CatalogPort` value**: rejected — see Decision 4.
 

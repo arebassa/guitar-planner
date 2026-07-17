@@ -411,7 +411,6 @@
       "new_drill": "Nuevo spiderwalk",
       "edit_drill": "Editar drill",
       "summary": {
-        "default_technique": "Técnica por defecto",
         "fret_range": "Trastes",
         "string_count": "Cuerdas",
         "step_count": "Steps"
@@ -1242,12 +1241,10 @@
       "steps_label": "steps",
       "section": {
         "name": "Nombre",
-        "default_technique": "Técnica por defecto",
         "steps": "Steps"
       },
       "filter": {
         "clear": "Limpiar filtros",
-        "technique": "Técnica por defecto",
         "fret_range": "Rango de trastes",
         "fret_bucket": {
           "low": "Trastes bajos (1–5)",
@@ -1265,8 +1262,7 @@
         "hammer_on": "Hammer-on",
         "pull_off": "Pull-off",
         "alternate_picking": "Alternate picking",
-        "free_picking": "Picado libre",
-        "inherit": "Por defecto del drill"
+        "free_picking": "Picado libre"
       },
       "display": {
         "tab": "Tablatura",
@@ -1276,7 +1272,6 @@
       "field": {
         "name": "Nombre",
         "name_placeholder": "Ej: Araña cromática 1-4",
-        "default_technique": "Técnica por defecto",
         "no_steps": "Añade al menos un step para definir el patrón."
       },
       "step": {

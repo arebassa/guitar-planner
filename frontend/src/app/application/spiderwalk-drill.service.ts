@@ -1,15 +1,10 @@
 import { Injectable, inject } from '@angular/core'
 import { HttpClient } from '@angular/common/http'
 import { firstValueFrom } from 'rxjs'
-import type {
-  SpiderwalkDrill,
-  SpiderwalkStep,
-  ExecutionTechnique,
-} from '../domain/spiderwalk-drill'
+import type { SpiderwalkDrill, SpiderwalkStep } from '../domain/spiderwalk-drill'
 
 export interface CreateSpiderwalkDrillInput {
   name: string
-  defaultTechnique: ExecutionTechnique
   steps: SpiderwalkStep[]
 }
 

@@ -55,7 +55,7 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
 
     await expect(page.getByText('Tablatura', { exact: true })).toBeVisible()
     await expect(page.getByText('Pentagrama', { exact: true })).toBeVisible()
-    await expect(page.getByText('Por defecto del drill', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('Picado libre', { exact: true }).first()).toBeVisible()
     await expect(page.getByText(/library\.spiderwalk_drill/)).toHaveCount(0)
   })
 
@@ -285,6 +285,14 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
   test('the step list scrolls internally instead of growing the page indefinitely', async ({
     page,
   }) => {
+    // A tall viewport keeps "Añadir step" in view across all 12 clicks —
+    // otherwise Playwright's own auto-scroll-into-view (needed on a short
+    // viewport as the button moves down the growing page) can interleave
+    // with AlphaTab's debounced re-render closely enough to occasionally
+    // leave the preview blank. Real usage isn't affected — this is purely
+    // about giving rapid synthetic clicks + AlphaTab's Worker-based layout
+    // enough breathing room, same as the wide-viewport tests below.
+    await page.setViewportSize({ width: 1280, height: 1400 })
     await page.goto('/library/spiderwalk-drills/new')
     for (let i = 0; i < 12; i++) {
       await page.getByRole('button', { name: 'Añadir step' }).click()
@@ -321,6 +329,10 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
   test('splits a pattern longer than 4 steps into multiple 4/4 bars in the preview', async ({
     page,
   }) => {
+    // See the viewport comment above ("scrolls internally" test) — same
+    // rapid-click + auto-scroll interaction with AlphaTab's Worker-based
+    // render, avoided by keeping "Añadir step" in view throughout.
+    await page.setViewportSize({ width: 1280, height: 1400 })
     await page.goto('/library/spiderwalk-drills/new')
 
     for (let i = 0; i < 9; i++) {

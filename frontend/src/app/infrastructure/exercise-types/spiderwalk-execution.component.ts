@@ -297,12 +297,7 @@ export class SpiderwalkExecutionComponent implements ExerciseExecutionComponent,
       })
 
       const drill = this.drill()!
-      const { score, beats } = buildSpiderwalkScore(
-        drill.steps,
-        drill.defaultTechnique,
-        this.effectiveBpm,
-        alphaTab,
-      )
+      const { score, beats } = buildSpiderwalkScore(drill.steps, this.effectiveBpm, alphaTab)
       this.builtBeats = beats
       api.renderScore(score, [0])
     } catch {

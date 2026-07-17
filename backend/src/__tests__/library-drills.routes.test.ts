@@ -312,19 +312,17 @@ describe('Library drill routes (integration)', () => {
       url: '/library/spiderwalk-drills',
       payload: {
         name: 'Spiderwalk chromatic 1-4',
-        defaultTechnique: 'free_picking',
         steps: [
-          { finger: 1, fret: 1, string: 6, technique: null },
-          { finger: 2, fret: 2, string: 6, technique: null },
+          { finger: 1, fret: 1, string: 6, technique: 'free_picking' },
+          { finger: 2, fret: 2, string: 6, technique: 'free_picking' },
           { finger: 3, fret: 3, string: 6, technique: 'hammer_on' },
-          { finger: 4, fret: 4, string: 6, technique: null },
+          { finger: 4, fret: 4, string: 6, technique: 'free_picking' },
         ],
       },
     })
     expect(create.statusCode).toBe(201)
     expect(create.json()).toMatchObject({
       name: 'Spiderwalk chromatic 1-4',
-      defaultTechnique: 'free_picking',
     })
     expect(create.json().steps).toHaveLength(4)
 
@@ -343,14 +341,12 @@ describe('Library drill routes (integration)', () => {
       url: `/library/spiderwalk-drills/${create.json().id}`,
       payload: {
         name: 'Araña actualizada',
-        defaultTechnique: 'alternate_picking',
-        steps: [{ finger: 1, fret: 5, string: 1, technique: null }],
+        steps: [{ finger: 1, fret: 5, string: 1, technique: 'alternate_picking' }],
       },
     })
     expect(update.statusCode).toBe(200)
     expect(update.json()).toMatchObject({
       name: 'Araña actualizada',
-      defaultTechnique: 'alternate_picking',
     })
     expect(update.json().steps).toHaveLength(1)
 
@@ -359,8 +355,7 @@ describe('Library drill routes (integration)', () => {
       url: '/library/spiderwalk-drills',
       payload: {
         name: '',
-        defaultTechnique: 'free_picking',
-        steps: [{ finger: 1, fret: 1, string: 6, technique: null }],
+        steps: [{ finger: 1, fret: 1, string: 6, technique: 'free_picking' }],
       },
     })
     expect(invalidName.statusCode).toBe(422)
@@ -368,7 +363,7 @@ describe('Library drill routes (integration)', () => {
     const invalidNoSteps = await app.inject({
       method: 'POST',
       url: '/library/spiderwalk-drills',
-      payload: { name: 'Sin steps', defaultTechnique: 'free_picking', steps: [] },
+      payload: { name: 'Sin steps', steps: [] },
     })
     expect(invalidNoSteps.statusCode).toBe(422)
 
@@ -377,8 +372,7 @@ describe('Library drill routes (integration)', () => {
       url: '/library/spiderwalk-drills',
       payload: {
         name: 'Rango inválido',
-        defaultTechnique: 'free_picking',
-        steps: [{ finger: 5, fret: 1, string: 6, technique: null }],
+        steps: [{ finger: 5, fret: 1, string: 6, technique: 'free_picking' }],
       },
     })
     expect(invalidStepRange.statusCode).toBe(422)
@@ -388,8 +382,7 @@ describe('Library drill routes (integration)', () => {
       url: '/library/spiderwalk-drills',
       payload: {
         name: 'Técnica inválida',
-        defaultTechnique: 'bad_technique',
-        steps: [{ finger: 1, fret: 1, string: 6, technique: null }],
+        steps: [{ finger: 1, fret: 1, string: 6, technique: 'bad_technique' }],
       },
     })
     expect(invalidTechnique.statusCode).toBe(422)

@@ -247,15 +247,6 @@ import {
               <div class="drill-summary">
                 <div class="drill-summary__row">
                   <span class="drill-summary__label">{{
-                    'exercise.spiderwalk.summary.default_technique' | translate
-                  }}</span>
-                  <span class="drill-summary__value">{{
-                    'library.spiderwalk_drill.technique.' + selectedDrill()!.defaultTechnique
-                      | translate
-                  }}</span>
-                </div>
-                <div class="drill-summary__row">
-                  <span class="drill-summary__label">{{
                     'exercise.spiderwalk.summary.fret_range' | translate
                   }}</span>
                   <span class="drill-summary__value">{{ fretRangeLabel() }}</span>

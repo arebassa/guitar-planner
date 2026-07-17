@@ -1,12 +1,7 @@
-import type {
-  SpiderwalkDrill,
-  SpiderwalkStep,
-  ExecutionTechnique,
-} from '../model/spiderwalk-drill.entity.js'
+import type { SpiderwalkDrill, SpiderwalkStep } from '../model/spiderwalk-drill.entity.js'
 
 export interface CreateSpiderwalkDrillData {
   name: string
-  defaultTechnique: ExecutionTechnique
   steps: SpiderwalkStep[]
 }
 

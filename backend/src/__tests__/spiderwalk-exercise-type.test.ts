@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { SpiderwalkExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/spiderwalk-exercise-type.plugin.js'
 import { EXERCISE_TYPE } from '../domain/model/exercise-type.js'
-import {
-  validateName,
-  validateDefaultTechnique,
-  validateSteps,
-} from '../domain/model/spiderwalk-drill.entity.js'
+import { validateName, validateSteps } from '../domain/model/spiderwalk-drill.entity.js'
 
 describe('SpiderwalkExerciseTypePlugin', () => {
   const plugin = new SpiderwalkExerciseTypePlugin()
@@ -59,11 +55,10 @@ describe('SpiderwalkExerciseTypePlugin', () => {
 })
 
 describe('SpiderwalkDrill validation', () => {
-  const baseStep = { finger: 1, fret: 1, string: 6, technique: null }
+  const baseStep = { finger: 1, fret: 1, string: 6, technique: 'free_picking' as const }
 
-  it('accepts a valid name/technique/steps', () => {
+  it('accepts a valid name/steps', () => {
     expect(() => validateName('Chromatic 1-4')).not.toThrow()
-    expect(() => validateDefaultTechnique('free_picking')).not.toThrow()
     expect(() => validateSteps([baseStep])).not.toThrow()
   })
 
@@ -74,12 +69,6 @@ describe('SpiderwalkDrill validation', () => {
   it('rejects an empty name', () => {
     expect(() => validateName('')).toThrow('Name is required')
     expect(() => validateName('   ')).toThrow('Name is required')
-  })
-
-  it('rejects an invalid defaultTechnique', () => {
-    expect(() => validateDefaultTechnique('bad_technique' as never)).toThrow(
-      'defaultTechnique must be one of',
-    )
   })
 
   it('rejects an empty steps array', () => {
@@ -97,13 +86,21 @@ describe('SpiderwalkDrill validation', () => {
     expect(() => validateSteps([step])).toThrow(new RegExp(field))
   })
 
-  it('accepts a step with a technique override', () => {
+  it('accepts a step with each explicit technique', () => {
     expect(() => validateSteps([{ ...baseStep, technique: 'hammer_on' }])).not.toThrow()
+    expect(() => validateSteps([{ ...baseStep, technique: 'pull_off' }])).not.toThrow()
+    expect(() => validateSteps([{ ...baseStep, technique: 'alternate_picking' }])).not.toThrow()
   })
 
-  it('rejects a step with an invalid technique override', () => {
+  it('rejects a step with an invalid technique', () => {
     expect(() => validateSteps([{ ...baseStep, technique: 'bad_technique' as never }])).toThrow(
-      'technique must be null or one of',
+      'technique must be one of',
+    )
+  })
+
+  it('rejects a step with a null technique', () => {
+    expect(() => validateSteps([{ ...baseStep, technique: null as never }])).toThrow(
+      'technique must be one of',
     )
   })
 })

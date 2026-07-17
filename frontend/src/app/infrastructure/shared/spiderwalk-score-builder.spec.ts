@@ -5,12 +5,12 @@ describe('buildSpiderwalkScore', () => {
   it('builds one Beat/Note per step, in order', async () => {
     const alphaTab = await import('@coderline/alphatab')
     const steps: SpiderwalkStep[] = [
-      { finger: 1, fret: 1, string: 6, technique: null },
-      { finger: 2, fret: 2, string: 5, technique: null },
-      { finger: 3, fret: 3, string: 1, technique: null },
+      { finger: 1, fret: 1, string: 6, technique: 'free_picking' },
+      { finger: 2, fret: 2, string: 5, technique: 'free_picking' },
+      { finger: 3, fret: 3, string: 1, technique: 'free_picking' },
     ]
 
-    const { score, beats } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { score, beats } = buildSpiderwalkScore(steps, 60, alphaTab)
 
     expect(beats).toHaveLength(3)
     expect(score.tracks).toHaveLength(1)
@@ -29,7 +29,7 @@ describe('buildSpiderwalkScore', () => {
     const alphaTab = await import('@coderline/alphatab')
     const steps: SpiderwalkStep[] = [{ finger: 1, fret: 1, string: 6, technique: 'hammer_on' }]
 
-    const { beats } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { beats } = buildSpiderwalkScore(steps, 60, alphaTab)
 
     expect(beats[0].duration).toBe(alphaTab.model.Duration.Quarter)
   })
@@ -37,12 +37,12 @@ describe('buildSpiderwalkScore', () => {
   it('marks the PREVIOUS note as the hammer/pull origin, not the step carrying the technique', async () => {
     const alphaTab = await import('@coderline/alphatab')
     const steps: SpiderwalkStep[] = [
-      { finger: 1, fret: 1, string: 6, technique: null },
+      { finger: 1, fret: 1, string: 6, technique: 'free_picking' },
       { finger: 2, fret: 2, string: 6, technique: 'hammer_on' },
-      { finger: 3, fret: 3, string: 6, technique: null },
+      { finger: 3, fret: 3, string: 6, technique: 'free_picking' },
     ]
 
-    const { score } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { score } = buildSpiderwalkScore(steps, 60, alphaTab)
     const notes = score.tracks[0].staves[0].bars[0].voices[0].beats.map((b) => b.notes[0])
 
     expect(notes[0].isHammerPullOrigin).toBe(true)
@@ -54,26 +54,13 @@ describe('buildSpiderwalkScore', () => {
     const alphaTab = await import('@coderline/alphatab')
     const steps: SpiderwalkStep[] = [
       { finger: 1, fret: 1, string: 6, technique: 'hammer_on' },
-      { finger: 2, fret: 2, string: 6, technique: null },
+      { finger: 2, fret: 2, string: 6, technique: 'free_picking' },
     ]
 
-    const { score } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { score } = buildSpiderwalkScore(steps, 60, alphaTab)
     const notes = score.tracks[0].staves[0].bars[0].voices[0].beats.map((b) => b.notes[0])
 
     expect(notes[0].isHammerPullOrigin).toBe(false)
-  })
-
-  it('falls back to the drill default technique when a step has no override', async () => {
-    const alphaTab = await import('@coderline/alphatab')
-    const steps: SpiderwalkStep[] = [
-      { finger: 1, fret: 1, string: 6, technique: null },
-      { finger: 2, fret: 2, string: 6, technique: null },
-    ]
-
-    const { score } = buildSpiderwalkScore(steps, 'hammer_on', 60, alphaTab)
-    const notes = score.tracks[0].staves[0].bars[0].voices[0].beats.map((b) => b.notes[0])
-
-    expect(notes[0].isHammerPullOrigin).toBe(true)
   })
 
   it('alternates pick-stroke Down/Up only across consecutive alternate_picking steps, resetting otherwise', async () => {
@@ -85,7 +72,7 @@ describe('buildSpiderwalkScore', () => {
       { finger: 4, fret: 4, string: 6, technique: 'alternate_picking' },
     ]
 
-    const { beats } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { beats } = buildSpiderwalkScore(steps, 60, alphaTab)
 
     expect(beats[0].pickStroke).toBe(alphaTab.model.PickStroke.Down)
     expect(beats[1].pickStroke).toBe(alphaTab.model.PickStroke.Up)
@@ -94,18 +81,18 @@ describe('buildSpiderwalkScore', () => {
 
   it('uses the standard 6-string tuning', async () => {
     const alphaTab = await import('@coderline/alphatab')
-    const steps: SpiderwalkStep[] = [{ finger: 1, fret: 1, string: 6, technique: null }]
+    const steps: SpiderwalkStep[] = [{ finger: 1, fret: 1, string: 6, technique: 'free_picking' }]
 
-    const { score } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { score } = buildSpiderwalkScore(steps, 60, alphaTab)
 
     expect(score.tracks[0].staves[0].tuning).toHaveLength(6)
   })
 
   it('sets the given tempo as a MasterBar tempo automation', async () => {
     const alphaTab = await import('@coderline/alphatab')
-    const steps: SpiderwalkStep[] = [{ finger: 1, fret: 1, string: 6, technique: null }]
+    const steps: SpiderwalkStep[] = [{ finger: 1, fret: 1, string: 6, technique: 'free_picking' }]
 
-    const { score } = buildSpiderwalkScore(steps, 'free_picking', 90, alphaTab)
+    const { score } = buildSpiderwalkScore(steps, 90, alphaTab)
 
     expect(score.tempo).toBe(90)
   })
@@ -116,10 +103,10 @@ describe('buildSpiderwalkScore', () => {
       finger: 1,
       fret: i + 1,
       string: 6,
-      technique: null,
+      technique: 'free_picking' as const,
     }))
 
-    const { score } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { score } = buildSpiderwalkScore(steps, 60, alphaTab)
 
     for (const masterBar of score.masterBars) {
       expect(masterBar.timeSignatureNumerator).toBe(4)
@@ -133,10 +120,10 @@ describe('buildSpiderwalkScore', () => {
       finger: 1,
       fret: i + 1,
       string: 6,
-      technique: null,
+      technique: 'free_picking' as const,
     }))
 
-    const { score, beats } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { score, beats } = buildSpiderwalkScore(steps, 60, alphaTab)
 
     expect(beats).toHaveLength(9)
     expect(score.masterBars).toHaveLength(3)
@@ -158,10 +145,10 @@ describe('buildSpiderwalkScore', () => {
       finger: 1,
       fret: i + 1,
       string: 6,
-      technique: null,
+      technique: 'free_picking' as const,
     }))
 
-    const { score } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { score } = buildSpiderwalkScore(steps, 60, alphaTab)
 
     expect(score.masterBars).toHaveLength(1)
     expect(score.tracks[0].staves[0].bars).toHaveLength(1)
@@ -173,10 +160,10 @@ describe('buildSpiderwalkScore', () => {
       finger: 1,
       fret: i + 1,
       string: 6,
-      technique: null,
+      technique: 'free_picking' as const,
     }))
 
-    const { score } = buildSpiderwalkScore(steps, 'free_picking', 60, alphaTab)
+    const { score } = buildSpiderwalkScore(steps, 60, alphaTab)
 
     expect(score.masterBars[0].tempoAutomations.length).toBeGreaterThan(0)
     expect(score.masterBars[1].tempoAutomations.length).toBe(0)

@@ -238,11 +238,11 @@ An ExerciseType for practicing a transposable harmonic progression over a strumm
 _Avoid_: Degree progression (that recall skill is Degree Changes), chord loop.
 
 **Spiderwalk Step** (within `spiderwalk`):
-A single note within a `SpiderwalkDrill`'s pattern — a real fret, string, and finger, plus an optional Execution Technique override (falls back to the drill's default). Steps are authored explicitly, in order, with absolute values — no automatic transposition or generation across the fretboard; the stored sequence of Steps is exactly what gets played, nothing is derived from it. See ADR-0050.
+A single note within a `SpiderwalkDrill`'s pattern — a real fret, string, finger, and its own explicit Execution Technique (no drill-level default to fall back to). Steps are authored explicitly, in order, with absolute values — no automatic transposition or generation across the fretboard; the stored sequence of Steps is exactly what gets played, nothing is derived from it. In the drill editor, Steps render as compact chips (`D: <finger> Tr: <fret> C: <string> Tc: <technique letter>`); selecting a chip opens a shared detail panel below the list where that Step's fields are edited — only one Step is ever open for editing at a time. See ADR-0050.
 _Avoid_: Note, position, drill entry.
 
 **SpiderwalkDrill**:
-A library entity storing an ordered sequence of Spiderwalk Steps and a default Execution Technique. Managed independently at `/library/spiderwalk-drills` with full CRUD, including a live AlphaTab preview of the pattern rendered as it's edited. Referenced from `spiderwalk` Exercises by ID. Hard delete — no archiving. See ADR-0050.
+A library entity storing an ordered sequence of Spiderwalk Steps. Managed independently at `/library/spiderwalk-drills` with full CRUD, including a live AlphaTab preview of the pattern rendered as it's edited (synced to whichever Step is selected in the editor, via AlphaTab's `highlightPlaybackRange`). Referenced from `spiderwalk` Exercises by ID. Hard delete — no archiving. See ADR-0050.
 _Avoid_: Spider exercise config, finger drill config.
 
 **Spiderwalk** (`spiderwalk`):
@@ -250,7 +250,7 @@ An ExerciseType for practicing finger independence and stretching across the fre
 _Avoid_: Spider exercise, finger exercise, dexterity drill.
 
 **Execution Technique** (within `spiderwalk`):
-The playing technique applied to a Spiderwalk Step: `hammer_on` (legato ascending, no re-picking), `pull_off` (legato descending, no re-picking), `alternate_picking` (alternating down/up strokes), or `free_picking` (no specific technique — the default). Set once as the SpiderwalkDrill's default; any Step can override it individually.
+The playing technique applied to a Spiderwalk Step: `hammer_on` (legato ascending, no re-picking), `pull_off` (legato descending, no re-picking), `alternate_picking` (alternating down/up strokes), or `free_picking` (no specific technique). Required and explicit on every Step — there is no drill-level default to fall back to.
 _Avoid_: Playing style, picking pattern.
 
 **ExerciseTypeRegistry**:

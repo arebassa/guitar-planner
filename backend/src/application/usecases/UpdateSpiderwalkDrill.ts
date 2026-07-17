@@ -3,11 +3,7 @@ import type {
   UpdateSpiderwalkDrillData,
 } from '../../domain/ports/spiderwalk-drill.repository.js'
 import type { SpiderwalkDrill } from '../../domain/model/spiderwalk-drill.entity.js'
-import {
-  validateName,
-  validateDefaultTechnique,
-  validateSteps,
-} from '../../domain/model/spiderwalk-drill.entity.js'
+import { validateName, validateSteps } from '../../domain/model/spiderwalk-drill.entity.js'
 
 export class UpdateSpiderwalkDrill {
   constructor(private readonly repo: SpiderwalkDrillRepository) {}
@@ -18,7 +14,6 @@ export class UpdateSpiderwalkDrill {
       throw Object.assign(new Error('Spiderwalk drill not found'), { status: 404 })
     }
     if (data.name !== undefined) validateName(data.name)
-    if (data.defaultTechnique !== undefined) validateDefaultTechnique(data.defaultTechnique)
     if (data.steps !== undefined) validateSteps(data.steps)
     return this.repo.update(id, data)
   }
