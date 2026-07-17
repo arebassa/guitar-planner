@@ -41,7 +41,6 @@ import {
 
 export interface SpiderwalkDrillFormValue {
   name: string
-  defaultTechnique: ExecutionTechnique
   steps: SpiderwalkStep[]
 }
 
@@ -353,30 +352,6 @@ const PREVIEW_DEBOUNCE_MS = 300
         </div>
       </div>
 
-      <!-- Técnica por defecto -->
-      <div class="section-card">
-        <h2 class="section-title">
-          {{ 'library.spiderwalk_drill.section.default_technique' | translate }}
-        </h2>
-        <div class="form-field">
-          <label class="form-label">{{
-            'library.spiderwalk_drill.field.default_technique' | translate
-          }}</label>
-          <p-selectbutton
-            [options]="defaultTechniqueOptions"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="defaultTechnique()"
-            [ngModelOptions]="{ standalone: true }"
-            [allowEmpty]="false"
-            [disabled]="readOnly"
-            (onChange)="setDefaultTechnique($event.value)"
-          >
-            <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
-          </p-selectbutton>
-        </div>
-      </div>
-
       <!-- Steps + Preview -->
       <div class="section-card">
         <h2 class="section-title">{{ 'library.spiderwalk_drill.section.steps' | translate }}</h2>
@@ -562,7 +537,7 @@ const PREVIEW_DEBOUNCE_MS = 300
                         'library.spiderwalk_drill.step.technique' | translate
                       }}</label>
                       <p-select
-                        [options]="stepTechniqueOptions"
+                        [options]="techniqueOptions"
                         optionLabel="label"
                         optionValue="value"
                         [ngModel]="step.technique"
@@ -656,7 +631,6 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     initialValue: this.form.getRawValue(),
   })
 
-  readonly defaultTechnique = signal<ExecutionTechnique>('free_picking')
   readonly steps = signal<SpiderwalkStep[]>([])
   readonly isTouched = signal(false)
 
@@ -676,15 +650,10 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
   // empty cache. Once initialized to the untranslated fallback (the raw
   // key), these plain arrays never updated, permanently showing keys like
   // "library.spiderwalk_drill.display.tab" instead of "Tablatura".
-  readonly defaultTechniqueOptions = EXECUTION_TECHNIQUES.map((value) => ({
+  readonly techniqueOptions = EXECUTION_TECHNIQUES.map((value) => ({
     value,
     label: `library.spiderwalk_drill.technique.${value}`,
   }))
-
-  readonly stepTechniqueOptions = [
-    { value: null, label: 'library.spiderwalk_drill.technique.inherit' },
-    ...this.defaultTechniqueOptions,
-  ]
 
   readonly displayModeOptions = [
     { value: 'tab', label: 'library.spiderwalk_drill.display.tab' },
@@ -729,7 +698,6 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (this.initialValue) {
       this.form.patchValue({ name: this.initialValue.name })
-      this.defaultTechnique.set(this.initialValue.defaultTechnique)
       this.steps.set([...this.initialValue.steps])
     }
     if (this.readOnly) this.form.disable({ emitEvent: false })
@@ -814,12 +782,7 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     if (!this.api || !this.alphaTabModule) return
     if (this.steps().length === 0) return
     this.previewLoading.set(true)
-    const { score } = buildSpiderwalkScore(
-      this.steps(),
-      this.defaultTechnique(),
-      PREVIEW_TEMPO,
-      this.alphaTabModule,
-    )
+    const { score } = buildSpiderwalkScore(this.steps(), PREVIEW_TEMPO, this.alphaTabModule)
     this.api.renderScore(score, [0])
   }
 
@@ -861,14 +824,17 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     if (this.readOnly) return
     const current = this.steps()
     const last = current[current.length - 1]
+    // Technique has no drill-level default to fall back to (ADR-0050) — a
+    // new step copies the previous step's explicit technique, same as it
+    // already does for finger/fret/string.
     const newStep: SpiderwalkStep = last
       ? {
           finger: (last.finger % 4) + 1,
           fret: Math.min(last.fret + 1, STEP_FIELD_BOUNDS.fret[1]),
           string: last.string,
-          technique: null,
+          technique: last.technique,
         }
-      : { finger: 1, fret: 1, string: 6, technique: null }
+      : { finger: 1, fret: 1, string: 6, technique: 'free_picking' }
     this.steps.set([...current, newStep])
     this.isTouched.set(true)
     this.scheduleRenderPreview()
@@ -900,7 +866,7 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     this.scheduleRenderPreview()
   }
 
-  onStepTechniqueChange(index: number, technique: ExecutionTechnique | null): void {
+  onStepTechniqueChange(index: number, technique: ExecutionTechnique): void {
     if (this.readOnly) return
     this.steps.update((s) => {
       const copy = [...s]
@@ -918,13 +884,6 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
       moveItemInArray(copy, event.previousIndex, event.currentIndex)
       return copy
     })
-    this.isTouched.set(true)
-    this.scheduleRenderPreview()
-  }
-
-  setDefaultTechnique(value: ExecutionTechnique): void {
-    if (this.readOnly) return
-    this.defaultTechnique.set(value)
     this.isTouched.set(true)
     this.scheduleRenderPreview()
   }
@@ -958,7 +917,6 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     if (!this.canSave()) return
     this.formSaved.emit({
       name: this.form.controls.name.value.trim(),
-      defaultTechnique: this.defaultTechnique(),
       steps: this.steps(),
     })
   }

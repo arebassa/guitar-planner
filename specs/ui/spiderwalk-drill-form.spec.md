@@ -2,23 +2,35 @@
 
 ## Metadata
 
-- **Type**: page (contiene un child component reutilizable)
+- **Type**: page (contains a reusable child component)
 - **Page selector**: `app-library-spiderwalk-drill-form-page`
 - **Page file**: `frontend/src/app/infrastructure/library/library-spiderwalk-drill-form-page.component.ts`
 - **Form selector**: `app-spiderwalk-drill-form`
 - **Form file**: `frontend/src/app/infrastructure/library/spiderwalk-drill-form.component.ts`
 - **Route (create)**: `/library/spiderwalk-drills/new`
 - **Route (edit)**: `/library/spiderwalk-drills/:id/edit`
+- **Route (view, read-only)**: same page component, `route.data.viewOnly = true` sets `readOnly` on the child form (unchanged from current implementation)
 
 ## Purpose
 
-Formulario para crear y editar un `SpiderwalkDrill` de la biblioteca: nombre, técnica de ejecución por defecto, y una secuencia explícita y ordenada de Steps (dedo, traste, cuerda, técnica opcional), con un preview en vivo renderizado con AlphaTab. See ADR-0050.
+Form to create/edit a `SpiderwalkDrill`: a name and an explicit, ordered sequence of Steps (finger, fret, string, and technique — every field required and explicit, no drill-level default), edited through a compact chip list with a single shared detail panel, alongside a live AlphaTab preview synced to whichever Step is selected. See ADR-0050.
 
----
+## Domain model change (backend + frontend, not just this page)
 
-## Page component (`app-library-spiderwalk-drill-form-page`)
+This redesign removes `SpiderwalkDrill.defaultTechnique` entirely — every `SpiderwalkStep.technique` becomes required (never `null`). This is a cross-cutting change beyond this one page:
 
-### State
+- `backend/prisma/schema.prisma`: drop the `defaultTechnique` column from `SpiderwalkDrill` (migration — no backfill, existing rows are disposable).
+- `backend/src/domain/model/spiderwalk-drill.entity.ts`: remove `validateDefaultTechnique`; `validateSteps` requires `step.technique` to be one of `EXECUTION_TECHNIQUES` (never `null`).
+- `backend/src/application/usecases/{Create,Update}SpiderwalkDrill.ts`, `backend/src/domain/ports/spiderwalk-drill.repository.ts`, `backend/src/infrastructure/adapters/spiderwalk-drill/database-spiderwalk-drill.adapter.ts`: drop `defaultTechnique` from payloads/mappers.
+- `frontend/src/app/domain/spiderwalk-drill.ts`: `SpiderwalkStep.technique: ExecutionTechnique` (required); `SpiderwalkDrill` drops `defaultTechnique`.
+- `frontend/src/app/infrastructure/shared/spiderwalk-score-builder.ts`: `buildSpiderwalkScore(steps, tempo, alphaTab)` — drops the `defaultTechnique` parameter; every step's technique is read directly (`step.technique`, never `?? defaultTechnique`).
+- `frontend/src/app/infrastructure/exercise-types/spiderwalk-execution.component.ts`: update its `buildSpiderwalkScore(...)` call to the new signature.
+- `frontend/src/app/infrastructure/exercises/forms/spiderwalk-exercise-form.component.ts`: drop the "Técnica por defecto" row from the drill summary (`exercise.spiderwalk.summary.default_technique` row removed entirely, no replacement) — see `specs/ui/spiderwalk-exercise-form.spec.md` (separate spec, not covered here).
+- ADR-0050 and `CONTEXT.md` already updated to reflect this (see Decision 4 and the `Execution Technique`/`Spiderwalk Step` glossary entries).
+
+## State (page component `app-library-spiderwalk-drill-form-page`)
+
+Unchanged from current implementation:
 
 ```ts
 drillId = signal<string | null>(null)
@@ -26,6 +38,7 @@ drill = signal<SpiderwalkDrill | null>(null)
 saving = signal(false)
 loading = signal(false)
 loadError = signal(false)
+viewOnly = signal(false) // set from route.data.viewOnly in ngOnInit
 spiderwalkDrillService = inject(SpiderwalkDrillService)
 router = inject(Router)
 route = inject(ActivatedRoute)
@@ -33,108 +46,56 @@ messageService = inject(MessageService)
 t = inject(TranslateService)
 ```
 
-### Template (página)
-
-```
-p-toast
-
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] icon="pi pi-arrow-left"
-      [ariaLabel]: 'action.back' | translate
-      (onClick): navigateBack()
-    h1.page-title
-      @if drillId()  → 'library.spiderwalk_drill.edit_title' | translate
-      @else          → 'library.spiderwalk_drill.new_title'  | translate
-    // sin botón guardar en el header — está dentro del form child
-
-@if loading()
-  div.page-content
-    p-skeleton height="56px" styleClass="mb-4"
-    p-skeleton height="160px" styleClass="mb-4"
-    p-skeleton height="320px"
-
-@else if loadError()
-  div.page-content
-    p-message severity="error"
-      [text]: 'library.spiderwalk_drill.load_error' | translate
-
-@else
-  app-spiderwalk-drill-form
-    [initialValue]: drill()
-    [saving]: saving()
-    (formSaved): onSaved($event)
-    (cancelled): navigateBack()
-```
-
-### Interactions (página)
-
-- **ngOnInit()**:
-  - Lee `:id` de la ruta. Si existe: `loading.set(true)`, `SpiderwalkDrillService.getById(id)` → `drill.set(result)`, `drillId.set(id)`, `loading.set(false)`. En error: `loadError.set(true)`, `loading.set(false)`.
-  - Si no existe id: nada (modo creación).
-
-- **onSaved(value: SpiderwalkDrillFormValue)**:
-  - `saving.set(true)`.
-  - Si `drillId()`: `SpiderwalkDrillService.update(drillId(), value)`. Si no: `SpiderwalkDrillService.create(value)`.
-  - En éxito: `router.navigate(['/library/spiderwalk-drills'])`.
-  - En error: `messageService.add({ severity: 'error', summary: t.instant('library.spiderwalk_drill.save_error') })`. `saving.set(false)`.
-
-- **navigateBack()**: `router.navigate(['/library/spiderwalk-drills'])`.
-
----
-
-## Form component (`app-spiderwalk-drill-form`)
-
-### Data model
+## State (form component `app-spiderwalk-drill-form`)
 
 ```ts
-type ExecutionTechnique = 'hammer_on' | 'pull_off' | 'alternate_picking' | 'free_picking'
-
-interface Step {
-  finger: number // 1-4
-  fret: number // 1-22 (traste real, valor absoluto)
-  string: number // 1-6 (convención de la app: 1 = e aguda, 6 = E grave)
-  technique: ExecutionTechnique | null // null = hereda defaultTechnique del drill
-}
-
-interface SpiderwalkDrillFormValue {
-  name: string
-  defaultTechnique: ExecutionTechnique
-  steps: Step[]
-}
-```
-
-### Inputs / Outputs
-
-```ts
-@Input() initialValue: SpiderwalkDrill | null = null    // null = modo creación
-@Input() saving: boolean = false
+@Input() initialValue: SpiderwalkDrill | null = null
+@Input() saving = false
+@Input() readOnly = false
 @Output() formSaved = new EventEmitter<SpiderwalkDrillFormValue>()
 @Output() cancelled = new EventEmitter<void>()
-```
 
-### State (form component)
-
-```ts
-// Reactive form
 form = new FormGroup({
-  name: new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required, Validators.minLength(1)],
-  }),
+  name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(1)] }),
 })
 
-// Señales para campos no-FormControl
-defaultTechnique = signal<ExecutionTechnique>('free_picking')
-steps = signal<Step[]>([])
+steps = signal<SpiderwalkStep[]>([])
+
+// Index into steps() of the step currently shown in the detail panel.
+// null only when steps().length === 0 (nothing to select).
+selectedStepIndex = signal<number | null>(null)
+
+selectedStep = computed<SpiderwalkStep | null>(() => {
+  const idx = this.selectedStepIndex()
+  const list = this.steps()
+  return idx !== null && idx < list.length ? list[idx] : null
+})
+
 isTouched = signal(false)
 
-// Preview
+// Preview (unchanged from current implementation)
 displayMode = signal<'score' | 'tab' | 'scoretab'>('tab')
 isPlaying = signal(false)
 isMuted = signal(false)
-previewLoading = signal(true)   // true hasta que la instancia de AlphaTab está lista
+previewLoading = signal(true)
 previewError = signal(false)
+
+// Chip grid sizing — recalculated by chipListResizeObserver (see Interactions)
+chipWidthPx = signal(140)   // shrinks below 140 only when even 4 columns don't fit at 140
+chipColumns = signal(4)     // always a multiple of 4, minimum 4
+
+// Technique options for the detail panel's p-select — exactly the 4 explicit
+// values, no "inherit"/null entry (that concept no longer exists, ADR-0050 decision 4)
+techniqueOptions = EXECUTION_TECHNIQUES.map((value) => ({
+  value,
+  label: `library.spiderwalk_drill.technique.${value}`,
+}))
+
+displayModeOptions = [
+  { value: 'tab', label: 'library.spiderwalk_drill.display.tab' },
+  { value: 'score', label: 'library.spiderwalk_drill.display.score' },
+  { value: 'scoretab', label: 'library.spiderwalk_drill.display.scoretab' },
+]
 
 pendingValidations = computed<ValidationItem[]>(() => {
   if (!isTouched()) return []
@@ -148,433 +109,316 @@ pendingValidations = computed<ValidationItem[]>(() => {
 
 canSave = computed(() => form.valid && steps().length > 0)
 
-// Opciones
-defaultTechniqueOptions = [
-  { value: 'hammer_on',         label: t.instant('library.spiderwalk_drill.technique.hammer_on') },
-  { value: 'pull_off',          label: t.instant('library.spiderwalk_drill.technique.pull_off') },
-  { value: 'alternate_picking', label: t.instant('library.spiderwalk_drill.technique.alternate_picking') },
-  { value: 'free_picking',      label: t.instant('library.spiderwalk_drill.technique.free_picking') },
-]
-
-stepTechniqueOptions = [
-  { value: null,                 label: t.instant('library.spiderwalk_drill.technique.inherit') },
-  ...defaultTechniqueOptions,
-]
-
-displayModeOptions = [
-  { value: 'tab',      label: t.instant('library.spiderwalk_drill.display.tab') },
-  { value: 'score',    label: t.instant('library.spiderwalk_drill.display.score') },
-  { value: 'scoretab', label: t.instant('library.spiderwalk_drill.display.scoretab') },
-]
-
-// Servicios
 t = inject(TranslateService)
 
-// Preview render debounce
 private renderDebounceRef: ReturnType<typeof setTimeout> | null = null
 private api?: import('@coderline/alphatab').AlphaTabApi
 private alphaTabModule?: typeof import('@coderline/alphatab')
+private previewResizeObserver?: ResizeObserver
+private chipListResizeObserver?: ResizeObserver
+
+// Beats of the currently rendered score, parallel to steps() — used to sync
+// the AlphaTab preview highlight to whichever step is selected.
+private builtBeats: import('@coderline/alphatab').model.Beat[] = []
 ```
 
-### Template (form component)
+```ts
+@ViewChild('previewContainer') private previewContainer?: ElementRef<HTMLDivElement>
+@ViewChild('chipListContainer') private chipListContainer?: ElementRef<HTMLDivElement>
+```
+
+`STEP_FIELD_BOUNDS` stays exactly as today — unchanged:
+
+```ts
+const STEP_FIELD_BOUNDS: Record<'finger' | 'fret' | 'string', readonly [number, number]> = {
+  finger: [1, 4],
+  fret: [0, 22],
+  string: [1, 6],
+}
+```
+
+## Template
+
+### Sticky header (page component) — unchanged
 
 ```
-div.spiderwalk-drill-form [formGroup]="form"
+p-toast
+div.sticky-header
+  div.sticky-header__bar
+    p-button [text] icon="pi pi-arrow-left"
+      [ariaLabel]: 'action.back' | translate
+      (onClick): navigateBack()
+    h1.page-title
+      @if drillId()  → 'library.spiderwalk_drill.edit_title' | translate
+      @else          → 'library.spiderwalk_drill.new_title'  | translate
+```
 
-  // ── Sección 1: Nombre ──────────────────────────────────────────────
-  p-card
-    header: 'library.spiderwalk_drill.section.name' | translate
+### Section 1 — Nombre [base] — unchanged
 
-    div.form-field
-      label.form-label for="drill-name"
-        → 'library.spiderwalk_drill.field.name' | translate
-      input pInputText id="drill-name"
-        formControlName="name"
-        style="width:100%"
-        [placeholder]: 'library.spiderwalk_drill.field.name_placeholder' | translate
-        (blur): isTouched.set(true)
-      @if isTouched() && form.controls.name.invalid
-        span.error-text
-          → 'validation.spiderwalk_drill.name_required' | translate
+```
+div.section-card
+  h2.section-title → 'library.spiderwalk_drill.section.name' | translate
+  div.form-field
+    label.form-label for="drill-name" → 'library.spiderwalk_drill.field.name' | translate
+    input pInputText id="drill-name"
+      formControlName="name"
+      style="width:100%"
+      [placeholder]: 'library.spiderwalk_drill.field.name_placeholder' | translate
+      (blur): isTouched.set(true)
+    @if isTouched() && form.controls.name.invalid
+      span.error-text → 'validation.spiderwalk_drill.name_required' | translate
+```
 
-  // ── Sección 2: Técnica por defecto ──────────────────────────────────
-  p-card
-    header: 'library.spiderwalk_drill.section.default_technique' | translate
+### Section 2 — Steps [type-specific]
 
-    div.form-field
-      label.form-label
-        → 'library.spiderwalk_drill.field.default_technique' | translate
-      p-selectbutton
-        [options]: defaultTechniqueOptions
-        optionLabel="label"
-        optionValue="value"
-        [ngModel]: defaultTechnique()
-        [ngModelOptions]: { standalone: true }
-        (onChange): setDefaultTechnique($event.value)
+No more "Técnica por defecto" section — removed entirely (ADR-0050 decision 4).
 
-  // ── Sección 3: Steps + Preview ──────────────────────────────────────
-  p-card
-    header: 'library.spiderwalk_drill.section.steps' | translate
+```
+div.section-card
+  h2.section-title → 'library.spiderwalk_drill.section.steps' | translate
 
-    div.steps-preview-grid
-
-      // ── Columna izquierda: editor de steps ──
-      div.steps-editor
+  div.steps-section
+    // ── Preview AlphaTab (full width, above the editor) — unchanged from current ──
+    div.preview-panel
+      div.preview-toolbar
+        p-selectbutton [options]: displayModeOptions ... (unchanged, see current implementation)
+        div.preview-toolbar-actions
+          p-button play/pause (unchanged)
+          p-button mute/unmute (unchanged)
+      div.preview-container-wrap
         @if steps().length === 0
-          p.help-text
-            → 'library.spiderwalk_drill.field.no_steps' | translate
+          p-message severity="info" → 'library.spiderwalk_drill.preview.empty' | translate
+        @else if previewError()
+          p-message severity="error" → 'library.spiderwalk_drill.preview.error' | translate
+        @else if previewLoading()
+          p-progressspinner
+        div #previewContainer.preview-container [class.preview-container--hidden]: steps().length===0 || previewError()
 
-        div.step-list [cdkDropList] (cdkDropListDropped): onStepDropped($event)
+    // ── Chip list ──
+    div.steps-editor
+      @if steps().length === 0
+        p.help-text → 'library.spiderwalk_drill.field.no_steps' | translate
+      @else
+        div.step-chip-list #chipListContainer
+          [style.grid-template-columns]: 'repeat(' + chipColumns() + ', ' + chipWidthPx() + 'px)'
+          cdkDropList
+          cdkDropListOrientation="mixed"
+          (cdkDropListDropped): onStepDropped($event)
+
           @for (step of steps(); track $index; let i = $index)
-            div.step-row [cdkDrag]
-              div.step-drag-handle [cdkDragHandle]
-                [attr.aria-label]: 'library.spiderwalk_drill.step.reorder' | translate
-                i.pi.pi-bars
+            button.step-chip
+              type="button"
+              cdkDrag
+              [cdkDragDisabled]: readOnly
+              [class.step-chip--selected]: selectedStepIndex() === i
+              [style.width.px]: chipWidthPx()
+              [attr.aria-label]: 'library.spiderwalk_drill.step.select' | translate: { number: i + 1 }
+              [attr.aria-pressed]: selectedStepIndex() === i
+              (click): selectStep(i)
 
-              div.step-field
-                label.step-field-label
-                  → 'library.spiderwalk_drill.step.finger' | translate
-                p-inputnumber
-                  [ngModel]: step.finger
-                  [ngModelOptions]: { standalone: true }
-                  [min]="1" [max]="4"
-                  [showButtons] buttonLayout="stacked"
-                  [step]="1"
-                  styleClass="step-input"
-                  (onInput): onStepFieldChange(i, 'finger', $event.value)
+              span.step-chip__label
+                {{ 'library.spiderwalk_drill.step.abbr_finger' | translate }}: {{ step.finger }}
+                {{ 'library.spiderwalk_drill.step.abbr_fret' | translate }}: {{ step.fret }}
+                {{ 'library.spiderwalk_drill.step.abbr_string' | translate }}: {{ step.string }}
+                {{ 'library.spiderwalk_drill.step.abbr_technique' | translate }}: {{ 'library.spiderwalk_drill.technique_abbr.' + step.technique | translate }}
 
-              div.step-field
-                label.step-field-label
-                  → 'library.spiderwalk_drill.step.fret' | translate
-                p-inputnumber
-                  [ngModel]: step.fret
-                  [ngModelOptions]: { standalone: true }
-                  [min]="1" [max]="22"
-                  [showButtons] buttonLayout="stacked"
-                  [step]="1"
-                  styleClass="step-input"
-                  (onInput): onStepFieldChange(i, 'fret', $event.value)
+              @if (!readOnly) {
+                button.step-chip__remove
+                  type="button"
+                  [attr.aria-label]: 'library.spiderwalk_drill.step.remove' | translate
+                  [pTooltip]: 'library.spiderwalk_drill.step.remove' | translate
+                  tooltipPosition="top"
+                  (click): removeStep(i, $event)  // $event.stopPropagation() inside, so it never also triggers selectStep
 
-              div.step-field
-                label.step-field-label
-                  → 'library.spiderwalk_drill.step.string' | translate
-                p-inputnumber
-                  [ngModel]: step.string
-                  [ngModelOptions]: { standalone: true }
-                  [min]="1" [max]="6"
-                  [showButtons] buttonLayout="stacked"
-                  [step]="1"
-                  styleClass="step-input"
-                  (onInput): onStepFieldChange(i, 'string', $event.value)
+                  i.pi.pi-times
+              }
 
-              div.step-field.step-field--technique
-                label.step-field-label
-                  → 'library.spiderwalk_drill.step.technique' | translate
-                p-select
-                  [options]: stepTechniqueOptions
-                  optionLabel="label"
-                  optionValue="value"
-                  [ngModel]: step.technique
-                  [ngModelOptions]: { standalone: true }
-                  styleClass="step-technique-select"
-                  (onChange): onStepFieldChange(i, 'technique', $event.value)
+          @if (!readOnly) {
+            button.step-chip.step-chip--add
+              type="button"
+              [style.width.px]: chipWidthPx()
+              [attr.aria-label]: 'library.spiderwalk_drill.step.add' | translate
+              (click): addStep()
 
-              p-button [text] severity="secondary" size="small"
-                icon="pi pi-copy"
-                [ariaLabel]: 'library.spiderwalk_drill.step.duplicate' | translate
-                [pTooltip]: 'library.spiderwalk_drill.step.duplicate' | translate
-                tooltipPosition="top"
-                (onClick): duplicateStep(i)
+              i.pi.pi-plus
+          }
 
+      // ── Detail panel — shown only when a step is selected ──
+      @if (selectedStep(); as step) {
+        div.step-detail-panel
+          div.step-detail-panel__header
+            span.step-detail-panel__title
+              → 'library.spiderwalk_drill.step.panel_title' | translate: { number: selectedStepIndex()! + 1 }
+            @if (!readOnly) {
               p-button [text] severity="secondary" size="small"
                 icon="pi pi-times"
-                [ariaLabel]: 'library.spiderwalk_drill.step.remove' | translate
-                [pTooltip]: 'library.spiderwalk_drill.step.remove' | translate
-                tooltipPosition="top"
-                (onClick): removeStep(i)
+                [label]: 'library.spiderwalk_drill.step.remove' | translate
+                (onClick): removeStep(selectedStepIndex()!, $event)
+            }
 
-        div.add-step-row
-          p-button severity="secondary" [outlined] size="small"
-            [label]: 'library.spiderwalk_drill.step.add' | translate
-            icon="pi pi-plus"
-            (onClick): addStep()
+          div.step-detail-panel__fields
+            div.step-detail-panel__field
+              label.step-field-label for="step-finger" → 'library.spiderwalk_drill.step.finger' | translate
+              p-inputnumber id="step-finger"
+                [ngModel]: step.finger
+                [ngModelOptions]: { standalone: true }
+                [min]="1" [max]="4"
+                [showButtons]="true" buttonLayout="stacked" [step]="1"
+                styleClass="step-input--narrow"
+                [disabled]: readOnly
+                (onInput): onSelectedStepFieldChange('finger', $event)
 
-        @if isTouched() && steps().length === 0
-          span.error-text
-            → 'validation.spiderwalk_drill.steps_required' | translate
+            div.step-detail-panel__field
+              label.step-field-label for="step-fret" → 'library.spiderwalk_drill.step.fret' | translate
+              p-inputnumber id="step-fret"
+                [ngModel]: step.fret
+                [ngModelOptions]: { standalone: true }
+                [min]="0" [max]="22"
+                [showButtons]="true" buttonLayout="stacked" [step]="1"
+                styleClass="step-input"
+                [disabled]: readOnly
+                (onInput): onSelectedStepFieldChange('fret', $event)
 
-      // ── Columna derecha: preview AlphaTab ──
-      div.preview-panel
-        div.preview-toolbar
-          p-selectbutton
-            [options]: displayModeOptions
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]: displayMode()
-            [ngModelOptions]: { standalone: true }
-            (onChange): setDisplayMode($event.value)
+            div.step-detail-panel__field
+              label.step-field-label for="step-string" → 'library.spiderwalk_drill.step.string' | translate
+              p-inputnumber id="step-string"
+                [ngModel]: step.string
+                [ngModelOptions]: { standalone: true }
+                [min]="1" [max]="6"
+                [showButtons]="true" buttonLayout="stacked" [step]="1"
+                styleClass="step-input--narrow"
+                [disabled]: readOnly
+                (onInput): onSelectedStepFieldChange('string', $event)
 
-          div.preview-toolbar-actions
-            p-button [text] size="small"
-              [icon]: isPlaying() ? 'pi pi-pause' : 'pi pi-play'
-              [ariaLabel]: (isPlaying() ? 'library.spiderwalk_drill.preview.pause' : 'library.spiderwalk_drill.preview.play') | translate
-              [pTooltip]: (isPlaying() ? 'library.spiderwalk_drill.preview.pause' : 'library.spiderwalk_drill.preview.play') | translate
-              tooltipPosition="top"
-              [disabled]: steps().length === 0
-              (onClick): togglePlayPause()
+            div.step-detail-panel__field.step-detail-panel__field--technique
+              label.step-field-label for="step-technique" → 'library.spiderwalk_drill.step.technique' | translate
+              p-select id="step-technique"
+                [options]: techniqueOptions
+                optionLabel="label" optionValue="value"
+                [ngModel]: step.technique
+                [ngModelOptions]: { standalone: true }
+                styleClass="step-technique-select"
+                [disabled]: readOnly
+                (onChange): onSelectedStepTechniqueChange($event.value)
 
-            p-button [text] size="small"
-              [icon]: isMuted() ? 'pi pi-volume-off' : 'pi pi-volume-up'
-              [ariaLabel]: (isMuted() ? 'library.spiderwalk_drill.preview.unmute' : 'library.spiderwalk_drill.preview.mute') | translate
-              [pTooltip]: (isMuted() ? 'library.spiderwalk_drill.preview.unmute' : 'library.spiderwalk_drill.preview.mute') | translate
-              tooltipPosition="top"
-              (onClick): toggleMute()
+                ng-template #selectedItem let-opt → opt.label | translate
+                ng-template #item let-opt → opt.label | translate
+      }
 
-        @if steps().length === 0
-          p-message severity="info"
-            [text]: 'library.spiderwalk_drill.preview.empty' | translate
-        @else if previewError()
-          p-message severity="error"
-            [text]: 'library.spiderwalk_drill.preview.error' | translate
-        @else
-          div #previewContainer.preview-container
+      @if (isTouched() && steps().length === 0)
+        span.error-text → 'validation.spiderwalk_drill.steps_required' | translate
 
-  // ── Validación y acciones ──────────────────────────────────────────
-  app-validation-summary
-    [items]: pendingValidations()
-    [visible]: isTouched() && !canSave()
+app-validation-summary
+  [items]: pendingValidations()
+  [visible]: isTouched() && !canSave()
 
+@if (!readOnly) {
   div.form-actions
-    p-button severity="secondary"
-      [label]: 'action.cancel' | translate
-      (onClick): cancelled.emit()
-    span [pTooltip]: pendingValidations()[0]?.key | translate  tooltipPosition="top"
-      p-button
-        [label]: 'action.save' | translate
-        [loading]: saving
-        [disabled]: !canSave()
-        (onClick): onSave()
+    p-button severity="secondary" [label]: 'action.cancel' | translate (onClick): cancelled.emit()
+    span [pTooltip]: firstValidationMsg() tooltipPosition="top"
+      p-button [label]: 'action.save' | translate [loading]: saving [disabled]: !canSave() (onClick): onSave()
+}
 ```
 
-### Interactions (form component)
+## Interactions
 
-- **ngOnInit()**:
-  1. Si `initialValue` no es null (edición): `form.patchValue({ name: initialValue.name })`, `defaultTechnique.set(initialValue.defaultTechnique)`, `steps.set([...initialValue.steps])`.
-  2. `initAlphaTab()` (asíncrono, ver abajo).
+- **ngOnInit()**: if `initialValue`: `form.patchValue({ name: initialValue.name })`, `steps.set([...initialValue.steps])`, and if `steps().length > 0` → `selectedStepIndex.set(0)`. If `readOnly`: `form.disable({ emitEvent: false })`. Then `initAlphaTab()` and `initChipListResizeObserver()`.
 
-- **initAlphaTab()** — igual patrón que `guitar-pro-execution.component.ts`, pero sin cargar ningún fichero:
+- **initChipListResizeObserver()**: observes `chipListContainer.nativeElement`'s parent via `ResizeObserver`; on every resize (and once immediately after view init) calls `recomputeChipGrid(containerWidth)`.
 
-  ```ts
-  const alphaTab = await import('@coderline/alphatab')
-  this.alphaTabModule = alphaTab
-  alphaTab.Environment.initializeMain(
-    (_settings, nameHint) => new Worker(WORKER_SCRIPT, { type: 'module', name: nameHint }),
-    (context) => context.audioWorklet.addModule(WORKLET_SCRIPT),
-  )
-  const api = new alphaTab.AlphaTabApi(this.previewContainer!.nativeElement, {
-    core: { fontDirectory: '/assets/alphatab/font/', useWorkers: true },
-    player: {
-      playerMode: alphaTab.PlayerMode.EnabledSynthesizer,
-      soundFont: '/assets/alphatab/soundfont/sonivox.sf2',
-      outputMode: alphaTab.PlayerOutputMode.WebAudioScriptProcessor,
-    },
-    display: { staveProfile: alphaTab.StaveProfile.Tab }, // displayMode() por defecto = 'tab'
-  })
-  this.api = api
-  api.error.on(() => this.previewError.set(true))
-  api.renderFinished.on(() => this.previewLoading.set(false))
-  api.playerStateChanged.on((e) =>
-    this.isPlaying.set(e.state === alphaTab.synth.PlayerState.Playing),
-  )
-  if (steps().length > 0) renderPreview()
-  ```
-
-  `WORKER_SCRIPT`/`WORKLET_SCRIPT` son las mismas constantes (`/assets/alphatab/alphaTab.worker.mjs` / `.worklet.mjs`) que en `guitar-pro-execution.component.ts` — reutilizar, no duplicar.
-
-- **buildScore(): Score** — construye la partitura a partir de `steps()` + `defaultTechnique()`. Función pura, no depende de `this.api` (candidata a extraerse a un util compartido con el componente de ejecución de `spiderwalk`, p. ej. `frontend/src/app/infrastructure/shared/spiderwalk-score-builder.ts`, para no duplicar esta lógica entre el formulario y la ejecución):
+- **recomputeChipGrid(containerWidth: number)** — pure sizing logic, no side effects beyond setting `chipWidthPx`/`chipColumns`:
 
   ```ts
-  const score = new alphaTab.Score()
-  score.tempo = 60 // tempo de referencia fijo, ver Pregunta 9 — no es el BPM real de ejecución
-
-  const track = new alphaTab.Track()
-  const staff = new alphaTab.Staff()
-  staff.stringTuning = alphaTab.Tuning.getDefaultTuningFor(6)! // EADGBE estándar
-  track.addStaff(staff)
-  score.addTrack(track)
-
-  const masterBar = new alphaTab.MasterBar()
-  score.addMasterBar(masterBar)
-
-  const bar = new alphaTab.Bar()
-  staff.addBar(bar)
-
-  const voice = new alphaTab.Voice()
-  bar.addVoice(voice)
-
-  const stepList = steps()
-  let alternatePickToggle: alphaTab.PickStroke = alphaTab.PickStroke.Down
-  const notesInOrder: alphaTab.Note[] = []
-
-  for (const step of stepList) {
-    const beat = new alphaTab.Beat()
-    beat.duration = alphaTab.Duration.Quarter // fijo, ver Pregunta 5 — no configurable por step
-    voice.addBeat(beat)
-
-    const note = new alphaTab.Note()
-    note.fret = step.fret
-    note.string = 7 - step.string // convención inversa: AlphaTab 1 = cuerda más grave, la app usa 1 = e aguda
-    beat.addNote(note)
-    notesInOrder.push(note)
-
-    const effectiveTechnique = step.technique ?? defaultTechnique()
-    if (effectiveTechnique === 'alternate_picking') {
-      beat.pickStroke = alternatePickToggle
-      alternatePickToggle =
-        alternatePickToggle === alphaTab.PickStroke.Down
-          ? alphaTab.PickStroke.Up
-          : alphaTab.PickStroke.Down
-    } else {
-      alternatePickToggle = alphaTab.PickStroke.Down // se reinicia al salir de una racha de alternate picking
-    }
+  const GAP = 8
+  const PREFERRED_WIDTH = 140
+  const columnsAtPreferred = Math.floor((containerWidth + GAP) / (PREFERRED_WIDTH + GAP))
+  if (columnsAtPreferred >= 4) {
+    this.chipWidthPx.set(PREFERRED_WIDTH)
+    this.chipColumns.set(Math.floor(columnsAtPreferred / 4) * 4) // round down to multiple of 4
+  } else {
+    // Even 4 don't fit at the preferred width — shrink the chip instead of
+    // going below 4 columns or introducing horizontal scroll.
+    this.chipWidthPx.set(Math.floor((containerWidth - GAP * 3) / 4))
+    this.chipColumns.set(4)
   }
-
-  // hammer-on/pull-off: la técnica de un step describe la LLEGADA a esa nota
-  // desde la anterior, así que el flag se marca en la nota ANTERIOR, no en la
-  // propia. El primer step de la lista no puede tener técnica de llegada (no
-  // hay nota previa) — se ignora silenciosamente si así estuviera guardado.
-  for (let i = 1; i < stepList.length; i++) {
-    const technique = stepList[i].technique ?? defaultTechnique()
-    if (technique === 'hammer_on' || technique === 'pull_off') {
-      notesInOrder[i - 1].isHammerPullOrigin = true
-    }
-  }
-
-  score.finish(new alphaTab.Settings())
-  return score
   ```
 
-- **renderPreview()**:
-  - Si `steps().length === 0` → no llama a `renderScore` (el estado vacío ya lo cubre el template).
-  - Si no: `this.api?.renderScore(buildScore(), [0])`.
-  - Llamada siempre a través de `scheduleRenderPreview()` (debounce), nunca directamente desde los handlers de campo.
+  The chip grid uses CSS Grid (`repeat(chipColumns(), chipWidthPx()px)`) rather than flex-wrap specifically so the browser never fits more than `chipColumns()` chips in a row regardless of leftover space — flex-wrap would pack as many as fit at a given width, which could break the "always a multiple of 4" rule. `justify-content: center` on the grid container centers the block of `chipColumns()` tracks when they don't fill the container's full width.
 
-- **scheduleRenderPreview()**:
-  - `if (renderDebounceRef) clearTimeout(renderDebounceRef)`.
-  - `renderDebounceRef = setTimeout(() => renderPreview(), 300)`.
+- **selectStep(index: number)**: `if (this.selectedStepIndex() === index) return` (no-op, re-selecting is a no-op per grill decision). Otherwise `selectedStepIndex.set(index)` and `syncHighlightToSelection()`.
 
-- **addStep()**:
-  - Si `steps().length === 0`: nuevo step `{ finger: 1, fret: 1, string: 6, technique: null }`.
-  - Si no: a partir del último step de la lista — `{ finger: (last.finger % 4) + 1, fret: last.fret + 1, string: last.string, technique: null }`.
-  - `steps.update(s => [...s, newStep])`. `isTouched.set(true)`. `scheduleRenderPreview()`.
+- **addStep()**: if `readOnly` return. Builds the new step from the _last_ step in the list (unchanged position — always appended at the end, matching current behavior): `{ finger: (last.finger % 4) + 1, fret: min(last.fret + 1, 22), string: last.string, technique: last.technique }` (technique now copies the previous step's explicit value — no more `null`/inherit; first step ever added to an empty drill uses `{ finger: 1, fret: 1, string: 6, technique: 'free_picking' }`). `steps.set([...current, newStep])`; `selectedStepIndex.set(current.length)` (auto-select the new last step); `isTouched.set(true)`; `scheduleRenderPreview()`.
 
-- **duplicateStep(index: number)**:
-  - Inserta una copia exacta de `steps()[index]` justo después de esa posición.
-  - `isTouched.set(true)`. `scheduleRenderPreview()`.
+- **removeStep(index: number, event: Event)**: `event.stopPropagation()` (prevents the chip's own click/select handler from also firing when the chip's `×` is clicked). If `readOnly` return. `const wasSelected = this.selectedStepIndex() === index`. `steps.set(steps().filter((_, i) => i !== index))`. Reselection: if the removed step was the selected one — if the new `steps().length === 0`: `selectedStepIndex.set(null)`; else if `index < steps().length` (there's a step at the same position, i.e. it wasn't the last): `selectedStepIndex.set(index)` (the "next" step now occupies this index); else `selectedStepIndex.set(steps().length - 1)` (it was the last — select the new last). If a _different_ (non-selected) step was removed and its index was before the selected one, decrement `selectedStepIndex` by 1 to keep pointing at the same logical step. `isTouched.set(true)`; `scheduleRenderPreview()`.
 
-- **removeStep(index: number)**:
-  - `steps.update(s => s.filter((_, i) => i !== index))`.
-  - `isTouched.set(true)`. `scheduleRenderPreview()`.
+- **onSelectedStepFieldChange(field: 'finger'|'fret'|'string', event: InputNumberInputEvent)**: same clamping logic as today (`STEP_FIELD_BOUNDS`), applied to `steps()[selectedStepIndex()!]` instead of an index passed from the template. `isTouched.set(true)`; `scheduleRenderPreview()`.
 
-- **onStepFieldChange(index, field, value)**:
-  - Actualiza el campo correspondiente del step en `index` (inmutable: nuevo array con el step reemplazado).
-  - `isTouched.set(true)`. `scheduleRenderPreview()`.
+- **onSelectedStepTechniqueChange(technique: ExecutionTechnique)**: updates `steps()[selectedStepIndex()!].technique` (never `null` — the select has no such option). `isTouched.set(true)`; `scheduleRenderPreview()`.
 
-- **onStepDropped(event: CdkDragDrop<Step[]>)**:
-  - `steps.update(s => { const copy = [...s]; moveItemInArray(copy, event.previousIndex, event.currentIndex); return copy })`.
-  - `isTouched.set(true)`. `scheduleRenderPreview()`.
+- **onStepDropped(event: CdkDragDrop<SpiderwalkStep[]>)**: if `readOnly` return. Capture `const selected = this.selectedStep()` (object reference) before reordering. `steps.update(s => { const copy = [...s]; moveItemInArray(copy, event.previousIndex, event.currentIndex); return copy })`. Afterwards, re-point the selection at the same step object: `if (selected) this.selectedStepIndex.set(this.steps().indexOf(selected))` — keeps the detail panel showing the step the user was editing, even though its position changed. `isTouched.set(true)`; `scheduleRenderPreview()`.
 
-- **setDefaultTechnique(value: ExecutionTechnique)**:
-  - `defaultTechnique.set(value)`. `isTouched.set(true)`. `scheduleRenderPreview()` (afecta a los steps sin override propio).
+- **renderPreview()**: unchanged trigger conditions (`steps().length === 0` → skip). Calls `buildSpiderwalkScore(steps(), PREVIEW_TEMPO, alphaTabModule)` — **new signature, no `defaultTechnique` argument**. Stores `this.builtBeats = result.beats`. `api.renderScore(result.score, [0])`. On `api.renderFinished`, after the existing `sizePreviewContainerToContent()` call, also calls `syncHighlightToSelection()`.
 
-- **setDisplayMode(mode: 'score'|'tab'|'scoretab')**:
-  - `displayMode.set(mode)`.
-  - `if (!this.api) return`.
-  - `this.api.settings.display.staveProfile = { tab: alphaTab.StaveProfile.Tab, score: alphaTab.StaveProfile.Score, scoretab: alphaTab.StaveProfile.ScoreTab }[mode]`.
-  - `this.api.updateSettings()`. `this.api.render()`.
+- **syncHighlightToSelection()**: `const idx = this.selectedStepIndex(); if (idx !== null && this.builtBeats[idx]) { this.api?.highlightPlaybackRange(this.builtBeats[idx], this.builtBeats[idx]) } else { this.api?.clearPlaybackRangeHighlight() }`. Called from `syncHighlightToSelection()`'s two call sites: `selectStep()` and after every `renderPreview()`'s `renderFinished`.
 
-- **togglePlayPause()**: `this.api?.playPause()`.
+- **onSave()**: unchanged shape, minus `defaultTechnique`: `formSaved.emit({ name: form.controls.name.value.trim(), steps: steps() })`.
 
-- **toggleMute()**:
-  - `isMuted.update(v => !v)`.
-  - `if (this.api) this.api.masterVolume = this.isMuted() ? 0 : 1`.
+- **ngOnDestroy()**: unchanged, plus `this.chipListResizeObserver?.disconnect()`.
 
-- **onSave()**:
-  - `isTouched.set(true)`.
-  - Si `!canSave()` → return.
-  - Construye `SpiderwalkDrillFormValue`:
-    ```ts
-    {
-      name: form.controls.name.value.trim(),
-      defaultTechnique: defaultTechnique(),
-      steps: steps(),
-    }
-    ```
-  - `formSaved.emit(value)`.
-
-- **ngOnDestroy()**: `if (renderDebounceRef) clearTimeout(renderDebounceRef)`. `this.api?.destroy()`.
-
----
+All other page-component interactions (`ngOnInit`, `onSaved`, `navigateBack`) are unchanged from the current implementation.
 
 ## Layout
 
-### Página
+### Page structure — unchanged
 
-Columna única. `max-width: 640px; margin: 0 auto; padding: 0 0 48px 0` — igual que `degrees-drill-form` (solo la Sección 3 rompe este ancho, ver abajo).
+Single column, `max-width: 1320px; margin: 0 auto`, `gap: 20px` between section cards (the wide max-width, wider than the app's usual 640-960px form pages, is needed for the full-width AlphaTab preview — unchanged rationale from current implementation).
 
-### Sticky header
+### Section 2 ("Steps") internal layout
 
-`position: sticky; top: var(--topnav-height, 56px); z-index: 99; background: var(--surface-card); border-bottom: 1px solid var(--surface-border); box-shadow: 0 2px 8px rgba(0,0,0,0.15)`.
+`.steps-section`: flex column, `gap: 24px` — preview panel, then `.steps-editor` (chip list + detail panel), in that order, both full width (no more 2-column steps-preview-grid — the preview is always full-width above, unchanged from the current implementation's most recent layout).
 
-Flex row, `justify-content: space-between; align-items: center; padding: 12px 24px; gap: 16px`.
+### Chip list (`.step-chip-list`)
 
-### Form
+CSS Grid, `display: grid`, columns set inline via `[style.grid-template-columns]` from `chipColumns()`/`chipWidthPx()` (see Interactions), `justify-content: center`, `gap: 8px`, `padding: 4px`, `max-height: 420px; overflow-y: auto` (same scroll-cap behavior as the current `.step-list`).
 
-`display: flex; flex-direction: column; gap: 20px; padding: 24px`.
+### Detail panel (`.step-detail-panel`)
 
-### Sección 3 — grid editor + preview
-
-`.steps-preview-grid`: `display: grid; grid-template-columns: 1fr; gap: 24px` por defecto (móvil/tablet); a partir de `1024px` (breakpoint `lg` de `DESIGN.md`, más ancho que el `768px` estándar porque el editor+preview necesitan más espacio horizontal cada uno): `grid-template-columns: 1.2fr 1fr` — editor ligeramente más ancho que el preview.
-
-Esta sección, al necesitar más ancho, hace que **el `p-card` que la contiene** (no la página entera) tenga `max-width: none; width: 100%` dentro de un contenedor de página con `max-width: 960px` (más ancho que los 640px de `degrees-drill-form`, para dar cabida a las dos columnas) — las Secciones 1 y 2 se quedan centradas dentro de ese mismo ancho de 960px sin problema, ya que su contenido es estrecho.
+Full width, directly below the chip list, `margin-top: 16px`. Internally: header row (title + Eliminar button, `justify-content: space-between`), then a fields row (`display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end`) — Dedo/Traste/Cuerda at their compact widths, Técnica flexes to fill remaining space (`flex: 1; min-width: 160px`).
 
 ## Responsive
 
-| Elemento                 | Móvil (< 768px)                                        | Tablet (768–1023px)          | Escritorio (≥ 1024px)                            |
-| ------------------------ | ------------------------------------------------------ | ---------------------------- | ------------------------------------------------ |
-| `.page-content`          | `max-width: 100%; padding: 0 0 32px`                   | igual que móvil              | `max-width: 960px; padding: 0 0 48px`            |
-| `.spiderwalk-drill-form` | `padding: 16px`                                        | `padding: 24px`              | `padding: 24px`                                  |
-| `.steps-preview-grid`    | `grid-template-columns: 1fr` (apilado, editor arriba)  | `grid-template-columns: 1fr` | `grid-template-columns: 1.2fr 1fr`               |
-| `.step-row`              | `flex-wrap: wrap`                                      | `flex-wrap: wrap`            | `flex-wrap: nowrap`                              |
-| `.form-actions`          | `flex-direction: column-reverse; align-items: stretch` | igual que escritorio         | `flex-direction: row; justify-content: flex-end` |
+| Element                      | Mobile (< 768px)                                                                                                                                             | Desktop (≥ 768px)                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Page padding                 | 16px                                                                                                                                                         | 24px                                                                   |
+| `.step-chip-list` columns    | still computed by `recomputeChipGrid` from the real container width — always a multiple of 4, minimum 4, chip shrinks before column count ever drops below 4 | same algorithm, just naturally yields more columns on wider containers |
+| `.step-detail-panel__fields` | wraps (`flex-wrap: wrap`), each field 100% width                                                                                                             | single row, Técnica flexes                                             |
+| `.form-actions`              | `flex-direction: column-reverse; align-items: stretch`                                                                                                       | `flex-direction: row; justify-content: flex-end`                       |
 
 ## Loading state
 
-En edición: mientras carga el drill, la página muestra tres `p-skeleton` (56px, 160px, 320px — el último cubre el hueco del editor+preview). Si falla la carga: `p-message severity="error"` con `'library.spiderwalk_drill.load_error'`.
-
-Mientras se inicializa la instancia de AlphaTab (`previewLoading()`): el `.preview-container` muestra un `p-progressspinner` centrado, superpuesto sobre el contenedor (la instancia de AlphaTab necesita el elemento DOM montado antes de poder inicializarse, así que el contenedor siempre está presente, solo se superpone el spinner mientras `previewLoading()` es true).
+Unchanged from current implementation: page shows 3 `p-skeleton` blocks while loading in edit mode; `p-message severity="error"` + `'library.spiderwalk_drill.load_error'` on load failure. AlphaTab preview shows `p-progressspinner` overlay while `previewLoading()`.
 
 ## Empty states
 
-- **Sin steps**: el editor muestra `p.help-text → 'library.spiderwalk_drill.field.no_steps'` en vez de la lista, y el panel de preview muestra `p-message severity="info" → 'library.spiderwalk_drill.preview.empty'` en vez de intentar renderizar (nunca se llama a `renderScore()` con una partitura vacía).
-- **Error de renderizado del preview** (`previewError()`): `p-message severity="error" → 'library.spiderwalk_drill.preview.error'` en el panel de preview, en vez del contenedor de AlphaTab.
+- **No steps** (`steps().length === 0`): the chip list and detail panel are both replaced by `p.help-text → 'library.spiderwalk_drill.field.no_steps'`. The `+` add-chip button still renders (it's how the first step gets created) unless `readOnly`. The preview panel shows its own existing empty message (`'library.spiderwalk_drill.preview.empty'`).
+- **Preview render error** (`previewError()`): unchanged, `p-message severity="error"` in the preview panel.
 
-## CSS classes (component-scoped — `spiderwalk-drill-form.component.ts`)
+## CSS classes (component-scoped)
 
 ```css
 .spiderwalk-drill-form {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 24px;
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
 }
-
 .form-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-
 .form-label {
   font-size: var(--text-sm);
   font-weight: 600;
@@ -582,76 +426,164 @@ Mientras se inicializa la instancia de AlphaTab (`previewLoading()`): el `.previ
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-
-.steps-preview-grid {
-  display: grid;
-  grid-template-columns: 1fr;
+.error-text {
+  color: var(--danger-color);
+  font-size: var(--text-sm);
+  margin-top: 2px;
+}
+.help-text {
+  font-size: var(--text-sm);
+  color: var(--text-color-secondary);
+  margin: 0;
+  font-style: italic;
+}
+.section-title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--text-color);
+  margin: 0 0 12px;
+}
+.section-card {
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.steps-section {
+  display: flex;
+  flex-direction: column;
   gap: 24px;
 }
-
 .steps-editor {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.step-list {
-  display: flex;
-  flex-direction: column;
+/* ── Chip list ── */
+.step-chip-list {
+  display: grid;
+  /* grid-template-columns set inline from chipColumns()/chipWidthPx() */
+  justify-content: center;
   gap: 8px;
+  padding: 4px;
+  max-height: 420px;
+  overflow-y: auto;
 }
-
-.step-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--surface-border);
-  border-radius: 8px;
-  background: var(--surface-card);
-  flex-wrap: wrap;
-}
-
-.step-drag-handle {
+.step-chip {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 36px;
+  padding: 8px 20px 8px 10px; /* right padding clears the .step-chip__remove overlay */
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--text-color);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.step-chip:hover:not(.step-chip--selected) {
+  border-color: var(--primary-color);
+}
+.step-chip--selected {
+  border: 2px solid var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+}
+.step-chip--add {
   color: var(--text-color-secondary);
-  cursor: grab;
+  border-style: dashed;
+}
+.step-chip--add:hover {
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+.step-chip__remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-color-secondary);
+  cursor: pointer;
+  font-size: 10px;
+}
+.step-chip__remove:hover {
+  color: var(--danger-color);
+  background: var(--surface-hover);
 }
 
-.step-field {
+/* ── Detail panel ── */
+.step-detail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: var(--surface-card);
+}
+.step-detail-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.step-detail-panel__title {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-color-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.step-detail-panel__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+.step-detail-panel__field {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-
+.step-detail-panel__field--technique {
+  flex: 1;
+  min-width: 160px;
+}
 .step-field-label {
   font-size: var(--text-xs);
   color: var(--text-color-secondary);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
-
 .step-input {
-  width: 90px;
+  width: 70px;
 }
-
-.step-field--technique {
-  min-width: 160px;
+.step-input--narrow {
+  width: 60px;
 }
-
 .step-technique-select {
-  width: 160px;
+  width: 100%;
+}
+::ng-deep .step-detail-panel .p-inputnumber-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 30px 6px 8px !important;
+  text-align: left;
 }
 
-.add-step-row {
-  display: flex;
-  margin-top: 4px;
-}
-
+/* ── Preview panel — unchanged from current implementation ── */
 .preview-panel {
   display: flex;
   flex-direction: column;
@@ -661,7 +593,6 @@ Mientras se inicializa la instancia de AlphaTab (`previewLoading()`): el `.previ
   background: var(--surface-card);
   padding: 16px;
 }
-
 .preview-toolbar {
   display: flex;
   align-items: center;
@@ -669,31 +600,37 @@ Mientras se inicializa la instancia de AlphaTab (`previewLoading()`): el `.previ
   gap: 8px;
   flex-wrap: wrap;
 }
-
 .preview-toolbar-actions {
   display: flex;
   gap: 4px;
 }
-
-.preview-container {
+.preview-container-wrap {
   position: relative;
+  min-height: 200px;
+  display: flex;
+  justify-content: center;
+}
+.preview-container {
+  width: 100%;
   min-height: 200px;
   overflow-x: auto;
   background: #fff;
   border-radius: 4px;
 }
-
-.help-text {
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-  margin: 0;
-  font-style: italic;
+.preview-container--hidden {
+  visibility: hidden;
 }
-
-.error-text {
-  color: var(--danger-color);
-  font-size: var(--text-sm);
-  margin-top: 2px;
+.preview-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.preview-overlay-message {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
 }
 
 .form-actions {
@@ -705,124 +642,78 @@ Mientras se inicializa la instancia de AlphaTab (`previewLoading()`): el `.previ
   border-top: 1px solid var(--surface-border);
 }
 
-@media (max-width: 1023px) {
-  .steps-preview-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (min-width: 1024px) {
-  .steps-preview-grid {
-    grid-template-columns: 1.2fr 1fr;
-  }
-
-  .step-row {
-    flex-wrap: nowrap;
-  }
-}
-
 @media (max-width: 767px) {
-  .spiderwalk-drill-form {
-    padding: 16px;
-  }
-
   .form-actions {
     flex-direction: column-reverse;
     align-items: stretch;
   }
-}
-```
-
-CSS de la página (`library-spiderwalk-drill-form-page.component.ts`):
-
-```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-  flex: 1;
-}
-
-.page-content {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 0 0 48px;
-}
-
-@media (max-width: 767px) {
-  .page-content {
-    padding: 0 0 32px;
+  .step-detail-panel__fields {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .step-detail-panel__field--technique {
+    min-width: 0;
   }
 }
 ```
 
 ## i18n keys
 
-| Key                                                    | Spanish                                        |
-| ------------------------------------------------------ | ---------------------------------------------- |
-| `library.spiderwalk_drill.new_title`                   | Nuevo spiderwalk                               |
-| `library.spiderwalk_drill.edit_title`                  | Editar spiderwalk                              |
-| `library.spiderwalk_drill.load_error`                  | Error al cargar el drill                       |
-| `library.spiderwalk_drill.save_error`                  | Error al guardar el drill                      |
-| `library.spiderwalk_drill.section.name`                | Nombre                                         |
-| `library.spiderwalk_drill.section.default_technique`   | Técnica por defecto                            |
-| `library.spiderwalk_drill.section.steps`               | Steps                                          |
-| `library.spiderwalk_drill.field.name`                  | Nombre                                         |
-| `library.spiderwalk_drill.field.name_placeholder`      | Ej: Araña cromática 1-4                        |
-| `library.spiderwalk_drill.field.default_technique`     | Técnica por defecto                            |
-| `library.spiderwalk_drill.field.no_steps`              | Añade al menos un step para definir el patrón. |
-| `library.spiderwalk_drill.technique.hammer_on`         | Hammer-on                                      |
-| `library.spiderwalk_drill.technique.pull_off`          | Pull-off                                       |
-| `library.spiderwalk_drill.technique.alternate_picking` | Alternate picking                              |
-| `library.spiderwalk_drill.technique.free_picking`      | Picado libre                                   |
-| `library.spiderwalk_drill.technique.inherit`           | Por defecto del drill                          |
-| `library.spiderwalk_drill.display.tab`                 | Tablatura                                      |
-| `library.spiderwalk_drill.display.score`               | Pentagrama                                     |
-| `library.spiderwalk_drill.display.scoretab`            | Ambos                                          |
-| `library.spiderwalk_drill.step.finger`                 | Dedo                                           |
-| `library.spiderwalk_drill.step.fret`                   | Traste                                         |
-| `library.spiderwalk_drill.step.string`                 | Cuerda                                         |
-| `library.spiderwalk_drill.step.technique`              | Técnica                                        |
-| `library.spiderwalk_drill.step.reorder`                | Arrastrar para reordenar                       |
-| `library.spiderwalk_drill.step.duplicate`              | Duplicar step                                  |
-| `library.spiderwalk_drill.step.remove`                 | Eliminar step                                  |
-| `library.spiderwalk_drill.step.add`                    | Añadir step                                    |
-| `library.spiderwalk_drill.preview.play`                | Reproducir                                     |
-| `library.spiderwalk_drill.preview.pause`               | Pausar                                         |
-| `library.spiderwalk_drill.preview.mute`                | Silenciar                                      |
-| `library.spiderwalk_drill.preview.unmute`              | Activar sonido                                 |
-| `library.spiderwalk_drill.preview.empty`               | Añade steps para ver el preview                |
-| `library.spiderwalk_drill.preview.error`               | Error al renderizar el preview                 |
-| `validation.spiderwalk_drill.name_required`            | El nombre es obligatorio                       |
-| `validation.spiderwalk_drill.steps_required`           | Añade al menos un step                         |
-| `action.save`                                          | Guardar                                        |
-| `action.cancel`                                        | Cancelar                                       |
-| `action.back`                                          | Volver                                         |
+| Key                                                         | Spanish                                        |
+| ----------------------------------------------------------- | ---------------------------------------------- |
+| `library.spiderwalk_drill.new_title`                        | Nuevo spiderwalk                               |
+| `library.spiderwalk_drill.edit_title`                       | Editar spiderwalk                              |
+| `library.spiderwalk_drill.load_error`                       | Error al cargar el drill                       |
+| `library.spiderwalk_drill.save_error`                       | Error al guardar el drill                      |
+| `library.spiderwalk_drill.section.name`                     | Nombre                                         |
+| `library.spiderwalk_drill.section.steps`                    | Steps                                          |
+| `library.spiderwalk_drill.field.name`                       | Nombre                                         |
+| `library.spiderwalk_drill.field.name_placeholder`           | Ej: Araña cromática 1-4                        |
+| `library.spiderwalk_drill.field.no_steps`                   | Añade al menos un step para definir el patrón. |
+| `library.spiderwalk_drill.technique.hammer_on`              | Hammer-on                                      |
+| `library.spiderwalk_drill.technique.pull_off`               | Pull-off                                       |
+| `library.spiderwalk_drill.technique.alternate_picking`      | Alternate picking                              |
+| `library.spiderwalk_drill.technique.free_picking`           | Picado libre                                   |
+| `library.spiderwalk_drill.technique_abbr.hammer_on`         | H                                              |
+| `library.spiderwalk_drill.technique_abbr.pull_off`          | P                                              |
+| `library.spiderwalk_drill.technique_abbr.alternate_picking` | A                                              |
+| `library.spiderwalk_drill.technique_abbr.free_picking`      | L                                              |
+| `library.spiderwalk_drill.display.tab`                      | Tablatura                                      |
+| `library.spiderwalk_drill.display.score`                    | Pentagrama                                     |
+| `library.spiderwalk_drill.display.scoretab`                 | Ambos                                          |
+| `library.spiderwalk_drill.step.finger`                      | Dedo                                           |
+| `library.spiderwalk_drill.step.fret`                        | Traste                                         |
+| `library.spiderwalk_drill.step.string`                      | Cuerda                                         |
+| `library.spiderwalk_drill.step.technique`                   | Técnica                                        |
+| `library.spiderwalk_drill.step.abbr_finger`                 | D                                              |
+| `library.spiderwalk_drill.step.abbr_fret`                   | Tr                                             |
+| `library.spiderwalk_drill.step.abbr_string`                 | C                                              |
+| `library.spiderwalk_drill.step.abbr_technique`              | Tc                                             |
+| `library.spiderwalk_drill.step.select`                      | Seleccionar step {{number}}                    |
+| `library.spiderwalk_drill.step.panel_title`                 | Step {{number}}                                |
+| `library.spiderwalk_drill.step.remove`                      | Eliminar step                                  |
+| `library.spiderwalk_drill.step.add`                         | Añadir step                                    |
+| `library.spiderwalk_drill.preview.play`                     | Reproducir                                     |
+| `library.spiderwalk_drill.preview.pause`                    | Pausar                                         |
+| `library.spiderwalk_drill.preview.mute`                     | Silenciar                                      |
+| `library.spiderwalk_drill.preview.unmute`                   | Activar sonido                                 |
+| `library.spiderwalk_drill.preview.empty`                    | Añade steps para ver el preview                |
+| `library.spiderwalk_drill.preview.error`                    | Error al renderizar el preview                 |
+| `validation.spiderwalk_drill.name_required`                 | El nombre es obligatorio                       |
+| `validation.spiderwalk_drill.steps_required`                | Añade al menos un step                         |
+| `action.save`                                               | Guardar                                        |
+| `action.cancel`                                             | Cancelar                                       |
+| `action.back`                                               | Volver                                         |
+
+**Removed** (no longer used — remove from `es.json` as part of this change): `library.spiderwalk_drill.section.default_technique`, `library.spiderwalk_drill.field.default_technique`, `library.spiderwalk_drill.technique.inherit`.
 
 ## Validation
 
-Items para `<app-validation-summary>`. Visibles cuando `isTouched() && !canSave()`:
+Items for `<app-validation-summary>`, visible when `isTouched() && !canSave()`:
 
 | Key                                          | fieldId      | Condición                    |
 | -------------------------------------------- | ------------ | ---------------------------- |
 | `validation.spiderwalk_drill.name_required`  | `drill-name` | `form.controls.name.invalid` |
 | `validation.spiderwalk_drill.steps_required` | —            | `steps().length === 0`       |
 
-El botón "Guardar" está deshabilitado mientras `!canSave()`. El error de steps se muestra también inline bajo la lista de steps (ver template).
+No per-step validation items exist — every field in the detail panel is either clamped on input (finger/fret/string, via `STEP_FIELD_BOUNDS`, same as today) or has no invalid state to reach (technique is a required `p-select` with no empty/null option, so it always holds one of the 4 valid values).

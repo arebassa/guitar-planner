@@ -1,4 +1,4 @@
-import type { SpiderwalkStep, ExecutionTechnique } from '../../domain/spiderwalk-drill'
+import type { SpiderwalkStep } from '../../domain/spiderwalk-drill'
 
 // Fixed 4/4 time signature, one quarter-note beat per Step (ADR-0050) — every
 // 4 Steps fill exactly one bar/compás, matching a real 4/4 measure instead of
@@ -42,7 +42,6 @@ export interface BuiltSpiderwalkScore {
  */
 export function buildSpiderwalkScore(
   steps: SpiderwalkStep[],
-  defaultTechnique: ExecutionTechnique,
   tempo: number,
   alphaTab: typeof import('@coderline/alphatab'),
 ): BuiltSpiderwalkScore {
@@ -93,7 +92,7 @@ export function buildSpiderwalkScore(
     beat.addNote(note)
     notesInOrder.push(note)
 
-    const effectiveTechnique = step.technique ?? defaultTechnique
+    const effectiveTechnique = step.technique
     if (effectiveTechnique === 'alternate_picking') {
       beat.pickStroke = alternatePickToggle
       alternatePickToggle =
@@ -106,7 +105,7 @@ export function buildSpiderwalkScore(
   })
 
   for (let i = 1; i < steps.length; i++) {
-    const technique = steps[i].technique ?? defaultTechnique
+    const technique = steps[i].technique
     if (technique === 'hammer_on' || technique === 'pull_off') {
       notesInOrder[i - 1].isHammerPullOrigin = true
     }

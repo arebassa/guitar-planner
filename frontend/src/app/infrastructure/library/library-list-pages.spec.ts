@@ -128,9 +128,8 @@ const DEGREES: DegreesDrill = {
 const SPIDERWALK: SpiderwalkDrill = {
   id: 'sw-1',
   name: 'Chromatic 1-4',
-  defaultTechnique: 'free_picking',
   steps: [
-    { finger: 1, fret: 1, string: 6, technique: null },
+    { finger: 1, fret: 1, string: 6, technique: 'free_picking' },
     { finger: 2, fret: 2, string: 5, technique: 'hammer_on' },
   ],
   createdAt: '2026-07-16T00:00:00.000Z',
@@ -489,7 +488,7 @@ describe('library list pages', () => {
     expect(degreesService.delete).toHaveBeenCalledWith('degrees-1')
   })
 
-  it('loads and filters spiderwalk drills by technique, fret range and string count', async () => {
+  it('loads and filters spiderwalk drills by fret range and string count', async () => {
     const comp = createComponent(LibrarySpiderwalkDrillsPageComponent)
 
     comp.ngOnInit()
@@ -500,12 +499,8 @@ describe('library list pages', () => {
     expect(comp.stringCountLabel(SPIDERWALK)).toContain('2')
     expect(comp.stepCountLabel(SPIDERWALK)).toContain('2')
 
-    comp.toggleTechnique('free_picking')
-    expect(comp.hasActiveFilters()).toBe(true)
-    expect(comp.filteredDrills()).toEqual([SPIDERWALK])
-
-    comp.toggleTechnique('free_picking')
     comp.toggleFretBucket('mid')
+    expect(comp.hasActiveFilters()).toBe(true)
     expect(comp.filteredDrills()).toEqual([])
 
     comp.toggleFretBucket('mid')

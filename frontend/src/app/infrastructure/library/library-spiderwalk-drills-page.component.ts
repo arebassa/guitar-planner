@@ -12,7 +12,6 @@ import {
   fretRangeOf,
   distinctStringCountOf,
   type SpiderwalkDrill,
-  type ExecutionTechnique,
 } from '../../domain/spiderwalk-drill'
 
 type FretBucket = 'low' | 'mid' | 'high'
@@ -144,24 +143,6 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
       <ng-container filters>
         <div class="filter-section">
           <span class="filter-section-title">{{
-            'library.spiderwalk_drill.filter.technique' | translate
-          }}</span>
-          <div class="quality-chips">
-            @for (technique of techniqueFilters; track technique) {
-              <button
-                class="quality-chip"
-                type="button"
-                [class.quality-chip--active]="selectedTechniques().has(technique)"
-                (click)="toggleTechnique(technique)"
-              >
-                {{ 'library.spiderwalk_drill.technique.' + technique | translate }}
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="filter-section">
-          <span class="filter-section-title">{{
             'library.spiderwalk_drill.filter.fret_range' | translate
           }}</span>
           <div class="quality-chips">
@@ -205,12 +186,6 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
                 <div class="drill-row__info">
                   <span class="drill-row__name">{{ drill.name }}</span>
                   <div class="drill-row__tags">
-                    <p-tag
-                      [value]="
-                        'library.spiderwalk_drill.technique.' + drill.defaultTechnique | translate
-                      "
-                      severity="secondary"
-                    />
                     <p-tag [value]="fretRangeLabel(drill)" severity="secondary" />
                     <p-tag [value]="stringCountLabel(drill)" severity="secondary" />
                     <p-tag [value]="stepCountLabel(drill)" severity="secondary" />
@@ -254,9 +229,6 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
             @for (drill of filteredDrills(); track drill.id) {
               <div class="drill-grid-card">
                 <span class="drill-grid-card__name">{{ drill.name }}</span>
-                <span class="drill-grid-card__meta">{{
-                  'library.spiderwalk_drill.technique.' + drill.defaultTechnique | translate
-                }}</span>
                 <span class="drill-grid-card__meta">{{ fretRangeLabel(drill) }}</span>
                 <span class="drill-grid-card__meta">{{ stepCountLabel(drill) }}</span>
                 <div class="drill-grid-card__actions">
@@ -302,16 +274,9 @@ export class LibrarySpiderwalkDrillsPageComponent implements OnInit {
   readonly loading = signal(false)
   readonly searchQuery = signal('')
   readonly viewMode = signal<'list' | 'grid'>('list')
-  readonly selectedTechniques = signal<Set<ExecutionTechnique>>(new Set())
   readonly selectedFretBuckets = signal<Set<FretBucket>>(new Set())
   readonly selectedStringBuckets = signal<Set<StringBucket>>(new Set())
 
-  readonly techniqueFilters: ExecutionTechnique[] = [
-    'hammer_on',
-    'pull_off',
-    'alternate_picking',
-    'free_picking',
-  ]
   readonly fretBucketFilters: FretBucket[] = ['low', 'mid', 'high']
   readonly stringBucketFilters: StringBucket[] = ['12', '34', '56']
 
@@ -320,9 +285,6 @@ export class LibrarySpiderwalkDrillsPageComponent implements OnInit {
 
     const q = this.searchQuery().trim().toLowerCase()
     if (q) result = result.filter((d) => d.name.toLowerCase().includes(q))
-
-    if (this.selectedTechniques().size > 0)
-      result = result.filter((d) => this.selectedTechniques().has(d.defaultTechnique))
 
     if (this.selectedFretBuckets().size > 0) {
       result = result.filter((d) => {
@@ -348,7 +310,6 @@ export class LibrarySpiderwalkDrillsPageComponent implements OnInit {
   readonly hasActiveFilters = computed<boolean>(
     () =>
       this.searchQuery().trim().length > 0 ||
-      this.selectedTechniques().size > 0 ||
       this.selectedFretBuckets().size > 0 ||
       this.selectedStringBuckets().size > 0,
   )
@@ -390,13 +351,6 @@ export class LibrarySpiderwalkDrillsPageComponent implements OnInit {
     return `${drill.steps.length} ${this.t.instant('library.spiderwalk_drill.steps_label')}`
   }
 
-  toggleTechnique(technique: ExecutionTechnique): void {
-    const next = new Set(this.selectedTechniques())
-    if (next.has(technique)) next.delete(technique)
-    else next.add(technique)
-    this.selectedTechniques.set(next)
-  }
-
   toggleFretBucket(bucket: FretBucket): void {
     const next = new Set(this.selectedFretBuckets())
     if (next.has(bucket)) next.delete(bucket)
@@ -413,7 +367,6 @@ export class LibrarySpiderwalkDrillsPageComponent implements OnInit {
 
   clearFilters(): void {
     this.searchQuery.set('')
-    this.selectedTechniques.set(new Set())
     this.selectedFretBuckets.set(new Set())
     this.selectedStringBuckets.set(new Set())
   }
@@ -430,7 +383,6 @@ export class LibrarySpiderwalkDrillsPageComponent implements OnInit {
     try {
       const copy = await this.spiderwalkDrillService.create({
         name: `${this.t.instant('library.spiderwalk_drill.duplicate_prefix')} ${drill.name}`,
-        defaultTechnique: drill.defaultTechnique,
         steps: drill.steps.map((s) => ({ ...s })),
       })
       await this.loadData()

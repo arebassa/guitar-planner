@@ -7,7 +7,6 @@ import type {
 import type {
   SpiderwalkDrill,
   SpiderwalkStep,
-  ExecutionTechnique,
 } from '../../../domain/model/spiderwalk-drill.entity.js'
 
 export class DatabaseSpiderwalkDrillAdapter implements SpiderwalkDrillRepository {
@@ -17,7 +16,6 @@ export class DatabaseSpiderwalkDrillAdapter implements SpiderwalkDrillRepository
     const row = await this.prisma.spiderwalkDrill.create({
       data: {
         name: data.name,
-        defaultTechnique: data.defaultTechnique,
         steps: data.steps as unknown as Prisma.InputJsonValue,
       },
     })
@@ -42,7 +40,6 @@ export class DatabaseSpiderwalkDrillAdapter implements SpiderwalkDrillRepository
       where: { id },
       data: {
         ...(data.name !== undefined && { name: data.name }),
-        ...(data.defaultTechnique !== undefined && { defaultTechnique: data.defaultTechnique }),
         ...(data.steps !== undefined && {
           steps: data.steps as unknown as Prisma.InputJsonValue,
         }),
@@ -67,14 +64,12 @@ export class DatabaseSpiderwalkDrillAdapter implements SpiderwalkDrillRepository
   private toEntity(row: {
     id: string
     name: string
-    defaultTechnique: string
     steps: unknown
     createdAt: Date
   }): SpiderwalkDrill {
     return {
       id: row.id,
       name: row.name,
-      defaultTechnique: row.defaultTechnique as ExecutionTechnique,
       steps: row.steps as SpiderwalkStep[],
       createdAt: row.createdAt,
     }

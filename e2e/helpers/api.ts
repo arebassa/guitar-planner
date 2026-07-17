@@ -475,11 +475,10 @@ export async function createSpiderwalkPractice(
     method: 'POST',
     body: {
       name: `${namePrefix} drill`,
-      defaultTechnique: 'free_picking',
       steps: [
-        { finger: 1, fret: 1, string: 6, technique: null },
+        { finger: 1, fret: 1, string: 6, technique: 'free_picking' },
         { finger: 2, fret: 2, string: 6, technique: 'hammer_on' },
-        { finger: 3, fret: 3, string: 5, technique: null },
+        { finger: 3, fret: 3, string: 5, technique: 'free_picking' },
       ],
     },
   })

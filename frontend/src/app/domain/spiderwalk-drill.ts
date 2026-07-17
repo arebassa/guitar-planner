@@ -11,13 +11,12 @@ export interface SpiderwalkStep {
   finger: number // 1-4
   fret: number // 0-22 (0 = open string), absolute value — no automatic transposition (ADR-0050)
   string: number // 1-6 (app convention: 1 = high e, 6 = low E)
-  technique: ExecutionTechnique | null // null = inherits SpiderwalkDrill.defaultTechnique
+  technique: ExecutionTechnique // required, explicit per step — no drill-level default (ADR-0050)
 }
 
 export interface SpiderwalkDrill {
   id: string
   name: string
-  defaultTechnique: ExecutionTechnique
   steps: SpiderwalkStep[]
   createdAt: string
 }

@@ -410,11 +410,10 @@ model SweepDrill {
 }
 
 model SpiderwalkDrill {
-  id               String   @id @default(uuid())
-  name             String
-  defaultTechnique String // ExecutionTechnique: hammer_on | pull_off | alternate_picking | free_picking
-  steps            Json     @db.JsonB // SpiderwalkStep[] — { finger: 1-4, fret: 1-22, string: 1-6, technique: string | null }
-  createdAt        DateTime @default(now())
+  id        String   @id @default(uuid())
+  name      String
+  steps     Json     @db.JsonB // SpiderwalkStep[] — { finger: 1-4, fret: 0-22, string: 1-6, technique: string } — technique is required, no drill-level default (ADR-0050)
+  createdAt DateTime @default(now())
 }
 
 model ImportOperation {

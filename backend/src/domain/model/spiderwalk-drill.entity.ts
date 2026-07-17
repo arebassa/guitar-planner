@@ -11,13 +11,12 @@ export interface SpiderwalkStep {
   readonly finger: number // 1-4
   readonly fret: number // 0-22 (0 = open string), absolute value — no automatic transposition (ADR-0050)
   readonly string: number // 1-6 (app convention: 1 = high e, 6 = low E)
-  readonly technique: ExecutionTechnique | null // null = inherits SpiderwalkDrill.defaultTechnique
+  readonly technique: ExecutionTechnique // required, explicit per step — no drill-level default (ADR-0050)
 }
 
 export interface SpiderwalkDrill {
   readonly id: string
   readonly name: string
-  readonly defaultTechnique: ExecutionTechnique
   readonly steps: SpiderwalkStep[]
   readonly createdAt: Date
 }
@@ -30,14 +29,10 @@ export function validateName(name: string | undefined): void {
   if (!name?.trim()) fail('Name is required')
 }
 
-export function validateDefaultTechnique(technique: ExecutionTechnique | undefined): void {
-  if (!technique || !(EXECUTION_TECHNIQUES as readonly string[]).includes(technique)) {
-    fail('defaultTechnique must be one of: ' + EXECUTION_TECHNIQUES.join(', '))
-  }
-}
-
 /** Steps must be non-empty and every field within range (ADR-0050 — no
- *  automatic transposition, every value is authored explicitly). */
+ *  automatic transposition, every value is authored explicitly). Every step
+ *  requires its own explicit technique — there is no drill-level default to
+ *  fall back to. */
 export function validateSteps(steps: SpiderwalkStep[] | undefined): void {
   if (!steps?.length) fail('steps must be a non-empty array')
   for (const step of steps) {
@@ -50,11 +45,8 @@ export function validateSteps(steps: SpiderwalkStep[] | undefined): void {
     if (!Number.isInteger(step.string) || step.string < 1 || step.string > 6) {
       fail('Each step.string must be an integer between 1 and 6')
     }
-    if (
-      step.technique !== null &&
-      !(EXECUTION_TECHNIQUES as readonly string[]).includes(step.technique)
-    ) {
-      fail('Each step.technique must be null or one of: ' + EXECUTION_TECHNIQUES.join(', '))
+    if (!(EXECUTION_TECHNIQUES as readonly string[]).includes(step.technique)) {
+      fail('Each step.technique must be one of: ' + EXECUTION_TECHNIQUES.join(', '))
     }
   }
 }

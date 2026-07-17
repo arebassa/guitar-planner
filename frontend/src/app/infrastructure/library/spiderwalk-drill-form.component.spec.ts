@@ -6,9 +6,8 @@ import type { SpiderwalkDrill } from '../../domain/spiderwalk-drill'
 const DRILL: SpiderwalkDrill = {
   id: 'sw-1',
   name: 'Chromatic 1-4',
-  defaultTechnique: 'free_picking',
   steps: [
-    { finger: 1, fret: 1, string: 6, technique: null },
+    { finger: 1, fret: 1, string: 6, technique: 'free_picking' },
     { finger: 2, fret: 2, string: 6, technique: 'hammer_on' },
   ],
   createdAt: '2026-07-16T00:00:00.000Z',
@@ -34,30 +33,28 @@ describe('SpiderwalkDrillFormComponent', () => {
     create()
     expect(fixture.componentInstance.form.controls.name.value).toBe('')
     expect(fixture.componentInstance.steps()).toEqual([])
-    expect(fixture.componentInstance.defaultTechnique()).toBe('free_picking')
   })
 
   it('fills from initialValue in edit mode', () => {
     create(DRILL)
     expect(fixture.componentInstance.form.controls.name.value).toBe('Chromatic 1-4')
     expect(fixture.componentInstance.steps()).toEqual(DRILL.steps)
-    expect(fixture.componentInstance.defaultTechnique()).toBe('free_picking')
   })
 
-  it('addStep() on an empty list defaults to finger 1, fret 1, string 6, no technique override', () => {
+  it('addStep() on an empty list defaults to finger 1, fret 1, string 6, free_picking technique', () => {
     create()
     fixture.componentInstance.addStep()
     expect(fixture.componentInstance.steps()).toEqual([
-      { finger: 1, fret: 1, string: 6, technique: null },
+      { finger: 1, fret: 1, string: 6, technique: 'free_picking' },
     ])
   })
 
-  it('addStep() continues from the last step: fret+1, finger+1 (wrapping at 4), same string', () => {
+  it('addStep() continues from the last step: fret+1, finger+1 (wrapping at 4), same string and technique', () => {
     create()
-    fixture.componentInstance.addStep() // finger 1, fret 1, string 6
-    fixture.componentInstance.addStep() // finger 2, fret 2, string 6
+    fixture.componentInstance.addStep() // finger 1, fret 1, string 6, free_picking
+    fixture.componentInstance.addStep() // finger 2, fret 2, string 6, free_picking
     const steps = fixture.componentInstance.steps()
-    expect(steps[1]).toEqual({ finger: 2, fret: 2, string: 6, technique: null })
+    expect(steps[1]).toEqual({ finger: 2, fret: 2, string: 6, technique: 'free_picking' })
   })
 
   it('addStep() wraps finger back to 1 after 4', () => {
@@ -85,12 +82,12 @@ describe('SpiderwalkDrillFormComponent', () => {
       finger: 1,
       fret: 5,
       string: 6,
-      technique: null,
+      technique: 'free_picking',
     })
     expect(fixture.componentInstance.steps()[1]).toEqual(DRILL.steps[1])
   })
 
-  it('onStepTechniqueChange() sets a per-step override', () => {
+  it('onStepTechniqueChange() sets a per-step technique', () => {
     create(DRILL)
     fixture.componentInstance.onStepTechniqueChange(0, 'alternate_picking')
     expect(fixture.componentInstance.steps()[0].technique).toBe('alternate_picking')
@@ -133,10 +130,9 @@ describe('SpiderwalkDrillFormComponent', () => {
     expect(fixture.componentInstance.isTouched()).toBe(true)
   })
 
-  it('onSave() emits the trimmed name, technique, and steps when valid', () => {
+  it('onSave() emits the trimmed name and steps when valid', () => {
     create()
     fixture.componentInstance.form.controls.name.setValue('  My Drill  ')
-    fixture.componentInstance.setDefaultTechnique('alternate_picking')
     fixture.componentInstance.addStep()
     fixture.detectChanges()
 
@@ -147,8 +143,7 @@ describe('SpiderwalkDrillFormComponent', () => {
     expect(emitted).toEqual([
       {
         name: 'My Drill',
-        defaultTechnique: 'alternate_picking',
-        steps: [{ finger: 1, fret: 1, string: 6, technique: null }],
+        steps: [{ finger: 1, fret: 1, string: 6, technique: 'free_picking' }],
       },
     ])
   })
@@ -167,9 +162,7 @@ describe('SpiderwalkDrillFormComponent', () => {
 
     fixture.componentInstance.addStep()
     fixture.componentInstance.removeStep(0)
-    fixture.componentInstance.setDefaultTechnique('hammer_on')
 
     expect(fixture.componentInstance.steps()).toEqual(DRILL.steps)
-    expect(fixture.componentInstance.defaultTechnique()).toBe('free_picking')
   })
 })

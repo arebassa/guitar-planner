@@ -172,11 +172,10 @@ const SWEEP_DRILL: SweepDrill = {
 const SPIDERWALK_DRILL: SpiderwalkDrill = {
   id: 'sw-1',
   name: 'Chromatic 1-4',
-  defaultTechnique: 'free_picking',
   steps: [
-    { finger: 1, fret: 1, string: 6, technique: null },
+    { finger: 1, fret: 1, string: 6, technique: 'free_picking' },
     { finger: 2, fret: 2, string: 6, technique: 'hammer_on' },
-    { finger: 3, fret: 3, string: 5, technique: null },
+    { finger: 3, fret: 3, string: 5, technique: 'free_picking' },
   ],
   createdAt: '2026-07-16T00:00:00.000Z',
 }
