@@ -845,9 +845,7 @@ export class SpiderwalkDrillFormComponent implements OnInit, AfterViewInit, OnDe
   // silently skipping the ResizeObserver setup and leaving chipWidthPx/
   // chipColumns stuck at their hardcoded defaults (140/4) forever.
   ngAfterViewInit(): void {
-    // TEMP DIAGNOSTIC: disabled to test whether this ResizeObserver is
-    // interfering with AlphaTab's own rendering in Safari.
-    // this.initChipListResizeObserver()
+    this.initChipListResizeObserver()
   }
 
   ngOnDestroy(): void {

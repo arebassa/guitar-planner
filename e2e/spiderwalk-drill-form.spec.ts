@@ -211,9 +211,16 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050, issue #391)', () => 
 
     await dragChip(page, 0, 2)
 
-    const labels = await page.locator('.step-chip__label').allInnerTexts()
-    const frets = labels.map((l) => /Tr: (\d+)/.exec(l)![1])
-    expect(frets).toEqual(['2', '3', '1'])
+    // moveItemInArray() runs inside the CDK drop handler, but the reordered
+    // DOM only reflects it after Angular's next change-detection cycle —
+    // reading .step-chip__label synchronously right after mouseup can catch
+    // the pre-drop order. expect().toPass() retries the read until it
+    // settles, instead of asserting against a single point-in-time snapshot.
+    await expect(async () => {
+      const labels = await page.locator('.step-chip__label').allInnerTexts()
+      const frets = labels.map((l) => /Tr: (\d+)/.exec(l)![1])
+      expect(frets).toEqual(['2', '3', '1'])
+    }).toPass()
 
     // Panel still shows the step we had selected (fret 1), now at the last position.
     await expect(page.locator('#step-fret input')).toHaveValue('1')
@@ -425,32 +432,52 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050, issue #391)', () => 
   test('the chip list scrolls internally instead of growing the page indefinitely', async ({
     page,
   }) => {
-    // A tall viewport keeps "Añadir step" in view across all 12 clicks —
-    // otherwise Playwright's own auto-scroll-into-view (needed on a short
-    // viewport as the button moves down the growing page) can interleave
-    // with AlphaTab's debounced re-render closely enough to occasionally
-    // leave the preview blank. Real usage isn't affected — this is purely
-    // about giving rapid synthetic clicks + AlphaTab's Worker-based layout
-    // enough breathing room, same as the wide-viewport tests below.
-    await page.setViewportSize({ width: 1280, height: 1400 })
-    await page.goto('/library/spiderwalk-drills/new')
-    for (let i = 0; i < 12; i++) {
-      await page.getByRole('button', { name: 'Añadir step' }).click()
-    }
-    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
-
-    const list = page.locator('.step-chip-list')
-    const info = await list.evaluate((el) => ({
-      overflowY: getComputedStyle(el).overflowY,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
+    // The chip grid's column count is now computed dynamically from the
+    // real container width (issue #391) — on a 1280px-wide viewport it
+    // lands on 8 columns, not the fixed 4 columns this test used to assume,
+    // so 12 steps no longer produce enough rows to overflow max-height:
+    // 420px. Seeding a generous 100 steps through the real API (instead of
+    // 100 rapid "Añadir step" clicks, which would also reintroduce the
+    // auto-scroll/AlphaTab-render race the old comment on this test warned
+    // about) guarantees enough rows regardless of the exact column count.
+    const name = `E2E spiderwalk scroll cap ${Date.now()}`
+    const steps = Array.from({ length: 100 }, (_, i) => ({
+      finger: (i % 4) + 1,
+      fret: i % 23,
+      string: (i % 6) + 1,
+      technique: 'free_picking' as const,
     }))
+    const drill = (await (
+      await fetch(`${API_URL}/library/spiderwalk-drills`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, steps }),
+      })
+    ).json()) as { id: string }
 
-    expect(info.overflowY).toBe('auto')
-    expect(info.scrollHeight).toBeGreaterThan(info.clientHeight)
-    // The preview and the "Añadir step"/"Guardar" actions stay reachable
-    // without scrolling past a tall chip list — only the list itself scrolls.
-    await expect(page.getByRole('button', { name: 'Añadir step' })).toBeInViewport()
+    try {
+      await page.setViewportSize({ width: 1280, height: 1400 })
+      await page.goto(`/library/spiderwalk-drills/${drill.id}/edit`)
+      await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
+
+      const list = page.locator('.step-chip-list')
+      const info = await list.evaluate((el) => ({
+        overflowY: getComputedStyle(el).overflowY,
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+      }))
+
+      expect(info.overflowY).toBe('auto')
+      expect(info.scrollHeight).toBeGreaterThan(info.clientHeight)
+      // "Añadir step" is itself the last chip inside the scrollable
+      // .step-chip-list (per spec), so it scrolling out of view with 100
+      // steps is expected, not a regression. What must stay reachable
+      // without scrolling the page is Guardar — it sits in .form-actions,
+      // outside the internally-scrolled list.
+      await expect(page.getByRole('button', { name: 'Guardar' })).toBeInViewport()
+    } finally {
+      await fetch(`${API_URL}/library/spiderwalk-drills/${drill.id}`, { method: 'DELETE' })
+    }
   })
 
   test('the detail panel fields stack on mobile and sit in one row on desktop', async ({
