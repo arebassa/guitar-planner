@@ -162,6 +162,25 @@ function defaultSegment(): LooperLoopSegment {
         font-size: var(--text-sm);
         color: var(--text-color);
       }
+      .preview-section {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .preview-player {
+        width: 100%;
+        max-height: 240px;
+        background: #000;
+        border-radius: 4px;
+      }
+      .preview-player-audio {
+        width: 100%;
+      }
+      .preview-actions {
+        display: flex;
+        gap: 8px;
+      }
       .segment-chip-list {
         display: grid;
         justify-content: center;
@@ -273,6 +292,10 @@ function defaultSegment(): LooperLoopSegment {
         }
         .segment-detail-panel__times {
           flex-direction: column;
+        }
+        .preview-actions {
+          flex-direction: column;
+          align-items: stretch;
         }
         .repeat-row,
         .rate-row {
@@ -448,6 +471,40 @@ function defaultSegment(): LooperLoopSegment {
 
         <!-- ── Loop Segments ── -->
         <p-card [header]="'exercise.looper.section_segments' | translate">
+          <!-- Media preview (ADR-0052) — 'uploaded' origin only for now -->
+          @if (mediaOrigin() === 'uploaded') {
+            <div class="preview-section">
+              @if (previewUrl(); as url) {
+                @if (mediaKind() === 'video') {
+                  <video #previewMediaEl class="preview-player" [src]="url" controls></video>
+                } @else {
+                  <audio #previewMediaEl class="preview-player-audio" [src]="url" controls></audio>
+                }
+
+                <div class="preview-actions">
+                  <p-button
+                    severity="secondary"
+                    size="small"
+                    icon="pi pi-map-marker"
+                    [label]="'exercise.looper.preview.mark_start' | translate"
+                    [disabled]="selectedSegment() === null"
+                    (onClick)="markStartHere()"
+                  />
+                  <p-button
+                    severity="secondary"
+                    size="small"
+                    icon="pi pi-map-marker"
+                    [label]="'exercise.looper.preview.mark_end' | translate"
+                    [disabled]="selectedSegment() === null"
+                    (onClick)="markEndHere()"
+                  />
+                </div>
+              } @else {
+                <p-message severity="info" [text]="'exercise.looper.preview.empty' | translate" />
+              }
+            </div>
+          }
+
           <div
             #segmentChipList
             class="segment-chip-list"
@@ -603,6 +660,9 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
 
   @ViewChild('baseFields') private readonly baseFields?: ExerciseFormBaseFieldsComponent
   @ViewChild('segmentChipList') private readonly segmentChipListRef?: ElementRef<HTMLDivElement>
+  @ViewChild('previewMediaEl') private readonly previewMediaEl?: ElementRef<
+    HTMLVideoElement | HTMLAudioElement
+  >
 
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
@@ -636,6 +696,13 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
   private readonly existingUploadedFilename = signal('')
   readonly fileDisplayName = computed(
     () => this.stagedFile()?.name || this.existingUploadedFilename() || null,
+  )
+
+  // ── Media preview (ADR-0052) — 'uploaded' origin only for now ──
+  private readonly existingUrl = signal('') // the real, backend-computed url (ADR-0051 decision 8) — previously discarded in fillFromExercise(), now kept for playback
+  private readonly stagedFileBlobUrl = signal<string | null>(null) // URL.createObjectURL(stagedFile()) — see setStagedFile()
+  readonly previewUrl = computed<string | null>(
+    () => this.stagedFileBlobUrl() ?? (this.existingUrl() || null),
   )
 
   readonly externalUrlText = signal('')
@@ -711,6 +778,7 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
 
   ngOnDestroy(): void {
     this.chipListResizeObserver?.disconnect()
+    if (this.stagedFileBlobUrl()) URL.revokeObjectURL(this.stagedFileBlobUrl()!)
   }
 
   private initChipListResizeObserver(): void {
@@ -747,6 +815,7 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
     if (p.mediaSource.origin === 'uploaded') {
       this.existingFilePath.set(p.mediaSource.filePath)
       this.existingUploadedFilename.set(p.mediaSource.filePath.split('/').pop() ?? '')
+      this.existingUrl.set(p.mediaSource.url ?? '')
     } else if (p.mediaSource.origin === 'external_url') {
       this.externalUrlText.set(p.mediaSource.url)
     } else {
@@ -776,9 +845,10 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
 
   onOriginChange(origin: 'uploaded' | 'external_url' | 'youtube'): void {
     this.mediaOrigin.set(origin)
-    this.stagedFile.set(null)
+    this.setStagedFile(null)
     this.existingFilePath.set('')
     this.existingUploadedFilename.set('')
+    this.existingUrl.set('')
     this.externalUrlText.set('')
     this.youtubeUrlText.set('')
     this.youtubeUrlError.set(false)
@@ -788,10 +858,20 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
   onFileSelected(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0]
     if (!file) return
-    this.stagedFile.set(file)
+    this.setStagedFile(file)
     this.existingFilePath.set('')
     this.existingUploadedFilename.set('')
+    this.existingUrl.set('')
     this.isTouched.set(true)
+  }
+
+  // Revokes the previous staged file's Blob URL (if any) before creating a
+  // new one — a staged file's blob must never leak, whether it's being
+  // replaced or cleared entirely (ADR-0052).
+  private setStagedFile(file: File | null): void {
+    if (this.stagedFileBlobUrl()) URL.revokeObjectURL(this.stagedFileBlobUrl()!)
+    this.stagedFile.set(file)
+    this.stagedFileBlobUrl.set(file ? URL.createObjectURL(file) : null)
   }
 
   onYoutubeUrlBlur(): void {
@@ -799,9 +879,27 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
     this.youtubeUrlError.set(!!value && extractYoutubeVideoId(value) === null)
   }
 
+  markStartHere(): void {
+    const idx = this.selectedSegmentIndex()
+    if (idx === null || !this.previewMediaEl) return
+    this.onSegmentStartChange(Math.floor(this.previewMediaEl.nativeElement.currentTime))
+  }
+
+  markEndHere(): void {
+    const idx = this.selectedSegmentIndex()
+    if (idx === null || !this.previewMediaEl) return
+    this.onSegmentEndChange(Math.floor(this.previewMediaEl.nativeElement.currentTime))
+  }
+
   selectSegment(index: number): void {
     if (this.selectedSegmentIndex() === index) return
     this.selectedSegmentIndex.set(index)
+    // Seeks the preview to the newly-selected segment's start (ADR-0052
+    // decision 6) — playback then continues normally past its end, no
+    // auto-loop in the form (that's looper-execution's job, not this one's).
+    if (this.previewMediaEl) {
+      this.previewMediaEl.nativeElement.currentTime = this.segments()[index].start
+    }
   }
 
   addSegment(): void {

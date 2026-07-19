@@ -1193,6 +1193,7 @@ describe('typed exercise forms', () => {
           origin: 'uploaded',
           mediaKind: 'audio',
           filePath: '/uploads/exercises/ex-1/riff.mp3',
+          url: '/uploads/exercises/ex-1/riff.mp3',
         },
         segments: [SEGMENT_A, SEGMENT_B],
       },
@@ -1200,6 +1201,10 @@ describe('typed exercise forms', () => {
 
     function fakeFile(name = 'riff.mp3'): File {
       return new File(['fake bytes'], name)
+    }
+
+    function fakeMediaEl(currentTime: number) {
+      return { nativeElement: { currentTime } }
     }
 
     it('starts with the uploaded origin, video kind, and no segments', () => {
@@ -1475,6 +1480,102 @@ describe('typed exercise forms', () => {
         }),
       )
       expect(router.navigate).toHaveBeenCalledWith(['/exercises'])
+    })
+
+    describe('media preview (ADR-0052)', () => {
+      it('has no preview until a file is staged or an existing one loads', () => {
+        const comp = createComponent(LooperExerciseFormComponent)
+        expect(comp.previewUrl()).toBeNull()
+      })
+
+      it('prefills the preview url from an existing uploaded exercise', async () => {
+        exerciseService.getOne.mockResolvedValue(LOOPER_EXERCISE)
+        const comp = createComponent(LooperExerciseFormComponent)
+        comp.exerciseInput = LOOPER_EXERCISE
+
+        await comp.ngOnInit()
+
+        expect(comp.previewUrl()).toBe('/uploads/exercises/ex-1/riff.mp3')
+      })
+
+      it('creates a Blob URL for a newly staged file and revokes the previous one on replacement', () => {
+        const createSpy = vi
+          .spyOn(URL, 'createObjectURL')
+          .mockReturnValueOnce('blob:one')
+          .mockReturnValueOnce('blob:two')
+        const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
+
+        const comp = createComponent(LooperExerciseFormComponent)
+        comp.onFileSelected({ target: { files: [fakeFile('a.mp3')] } } as unknown as Event)
+        expect(comp.previewUrl()).toBe('blob:one')
+        expect(createSpy).toHaveBeenCalledTimes(1)
+
+        comp.onFileSelected({ target: { files: [fakeFile('b.mp3')] } } as unknown as Event)
+        expect(revokeSpy).toHaveBeenCalledWith('blob:one')
+        expect(comp.previewUrl()).toBe('blob:two')
+
+        createSpy.mockRestore()
+        revokeSpy.mockRestore()
+      })
+
+      it('onOriginChange() clears the preview (both the existing url and any staged blob)', () => {
+        const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
+        vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:one')
+
+        const comp = createComponent(LooperExerciseFormComponent)
+        comp.onFileSelected({ target: { files: [fakeFile()] } } as unknown as Event)
+        expect(comp.previewUrl()).toBe('blob:one')
+
+        comp.onOriginChange('external_url')
+
+        expect(revokeSpy).toHaveBeenCalledWith('blob:one')
+        expect(comp.previewUrl()).toBeNull()
+
+        vi.restoreAllMocks()
+      })
+
+      it('markStartHere() writes the floored current playback position into the selected segment, clamped like a manual edit', () => {
+        const comp = createComponent(LooperExerciseFormComponent)
+        comp.segments.set([{ ...SEGMENT_A }])
+        comp.selectSegment(0)
+        Object.assign(comp, { previewMediaEl: fakeMediaEl(4.9) })
+
+        comp.markStartHere()
+
+        expect(comp.segments()[0].start).toBe(4)
+      })
+
+      it('markEndHere() ignores a captured position at or before the current start', () => {
+        const comp = createComponent(LooperExerciseFormComponent)
+        comp.segments.set([{ ...SEGMENT_A, start: 5, end: 10 }])
+        comp.selectSegment(0)
+        Object.assign(comp, { previewMediaEl: fakeMediaEl(3.2) })
+
+        comp.markEndHere()
+
+        expect(comp.segments()[0].end).toBe(10)
+      })
+
+      it('markStartHere()/markEndHere() are no-ops without a selected segment', () => {
+        const comp = createComponent(LooperExerciseFormComponent)
+        Object.assign(comp, { previewMediaEl: fakeMediaEl(4) })
+
+        comp.markStartHere()
+        comp.markEndHere()
+
+        expect(comp.segments()).toEqual([])
+      })
+
+      it('selectSegment() seeks the preview element to the newly-selected segment start', () => {
+        const comp = createComponent(LooperExerciseFormComponent)
+        comp.segments.set([SEGMENT_A, SEGMENT_B])
+        const media = fakeMediaEl(0)
+        Object.assign(comp, { previewMediaEl: media })
+
+        comp.selectSegment(1)
+
+        expect(media.nativeElement.currentTime).toBe(SEGMENT_B.start)
+      })
     })
   })
 })

@@ -462,6 +462,11 @@
         "infinite_label": "Bucle infinito",
         "rate_field": "Velocidad por defecto"
       },
+      "preview": {
+        "empty": "Sube un fichero para ver el preview",
+        "mark_start": "Marcar inicio aquí",
+        "mark_end": "Marcar fin aquí"
+      },
       "execution": {
         "load_error": "No se pudo cargar el audio/vídeo",
         "retry": "Reintentar",
