@@ -538,6 +538,7 @@ function defaultSegment(): LooperLoopSegment {
                     [seconds]="seg.start"
                     [min]="0"
                     [stepSeconds]="1"
+                    [inputAriaLabel]="'exercise.looper.segment.start_field' | translate"
                     (secondsChange)="onSegmentStartChange($event)"
                   />
                 </div>
@@ -547,6 +548,7 @@ function defaultSegment(): LooperLoopSegment {
                     [seconds]="seg.end"
                     [min]="1"
                     [stepSeconds]="1"
+                    [inputAriaLabel]="'exercise.looper.segment.end_field' | translate"
                     (secondsChange)="onSegmentEndChange($event)"
                   />
                 </div>
