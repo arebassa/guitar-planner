@@ -6,6 +6,7 @@ import type { GetExercises } from '../../../application/usecases/GetExercises.js
 import type { GetExercise } from '../../../application/usecases/GetExercise.js'
 import type { DuplicateExercise } from '../../../application/usecases/DuplicateExercise.js'
 import type { UploadGuitarProFile } from '../../../application/usecases/UploadGuitarProFile.js'
+import type { UploadLooperMedia } from '../../../application/usecases/UploadLooperMedia.js'
 import type { FileStoragePort } from '../../../domain/ports/file-storage.port.js'
 import type { Exercise } from '../../../domain/model/exercise.entity.js'
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
@@ -18,6 +19,7 @@ export interface ExerciseUseCases {
   getOne: GetExercise
   duplicate: DuplicateExercise
   uploadGuitarProFile: UploadGuitarProFile
+  uploadLooperMedia: UploadLooperMedia
   storage: FileStoragePort
 }
 
@@ -32,6 +34,28 @@ function withGuitarProUrl(exercise: Exercise, storage: FileStoragePort): Exercis
   const filePath = exercise.payload['filePath']
   if (typeof filePath !== 'string' || !filePath) return exercise
   return { ...exercise, payload: { ...exercise.payload, url: storage.buildPublicUrl(filePath) } }
+}
+
+/** Same reasoning as withGuitarProUrl, scoped to the 'uploaded' Media Source
+ *  origin — 'external_url'/'youtube' already store a directly-usable `url`,
+ *  nothing to derive. See ADR-0051 and specs/ui/looper-exercise-form.spec.md. */
+function withLooperUrl(exercise: Exercise, storage: FileStoragePort): Exercise {
+  if (exercise.type !== EXERCISE_TYPE.LOOPER) return exercise
+  const mediaSource = exercise.payload['mediaSource'] as Record<string, unknown> | undefined
+  if (!mediaSource || mediaSource['origin'] !== 'uploaded') return exercise
+  const filePath = mediaSource['filePath']
+  if (typeof filePath !== 'string' || !filePath) return exercise
+  return {
+    ...exercise,
+    payload: {
+      ...exercise.payload,
+      mediaSource: { ...mediaSource, url: storage.buildPublicUrl(filePath) },
+    },
+  }
+}
+
+function withMediaUrls(exercise: Exercise, storage: FileStoragePort): Exercise {
+  return withLooperUrl(withGuitarProUrl(exercise, storage), storage)
 }
 
 export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseUseCases): void {
@@ -68,7 +92,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         currentBpm: body['currentBpm'] as number | undefined,
         targetBpm: body['targetBpm'] as number | undefined,
       })
-      return reply.status(201).send(withGuitarProUrl(exercise, useCases.storage))
+      return reply.status(201).send(withMediaUrls(exercise, useCases.storage))
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 400
@@ -85,14 +109,14 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         archived: archived !== undefined ? archived === 'true' : undefined,
         favorite: favorite !== undefined ? favorite === 'true' : undefined,
       })
-      return exercises.map((e) => withGuitarProUrl(e, useCases.storage))
+      return exercises.map((e) => withMediaUrls(e, useCases.storage))
     },
   )
 
   app.get<{ Params: { id: string } }>('/exercises/:id', async (request, reply) => {
     try {
       const exercise = await useCases.getOne.execute(request.params.id)
-      return withGuitarProUrl(exercise, useCases.storage)
+      return withMediaUrls(exercise, useCases.storage)
     } catch {
       return reply.status(404).send({ error: 'Exercise not found' })
     }
@@ -132,7 +156,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         currentBpm: body['currentBpm'] as number | undefined,
         targetBpm: body['targetBpm'] as number | undefined,
       })
-      return withGuitarProUrl(exercise, useCases.storage)
+      return withMediaUrls(exercise, useCases.storage)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 400
@@ -153,7 +177,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
   app.post<{ Params: { id: string } }>('/exercises/:id/duplicate', async (request, reply) => {
     try {
       const copy = await useCases.duplicate.execute(request.params.id)
-      return reply.status(201).send(withGuitarProUrl(copy, useCases.storage))
+      return reply.status(201).send(withMediaUrls(copy, useCases.storage))
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       return reply.status(404).send({ error: msg })
@@ -181,4 +205,30 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
       return reply.status(status).send({ error: msg })
     }
   })
+
+  app.post<{ Params: { id: string }; Querystring: { mediaKind: 'audio' | 'video' } }>(
+    '/exercises/:id/looper-media',
+    async (request, reply) => {
+      try {
+        const data = await request.file()
+        if (!data) return reply.status(400).send({ error: 'No file provided' })
+        const buffer = await data.toBuffer()
+        const result = await useCases.uploadLooperMedia.execute({
+          exerciseId: request.params.id,
+          mediaKind: request.query.mediaKind,
+          filename: data.filename,
+          mimeType: data.mimetype,
+          buffer,
+        })
+        return reply.send({
+          ...result,
+          url: useCases.storage.buildPublicUrl(result.filePath),
+        })
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error'
+        const status = (err as { status?: number }).status ?? 400
+        return reply.status(status).send({ error: msg })
+      }
+    },
+  )
 }

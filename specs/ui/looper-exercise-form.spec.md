@@ -1,0 +1,581 @@
+# LooperExerciseForm
+
+## Metadata
+
+- **Type**: page
+- **Selector**: `app-looper-exercise-form`
+- **File**: `frontend/src/app/infrastructure/exercises/forms/looper-exercise-form.component.ts`
+- **Route (create)**: `/exercises/new/looper`
+- **Route (edit)**: `/exercises/:id/edit` (when the exercise has `type === 'looper'`)
+
+## Purpose
+
+Create/edit form for a `looper` Exercise: base fields, a Media Source configuration (upload / external URL / YouTube), and an ordered list of Loop Segments edited via the same compact chip + shared detail panel pattern established for `SpiderwalkDrill` (issue #391, `specs/ui/spiderwalk-drill-form.spec.md`) — no separate library entity, everything lives in this one page (`ADR-0051`).
+
+## Shared component reused: `DurationStepperInputComponent`
+
+Loop Segment `start`/`end` use the existing `app-duration-stepper-input` (`frontend/src/app/infrastructure/shared/duration-stepper-input.component.ts`) — mm:ss stepper already used elsewhere in the app. It currently hardcodes a minimum of 1 second (`Math.max(1, ...)` in both `parse()` and `step()`), which would make `start = 0:00` unreachable. This spec requires generalizing it with `@Input() min = 1` (defaults to today's behavior everywhere else it's used) and passing `[min]="0"` for the `start` field here. `end` keeps the default `min="1"`.
+
+## Payload
+
+```ts
+// Discriminated on `origin`, mirroring guitar_pro's `filePath`/`url` split
+// (backend/src/infrastructure/entrypoints/routes/exercise.routes.ts,
+// `withGuitarProUrl`): the persisted payload for 'uploaded' stores the
+// internal `filePath` (needed to delete/replace the file on disk on
+// re-upload), never a directly-fetchable URL. The backend computes and adds
+// a `url` field to the payload on every read (GET /exercises, GET
+// /exercises/:id, POST /exercises/:id/duplicate) via the same
+// `storage.buildPublicUrl(filePath)` mechanism, and the upload endpoint's
+// own response also includes it immediately (see Interactions) — so the
+// frontend always has a ready-to-use `url` to play/preview from, without
+// ever computing it itself. 'external_url'/'youtube' have no file and no
+// derivation: `url` is stored as typed, verbatim.
+type LooperMediaSource =
+  | {
+      origin: 'uploaded'
+      mediaKind: 'audio' | 'video'
+      filePath: string
+      url?: string /* added by the backend on read/upload, never sent by the client */
+    }
+  | { origin: 'external_url'; mediaKind: 'audio' | 'video'; url: string }
+  | { origin: 'youtube'; mediaKind: 'video'; url: string }
+
+interface LooperLoopSegment {
+  label: string | null
+  start: number // seconds
+  end: number // seconds, always > start (clamped inline, see Interactions)
+  repeatCount: number | 'infinite'
+  playbackRate: number // 0.25–2, default 1
+}
+
+interface LooperPayloadV1 {
+  version: 1
+  mediaSource: LooperMediaSource
+  segments: LooperLoopSegment[] // always ≥ 1, enforced here (see Validation)
+}
+```
+
+## State
+
+```ts
+exercise = signal<Exercise | null>(null)
+isEditMode = computed(() => exercise() !== null)
+isTouched = signal(false)
+loading = signal(false)
+loadError = signal(false)
+
+form = new FormGroup({ ...createBaseExerciseFormControls() }) // base fields only — Media Source and segments are plain signals, same convention as spiderwalk-drill-form's `steps`
+private readonly formValue = toSignal(form.valueChanges, { initialValue: form.getRawValue() })
+
+// ── Media Source ──
+mediaOrigin = signal<'uploaded' | 'external_url' | 'youtube'>('uploaded')
+mediaKind = signal<'audio' | 'video'>('video') // ignored/forced 'video' when mediaOrigin() === 'youtube'; sensible pre-selected default, still an explicit, changeable value per ADR-0051
+
+private stagedFile = signal<File | null>(null) // 'uploaded' origin, create mode or re-upload in edit mode
+private existingFilePath = signal('') // 'uploaded' origin, already-saved internal path (edit mode, no new file staged) — sent back verbatim on save, never shown
+private existingUploadedFilename = signal('') // display only, derived from existingFilePath
+fileDisplayName = computed(() => this.stagedFile()?.name || this.existingUploadedFilename() || null)
+
+externalUrlText = signal('') // 'external_url' origin — plain ngModel-bound text
+youtubeUrlText = signal('') // 'youtube' origin — plain ngModel-bound text
+youtubeUrlError = signal(false) // true when youtubeUrlText() doesn't match any of the 4 accepted formats, set onBlur
+
+hasMediaSource = computed(() => {
+  switch (this.mediaOrigin()) {
+    case 'uploaded': return !!this.stagedFile() || !!this.existingFilePath()
+    case 'external_url': return isValidHttpUrl(this.externalUrlText())
+    case 'youtube': return extractYoutubeVideoId(this.youtubeUrlText()) !== null
+  }
+})
+
+// ── Loop Segments (same shape/behavior as SpiderwalkDrillFormComponent's steps/selectedStepIndex/selectedStep) ──
+segments = signal<LooperLoopSegment[]>([])
+selectedSegmentIndex = signal<number | null>(null)
+selectedSegment = computed<LooperLoopSegment | null>(() => {
+  const idx = selectedSegmentIndex()
+  const list = segments()
+  return idx !== null && idx < list.length ? list[idx] : null
+})
+
+canSave = computed(() => {
+  formValue()
+  return form.valid && hasMediaSource() && segments().length > 0
+})
+
+pendingValidations = computed<ValidationItem[]>(() => {
+  formValue()
+  if (!isTouched()) return []
+  const items: ValidationItem[] = []
+  if (!form.controls.name.value?.trim())
+    items.push({ key: 'validation.exercise.name_required', fieldId: 'field-name' })
+  if (form.controls.difficulty.value == null)
+    items.push({ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' })
+  if (!form.controls.categoryIds.value?.length)
+    items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
+  if (!hasMediaSource())
+    items.push({ key: 'validation.looper.media_source_required', fieldId: 'media-source-section' })
+  if (youtubeUrlError())
+    items.push({ key: 'validation.looper.youtube_url_invalid', fieldId: 'youtube-url' })
+  if (segments().length === 0)
+    items.push({ key: 'validation.looper.segments_required', fieldId: '' })
+  return items
+})
+
+route = inject(ActivatedRoute)
+router = inject(Router)
+exerciseService = inject(ExerciseService)
+attachmentService = inject(AttachmentService)
+bookRefService = inject(BookReferenceService)
+looperMediaService = inject(LooperMediaService) // new service, mirrors GuitarProFileService
+messageService = inject(MessageService)
+t = inject(TranslateService)
+
+@ViewChild('baseFields') private baseFields?: ExerciseFormBaseFieldsComponent
+@ViewChild('fileInput') private fileInputRef?: ElementRef<HTMLInputElement>
+```
+
+`isValidHttpUrl(value)`: `try { const u = new URL(value); return u.protocol === 'http:' || u.protocol === 'https:' } catch { return false }`.
+
+`extractYoutubeVideoId(value)`: matches `watch?v=`, `youtu.be/`, `embed/`, `shorts/` (ADR-0051's 4 accepted formats) via regex, returns the extracted ID or `null` if none match.
+
+## Template
+
+### Sticky header
+
+Identical structure/CSS to every other exercise form (`spiderwalk-exercise-form`, `guitar-pro-exercise-form`): back button, dynamic title (`exercise.looper.new_title` / `exercise()?.name`), Guardar button (skeleton while `loading()`), validation summary bar when `isTouched() && !canSave()`.
+
+### Base fields
+
+```
+app-exercise-form-base-fields #baseFields
+  [form]: form
+  [exerciseId]: exercise()?.id ?? null
+  [exerciseToFill]: exercise()
+  (touched): isTouched.set(true)
+```
+
+### Section: Origen del medio
+
+```
+p-card [header]: 'exercise.looper.section_media' | translate
+
+  div.field
+    label → 'exercise.looper.origin_label' | translate
+    p-selectbutton id="media-source-section"
+      [options]: [
+        { value: 'uploaded',     label: 'exercise.looper.origin.uploaded' },
+        { value: 'external_url', label: 'exercise.looper.origin.external_url' },
+        { value: 'youtube',      label: 'exercise.looper.origin.youtube' },
+      ]
+      optionLabel="label" optionValue="value"
+      [ngModel]: mediaOrigin() [ngModelOptions]: { standalone: true }
+      (onChange): onOriginChange($event.value)
+      ng-template #item let-opt → opt.label | translate
+
+  @if (mediaOrigin() !== 'youtube')
+    div.field
+      label → 'exercise.looper.media_kind_label' | translate
+      p-selectbutton
+        [options]: [
+          { value: 'video', label: 'exercise.looper.media_kind.video' },
+          { value: 'audio', label: 'exercise.looper.media_kind.audio' },
+        ]
+        optionLabel="label" optionValue="value"
+        [ngModel]: mediaKind() [ngModelOptions]: { standalone: true }
+        (onChange): mediaKind.set($event.value); isTouched.set(true)
+        ng-template #item let-opt → opt.label | translate
+
+  @switch (mediaOrigin())
+    @case ('uploaded')
+      div.field
+        label for="looper-file" → 'exercise.looper.file_label' | translate
+        div.file-row
+          input #fileInput id="looper-file" type="file"
+            [attr.accept]: mediaKind() === 'audio' ? '.mp3,.wav,.m4a' : '.mp4,.mov,.webm'
+            (change): onFileSelected($event)
+          @if (fileDisplayName())
+            span.file-name → fileDisplayName()
+        @if (isTouched() && !hasMediaSource())
+          p-message severity="error" → 'validation.looper.media_source_required' | translate
+
+    @case ('external_url')
+      div.field
+        label for="looper-external-url" → 'exercise.looper.external_url_label' | translate
+        input pInputText id="looper-external-url" type="url" style="width:100%"
+          [ngModel]: externalUrlText() [ngModelOptions]: { standalone: true }
+          [placeholder]: 'exercise.looper.external_url_placeholder' | translate
+          (ngModelChange): externalUrlText.set($event); isTouched.set(true)
+        @if (isTouched() && !hasMediaSource())
+          span.error-text → 'validation.looper.media_source_required' | translate
+
+    @case ('youtube')
+      div.field
+        label for="youtube-url" → 'exercise.looper.youtube_url_label' | translate
+        input pInputText id="youtube-url" type="url" style="width:100%"
+          [ngModel]: youtubeUrlText() [ngModelOptions]: { standalone: true }
+          [placeholder]: 'exercise.looper.youtube_url_placeholder' | translate
+          (ngModelChange): youtubeUrlText.set($event); isTouched.set(true)
+          (blur): youtubeUrlError.set(!!youtubeUrlText() && extractYoutubeVideoId(youtubeUrlText()) === null)
+        @if (youtubeUrlError())
+          span.error-text → 'validation.looper.youtube_url_invalid' | translate
+```
+
+### Section: Loop Segments
+
+Identical structure to `spiderwalk-drill-form.spec.md`'s chip list + detail panel (`.step-chip-list` → here `.segment-chip-list`, same CSS Grid sizing algorithm via `ResizeObserver`, same `cdkDropList`/`cdkDrag` reordering, same "only one selected at a time" rule) — reusing that exact mechanism, not reinventing it. Differences are only in chip content and panel fields:
+
+```
+p-card [header]: 'exercise.looper.section_segments' | translate
+
+  div.segment-chip-list #segmentChipList
+    [style.grid-template-columns]: 'repeat(' + chipColumns() + ', ' + chipWidthPx() + 'px)'
+    cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped): onSegmentDropped($event)
+
+    @for (seg of segments(); track $index; let i = $index)
+      button.segment-chip cdkDrag [class.segment-chip--selected]: selectedSegmentIndex() === i
+        [style.width.px]: chipWidthPx()
+        [attr.aria-label]: 'exercise.looper.segment.select' | translate: { number: i + 1 }
+        (click): selectSegment(i)
+
+        span.segment-chip__label
+          {{ seg.label?.trim() || (formatTime(seg.start) + '–' + formatTime(seg.end)) }}
+          ·
+          {{ seg.repeatCount === 'infinite' ? '∞' : (seg.repeatCount + 'x') }}
+
+        button.segment-chip__remove type="button"
+          [attr.aria-label]: 'exercise.looper.segment.remove' | translate
+          (click): removeSegment(i, $event)
+          i.pi.pi-times
+
+    button.segment-chip.segment-chip--add type="button"
+      [style.width.px]: chipWidthPx()
+      [attr.aria-label]: 'exercise.looper.segment.add' | translate
+      (click): addSegment()
+      i.pi.pi-plus
+
+  @if (selectedSegment(); as seg)
+    div.segment-detail-panel
+      div.segment-detail-panel__header
+        span.segment-detail-panel__title
+          → 'exercise.looper.segment.panel_title' | translate: { number: selectedSegmentIndex()! + 1 }
+        p-button [text] severity="secondary" size="small" icon="pi pi-times"
+          [label]: 'exercise.looper.segment.remove' | translate
+          (onClick): removeSegment(selectedSegmentIndex()!, $event)
+
+      div.field
+        label for="seg-label" → 'exercise.looper.segment.label_field' | translate
+        input pInputText id="seg-label" style="width:100%"
+          [ngModel]: seg.label ?? '' [ngModelOptions]: { standalone: true }
+          [placeholder]: 'exercise.looper.segment.label_placeholder' | translate
+          (ngModelChange): onSegmentLabelChange($event)
+
+      div.segment-detail-panel__times
+        div.field
+          label → 'exercise.looper.segment.start_field' | translate
+          app-duration-stepper-input [seconds]: seg.start [min]="0" [stepSeconds]="1"
+            (secondsChange): onSegmentStartChange($event)
+        div.field
+          label → 'exercise.looper.segment.end_field' | translate
+          app-duration-stepper-input [seconds]: seg.end [min]="1" [stepSeconds]="1"
+            (secondsChange): onSegmentEndChange($event)
+
+      div.field
+        label → 'exercise.looper.segment.repeat_field' | translate
+        div.repeat-row
+          p-toggleswitch [ngModel]: seg.repeatCount === 'infinite' [ngModelOptions]: { standalone: true }
+            (ngModelChange): onSegmentInfiniteToggle($event)
+          span → 'exercise.looper.segment.infinite_label' | translate
+          p-inputnumber [ngModel]: seg.repeatCount === 'infinite' ? null : seg.repeatCount
+            [ngModelOptions]: { standalone: true } [min]="1" [disabled]: seg.repeatCount === 'infinite'
+            (onInput): onSegmentRepeatCountChange($event)
+
+      div.field
+        label → 'exercise.looper.segment.rate_field' | translate
+        div.rate-row
+          p-slider [ngModel]: seg.playbackRate [ngModelOptions]: { standalone: true }
+            [min]="0.25" [max]="2" [step]: mediaOrigin() === 'youtube' ? null : 0.05
+            (onChange): onSegmentRateChange($event.value)
+          span.rate-value → seg.playbackRate + 'x'
+
+  @if (isTouched() && segments().length === 0)
+    span.error-text → 'validation.looper.segments_required' | translate
+```
+
+## Interactions
+
+- **`ngOnInit()`**: if `exerciseInput`/loaded exercise exists → `fillFromExercise(ex)`. Else defaults stand: `mediaOrigin() === 'uploaded'`, `mediaKind() === 'video'`, `segments() === []`, `selectedSegmentIndex() === null`.
+
+- **`fillFromExercise(ex)`**: `const p = ex.payload as LooperPayloadV1`. `mediaOrigin.set(p.mediaSource.origin)`, `mediaKind.set(p.mediaSource.mediaKind)`. If `origin === 'uploaded'`: `existingFilePath.set(p.mediaSource.filePath)`, `existingUploadedFilename.set(p.mediaSource.filePath.split('/').pop() ?? '')`. If `origin === 'external_url'`: `externalUrlText.set(p.mediaSource.url)`. If `origin === 'youtube'`: `youtubeUrlText.set(p.mediaSource.url)`. `segments.set([...p.segments])`; if non-empty, `selectedSegmentIndex.set(0)`.
+
+- **`onOriginChange(origin)`**: `mediaOrigin.set(origin)`; clears every other origin's own field (`stagedFile.set(null)`, `existingFilePath.set('')`, `existingUploadedFilename.set('')`, `externalUrlText.set('')`, `youtubeUrlText.set('')`, `youtubeUrlError.set(false)`) — switching origin always starts that new origin's input empty, per the decision that origins are mutually exclusive with no carry-over. `isTouched.set(true)`.
+
+- **`onFileSelected(event)`**: `const file = (event.target as HTMLInputElement).files?.[0]`; if none, return. `stagedFile.set(file)`; `existingFilePath.set('')`; `existingUploadedFilename.set('')`; `isTouched.set(true)`.
+
+- **`addSegment()`**: `const current = segments(); const last = current[current.length - 1]`. New segment: `last ? { label: null, start: last.end, end: last.end + 10, repeatCount: last.repeatCount, playbackRate: last.playbackRate } : { label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }` — mirrors `SpiderwalkDrillFormComponent.addStep()`'s "copy from the previous entry, sensible fallback when empty" convention. `segments.set([...current, newSegment])`; `selectedSegmentIndex.set(current.length)`; `isTouched.set(true)`.
+
+- **`removeSegment(index, event)`**: `event.stopPropagation()`. Reselection logic identical to `SpiderwalkDrillFormComponent.removeStep()`: if the removed segment was selected — empty list → `selectedSegmentIndex.set(null)`; else if a segment now occupies `index` → `selectedSegmentIndex.set(index)`; else (`index` was the last) → `selectedSegmentIndex.set(segments().length - 1)`. If a different, earlier segment was removed, decrement `selectedSegmentIndex` by 1 to keep pointing at the same logical segment. `isTouched.set(true)`.
+
+- **`selectSegment(index)`**: `if (selectedSegmentIndex() === index) return` (no-op, re-selecting). Else `selectedSegmentIndex.set(index)`.
+
+- **`onSegmentDropped(event: CdkDragDrop<LooperLoopSegment[]>)`**: identical to `SpiderwalkDrillFormComponent.onStepDropped()` — capture `const selected = selectedSegment()` (object reference) before reordering, `moveItemInArray`, then `if (selected) selectedSegmentIndex.set(segments().indexOf(selected))` to keep the panel pinned to the same segment across the reorder. `isTouched.set(true)`.
+
+- **`onSegmentLabelChange(value: string)`**: updates `segments()[selectedSegmentIndex()!].label = value.trim() || null`. `isTouched.set(true)`.
+
+- **`onSegmentStartChange(seconds: number)`**: `const seg = segments()[selectedSegmentIndex()!]`; if `seconds >= seg.end`, also bump `end` to `seconds + 1` in the same update (clamp, per the confirmed "never allow an invalid state" rule) — else leave `end` untouched. `isTouched.set(true)`.
+
+- **`onSegmentEndChange(seconds: number)`**: `const seg = segments()[selectedSegmentIndex()!]`; if `seconds <= seg.start`, ignore the change entirely (the `app-duration-stepper-input` visually reverts via its own `ngOnChanges` re-sync, since the signal never actually updated) — else set `end = seconds`. `isTouched.set(true)`.
+
+- **`onSegmentInfiniteToggle(value: boolean)`**: sets `repeatCount = value ? 'infinite' : 3` (3 is a sensible re-entry default, matching `addSegment()`'s own default) on the selected segment. `isTouched.set(true)`.
+
+- **`onSegmentRepeatCountChange(event: InputNumberInputEvent)`**: `const value = typeof event.value === 'number' ? Math.max(1, event.value) : 1`; sets `repeatCount = value` on the selected segment (only reachable when the toggle is off, per the disabled input). `isTouched.set(true)`.
+
+- **`onSegmentRateChange(value: number)`**: sets `playbackRate = value` on the selected segment — this IS persisted (unlike the live session-only override in `looper-execution`, this is the saved default itself, being edited directly). `isTouched.set(true)`.
+
+- **`formatTime(seconds)`**: same inline mm:ss formatter as `looper-execution.spec.md`.
+
+- **`initSegmentChipListResizeObserver()` / `recomputeChipGrid()`**: identical to `spiderwalk-drill-form.spec.md`'s (same `GAP`/`PREFERRED_WIDTH` constants, same "always a multiple of 4 columns" algorithm) — reused verbatim, renamed for this list.
+
+- **`navigateBack()`**: `router.navigate(['/exercises'])`.
+
+- **`onSave()`**:
+  1. `isTouched.set(true)`; if `!canSave()` return.
+  2. `const base = extractBaseExercisePayload(form)`.
+  3. Build `mediaSource` for the current `mediaOrigin()`: `external_url` → `{ origin: 'external_url', mediaKind: mediaKind(), url: externalUrlText() }`; `youtube` → `{ origin: 'youtube', mediaKind: 'video', url: youtubeUrlText() }`; `uploaded` (no new file staged) → `{ origin: 'uploaded', mediaKind: mediaKind(), filePath: existingFilePath() }`. `uploaded` **with** a new staged file has no valid `filePath` yet — resolved in steps 4/5 below, mirroring `guitar-pro-exercise-form`'s two-step flow (the upload's storage path depends on the exercise's own id, which doesn't exist until after creation in create mode).
+  4. **Edit mode**: if `stagedFile()` is set, first `const uploaded = await looperMediaService.upload(exercise()!.id, stagedFile())` (returns `{ filePath, originalFilename, url }`, same shape as `GuitarProFileService.upload()`) and use `{ origin: 'uploaded', mediaKind: mediaKind(), filePath: uploaded.filePath }` as `mediaSource`. Then `exerciseService.update(exercise()!.id, { ...base, type: 'looper', payload: { version: 1, mediaSource, segments: segments() } })`.
+  5. **Create mode**: `const created = await exerciseService.create({ ...base, type: 'looper', payload: { version: 1, mediaSource: mediaOrigin() === 'uploaded' ? { origin: 'uploaded', mediaKind: mediaKind(), filePath: '' } : mediaSource, segments: segments() } })` — `uploaded` starts with an empty `filePath` placeholder, same reasoning as `guitar-pro-exercise-form`. If `mediaOrigin() === 'uploaded'`: `const uploaded = await looperMediaService.upload(created.id, stagedFile()!)`, then `exerciseService.update(created.id, { payload: { version: 1, mediaSource: { origin: 'uploaded', mediaKind: mediaKind(), filePath: uploaded.filePath }, segments: segments() } })`. Then uploads staged attachments (`baseFields?.getStagedFiles()`) and buffered book references (`baseFields?.getBufferedBookRefs()`), identical to every other exercise form's create path.
+  6. On success: `router.navigate(['/exercises'])`.
+  7. On error (any step): `messageService.add({ severity: 'error', summary: t.instant('common.error'), detail: t.instant('exercise.save_error') })`.
+
+## Layout
+
+### Page structure
+
+Same as every other exercise form: `display: flex; flex-direction: column; gap: 24px; padding: 24px`, no `max-width`.
+
+### Sticky header
+
+Identical CSS to `spiderwalk-exercise-form`/`guitar-pro-exercise-form` (`position: sticky; top: var(--topnav-height, 56px); z-index: 99; ...`).
+
+### Section: Origen del medio (p-card)
+
+Column of `.field` blocks (`display: flex; flex-direction: column; gap: 6px`), same as `guitar-pro-exercise-form`'s own fields. `.file-row`: `display: flex; align-items: center; gap: 12px; flex-wrap: wrap`. `.file-name`: `font-size: var(--text-sm); color: var(--text-color)`.
+
+### Section: Loop Segments (p-card)
+
+`.segment-chip-list`: identical CSS/sizing algorithm to `spiderwalk-drill-form.spec.md`'s `.step-chip-list` (`display: grid`, dynamic `grid-template-columns` via `ResizeObserver`, `justify-content: center`, `gap: 8px`, `max-height: 420px; overflow-y: auto`).
+
+`.segment-chip`: same visual base as `.step-chip` (padding, border, `cursor: pointer`, `text-align: center`, ellipsis overflow) — `.segment-chip__label` shows two lines' worth of content (label/range + rep count) via `white-space: normal; line-height: 1.2` (unlike Spiderwalk's single-line chip, since a Loop Segment's label can be longer free text rather than a fixed 4-field abbreviation).
+
+`.segment-detail-panel`: same as `.step-detail-panel` (`border: 1px solid var(--surface-border); border-radius: 8px; padding: 16px; margin-top: 16px`). `.segment-detail-panel__header`: `display: flex; align-items: center; justify-content: space-between`. `.segment-detail-panel__times`: `display: flex; gap: 16px` — two `.field` blocks side by side, each wrapping one `app-duration-stepper-input`.
+
+`.repeat-row`: `display: flex; align-items: center; gap: 10px` — toggle, label, then the `p-inputnumber` (`width: 100px`).
+
+`.rate-row`: `display: flex; align-items: center; gap: 8px` — `p-slider` `flex: 1`, `.rate-value` monospace (`min-width: 40px; text-align: right`).
+
+## Responsive
+
+| Element                        | Mobile (< 768px)                                        | Desktop (≥ 768px)                                          |
+| ------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------- |
+| `.page-content`                | `padding: 16px`                                         | `padding: 24px`                                            |
+| `.segment-chip-list` columns   | still computed dynamically, always multiple of 4, min 4 | same algorithm, naturally more columns on wider containers |
+| `.segment-detail-panel__times` | `flex-direction: column`                                | `flex-direction: row`                                      |
+| `.repeat-row`, `.rate-row`     | `flex-wrap: wrap`                                       | single row                                                 |
+
+## Loading state
+
+Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per section: base fields ×4, Media Source, Loop Segments) — same convention as `guitar-pro-exercise-form`/`spiderwalk-exercise-form`. On load failure: `p-message severity="error"` with `exercise.load_error`.
+
+## Empty states
+
+- **No Loop Segments yet** (new exercise, before the first `addSegment()`): the chip list shows only the `+` add-chip; no detail panel (nothing selected); `validation.looper.segments_required` blocks Guardar.
+- **`mediaOrigin() === 'uploaded'` with no file staged/existing**: `.file-row` shows only the empty `<input type="file">`, no `.file-name`; `validation.looper.media_source_required` blocks Guardar.
+
+## CSS classes (component-scoped)
+
+```css
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.error-text {
+  color: var(--danger-color);
+  font-size: var(--text-sm);
+}
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.file-name {
+  font-size: var(--text-sm);
+  color: var(--text-color);
+}
+.segment-chip-list {
+  display: grid;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.segment-chip {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px 8px 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--text-color);
+  text-align: center;
+  overflow: hidden;
+}
+.segment-chip__label {
+  white-space: normal;
+  line-height: 1.2;
+}
+.segment-chip:hover:not(.segment-chip--selected) {
+  border-color: var(--primary-color);
+}
+.segment-chip--selected {
+  border: 2px solid var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+}
+.segment-chip--add {
+  color: var(--text-color-secondary);
+  border-style: dashed;
+}
+.segment-chip__remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-color-secondary);
+  cursor: pointer;
+}
+.segment-chip__remove:hover {
+  color: var(--danger-color);
+  background: var(--surface-hover);
+}
+.segment-detail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: var(--surface-card);
+}
+.segment-detail-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.segment-detail-panel__title {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-color-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.segment-detail-panel__times {
+  display: flex;
+  gap: 16px;
+}
+.repeat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.repeat-row p-inputnumber {
+  width: 100px;
+}
+.rate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rate-row p-slider {
+  flex: 1;
+}
+.rate-value {
+  font-family: var(--font-mono, monospace);
+  min-width: 40px;
+  text-align: right;
+}
+@media (max-width: 767px) {
+  .page-content {
+    padding: 16px;
+  }
+  .segment-detail-panel__times {
+    flex-direction: column;
+  }
+  .repeat-row,
+  .rate-row {
+    flex-wrap: wrap;
+  }
+}
+```
+
+## i18n keys
+
+| Key                                         | Spanish                             |
+| ------------------------------------------- | ----------------------------------- |
+| `exercise.looper.new_title`                 | Nuevo ejercicio — Looper            |
+| `exercise.looper.section_media`             | Origen del medio                    |
+| `exercise.looper.origin_label`              | Origen                              |
+| `exercise.looper.origin.uploaded`           | Subida                              |
+| `exercise.looper.origin.external_url`       | URL externa                         |
+| `exercise.looper.origin.youtube`            | YouTube                             |
+| `exercise.looper.media_kind_label`          | Tipo de medio                       |
+| `exercise.looper.media_kind.audio`          | Audio                               |
+| `exercise.looper.media_kind.video`          | Vídeo                               |
+| `exercise.looper.file_label`                | Fichero                             |
+| `exercise.looper.external_url_label`        | URL del fichero                     |
+| `exercise.looper.external_url_placeholder`  | https://tu-servidor/...             |
+| `exercise.looper.youtube_url_label`         | URL de YouTube                      |
+| `exercise.looper.youtube_url_placeholder`   | https://www.youtube.com/watch?v=... |
+| `exercise.looper.section_segments`          | Loop Segments                       |
+| `exercise.looper.segment.select`            | Seleccionar segmento {{number}}     |
+| `exercise.looper.segment.panel_title`       | Segmento {{number}}                 |
+| `exercise.looper.segment.remove`            | Eliminar segmento                   |
+| `exercise.looper.segment.add`               | Añadir segmento                     |
+| `exercise.looper.segment.label_field`       | Etiqueta                            |
+| `exercise.looper.segment.label_placeholder` | Ej: Estribillo                      |
+| `exercise.looper.segment.start_field`       | Inicio                              |
+| `exercise.looper.segment.end_field`         | Fin                                 |
+| `exercise.looper.segment.repeat_field`      | Repeticiones                        |
+| `exercise.looper.segment.infinite_label`    | Bucle infinito                      |
+| `exercise.looper.segment.rate_field`        | Velocidad por defecto               |
+| `validation.looper.media_source_required`   | Configura el origen del medio       |
+| `validation.looper.youtube_url_invalid`     | La URL de YouTube no es válida      |
+| `validation.looper.segments_required`       | Añade al menos un Loop Segment      |
+| `exercise.load_error`                       | Error al cargar el ejercicio        |
+| `exercise.save_error`                       | Error al guardar el ejercicio       |
+| `action.save`                               | Guardar                             |
+| `action.back`                               | Volver                              |
+
+## Validation
+
+Items for `<app-validation-summary>`, visible when `isTouched() && !canSave()`:
+
+| Key                                       | fieldId                | Condición                         |
+| ----------------------------------------- | ---------------------- | --------------------------------- |
+| `validation.exercise.name_required`       | `field-name`           | `form.controls.name` invalid      |
+| `validation.exercise.difficulty_required` | `field-difficulty`     | `form.controls.difficulty` null   |
+| `validation.exercise.categories_required` | `field-categories`     | `form.controls.categoryIds` empty |
+| `validation.looper.media_source_required` | `media-source-section` | `!hasMediaSource()`               |
+| `validation.looper.youtube_url_invalid`   | `youtube-url`          | `youtubeUrlError()`               |
+| `validation.looper.segments_required`     | —                      | `segments().length === 0`         |

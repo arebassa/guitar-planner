@@ -19,6 +19,7 @@ import { ArchiveExercise } from '../application/usecases/ArchiveExercise.js'
 import { DuplicateExercise } from '../application/usecases/DuplicateExercise.js'
 import { UploadAttachment } from '../application/usecases/UploadAttachment.js'
 import { UploadGuitarProFile } from '../application/usecases/UploadGuitarProFile.js'
+import { UploadLooperMedia } from '../application/usecases/UploadLooperMedia.js'
 import { DeleteAttachment } from '../application/usecases/DeleteAttachment.js'
 import { GetAttachments } from '../application/usecases/GetAttachments.js'
 import type { FileStoragePort } from '../domain/ports/file-storage.port.js'
@@ -109,6 +110,7 @@ describe('Attachment routes (integration)', () => {
       getOne: new GetExercise(exerciseRepo),
       duplicate: new DuplicateExercise(exerciseRepo),
       uploadGuitarProFile: new UploadGuitarProFile(exerciseRepo, storage),
+      uploadLooperMedia: new UploadLooperMedia(exerciseRepo, storage),
       storage,
     })
     registerAttachmentRoutes(app, {

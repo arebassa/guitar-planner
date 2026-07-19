@@ -22,6 +22,7 @@ import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise
 import { FreeExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/free-exercise-type.plugin.js'
 import { RepertoireExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/repertoire-exercise-type.plugin.js'
 import { UploadGuitarProFile } from '../application/usecases/UploadGuitarProFile.js'
+import { UploadLooperMedia } from '../application/usecases/UploadLooperMedia.js'
 import type { FileStoragePort } from '../domain/ports/file-storage.port.js'
 
 function makeInMemoryStorage(): FileStoragePort {
@@ -105,6 +106,7 @@ describe('Variation routes (integration)', () => {
       getOne: new GetExercise(exerciseRepo),
       duplicate: new DuplicateExercise(exerciseRepo),
       uploadGuitarProFile: new UploadGuitarProFile(exerciseRepo, storage),
+      uploadLooperMedia: new UploadLooperMedia(exerciseRepo, storage),
       storage,
     })
     registerVariationRoutes(app, {
