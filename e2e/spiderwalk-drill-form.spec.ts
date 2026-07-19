@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 // Real API calls, matching the helpers/api.ts convention, to clean up
 // whatever the form creates through the UI (never depends on pre-existing rows).
@@ -12,7 +12,25 @@ async function deleteSpiderwalkDrillByName(name: string): Promise<void> {
   }
 }
 
-test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
+// Angular CDK drag-drop listens for pointer events, not the native HTML5
+// Drag and Drop API — Playwright's own dragTo() uses native DnD and silently
+// does nothing against a cdkDropList. Driving the mouse manually through
+// down/move/move/up (with a mid-drag pause) reliably crosses CDK's own
+// movement threshold and lets it settle into the drop position.
+async function dragChip(page: Page, fromIndex: number, toIndex: number): Promise<void> {
+  const chips = page.locator('.step-chip')
+  const from = (await chips.nth(fromIndex).boundingBox())!
+  const to = (await chips.nth(toIndex).boundingBox())!
+
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 })
+  await page.waitForTimeout(100)
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 })
+  await page.mouse.up()
+}
+
+test.describe('Spiderwalk drill form (issue #388, ADR-0050, issue #391)', () => {
   test('the live AlphaTab preview renders as steps are added, with no empty-drill crash', async ({
     page,
   }) => {
@@ -55,29 +73,162 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
 
     await expect(page.getByText('Tablatura', { exact: true })).toBeVisible()
     await expect(page.getByText('Pentagrama', { exact: true })).toBeVisible()
+    // The newly-added (and auto-selected) step's technique select shows the
+    // full translated label in the detail panel.
     await expect(page.getByText('Picado libre', { exact: true }).first()).toBeVisible()
     await expect(page.getByText(/library\.spiderwalk_drill/)).toHaveCount(0)
   })
 
-  test('does not offer a duplicate-step action, only remove', async ({ page }) => {
+  test('does not offer a duplicate-step action — only the chip remove (×) and the panel Eliminar action', async ({
+    page,
+  }) => {
     await page.goto('/library/spiderwalk-drills/new')
 
     await page.getByRole('button', { name: 'Añadir step' }).click()
 
     await expect(page.getByRole('button', { name: 'Duplicar step' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Eliminar step' })).toHaveCount(1)
+    await expect(page.locator('.step-chip__remove')).toHaveCount(1)
+    await expect(
+      page.locator('.step-detail-panel').getByRole('button', { name: 'Eliminar step' }),
+    ).toHaveCount(1)
   })
 
-  test('finger, fret and string number inputs are distinct, non-overlapping boxes', async ({
+  test('renders each step as a compact one-line chip', async ({ page }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+
+    const label = await page.locator('.step-chip__label').first().innerText()
+    expect(label.replace(/\s+/g, ' ').trim()).toBe('D: 1 Tr: 1 C: 6 Tc: L')
+  })
+
+  test('clicking a chip selects it and shows its fields in the shared detail panel', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
+    // addStep() auto-selects the newest step — chip 3 (fret 3) is selected now.
+    await expect(page.locator('#step-fret input')).toHaveValue('3')
+
+    await page.locator('.step-chip').first().click()
+    await expect(page.locator('#step-fret input')).toHaveValue('1')
+    await expect(page.locator('.step-chip').first()).toHaveClass(/step-chip--selected/)
+
+    // Re-clicking the already-selected chip is a no-op — same values stay.
+    await page.locator('.step-chip').first().click()
+    await expect(page.locator('#step-fret input')).toHaveValue('1')
+  })
+
+  test('editing a field in the detail panel updates the selected step, not any other step', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+    await page.locator('.step-chip').first().click()
+
+    const fretInput = page.locator('#step-fret input')
+    await fretInput.focus()
+    await fretInput.selectText()
+    await fretInput.pressSequentially('9')
+    await fretInput.blur()
+
+    await expect(page.locator('.step-chip').first().locator('.step-chip__label')).toContainText(
+      'Tr: 9',
+    )
+    // The second step's own fret (2) is untouched.
+    await expect(page.locator('.step-chip').nth(1).locator('.step-chip__label')).toContainText(
+      'Tr: 2',
+    )
+  })
+
+  test('deleting the selected step (via the panel) selects the step that now occupies its position', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
+    // Select the middle step (fret 2).
+    await page.locator('.step-chip').nth(1).click()
+    await expect(page.locator('#step-fret input')).toHaveValue('2')
+
+    await page.locator('.step-detail-panel').getByRole('button', { name: 'Eliminar step' }).click()
+
+    // The step that was third (fret 3) now occupies index 1 and is selected.
+    // (.step-chip also matches the trailing "+ Añadir" chip, hence :not().)
+    await expect(page.locator('.step-chip:not(.step-chip--add)')).toHaveCount(2)
+    await expect(page.locator('#step-fret input')).toHaveValue('3')
+  })
+
+  test('deleting the selected LAST step selects the new last step', async ({ page }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
+    // The last step (fret 3) is already auto-selected.
+    await page.locator('.step-detail-panel').getByRole('button', { name: 'Eliminar step' }).click()
+
+    await expect(page.locator('.step-chip:not(.step-chip--add)')).toHaveCount(2)
+    await expect(page.locator('#step-fret input')).toHaveValue('2')
+  })
+
+  test('deleting the only step clears the selection and the panel disappears', async ({ page }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    await page.getByRole('button', { name: 'Añadir step' }).click()
+
+    await page.locator('.step-detail-panel').getByRole('button', { name: 'Eliminar step' }).click()
+
+    await expect(page.locator('.step-detail-panel')).toHaveCount(0)
+    await expect(page.getByText('Añade al menos un step para definir el patrón.')).toBeVisible()
+  })
+
+  test('deleting a chip via its own × control removes that step without opening the panel for it', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
+    await page.locator('.step-chip').first().click() // select step 1 (fret 1)
+
+    await page.locator('.step-chip').nth(1).locator('.step-chip__remove').click()
+
+    await expect(page.locator('.step-chip:not(.step-chip--add)')).toHaveCount(1)
+    // Removing a step that wasn't selected must not disturb the current selection.
+    await expect(page.locator('#step-fret input')).toHaveValue('1')
+  })
+
+  test('reordering via drag updates the step order and keeps the detail panel on the same step', async ({
+    page,
+  }) => {
+    await page.goto('/library/spiderwalk-drills/new')
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: 'Añadir step' }).click()
+    }
+    await page.locator('.step-chip').first().click() // select step 1 (fret 1)
+
+    await dragChip(page, 0, 2)
+
+    const labels = await page.locator('.step-chip__label').allInnerTexts()
+    const frets = labels.map((l) => /Tr: (\d+)/.exec(l)![1])
+    expect(frets).toEqual(['2', '3', '1'])
+
+    // Panel still shows the step we had selected (fret 1), now at the last position.
+    await expect(page.locator('#step-fret input')).toHaveValue('1')
+  })
+
+  test('finger, fret and string number inputs in the detail panel are distinct, non-overlapping boxes', async ({
     page,
   }) => {
     await page.goto('/library/spiderwalk-drills/new')
     await page.getByRole('button', { name: 'Añadir step' }).click()
 
-    const row = page.locator('.step-row').first()
-    const fingerBox = (await row.locator('p-inputnumber').nth(0).boundingBox())!
-    const fretBox = (await row.locator('p-inputnumber').nth(1).boundingBox())!
-    const stringBox = (await row.locator('p-inputnumber').nth(2).boundingBox())!
+    const panel = page.locator('.step-detail-panel')
+    const fingerBox = (await panel.locator('p-inputnumber').nth(0).boundingBox())!
+    const fretBox = (await panel.locator('p-inputnumber').nth(1).boundingBox())!
+    const stringBox = (await panel.locator('p-inputnumber').nth(2).boundingBox())!
 
     expect(fingerBox.width).toBeLessThan(fretBox.width)
     expect(stringBox.width).toBeLessThan(fretBox.width)
@@ -98,8 +249,7 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     await page.getByRole('button', { name: 'Añadir step' }).click()
 
     const fretInput = page
-      .locator('.step-row')
-      .first()
+      .locator('.step-detail-panel')
       .locator('p-inputnumber')
       .nth(1)
       .locator('input')
@@ -135,7 +285,11 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     await page.goto('/library/spiderwalk-drills/new')
     await page.getByRole('button', { name: 'Añadir step' }).click()
 
-    const input = page.locator('.step-row').first().locator('p-inputnumber').nth(1).locator('input')
+    const input = page
+      .locator('.step-detail-panel')
+      .locator('p-inputnumber')
+      .nth(1)
+      .locator('input')
 
     // Regression check: the +/- button group isn't a sibling laid out
     // beside the input — it's `position: absolute` on top of the input's
@@ -152,58 +306,44 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect(info.paddingLeft).toBeLessThanOrEqual(8)
   })
 
-  test('lays out steps in a responsive grid: 4 columns on wide desktop (one 4/4 compás per row), 1 on narrow screens', async ({
+  test('the chip grid always uses a column count that is a multiple of 4, at a narrow and a wide viewport', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1920, height: 1000 })
     await page.goto('/library/spiderwalk-drills/new')
     for (let i = 0; i < 4; i++) {
       await page.getByRole('button', { name: 'Añadir step' }).click()
     }
 
-    const rows = page.locator('.step-row')
-    const boxes = await Promise.all([0, 1, 2, 3].map((i) => rows.nth(i).boundingBox()))
-    const [box1, box2, box3, box4] = boxes.map((b) => b!)
-    // Same grid row (same y), side by side (increasing x) — 4 columns, one
-    // per beat of a 4/4 bar — and none overflow past the next one's start
-    // (the min-width: auto default on grid items used to make each row
-    // wider than its column, overlapping the next one instead of fitting).
-    expect(Math.abs(box1.y - box2.y)).toBeLessThan(2)
-    expect(Math.abs(box2.y - box3.y)).toBeLessThan(2)
-    expect(Math.abs(box3.y - box4.y)).toBeLessThan(2)
-    expect(box2.x).toBeGreaterThanOrEqual(box1.x + box1.width)
-    expect(box3.x).toBeGreaterThanOrEqual(box2.x + box2.width)
-    expect(box4.x).toBeGreaterThanOrEqual(box3.x + box3.width)
+    async function columnCount(): Promise<number> {
+      const template = await page
+        .locator('.step-chip-list')
+        .evaluate((el) => getComputedStyle(el).gridTemplateColumns)
+      return template.trim().split(/\s+/).length
+    }
 
-    await page.setViewportSize({ width: 480, height: 1000 })
+    await page.setViewportSize({ width: 1920, height: 1000 })
     await page.waitForTimeout(200)
-    const narrowBox1 = (await rows.nth(0).boundingBox())!
-    const narrowBox2 = (await rows.nth(1).boundingBox())!
-    // Stacked — same x, different y — collapses to 1 column on narrow screens.
-    expect(Math.abs(narrowBox1.x - narrowBox2.x)).toBeLessThan(2)
-    expect(narrowBox2.y).toBeGreaterThan(narrowBox1.y)
+    const wideColumns = await columnCount()
+    expect(wideColumns).toBeGreaterThanOrEqual(4)
+    expect(wideColumns % 4).toBe(0)
+
+    await page.setViewportSize({ width: 480, height: 900 })
+    await page.waitForTimeout(200)
+    const narrowColumns = await columnCount()
+    expect(narrowColumns).toBe(4) // never drops below 4 — the chip shrinks instead
   })
 
-  test('step cards stay a fixed, comfortable width instead of stretching on a wide screen', async ({
+  test('chips stay a fixed, comfortable width instead of stretching on a wide screen', async ({
     page,
   }) => {
-    // Regression check: grid-template-columns used repeat(N, 1fr), which
-    // stretches each card to fill whatever space is left over. On a
-    // contentWidth="fluid" page (needed so 4 cards actually fit) that meant
-    // cards — and the Técnica select at width: 100% inside them — ballooned
-    // far past what their content needs on a wide monitor, instead of
-    // staying a fixed, comfortable size with the leftover space just left
-    // empty.
+    // Regression check equivalent for the new chip design: the grid must
+    // add more COLUMNS on a wide screen, not stretch each chip's own width.
     await page.setViewportSize({ width: 1920, height: 1000 })
     await page.goto('/library/spiderwalk-drills/new')
     await page.getByRole('button', { name: 'Añadir step' }).click()
-    await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
 
-    const row = page.locator('.step-row').first()
-    const select = row.locator('.step-technique-select')
-
-    expect((await row.boundingBox())!.width).toBeLessThanOrEqual(300)
-    expect((await select.boundingBox())!.width).toBeLessThanOrEqual(280)
+    const chipBox = (await page.locator('.step-chip').first().boundingBox())!
+    expect(chipBox.width).toBeLessThanOrEqual(140)
   })
 
   test('the preview hides the tuning header and tempo marking to minimize space used', async ({
@@ -282,7 +422,7 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect(pageScrollWidth).toBeLessThanOrEqual(480)
   })
 
-  test('the step list scrolls internally instead of growing the page indefinitely', async ({
+  test('the chip list scrolls internally instead of growing the page indefinitely', async ({
     page,
   }) => {
     // A tall viewport keeps "Añadir step" in view across all 12 clicks —
@@ -299,7 +439,7 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     }
     await expect(page.locator('.preview-container svg').first()).toBeVisible({ timeout: 10_000 })
 
-    const list = page.locator('.step-list')
+    const list = page.locator('.step-chip-list')
     const info = await list.evaluate((el) => ({
       overflowY: getComputedStyle(el).overflowY,
       scrollHeight: el.scrollHeight,
@@ -309,27 +449,42 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
     expect(info.overflowY).toBe('auto')
     expect(info.scrollHeight).toBeGreaterThan(info.clientHeight)
     // The preview and the "Añadir step"/"Guardar" actions stay reachable
-    // without scrolling past a tall step list — only the list itself scrolls.
+    // without scrolling past a tall chip list — only the list itself scrolls.
     await expect(page.getByRole('button', { name: 'Añadir step' })).toBeInViewport()
   })
 
-  test('each step shows its number fields and the technique select on separate lines', async ({
+  test('the detail panel fields stack on mobile and sit in one row on desktop', async ({
     page,
   }) => {
     await page.goto('/library/spiderwalk-drills/new')
     await page.getByRole('button', { name: 'Añadir step' }).click()
 
-    const row = page.locator('.step-row').first()
-    const fretBox = (await row.locator('p-inputnumber').nth(1).boundingBox())!
-    const techniqueBox = (await row.locator('p-select').boundingBox())!
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const fretBoxWide = (await page
+      .locator('.step-detail-panel')
+      .locator('p-inputnumber')
+      .nth(1)
+      .boundingBox())!
+    const techniqueBoxWide = (await page.locator('#step-technique').boundingBox())!
+    // Desktop: single row — technique sits beside the number fields, not below.
+    expect(Math.abs(fretBoxWide.y - techniqueBoxWide.y)).toBeLessThan(20)
 
-    expect(techniqueBox.y).toBeGreaterThan(fretBox.y + fretBox.height)
+    await page.setViewportSize({ width: 480, height: 900 })
+    await page.waitForTimeout(200)
+    const fretBoxNarrow = (await page
+      .locator('.step-detail-panel')
+      .locator('p-inputnumber')
+      .nth(1)
+      .boundingBox())!
+    const techniqueBoxNarrow = (await page.locator('#step-technique').boundingBox())!
+    // Mobile: stacked — technique is below the number fields.
+    expect(techniqueBoxNarrow.y).toBeGreaterThan(fretBoxNarrow.y + fretBoxNarrow.height)
   })
 
   test('splits a pattern longer than 4 steps into multiple 4/4 bars in the preview', async ({
     page,
   }) => {
-    // See the viewport comment above ("scrolls internally" test) — same
+    // See the viewport comment above ("chip list scrolls internally") — same
     // rapid-click + auto-scroll interaction with AlphaTab's Worker-based
     // render, avoided by keeping "Añadir step" in view throughout.
     await page.setViewportSize({ width: 1280, height: 1400 })
@@ -418,12 +573,13 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
   test('the traste field clamps an out-of-range typed value before it is saved, not just on blur', async ({
     page,
   }) => {
-    // Regression check: onStepFieldChange used to write the raw (onInput)
-    // value straight into the steps signal with no clamping. PrimeNG only
-    // visually corrects an out-of-range value back to min/max on blur — it
-    // doesn't re-fire (onInput) for that correction — so typing e.g. "99"
-    // and saving immediately (no blur in between, e.g. clicking Guardar
-    // right after typing) used to persist the raw out-of-range value.
+    // Regression check: onSelectedStepFieldChange used to write the raw
+    // (onInput) value straight into the steps signal with no clamping.
+    // PrimeNG only visually corrects an out-of-range value back to min/max
+    // on blur — it doesn't re-fire (onInput) for that correction — so
+    // typing e.g. "99" and saving immediately (no blur in between, e.g.
+    // clicking Guardar right after typing) used to persist the raw
+    // out-of-range value.
     const name = `E2E spiderwalk fret clamp ${Date.now()}`
     try {
       await page.goto('/library/spiderwalk-drills/new')
@@ -431,8 +587,7 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
       await page.getByRole('button', { name: 'Añadir step' }).click()
 
       const fretInput = page
-        .locator('.step-row')
-        .first()
+        .locator('.step-detail-panel')
         .locator('p-inputnumber')
         .nth(1)
         .locator('input')
@@ -464,8 +619,7 @@ test.describe('Spiderwalk drill form (issue #388, ADR-0050)', () => {
       await page.getByRole('button', { name: 'Añadir step' }).click()
 
       const fretInput = page
-        .locator('.step-row')
-        .first()
+        .locator('.step-detail-panel')
         .locator('p-inputnumber')
         .nth(1)
         .locator('input')
