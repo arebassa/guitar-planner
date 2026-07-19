@@ -12,6 +12,7 @@ import { DegreeChangesExerciseTypePlugin } from './degree-changes-exercise-type.
 import { SightReadingExerciseTypePlugin } from './sight-reading-exercise-type.plugin'
 import { GuitarProExerciseTypePlugin } from './guitar-pro-exercise-type.plugin'
 import { SpiderwalkExerciseTypePlugin } from './spiderwalk-exercise-type.plugin'
+import { LooperExerciseTypePlugin } from './looper-exercise-type.plugin'
 
 @Injectable({ providedIn: 'root' })
 export class ExerciseTypeRegistryService implements ExerciseTypeRegistry {
@@ -30,6 +31,7 @@ export class ExerciseTypeRegistryService implements ExerciseTypeRegistry {
     this.register(new SightReadingExerciseTypePlugin())
     this.register(new GuitarProExerciseTypePlugin())
     this.register(new SpiderwalkExerciseTypePlugin())
+    this.register(new LooperExerciseTypePlugin())
   }
 
   register(plugin: ExerciseTypePlugin): void {

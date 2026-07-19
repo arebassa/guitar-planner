@@ -11,6 +11,7 @@ export const EXERCISE_TYPE = {
   SIGHT_READING: 'sight_reading',
   GUITAR_PRO: 'guitar_pro',
   SPIDERWALK: 'spiderwalk',
+  LOOPER: 'looper',
 } as const
 
 export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE]

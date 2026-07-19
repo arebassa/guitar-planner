@@ -85,6 +85,7 @@ import { Tooltip } from 'primeng/tooltip'
 export class DurationStepperInputComponent implements OnChanges {
   @Input() seconds: number | null = null
   @Input() stepSeconds = 1
+  @Input() min = 1
   @Input() tooltip = ''
   @Input() inputAriaLabel = 'Duration'
   @Input() decreaseAriaLabel = 'Decrease duration'
@@ -115,7 +116,7 @@ export class DurationStepperInputComponent implements OnChanges {
   }
 
   step(deltaSeconds: number): void {
-    const next = Math.max(1, (this.seconds ?? 0) + deltaSeconds)
+    const next = Math.max(this.min, (this.seconds ?? 0) + deltaSeconds)
     this.text = this.format(next)
     this.secondsChange.emit(next)
   }
@@ -134,6 +135,6 @@ export class DurationStepperInputComponent implements OnChanges {
     const minutes = Number(match[1])
     const seconds = Number(match[2])
     if (!Number.isFinite(minutes) || !Number.isFinite(seconds) || seconds > 59) return null
-    return Math.max(1, minutes * 60 + seconds)
+    return Math.max(this.min, minutes * 60 + seconds)
   }
 }

@@ -82,6 +82,7 @@ import { SightReadingExerciseTypePlugin } from '../adapters/exercise-type/sight-
 import { ScalesExerciseTypePlugin } from '../adapters/exercise-type/scales-exercise-type.plugin.js'
 import { GuitarProExerciseTypePlugin } from '../adapters/exercise-type/guitar-pro-exercise-type.plugin.js'
 import { SpiderwalkExerciseTypePlugin } from '../adapters/exercise-type/spiderwalk-exercise-type.plugin.js'
+import { LooperExerciseTypePlugin } from '../adapters/exercise-type/looper-exercise-type.plugin.js'
 import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
 import { FreeCriterionPlugin } from '../adapters/success-criterion/free-criterion.plugin.js'
 import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
@@ -92,6 +93,7 @@ import { DatabaseAttachmentAdapter } from '../adapters/attachment/database-attac
 import { DiskFileStorageAdapter } from '../adapters/attachment/disk-file-storage.adapter.js'
 import { UploadAttachment } from '../../application/usecases/UploadAttachment.js'
 import { UploadGuitarProFile } from '../../application/usecases/UploadGuitarProFile.js'
+import { UploadLooperMedia } from '../../application/usecases/UploadLooperMedia.js'
 import { DeleteAttachment } from '../../application/usecases/DeleteAttachment.js'
 import { GetAttachments } from '../../application/usecases/GetAttachments.js'
 import { registerAttachmentRoutes } from './routes/attachment.routes.js'
@@ -232,6 +234,7 @@ exerciseTypeRegistry.register(new SightReadingExerciseTypePlugin())
 exerciseTypeRegistry.register(new ScalesExerciseTypePlugin())
 exerciseTypeRegistry.register(new GuitarProExerciseTypePlugin())
 exerciseTypeRegistry.register(new SpiderwalkExerciseTypePlugin())
+exerciseTypeRegistry.register(new LooperExerciseTypePlugin())
 
 const criterionRegistry = new SuccessCriterionRegistryAdapter()
 criterionRegistry.register(new FreeCriterionPlugin())
@@ -274,6 +277,7 @@ registerExerciseRoutes(app, {
   getOne: new GetExercise(exerciseRepo),
   duplicate: new DuplicateExercise(exerciseRepo),
   uploadGuitarProFile: new UploadGuitarProFile(exerciseRepo, fileStorage),
+  uploadLooperMedia: new UploadLooperMedia(exerciseRepo, fileStorage),
   storage: fileStorage,
 })
 registerVariationRoutes(app, {

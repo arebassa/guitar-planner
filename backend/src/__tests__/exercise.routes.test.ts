@@ -15,7 +15,9 @@ import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise
 import { FreeExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/free-exercise-type.plugin.js'
 import { RepertoireExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/repertoire-exercise-type.plugin.js'
 import { GuitarProExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/guitar-pro-exercise-type.plugin.js'
+import { LooperExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/looper-exercise-type.plugin.js'
 import { UploadGuitarProFile } from '../application/usecases/UploadGuitarProFile.js'
+import { UploadLooperMedia } from '../application/usecases/UploadLooperMedia.js'
 import type { FileStoragePort } from '../domain/ports/file-storage.port.js'
 import FormData from 'form-data'
 
@@ -122,6 +124,7 @@ describe('Exercise routes (integration)', () => {
     registry.register(new FreeExerciseTypePlugin())
     registry.register(new RepertoireExerciseTypePlugin())
     registry.register(new GuitarProExerciseTypePlugin())
+    registry.register(new LooperExerciseTypePlugin())
     const app = await createApp()
     const storage = makeInMemoryStorage()
     registerExerciseRoutes(app, {
@@ -132,6 +135,7 @@ describe('Exercise routes (integration)', () => {
       getOne: new GetExercise(repo),
       duplicate: new DuplicateExercise(repo),
       uploadGuitarProFile: new UploadGuitarProFile(repo, storage),
+      uploadLooperMedia: new UploadLooperMedia(repo, storage),
       storage,
     })
     return app
@@ -440,6 +444,255 @@ describe('Exercise routes (integration)', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/exercises/00000000-0000-0000-0000-000000000000/guitar-pro-file',
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(404)
+    })
+  })
+
+  describe('looper', () => {
+    const validSegments = [{ label: 'Intro', start: 0, end: 10, repeatCount: 3, playbackRate: 1 }]
+
+    async function createLooperExercise(app: Awaited<ReturnType<typeof buildApp>>) {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Riff a repetir',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'looper',
+          payload: {
+            version: 1,
+            mediaSource: { origin: 'uploaded', mediaKind: 'video', filePath: '' },
+            segments: validSegments,
+          },
+        },
+      })
+      return created.json() as { id: string }
+    }
+
+    it('creates a looper exercise with the default payload when none is given', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Riff a repetir',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'looper',
+        },
+      })
+      expect(res.statusCode).toBe(201)
+      expect(res.json().payload).toEqual({
+        version: 1,
+        mediaSource: { origin: 'uploaded', mediaKind: 'video', filePath: '' },
+        segments: [{ label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }],
+      })
+    })
+
+    it('rejects a payload with no Loop Segments', async () => {
+      const res = await (
+        await buildApp()
+      ).inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Riff a repetir',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'looper',
+          payload: {
+            version: 1,
+            mediaSource: { origin: 'uploaded', mediaKind: 'video', filePath: '' },
+            segments: [],
+          },
+        },
+      })
+      expect(res.statusCode).toBe(422)
+    })
+
+    it('rejects a Loop Segment with end <= start', async () => {
+      const res = await (
+        await buildApp()
+      ).inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Riff a repetir',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'looper',
+          payload: {
+            version: 1,
+            mediaSource: { origin: 'uploaded', mediaKind: 'video', filePath: '' },
+            segments: [{ label: null, start: 10, end: 5, repeatCount: 1, playbackRate: 1 }],
+          },
+        },
+      })
+      expect(res.statusCode).toBe(422)
+    })
+
+    it('rejects an external_url origin with a missing url', async () => {
+      const res = await (
+        await buildApp()
+      ).inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Riff a repetir',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'looper',
+          payload: {
+            version: 1,
+            mediaSource: { origin: 'external_url', mediaKind: 'audio', url: '' },
+            segments: validSegments,
+          },
+        },
+      })
+      expect(res.statusCode).toBe(422)
+    })
+
+    it('accepts "infinite" as a Loop Segment repeatCount', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Riff a repetir',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'looper',
+          payload: {
+            version: 1,
+            mediaSource: { origin: 'youtube', mediaKind: 'video', url: 'https://youtu.be/abc123' },
+            segments: [
+              { label: null, start: 0, end: 10, repeatCount: 'infinite', playbackRate: 1 },
+            ],
+          },
+        },
+      })
+      expect(res.statusCode).toBe(201)
+      expect(res.json().payload.segments[0].repeatCount).toBe('infinite')
+    })
+
+    it('POST /exercises/:id/looper-media uploads an audio file and returns its path + url', async () => {
+      const app = await buildApp()
+      const { id } = await createLooperExercise(app)
+
+      const form = new FormData()
+      form.append('file', Buffer.from('fake mp3 bytes'), { filename: 'riff.mp3' })
+      const res = await app.inject({
+        method: 'POST',
+        url: `/exercises/${id}/looper-media?mediaKind=audio`,
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(200)
+      const body = res.json()
+      expect(body.originalFilename).toBe('riff.mp3')
+      expect(body.filePath).toContain(id)
+      expect(body.url).toContain('/uploads')
+
+      const patched = await app.inject({
+        method: 'PATCH',
+        url: `/exercises/${id}`,
+        payload: {
+          payload: {
+            version: 1,
+            mediaSource: { origin: 'uploaded', mediaKind: 'audio', filePath: body.filePath },
+            segments: validSegments,
+          },
+        },
+      })
+      expect(patched.statusCode).toBe(200)
+      expect(patched.json().payload.mediaSource.url).toBe(body.url)
+
+      const fetched = await app.inject({ method: 'GET', url: `/exercises/${id}` })
+      expect(fetched.json().payload.mediaSource.url).toBe(body.url)
+    })
+
+    it('POST /exercises/:id/looper-media uploads a video file and returns its path + url', async () => {
+      const app = await buildApp()
+      const { id } = await createLooperExercise(app)
+
+      const form = new FormData()
+      form.append('file', Buffer.from('fake mp4 bytes'), { filename: 'riff.mp4' })
+      const res = await app.inject({
+        method: 'POST',
+        url: `/exercises/${id}/looper-media?mediaKind=video`,
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().filePath).toContain(id)
+    })
+
+    it('rejects an audio upload with a disallowed extension', async () => {
+      const app = await buildApp()
+      const { id } = await createLooperExercise(app)
+
+      const form = new FormData()
+      form.append('file', Buffer.from('not audio'), { filename: 'notes.txt' })
+      const res = await app.inject({
+        method: 'POST',
+        url: `/exercises/${id}/looper-media?mediaKind=audio`,
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(422)
+    })
+
+    it('rejects a video file when mediaKind=audio is requested', async () => {
+      const app = await buildApp()
+      const { id } = await createLooperExercise(app)
+
+      const form = new FormData()
+      form.append('file', Buffer.from('fake mp4 bytes'), { filename: 'riff.mp4' })
+      const res = await app.inject({
+        method: 'POST',
+        url: `/exercises/${id}/looper-media?mediaKind=audio`,
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(422)
+    })
+
+    it('rejects upload for a non-looper exercise', async () => {
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Ejercicio libre',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'free',
+        },
+      })
+      const { id } = created.json()
+
+      const form = new FormData()
+      form.append('file', Buffer.from('fake mp3 bytes'), { filename: 'riff.mp3' })
+      const res = await app.inject({
+        method: 'POST',
+        url: `/exercises/${id}/looper-media?mediaKind=audio`,
+        payload: form,
+        headers: form.getHeaders(),
+      })
+      expect(res.statusCode).toBe(422)
+    })
+
+    it('POST /exercises/:id/looper-media returns 404 for unknown exercise', async () => {
+      const app = await buildApp()
+      const form = new FormData()
+      form.append('file', Buffer.from('fake mp3 bytes'), { filename: 'riff.mp3' })
+      const res = await app.inject({
+        method: 'POST',
+        url: '/exercises/00000000-0000-0000-0000-000000000000/looper-media?mediaKind=audio',
         payload: form,
         headers: form.getHeaders(),
       })
