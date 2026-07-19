@@ -82,6 +82,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_spiderwalk',
     descKey: 'exercise.type_desc_spiderwalk',
   },
+  {
+    type: 'looper',
+    icon: 'pi pi-replay',
+    labelKey: 'exercise.type_looper',
+    descKey: 'exercise.type_desc_looper',
+  },
 ]
 
 @Component({

@@ -264,6 +264,7 @@
     "type_sight_reading": "Lectura a primera vista",
     "type_guitar_pro": "Guitar Pro",
     "type_spiderwalk": "Spiderwalk",
+    "type_looper": "Looper",
     "type_not_supported": "Tipo de ejercicio no soportado",
     "form_coming_soon": "Formulario en construcción",
     "not_found": "Ejercicio no encontrado",
@@ -279,6 +280,7 @@
     "type_desc_sight_reading": "Lee y toca notas en el pentagrama sobre una posición de escala",
     "type_desc_guitar_pro": "Importa un archivo Guitar Pro y practica con tablatura y reproducción",
     "type_desc_spiderwalk": "Independencia de dedos con un patrón de steps definido",
+    "type_desc_looper": "Practica en bucle fragmentos de un audio o vídeo externo",
     "sight_reading": {
       "new_title": "Nuevo ejercicio — Lectura a primera vista",
       "section": {
@@ -425,6 +427,49 @@
         },
         "show_fretboard": "Mostrar mástil",
         "hide_fretboard": "Ocultar mástil"
+      }
+    },
+    "looper": {
+      "new_title": "Nuevo ejercicio — Looper",
+      "section_media": "Origen del medio",
+      "origin_label": "Origen",
+      "origin": {
+        "uploaded": "Subida",
+        "external_url": "URL externa",
+        "youtube": "YouTube"
+      },
+      "media_kind_label": "Tipo de medio",
+      "media_kind": {
+        "audio": "Audio",
+        "video": "Vídeo"
+      },
+      "file_label": "Fichero",
+      "external_url_label": "URL del fichero",
+      "external_url_placeholder": "https://tu-servidor/...",
+      "youtube_url_label": "URL de YouTube",
+      "youtube_url_placeholder": "https://www.youtube.com/watch?v=...",
+      "section_segments": "Loop Segments",
+      "segment": {
+        "select": "Seleccionar segmento {{number}}",
+        "panel_title": "Segmento {{number}}",
+        "remove": "Eliminar segmento",
+        "add": "Añadir segmento",
+        "label_field": "Etiqueta",
+        "label_placeholder": "Ej: Estribillo",
+        "start_field": "Inicio",
+        "end_field": "Fin",
+        "repeat_field": "Repeticiones",
+        "infinite_label": "Bucle infinito",
+        "rate_field": "Velocidad por defecto"
+      },
+      "execution": {
+        "load_error": "No se pudo cargar el audio/vídeo",
+        "retry": "Reintentar",
+        "not_ready": "La reproducción de ejercicios Looper llega próximamente",
+        "rep_infinite": "Repetición {{n}} — bucle infinito",
+        "rep_counted": "Repetición {{current}} / {{total}}",
+        "speed": "Velocidad",
+        "next_segment": "Siguiente segmento"
       }
     },
     "fretboard_notes": {
@@ -1594,6 +1639,11 @@
       "name_required": "El nombre es obligatorio",
       "steps_required": "Añade al menos un step",
       "drill_required": "Selecciona un spiderwalk"
+    },
+    "looper": {
+      "media_source_required": "Configura el origen del medio",
+      "youtube_url_invalid": "La URL de YouTube no es válida",
+      "segments_required": "Añade al menos un Loop Segment"
     },
     "sight_reading": {
       "scale_required": "Selecciona una escala",

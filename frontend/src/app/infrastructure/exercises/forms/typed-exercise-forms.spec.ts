@@ -18,6 +18,7 @@ import { FretboardDrillService } from '../../../application/fretboard-drill.serv
 import { SpiderwalkDrillService } from '../../../application/spiderwalk-drill.service'
 import { CatalogService } from '../../../application/catalog.service'
 import { GuitarProFileService } from '../../../application/guitar-pro-file.service'
+import { LooperMediaService } from '../../../application/looper-media.service'
 import { ScalesExerciseFormComponent } from './scales-exercise-form.component'
 import { DegreeChangesExerciseFormComponent } from './degree-changes-exercise-form.component'
 import { StrummingExerciseFormComponent } from './strumming-exercise-form.component'
@@ -28,6 +29,7 @@ import { FretboardSweepExerciseFormComponent } from './fretboard-sweep-exercise-
 import { FretboardNotesExerciseFormComponent } from './fretboard-notes-exercise-form.component'
 import { GuitarProExerciseFormComponent } from './guitar-pro-exercise-form.component'
 import { SpiderwalkExerciseFormComponent } from './spiderwalk-exercise-form.component'
+import { LooperExerciseFormComponent } from './looper-exercise-form.component'
 import type { Exercise } from '../../../domain/exercise'
 import type { CatalogEntry } from '../../../application/catalog.service'
 import type { Scale } from '../../../domain/scale'
@@ -269,6 +271,9 @@ describe('typed exercise forms', () => {
   let guitarProFileService: {
     upload: Mock<() => Promise<{ filePath: string; originalFilename: string; url: string }>>
   }
+  let looperMediaService: {
+    upload: Mock<() => Promise<{ filePath: string; originalFilename: string; url: string }>>
+  }
   let router: { navigate: Mock<() => Promise<boolean>> }
   let messageService: { add: Mock }
   let confirmationService: { confirm: Mock }
@@ -336,6 +341,15 @@ describe('typed exercise forms', () => {
           url: '/uploads/exercises/ex-1/song.gp5',
         }),
     }
+    looperMediaService = {
+      upload: vi
+        .fn<() => Promise<{ filePath: string; originalFilename: string; url: string }>>()
+        .mockResolvedValue({
+          filePath: '/uploads/exercises/ex-1/riff.mp3',
+          originalFilename: 'riff.mp3',
+          url: '/uploads/exercises/ex-1/riff.mp3',
+        }),
+    }
     router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     messageService = { add: vi.fn() }
     confirmationService = { confirm: vi.fn() }
@@ -356,6 +370,7 @@ describe('typed exercise forms', () => {
         { provide: SpiderwalkDrillService, useValue: spiderwalkDrillService },
         { provide: CatalogService, useValue: catalogService },
         { provide: GuitarProFileService, useValue: guitarProFileService },
+        { provide: LooperMediaService, useValue: looperMediaService },
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: makeRoute() },
         { provide: MessageService, useValue: messageService },
@@ -1152,6 +1167,310 @@ describe('typed exercise forms', () => {
             originalFilename: 'song.gp5',
             trackIndex: 2,
             artist: 'Nightwish',
+          },
+        }),
+      )
+      expect(router.navigate).toHaveBeenCalledWith(['/exercises'])
+    })
+  })
+
+  describe('LooperExerciseFormComponent', () => {
+    const SEGMENT_A = { label: 'Intro', start: 0, end: 10, repeatCount: 3, playbackRate: 1 }
+    const SEGMENT_B = {
+      label: null,
+      start: 10,
+      end: 20,
+      repeatCount: 'infinite' as const,
+      playbackRate: 0.75,
+    }
+
+    const LOOPER_EXERCISE: Exercise = {
+      ...EXERCISE,
+      type: 'looper',
+      payload: {
+        version: 1,
+        mediaSource: {
+          origin: 'uploaded',
+          mediaKind: 'audio',
+          filePath: '/uploads/exercises/ex-1/riff.mp3',
+        },
+        segments: [SEGMENT_A, SEGMENT_B],
+      },
+    }
+
+    function fakeFile(name = 'riff.mp3'): File {
+      return new File(['fake bytes'], name)
+    }
+
+    it('starts with the uploaded origin, video kind, and no segments', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      expect(comp.mediaOrigin()).toBe('uploaded')
+      expect(comp.mediaKind()).toBe('video')
+      expect(comp.segments()).toEqual([])
+      expect(comp.selectedSegmentIndex()).toBeNull()
+      expect(comp.hasMediaSource()).toBe(false)
+    })
+
+    it('addSegment() on an empty list uses sensible defaults and auto-selects it', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.addSegment()
+      expect(comp.segments()).toEqual([
+        { label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 },
+      ])
+      expect(comp.selectedSegmentIndex()).toBe(0)
+    })
+
+    it('addSegment() copies fields from the previous segment, starting where it ended', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.segments.set([SEGMENT_A])
+      comp.addSegment()
+      expect(comp.segments()[1]).toEqual({
+        label: null,
+        start: 10,
+        end: 20,
+        repeatCount: 3,
+        playbackRate: 1,
+      })
+      expect(comp.selectedSegmentIndex()).toBe(1)
+    })
+
+    it('removeSegment() on the selected segment selects the one now occupying its index', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.segments.set([SEGMENT_A, SEGMENT_B, { ...SEGMENT_A, label: 'Solo' }])
+      comp.selectSegment(1)
+
+      comp.removeSegment(1, { stopPropagation: () => {} } as Event)
+
+      expect(comp.segments()).toHaveLength(2)
+      expect(comp.selectedSegmentIndex()).toBe(1)
+      expect(comp.selectedSegment()?.label).toBe('Solo')
+    })
+
+    it('removeSegment() on the only remaining segment clears the selection', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.segments.set([SEGMENT_A])
+      comp.selectSegment(0)
+
+      comp.removeSegment(0, { stopPropagation: () => {} } as Event)
+
+      expect(comp.segments()).toEqual([])
+      expect(comp.selectedSegmentIndex()).toBeNull()
+    })
+
+    it('onSegmentDropped() keeps the panel pinned to the same segment across reorder', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.segments.set([SEGMENT_A, SEGMENT_B])
+      comp.selectSegment(0)
+
+      comp.onSegmentDropped({ previousIndex: 0, currentIndex: 1 } as never)
+
+      expect(comp.selectedSegment()).toEqual(SEGMENT_A)
+      expect(comp.selectedSegmentIndex()).toBe(1)
+    })
+
+    it('onSegmentStartChange() bumps end forward when start would land on/past it', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.segments.set([{ ...SEGMENT_A }])
+      comp.selectSegment(0)
+
+      comp.onSegmentStartChange(10)
+
+      expect(comp.segments()[0]).toEqual({ ...SEGMENT_A, start: 10, end: 11 })
+    })
+
+    it('onSegmentEndChange() ignores a value <= start', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.segments.set([{ ...SEGMENT_A }])
+      comp.selectSegment(0)
+
+      comp.onSegmentEndChange(0)
+
+      expect(comp.segments()[0].end).toBe(10)
+    })
+
+    it('onSegmentInfiniteToggle() switches repeatCount between "infinite" and a default of 3', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.segments.set([{ ...SEGMENT_A }])
+      comp.selectSegment(0)
+
+      comp.onSegmentInfiniteToggle(true)
+      expect(comp.segments()[0].repeatCount).toBe('infinite')
+
+      comp.onSegmentInfiniteToggle(false)
+      expect(comp.segments()[0].repeatCount).toBe(3)
+    })
+
+    it('onOriginChange() clears every other origin field', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.externalUrlText.set('https://example.com/riff.mp3')
+      comp.youtubeUrlText.set('https://youtu.be/abc')
+      comp.youtubeUrlError.set(true)
+
+      comp.onOriginChange('youtube')
+
+      expect(comp.externalUrlText()).toBe('')
+      expect(comp.youtubeUrlText()).toBe('')
+      expect(comp.youtubeUrlError()).toBe(false)
+    })
+
+    it('hasMediaSource() reflects each origin correctly', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+
+      comp.onOriginChange('external_url')
+      expect(comp.hasMediaSource()).toBe(false)
+      comp.externalUrlText.set('not a url')
+      expect(comp.hasMediaSource()).toBe(false)
+      comp.externalUrlText.set('https://example.com/riff.mp3')
+      expect(comp.hasMediaSource()).toBe(true)
+
+      comp.onOriginChange('youtube')
+      expect(comp.hasMediaSource()).toBe(false)
+      comp.youtubeUrlText.set('https://vimeo.com/123')
+      expect(comp.hasMediaSource()).toBe(false)
+      comp.youtubeUrlText.set('https://youtu.be/abc123')
+      expect(comp.hasMediaSource()).toBe(true)
+    })
+
+    it('onYoutubeUrlBlur() flags an unrecognized URL shape', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.onOriginChange('youtube')
+      comp.youtubeUrlText.set('https://vimeo.com/123')
+
+      comp.onYoutubeUrlBlur()
+
+      expect(comp.youtubeUrlError()).toBe(true)
+    })
+
+    it('canSave() is false with no Media Source or no segments, even with a valid base form', () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      fillBaseForm(comp as never)
+      expect(comp.canSave()).toBe(false)
+
+      comp.onOriginChange('external_url')
+      comp.externalUrlText.set('https://example.com/riff.mp3')
+      expect(comp.canSave()).toBe(false)
+
+      comp.segments.set([SEGMENT_A])
+      expect(comp.canSave()).toBe(true)
+    })
+
+    it('creates an external_url looper exercise without touching LooperMediaService', async () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      fillBaseForm(comp as never)
+      comp.onOriginChange('external_url')
+      comp.mediaKind.set('audio')
+      comp.externalUrlText.set('https://example.com/riff.mp3')
+      comp.segments.set([SEGMENT_A])
+
+      await comp.onSave()
+
+      expect(looperMediaService.upload).not.toHaveBeenCalled()
+      expect(exerciseService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'looper',
+          payload: {
+            version: 1,
+            mediaSource: {
+              origin: 'external_url',
+              mediaKind: 'audio',
+              url: 'https://example.com/riff.mp3',
+            },
+            segments: [SEGMENT_A],
+          },
+        }),
+      )
+      expect(router.navigate).toHaveBeenCalledWith(['/exercises'])
+    })
+
+    it('creates an uploaded looper exercise by creating first, then uploading, then patching the payload', async () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      fillBaseForm(comp as never)
+      comp.mediaKind.set('audio')
+      comp.onFileSelected({ target: { files: [fakeFile()] } } as unknown as Event)
+      comp.segments.set([SEGMENT_A])
+
+      await comp.onSave()
+
+      expect(exerciseService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'looper',
+          payload: {
+            version: 1,
+            mediaSource: { origin: 'uploaded', mediaKind: 'audio', filePath: '' },
+            segments: [SEGMENT_A],
+          },
+        }),
+      )
+      expect(looperMediaService.upload).toHaveBeenCalledWith('ex-1', 'audio', expect.any(File))
+      expect(exerciseService.update).toHaveBeenCalledWith(
+        'ex-1',
+        expect.objectContaining({
+          payload: {
+            version: 1,
+            mediaSource: {
+              origin: 'uploaded',
+              mediaKind: 'audio',
+              filePath: '/uploads/exercises/ex-1/riff.mp3',
+            },
+            segments: [SEGMENT_A],
+          },
+        }),
+      )
+    })
+
+    it('does not save without a Media Source or without segments', async () => {
+      const comp = createComponent(LooperExerciseFormComponent)
+      fillBaseForm(comp as never)
+
+      await comp.onSave()
+
+      expect(exerciseService.create).not.toHaveBeenCalled()
+      expect(comp.pendingValidations()).toContainEqual({
+        key: 'validation.looper.media_source_required',
+        fieldId: 'media-source-section',
+      })
+      expect(comp.pendingValidations()).toContainEqual({
+        key: 'validation.looper.segments_required',
+        fieldId: '',
+      })
+    })
+
+    it('prefills origin, media kind, and segments from an existing uploaded exercise', async () => {
+      exerciseService.getOne.mockResolvedValue(LOOPER_EXERCISE)
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.exerciseInput = LOOPER_EXERCISE
+
+      await comp.ngOnInit()
+
+      expect(comp.mediaOrigin()).toBe('uploaded')
+      expect(comp.mediaKind()).toBe('audio')
+      expect(comp.fileDisplayName()).toBe('riff.mp3')
+      expect(comp.segments()).toEqual([SEGMENT_A, SEGMENT_B])
+      expect(comp.selectedSegmentIndex()).toBe(0)
+    })
+
+    it('updates an existing exercise without re-uploading when no new file is staged', async () => {
+      exerciseService.getOne.mockResolvedValue(LOOPER_EXERCISE)
+      const comp = createComponent(LooperExerciseFormComponent)
+      comp.exerciseInput = LOOPER_EXERCISE
+      await comp.ngOnInit()
+      fillBaseForm(comp as never)
+
+      await comp.onSave()
+
+      expect(looperMediaService.upload).not.toHaveBeenCalled()
+      expect(exerciseService.update).toHaveBeenCalledWith(
+        'ex-1',
+        expect.objectContaining({
+          type: 'looper',
+          payload: {
+            version: 1,
+            mediaSource: {
+              origin: 'uploaded',
+              mediaKind: 'audio',
+              filePath: '/uploads/exercises/ex-1/riff.mp3',
+            },
+            segments: [SEGMENT_A, SEGMENT_B],
           },
         }),
       )

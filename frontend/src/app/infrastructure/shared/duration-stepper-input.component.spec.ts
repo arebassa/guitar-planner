@@ -59,4 +59,22 @@ describe('DurationStepperInputComponent', () => {
     expect(emitted).toEqual([180])
     expect(comp.text).toBe('03:00')
   })
+
+  it('defaults min to 1, clamping 0:00 up to 0:01 (unchanged existing behavior)', () => {
+    expect(comp.parse('00:00')).toBe(1)
+
+    comp.seconds = 0
+    comp.step(-5)
+    expect(emitted).toEqual([1])
+  })
+
+  it('allows 0:00 when min is explicitly set to 0', () => {
+    comp.min = 0
+
+    expect(comp.parse('00:00')).toBe(0)
+
+    comp.seconds = 3
+    comp.step(-5)
+    expect(emitted).toEqual([0])
+  })
 })
