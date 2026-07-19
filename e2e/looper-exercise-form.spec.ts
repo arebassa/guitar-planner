@@ -253,4 +253,112 @@ test.describe('Looper exercise form (issue #395, ADR-0051)', () => {
       page.locator('span.error-text', { hasText: 'La URL de YouTube no es válida' }),
     ).toBeVisible()
   })
+
+  test.describe('Media preview (issue #400, ADR-0052)', () => {
+    async function stageFile(page: Page, kind: 'audio' | 'video' = 'audio'): Promise<void> {
+      await page.locator('#looper-file').setInputFiles({
+        name: kind === 'audio' ? 'riff.mp3' : 'riff.mp4',
+        mimeType: kind === 'audio' ? 'audio/mpeg' : 'video/mp4',
+        buffer: Buffer.from('fake media bytes'),
+      })
+      if (kind === 'audio') {
+        await page.getByRole('button', { name: 'Audio', exact: true }).click()
+      }
+    }
+
+    test('shows an empty-state message until a file is staged, then shows the player', async ({
+      page,
+    }) => {
+      await page.goto('/exercises/new/looper')
+
+      await expect(page.getByText('Sube un fichero para ver el preview')).toBeVisible()
+      await expect(page.locator('.preview-player-audio')).toHaveCount(0)
+
+      await stageFile(page)
+
+      await expect(page.getByText('Sube un fichero para ver el preview')).toHaveCount(0)
+      await expect(page.locator('.preview-player-audio')).toHaveCount(1)
+    })
+
+    test('renders a video element for video kind and an audio element for audio kind', async ({
+      page,
+    }) => {
+      await page.goto('/exercises/new/looper')
+      // Default media kind is 'video'.
+      await stageFile(page, 'video')
+      await expect(page.locator('video.preview-player')).toHaveCount(1)
+      await expect(page.locator('.preview-player-audio')).toHaveCount(0)
+    })
+
+    test('the "Marcar" buttons are disabled until a segment is selected', async ({ page }) => {
+      await page.goto('/exercises/new/looper')
+      await stageFile(page)
+
+      await expect(page.getByRole('button', { name: 'Marcar inicio aquí' })).toBeDisabled()
+      await expect(page.getByRole('button', { name: 'Marcar fin aquí' })).toBeDisabled()
+
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+
+      await expect(page.getByRole('button', { name: 'Marcar inicio aquí' })).toBeEnabled()
+      await expect(page.getByRole('button', { name: 'Marcar fin aquí' })).toBeEnabled()
+    })
+
+    test('"Marcar inicio/fin aquí" write the current playback position into the selected segment', async ({
+      page,
+    }) => {
+      await page.goto('/exercises/new/looper')
+      await stageFile(page)
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+
+      await page
+        .locator('.preview-player-audio')
+        .evaluate((el: HTMLAudioElement) => (el.currentTime = 42))
+      await page.getByRole('button', { name: 'Marcar inicio aquí' }).click()
+      await expect(page.locator('.segment-detail-panel').getByLabel('Inicio')).toHaveValue('00:42')
+
+      await page
+        .locator('.preview-player-audio')
+        .evaluate((el: HTMLAudioElement) => (el.currentTime = 90))
+      await page.getByRole('button', { name: 'Marcar fin aquí' }).click()
+      await expect(page.locator('.segment-detail-panel').getByLabel('Fin')).toHaveValue('01:30')
+    })
+
+    test('marking an end at or before the current start is ignored, same as a manual edit', async ({
+      page,
+    }) => {
+      await page.goto('/exercises/new/looper')
+      await stageFile(page)
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+      // Default segment is start=0:00, end=0:10 — first capture a valid end (0:03).
+      await page
+        .locator('.preview-player-audio')
+        .evaluate((el: HTMLAudioElement) => (el.currentTime = 3))
+      await page.getByRole('button', { name: 'Marcar fin aquí' }).click()
+      await expect(page.locator('.segment-detail-panel').getByLabel('Fin')).toHaveValue('00:03')
+
+      // Capturing a position at/before the current start (0:00) must be ignored.
+      await page
+        .locator('.preview-player-audio')
+        .evaluate((el: HTMLAudioElement) => (el.currentTime = 0))
+      await page.getByRole('button', { name: 'Marcar fin aquí' }).click()
+
+      await expect(page.locator('.segment-detail-panel').getByLabel('Fin')).toHaveValue('00:03')
+    })
+
+    test('selecting a different segment chip seeks the preview to its start', async ({ page }) => {
+      await page.goto('/exercises/new/looper')
+      await stageFile(page)
+      for (let i = 0; i < 2; i++) {
+        await page.getByRole('button', { name: 'Añadir segmento' }).click()
+      }
+      // Segment 0: start 0:00, Segment 1: start 0:10 (addSegment() continues from
+      // the previous end) — Segment 1 is auto-selected as the newest one.
+
+      await page.locator('.segment-chip:not(.segment-chip--add)').first().click() // selects segment 0
+      const currentTime = await page
+        .locator('.preview-player-audio')
+        .evaluate((el: HTMLAudioElement) => el.currentTime)
+      expect(currentTime).toBe(0)
+    })
+  })
 })

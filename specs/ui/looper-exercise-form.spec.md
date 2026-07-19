@@ -10,7 +10,7 @@
 
 ## Purpose
 
-Create/edit form for a `looper` Exercise: base fields, a Media Source configuration (upload / external URL / YouTube), and an ordered list of Loop Segments edited via the same compact chip + shared detail panel pattern established for `SpiderwalkDrill` (issue #391, `specs/ui/spiderwalk-drill-form.spec.md`) — no separate library entity, everything lives in this one page (`ADR-0051`).
+Create/edit form for a `looper` Exercise: base fields, a Media Source configuration (upload / external URL / YouTube), a media preview with active start/end capture for the `uploaded` origin (`ADR-0052`), and an ordered list of Loop Segments edited via the same compact chip + shared detail panel pattern established for `SpiderwalkDrill` (issue #391, `specs/ui/spiderwalk-drill-form.spec.md`) — no separate library entity, everything lives in this one page (`ADR-0051`).
 
 ## Shared component reused: `DurationStepperInputComponent`
 
@@ -77,6 +77,11 @@ private existingFilePath = signal('') // 'uploaded' origin, already-saved intern
 private existingUploadedFilename = signal('') // display only, derived from existingFilePath
 fileDisplayName = computed(() => this.stagedFile()?.name || this.existingUploadedFilename() || null)
 
+// ── Media preview (ADR-0052) — 'uploaded' origin only for now ──
+private existingUrl = signal('') // 'uploaded' origin — the real, backend-computed url (ADR-0051 decision 8), previously received in fillFromExercise() and silently discarded; now kept for playback
+private stagedFileBlobUrl = signal<string | null>(null) // URL.createObjectURL(stagedFile()) — see setStagedFile()
+previewUrl = computed<string | null>(() => this.stagedFileBlobUrl() ?? (this.existingUrl() || null))
+
 externalUrlText = signal('') // 'external_url' origin — plain ngModel-bound text
 youtubeUrlText = signal('') // 'youtube' origin — plain ngModel-bound text
 youtubeUrlError = signal(false) // true when youtubeUrlText() doesn't match any of the 4 accepted formats, set onBlur
@@ -133,6 +138,7 @@ t = inject(TranslateService)
 
 @ViewChild('baseFields') private baseFields?: ExerciseFormBaseFieldsComponent
 @ViewChild('fileInput') private fileInputRef?: ElementRef<HTMLInputElement>
+@ViewChild('previewMediaEl') private previewMediaEl?: ElementRef<HTMLVideoElement | HTMLAudioElement>
 ```
 
 `isValidHttpUrl(value)`: `try { const u = new URL(value); return u.protocol === 'http:' || u.protocol === 'https:' } catch { return false }`.
@@ -228,6 +234,28 @@ Identical structure to `spiderwalk-drill-form.spec.md`'s chip list + detail pane
 ```
 p-card [header]: 'exercise.looper.section_segments' | translate
 
+  // ── Media preview (ADR-0052) — only rendered for mediaOrigin() === 'uploaded' for now;
+  // external_url/youtube get their own preview once #396/#398 make those origins real ──
+  @if (mediaOrigin() === 'uploaded')
+    div.preview-section
+      @if (previewUrl(); as url)
+        @if (mediaKind() === 'video')
+          video #previewMediaEl.preview-player [src]="url" controls
+        @else
+          audio #previewMediaEl.preview-player-audio [src]="url" controls
+
+        div.preview-actions
+          p-button severity="secondary" size="small" icon="pi pi-map-marker"
+            [label]: 'exercise.looper.preview.mark_start' | translate
+            [disabled]: selectedSegment() === null
+            (onClick): markStartHere()
+          p-button severity="secondary" size="small" icon="pi pi-map-marker"
+            [label]: 'exercise.looper.preview.mark_end' | translate
+            [disabled]: selectedSegment() === null
+            (onClick): markEndHere()
+      @else
+        p-message severity="info" → 'exercise.looper.preview.empty' | translate
+
   div.segment-chip-list #segmentChipList
     [style.grid-template-columns]: 'repeat(' + chipColumns() + ', ' + chipWidthPx() + 'px)'
     cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped): onSegmentDropped($event)
@@ -306,17 +334,23 @@ p-card [header]: 'exercise.looper.section_segments' | translate
 
 - **`ngOnInit()`**: if `exerciseInput`/loaded exercise exists → `fillFromExercise(ex)`. Else defaults stand: `mediaOrigin() === 'uploaded'`, `mediaKind() === 'video'`, `segments() === []`, `selectedSegmentIndex() === null`.
 
-- **`fillFromExercise(ex)`**: `const p = ex.payload as LooperPayloadV1`. `mediaOrigin.set(p.mediaSource.origin)`, `mediaKind.set(p.mediaSource.mediaKind)`. If `origin === 'uploaded'`: `existingFilePath.set(p.mediaSource.filePath)`, `existingUploadedFilename.set(p.mediaSource.filePath.split('/').pop() ?? '')`. If `origin === 'external_url'`: `externalUrlText.set(p.mediaSource.url)`. If `origin === 'youtube'`: `youtubeUrlText.set(p.mediaSource.url)`. `segments.set([...p.segments])`; if non-empty, `selectedSegmentIndex.set(0)`.
+- **`fillFromExercise(ex)`**: `const p = ex.payload as LooperPayloadV1`. `mediaOrigin.set(p.mediaSource.origin)`, `mediaKind.set(p.mediaSource.mediaKind)`. If `origin === 'uploaded'`: `existingFilePath.set(p.mediaSource.filePath)`, `existingUploadedFilename.set(p.mediaSource.filePath.split('/').pop() ?? '')`, `existingUrl.set(p.mediaSource.url ?? '')` (ADR-0052 — previously received and discarded, now kept for the preview). If `origin === 'external_url'`: `externalUrlText.set(p.mediaSource.url)`. If `origin === 'youtube'`: `youtubeUrlText.set(p.mediaSource.url)`. `segments.set([...p.segments])`; if non-empty, `selectedSegmentIndex.set(0)`.
 
-- **`onOriginChange(origin)`**: `mediaOrigin.set(origin)`; clears every other origin's own field (`stagedFile.set(null)`, `existingFilePath.set('')`, `existingUploadedFilename.set('')`, `externalUrlText.set('')`, `youtubeUrlText.set('')`, `youtubeUrlError.set(false)`) — switching origin always starts that new origin's input empty, per the decision that origins are mutually exclusive with no carry-over. `isTouched.set(true)`.
+- **`onOriginChange(origin)`**: `mediaOrigin.set(origin)`; clears every other origin's own field (`setStagedFile(null)` — see below, also revokes any blob URL — `existingFilePath.set('')`, `existingUploadedFilename.set('')`, `existingUrl.set('')`, `externalUrlText.set('')`, `youtubeUrlText.set('')`, `youtubeUrlError.set(false)`) — switching origin always starts that new origin's input empty, per the decision that origins are mutually exclusive with no carry-over. `isTouched.set(true)`.
 
-- **`onFileSelected(event)`**: `const file = (event.target as HTMLInputElement).files?.[0]`; if none, return. `stagedFile.set(file)`; `existingFilePath.set('')`; `existingUploadedFilename.set('')`; `isTouched.set(true)`.
+- **`onFileSelected(event)`**: `const file = (event.target as HTMLInputElement).files?.[0]`; if none, return. `setStagedFile(file)`; `existingFilePath.set('')`; `existingUploadedFilename.set('')`; `existingUrl.set('')`; `isTouched.set(true)`.
+
+- **`setStagedFile(file: File | null)`** (ADR-0052): if `stagedFileBlobUrl()` is set, `URL.revokeObjectURL(stagedFileBlobUrl()!)` first — a previously-staged file's blob must never leak, whether it's being replaced by a new one or cleared entirely. `stagedFile.set(file)`. `stagedFileBlobUrl.set(file ? URL.createObjectURL(file) : null)`. Called from `onFileSelected()` and from `onOriginChange()`'s reset (in place of the plain `stagedFile.set(...)` calls this component previously made directly).
+
+- **`markStartHere()`** (ADR-0052): `const idx = selectedSegmentIndex(); if (idx === null || !previewMediaEl) return`. `onSegmentStartChange(Math.floor(previewMediaEl.nativeElement.currentTime))` — reuses the exact same clamp already applied to manual stepper edits, so a captured value can never produce an invalid `end <= start`.
+
+- **`markEndHere()`** (ADR-0052): same shape — `onSegmentEndChange(Math.floor(previewMediaEl.nativeElement.currentTime))`.
 
 - **`addSegment()`**: `const current = segments(); const last = current[current.length - 1]`. New segment: `last ? { label: null, start: last.end, end: last.end + 10, repeatCount: last.repeatCount, playbackRate: last.playbackRate } : { label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }` — mirrors `SpiderwalkDrillFormComponent.addStep()`'s "copy from the previous entry, sensible fallback when empty" convention. `segments.set([...current, newSegment])`; `selectedSegmentIndex.set(current.length)`; `isTouched.set(true)`.
 
 - **`removeSegment(index, event)`**: `event.stopPropagation()`. Reselection logic identical to `SpiderwalkDrillFormComponent.removeStep()`: if the removed segment was selected — empty list → `selectedSegmentIndex.set(null)`; else if a segment now occupies `index` → `selectedSegmentIndex.set(index)`; else (`index` was the last) → `selectedSegmentIndex.set(segments().length - 1)`. If a different, earlier segment was removed, decrement `selectedSegmentIndex` by 1 to keep pointing at the same logical segment. `isTouched.set(true)`.
 
-- **`selectSegment(index)`**: `if (selectedSegmentIndex() === index) return` (no-op, re-selecting). Else `selectedSegmentIndex.set(index)`.
+- **`selectSegment(index)`**: `if (selectedSegmentIndex() === index) return` (no-op, re-selecting). Else `selectedSegmentIndex.set(index)`; if `previewMediaEl` exists, also `previewMediaEl.nativeElement.currentTime = segments()[index].start` (ADR-0052 decision 6 — seeks the preview to the newly-selected segment's start; playback then continues normally past its `end`, no auto-loop).
 
 - **`onSegmentDropped(event: CdkDragDrop<LooperLoopSegment[]>)`**: identical to `SpiderwalkDrillFormComponent.onStepDropped()` — capture `const selected = selectedSegment()` (object reference) before reordering, `moveItemInArray`, then `if (selected) selectedSegmentIndex.set(segments().indexOf(selected))` to keep the panel pinned to the same segment across the reorder. `isTouched.set(true)`.
 
@@ -337,6 +371,8 @@ p-card [header]: 'exercise.looper.section_segments' | translate
 - **`initSegmentChipListResizeObserver()` / `recomputeChipGrid()`**: identical to `spiderwalk-drill-form.spec.md`'s (same `GAP`/`PREFERRED_WIDTH` constants, same "always a multiple of 4 columns" algorithm) — reused verbatim, renamed for this list.
 
 - **`navigateBack()`**: `router.navigate(['/exercises'])`.
+
+- **`ngOnDestroy()`**: `chipListResizeObserver?.disconnect()` (implied by "identical to `spiderwalk-drill-form.spec.md`", made explicit here); `if (stagedFileBlobUrl()) URL.revokeObjectURL(stagedFileBlobUrl()!)` (ADR-0052 — a staged file's blob URL must never outlive the component).
 
 - **`onSave()`**:
   1. `isTouched.set(true)`; if `!canSave()` return.
@@ -373,6 +409,16 @@ Column of `.field` blocks (`display: flex; flex-direction: column; gap: 6px`), s
 
 `.rate-row`: `display: flex; align-items: center; gap: 8px` — `p-slider` `flex: 1`, `.rate-value` monospace (`min-width: 40px; text-align: right`).
 
+### Media preview (ADR-0052)
+
+`.preview-section`: `display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px` — sits above `.segment-chip-list` inside the same Loop Segments `p-card`.
+
+`.preview-player` (video): `width: 100%; max-height: 240px; background: #000; border-radius: 4px` — capped height so a vertical/portrait video doesn't dominate the form; black background is the content's own letterboxing, not app chrome.
+
+`.preview-player-audio` (audio): `width: 100%` — the native audio control bar, no extra box/icon around it (unlike `looper-execution`'s hidden-controls audio placeholder — this player keeps its native controls, ADR-0052 decision 3, and a native audio bar is already self-explanatory).
+
+`.preview-actions`: `display: flex; gap: 8px` — the two `p-button`s side by side.
+
 ## Responsive
 
 | Element                        | Mobile (< 768px)                                        | Desktop (≥ 768px)                                          |
@@ -381,6 +427,7 @@ Column of `.field` blocks (`display: flex; flex-direction: column; gap: 6px`), s
 | `.segment-chip-list` columns   | still computed dynamically, always multiple of 4, min 4 | same algorithm, naturally more columns on wider containers |
 | `.segment-detail-panel__times` | `flex-direction: column`                                | `flex-direction: row`                                      |
 | `.repeat-row`, `.rate-row`     | `flex-wrap: wrap`                                       | single row                                                 |
+| `.preview-actions`             | `flex-direction: column; align-items: stretch`          | `flex-direction: row`                                      |
 
 ## Loading state
 
@@ -388,8 +435,8 @@ Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per sec
 
 ## Empty states
 
-- **No Loop Segments yet** (new exercise, before the first `addSegment()`): the chip list shows only the `+` add-chip; no detail panel (nothing selected); `validation.looper.segments_required` blocks Guardar.
-- **`mediaOrigin() === 'uploaded'` with no file staged/existing**: `.file-row` shows only the empty `<input type="file">`, no `.file-name`; `validation.looper.media_source_required` blocks Guardar.
+- **No Loop Segments yet** (new exercise, before the first `addSegment()`): the chip list shows only the `+` add-chip; no detail panel (nothing selected); `validation.looper.segments_required` blocks Guardar. The preview player itself is unaffected by this — it can already be playing before any segment exists (ADR-0052 decision 5); only the two "Marcar" buttons stay disabled.
+- **`mediaOrigin() === 'uploaded'` with no file staged/existing**: `.file-row` shows only the empty `<input type="file">`, no `.file-name`; `validation.looper.media_source_required` blocks Guardar. The preview section shows `p-message severity="info"` with `exercise.looper.preview.empty` in place of the player (`previewUrl()` is `null`).
 
 ## CSS classes (component-scoped)
 
@@ -515,12 +562,35 @@ Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per sec
   min-width: 40px;
   text-align: right;
 }
+.preview-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.preview-player {
+  width: 100%;
+  max-height: 240px;
+  background: #000;
+  border-radius: 4px;
+}
+.preview-player-audio {
+  width: 100%;
+}
+.preview-actions {
+  display: flex;
+  gap: 8px;
+}
 @media (max-width: 767px) {
   .page-content {
     padding: 16px;
   }
   .segment-detail-panel__times {
     flex-direction: column;
+  }
+  .preview-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
   .repeat-row,
   .rate-row {
@@ -559,6 +629,9 @@ Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per sec
 | `exercise.looper.segment.repeat_field`      | Repeticiones                        |
 | `exercise.looper.segment.infinite_label`    | Bucle infinito                      |
 | `exercise.looper.segment.rate_field`        | Velocidad por defecto               |
+| `exercise.looper.preview.empty`             | Sube un fichero para ver el preview |
+| `exercise.looper.preview.mark_start`        | Marcar inicio aquí                  |
+| `exercise.looper.preview.mark_end`          | Marcar fin aquí                     |
 | `validation.looper.media_source_required`   | Configura el origen del medio       |
 | `validation.looper.youtube_url_invalid`     | La URL de YouTube no es válida      |
 | `validation.looper.segments_required`       | Añade al menos un Loop Segment      |
