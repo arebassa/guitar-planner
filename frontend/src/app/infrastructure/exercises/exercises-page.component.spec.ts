@@ -7,6 +7,7 @@ import { MessageService } from 'primeng/api'
 import { ExercisesPageComponent } from './exercises-page.component'
 import { ExerciseService } from '../../application/exercise.service'
 import { CategoryService } from '../../application/category.service'
+import { EXERCISE_TYPES } from '../../domain/exercise-type'
 import type { Exercise } from '../../domain/exercise'
 import type { CategoryTreeNode } from '../../domain/category'
 
@@ -92,6 +93,18 @@ describe('ExercisesPageComponent', () => {
 
     const env = TestBed.inject(EnvironmentInjector)
     comp = runInInjectionContext(env, () => new ExercisesPageComponent())
+  })
+
+  // Regression guard: exerciseTypes is a hand-maintained filter list, not
+  // derived from EXERCISE_TYPES — 'looper' was added to every other
+  // type-select surface (issue #395) but missed here, so the sidebar filter
+  // silently had no way to filter by it. This test fails the moment a new
+  // type is registered without also being added to this list.
+  it('offers a filter chip for every registered ExerciseType', () => {
+    const covered = new Set(comp.exerciseTypes.map((t) => t.value))
+    for (const type of EXERCISE_TYPES) {
+      expect(covered.has(type)).toBe(true)
+    }
   })
 
   describe('ngOnInit', () => {
