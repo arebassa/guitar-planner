@@ -191,6 +191,53 @@ type SweepDrillDef = {
   noteCount: number | null
 }
 
+// finger 1-4, fret 0-22, string 1-6 (app convention: 1 = high e, 6 = low E) —
+// mirrors SpiderwalkStep (backend/src/domain/model/spiderwalk-drill.entity.ts, ADR-0050).
+type SpiderwalkStepDef = {
+  finger: number
+  fret: number
+  string: number
+  technique: 'hammer_on' | 'pull_off' | 'alternate_picking' | 'free_picking'
+}
+
+type SpiderwalkDrillDef = {
+  key: string
+  name: string
+  steps: SpiderwalkStepDef[]
+}
+
+const spiderwalkDrillDefs: SpiderwalkDrillDef[] = [
+  {
+    key: 'cromatico_1234',
+    name: 'Spiderwalk cromático 1-2-3-4 (las 6 cuerdas)',
+    // Classic left-hand drill: one finger per fret (1-2-3-4), moved string by
+    // string from the low E up to the high e, alternate picking throughout.
+    steps: [6, 5, 4, 3, 2, 1].flatMap((string) =>
+      [1, 2, 3, 4].map((fret) => ({
+        finger: fret,
+        fret,
+        string,
+        technique: 'alternate_picking' as const,
+      })),
+    ),
+  },
+  {
+    key: 'ligados_cuerda_3',
+    name: 'Spiderwalk con ligados — hammer-on y pull-off (cuerda 3)',
+    // One string, ascending hammer-ons 1-2-3-4 then descending pull-offs
+    // back down — isolates ligado technique from picking.
+    steps: [
+      { finger: 1, fret: 1, string: 3, technique: 'free_picking' as const },
+      { finger: 2, fret: 2, string: 3, technique: 'hammer_on' as const },
+      { finger: 3, fret: 3, string: 3, technique: 'hammer_on' as const },
+      { finger: 4, fret: 4, string: 3, technique: 'hammer_on' as const },
+      { finger: 3, fret: 3, string: 3, technique: 'pull_off' as const },
+      { finger: 2, fret: 2, string: 3, technique: 'pull_off' as const },
+      { finger: 1, fret: 1, string: 3, technique: 'pull_off' as const },
+    ],
+  },
+]
+
 const sweepDrillDefs: SweepDrillDef[] = [
   {
     key: 'sweep_naturales',
@@ -300,9 +347,11 @@ type ExDef = {
     | 'degree_changes'
     | 'chord_changes'
     | 'chord_progression'
+    | 'spiderwalk'
   strummingPayload?: StrummingPayloadV1
   fretboardDrillKey?: string
   sweepDrillKey?: string
+  spiderwalkDrillKey?: string
   chordChangesPayload?: ChordChangesPayloadV1
   chordProgressionPayload?: ChordProgressionPayloadV1
   physicalIntensity?: number
@@ -362,6 +411,8 @@ function defaultExerciseInstructions(ex: {
       return `<p>Toca la progresión completa sin detenerte entre acordes.${tempo} Escucha la continuidad armónica y mantén el patrón de acompañamiento regular.</p>`
     case 'degree_changes':
       return `<p>Lee el grado, construye el acorde correspondiente y tócalo sin perder el pulso.${tempo} Nombra la función armónica antes de cambiar.</p>`
+    case 'spiderwalk':
+      return `<p>Recorre el patrón siguiendo el orden exacto de dedos, trastes y cuerdas.${tempo} Prioriza la limpieza de los ligados antes de subir el tempo, y mantén cada dedo asignado a su traste.</p>`
     case 'scales':
       return `<p>Toca la escala con digitación estable, sonido uniforme y alternancia limpia.${tempo} Vigila los cambios de cuerda y vuelve lento si aparece tensión.</p>`
     case 'sight_reading':
@@ -391,6 +442,28 @@ const exerciseDefs: ExDef[] = [
     bpm: 80,
     successCriterionText: 'Sonido uniforme entre notas picadas y ligadas',
     categoryKeys: ['mano_izquierda', 'tecnica'],
+  },
+  // Spiderwalk — type: spiderwalk (references a SpiderwalkDrill by key)
+  {
+    name: 'Spiderwalk cromático 1-2-3-4',
+    difficulty: 2,
+    bpm: 70,
+    successCriterionType: 'bpm_target' as const,
+    successCriterionBpm: 100,
+    categoryKeys: ['mano_izquierda', 'coordinacion'],
+    type: 'spiderwalk' as const,
+    physicalIntensity: 3,
+    spiderwalkDrillKey: 'cromatico_1234',
+  },
+  {
+    name: 'Spiderwalk con ligados (hammer-on / pull-off)',
+    difficulty: 3,
+    bpm: 70,
+    successCriterionText: 'Sonido uniforme entre notas ligadas y picadas, sin perder el pulso',
+    categoryKeys: ['mano_izquierda'],
+    type: 'spiderwalk' as const,
+    physicalIntensity: 3,
+    spiderwalkDrillKey: 'ligados_cuerda_3',
   },
   {
     name: 'Vibrato básico',
@@ -1618,6 +1691,7 @@ async function ensureOneOfEachTemplateUsesFixedDurations(): Promise<void> {
     'fretboard_sweep',
     'degree_changes',
     'sight_reading',
+    'spiderwalk',
   ]
   const pinnedIds: string[] = []
   for (const type of oneOfEachTypes) {
@@ -1786,7 +1860,17 @@ async function main() {
   }
   console.log(`✓ ${sweepDrillDefs.length} sweep drills`)
 
-  // 3c. DegreesDrill library entity (referenced by degree_changes exercises).
+  // 3c. SpiderwalkDrill library entities
+  const spiderwalkDrillIdByKey: Record<string, string> = {}
+  for (const drill of spiderwalkDrillDefs) {
+    const created = await prisma.spiderwalkDrill.create({
+      data: { name: drill.name, steps: drill.steps },
+    })
+    spiderwalkDrillIdByKey[drill.key] = created.id
+  }
+  console.log(`✓ ${spiderwalkDrillDefs.length} spiderwalk drills`)
+
+  // 3d. DegreesDrill library entity (referenced by degree_changes exercises).
   let seedDegreesDrillId: string | null = null
   if (scaleIds.cMajorId) {
     const degreesDrill = await prisma.degreesDrill.create({
@@ -1824,6 +1908,8 @@ async function main() {
       }
     } else if (exType === 'fretboard_sweep' && ex.sweepDrillKey) {
       payload = { version: 1, sweepDrillId: sweepDrillIdByKey[ex.sweepDrillKey] }
+    } else if (exType === 'spiderwalk' && ex.spiderwalkDrillKey) {
+      payload = { version: 1, spiderwalkDrillId: spiderwalkDrillIdByKey[ex.spiderwalkDrillKey] }
     } else if (exType === 'degree_changes' && seedDegreesDrillId) {
       payload = { version: 1, degreesDrillId: seedDegreesDrillId }
     }
@@ -1986,6 +2072,7 @@ async function main() {
     'fretboard_sweep',
     'degree_changes',
     'sight_reading',
+    'spiderwalk',
   ]
   const pinnedIds: string[] = []
   for (const t of oneOfEachTypes) {
