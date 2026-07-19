@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   Component,
   ElementRef,
   EventEmitter,
@@ -137,56 +138,123 @@ const PREVIEW_DEBOUNCE_MS = 300
         flex-direction: column;
         gap: 12px;
       }
-      .step-list {
+      .step-chip-list {
         display: grid;
-        /* Explicit column counts per breakpoint rather than
-           repeat(auto-fill, minmax(...)): auto-fill's "largest non-flexible
-           track size" rule under-counts columns and leaves huge empty gaps
-           inside each card at typical page widths. 4 columns on desktop
-           deliberately mirrors BEATS_PER_BAR (spiderwalk-score-builder.ts)
-           — one grid row of steps lines up with exactly one 4/4 compás. */
-        grid-template-columns: 1fr;
-        gap: 12px;
-        align-items: start;
+        /* grid-template-columns is set inline from chipColumns()/chipWidthPx()
+           (recomputeChipGrid()) — CSS Grid with an explicit column count,
+           rather than flex-wrap, so the browser never fits more than
+           chipColumns() chips in a row regardless of leftover space:
+           flex-wrap would pack as many as fit at a given width, which could
+           produce a column count that isn't a multiple of 4. */
         justify-content: center;
+        gap: 8px;
+        padding: 4px;
         max-height: 420px;
         overflow-y: auto;
-        padding-right: 4px;
       }
-      .step-row {
-        /* Grid items default to min-width: auto, refusing to shrink below
-           their content's intrinsic min-content size — without this the row
-           overflowed its assigned 1fr column instead of fitting it. */
-        min-width: 0;
+      .step-chip {
+        position: relative;
+        /* Without this, the inline width set from chipWidthPx() only sizes
+           the content box — padding and border added on top made the chip's
+           real footprint wider than its own grid track, overlapping the
+           next column and clipping/garbling text at narrow (shrunk) widths. */
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 16px 8px 10px; /* right padding clears .step-chip__remove */
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        background: var(--surface-card);
+        cursor: pointer;
+        font-size: var(--text-sm);
+        color: var(--text-color);
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .step-chip:hover:not(.step-chip--selected) {
+        border-color: var(--primary-color);
+      }
+      .step-chip--selected {
+        border: 2px solid var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+      }
+      .step-chip--add {
+        color: var(--text-color-secondary);
+        border-style: dashed;
+      }
+      .step-chip--add:hover {
+        color: var(--primary-color);
+        border-color: var(--primary-color);
+      }
+      .step-chip__remove {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 10px;
+        height: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--text-color-secondary);
+        cursor: pointer;
+      }
+      /* transform: scale(), not font-size, controls the icon's visual size —
+         a browser's "minimum font size" accessibility setting clamps any
+         font-based size (the pi-times glyph included) up to that minimum
+         regardless of a smaller font-size we ask for, but a transform is
+         applied after text layout and isn't subject to that clamp. */
+      .step-chip__remove i {
+        transform: scale(0.55);
+      }
+      .step-chip__remove:hover {
+        color: var(--danger-color);
+        background: var(--surface-hover);
+      }
+      .step-detail-panel {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        padding: 8px 12px;
+        align-items: flex-start;
+        gap: 12px;
+        /* Hugs its own content (the fields row) instead of stretching to
+           the section's full width — align-items: flex-start is required
+           for width: fit-content to work, since flex's default
+           align-items: stretch would force the panel back to its
+           container's width regardless. */
+        width: fit-content;
+        margin-top: 16px;
+        padding: 16px;
         border: 1px solid var(--surface-border);
         border-radius: 8px;
         background: var(--surface-card);
       }
-      .step-row__line {
-        display: flex;
-        align-items: flex-end;
-        gap: 8px;
-      }
-      .step-drag-handle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 36px;
+      .step-detail-panel__title {
+        font-size: var(--text-sm);
+        font-weight: 700;
         color: var(--text-color-secondary);
-        cursor: grab;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
       }
-      .step-field {
+      .step-detail-panel__fields {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 16px;
+      }
+      .step-detail-panel__field {
         display: flex;
         flex-direction: column;
         gap: 2px;
       }
-      .step-field--technique {
+      .step-detail-panel__field--technique {
         flex: 1;
+        min-width: 160px;
+        max-width: 190px;
       }
       .step-field-label {
         font-size: var(--text-xs);
@@ -222,22 +290,24 @@ const PREVIEW_DEBOUNCE_MS = 300
          buttons, leaving a misleadingly large gap on the true left edge
          instead of a small one). Left-aligned with a small left padding and
          a right padding sized to clear the button overlay instead. */
-      ::ng-deep .step-row .p-inputnumber-input {
+      ::ng-deep .step-detail-panel .p-inputnumber-input {
         width: 100%;
         min-width: 0;
+        height: 40px;
         box-sizing: border-box;
         padding: 6px 30px 6px 8px !important;
         text-align: left;
       }
+      /* Matches the 40px height above — without it, PrimeNG's default
+         control heights differ (the stacked-button inputnumber renders
+         shorter than a select), so Dedo/Traste/Cuerda's labels sat lower
+         than Técnica's despite align-items: flex-end aligning the row by
+         its bottom edge, not its top. */
+      ::ng-deep .step-detail-panel .p-select {
+        height: 40px;
+      }
       .step-technique-select {
         width: 100%;
-      }
-      .step-remove-button {
-        margin-left: auto;
-      }
-      .add-step-row {
-        display: flex;
-        margin-top: 4px;
       }
       .preview-panel {
         display: flex;
@@ -302,27 +372,17 @@ const PREVIEW_DEBOUNCE_MS = 300
         padding-top: 16px;
         border-top: 1px solid var(--surface-border);
       }
-      @media (min-width: 600px) {
-        .step-list {
-          /* minmax(0, 300px), not 1fr: 1fr stretches each card to fill
-             whatever space is left over, and on a fluid-width page that
-             meant cards (and the Técnica select at width: 100% inside them)
-             ballooned far past what their content needs on a wide screen.
-             Capping the track size keeps cards a comfortable, fixed width
-             regardless of viewport, left-aligned with the leftover space
-             simply left empty instead of stretched into. */
-          grid-template-columns: repeat(2, minmax(0, 300px));
-        }
-      }
-      @media (min-width: 1400px) {
-        .step-list {
-          grid-template-columns: repeat(4, minmax(0, 300px));
-        }
-      }
       @media (max-width: 767px) {
         .form-actions {
           flex-direction: column-reverse;
           align-items: stretch;
+        }
+        .step-detail-panel__fields {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .step-detail-panel__field--technique {
+          min-width: 0;
         }
       }
     `,
@@ -446,125 +506,165 @@ const PREVIEW_DEBOUNCE_MS = 300
             }
 
             <div
-              class="step-list"
+              #chipListContainer
+              class="step-chip-list"
+              [style.grid-template-columns]="
+                'repeat(' + chipColumns() + ', ' + chipWidthPx() + 'px)'
+              "
               cdkDropList
               cdkDropListOrientation="mixed"
               (cdkDropListDropped)="onStepDropped($event)"
             >
               @for (step of steps(); track $index; let i = $index) {
-                <div class="step-row" cdkDrag [cdkDragDisabled]="readOnly">
-                  <div class="step-row__line">
-                    <div
-                      class="step-drag-handle"
-                      cdkDragHandle
-                      [attr.aria-label]="'library.spiderwalk_drill.step.reorder' | translate"
+                <div
+                  class="step-chip"
+                  cdkDrag
+                  [cdkDragDisabled]="readOnly"
+                  [class.step-chip--selected]="selectedStepIndex() === i"
+                  [style.width.px]="chipWidthPx()"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="
+                    'library.spiderwalk_drill.step.select' | translate: { number: i + 1 }
+                  "
+                  [attr.aria-pressed]="selectedStepIndex() === i"
+                  (click)="selectStep(i)"
+                  (keydown.enter)="selectStep(i)"
+                  (keydown.space)="selectStep(i); $event.preventDefault()"
+                >
+                  <span class="step-chip__label" [style.font-size.px]="chipFontSizePx()">
+                    {{ 'library.spiderwalk_drill.step.abbr_finger' | translate }}: {{ step.finger }}
+                    {{ 'library.spiderwalk_drill.step.abbr_fret' | translate }}: {{ step.fret }}
+                    {{ 'library.spiderwalk_drill.step.abbr_string' | translate }}: {{ step.string }}
+                    {{ 'library.spiderwalk_drill.step.abbr_technique' | translate }}:
+                    {{ 'library.spiderwalk_drill.technique_abbr.' + step.technique | translate }}
+                  </span>
+
+                  @if (!readOnly) {
+                    <button
+                      type="button"
+                      class="step-chip__remove"
+                      [attr.aria-label]="'library.spiderwalk_drill.step.remove' | translate"
+                      [pTooltip]="'library.spiderwalk_drill.step.remove' | translate"
+                      tooltipPosition="top"
+                      (click)="removeStep(i, $event)"
                     >
-                      <i class="pi pi-bars"></i>
-                    </div>
-
-                    <div class="step-field">
-                      <label class="step-field-label">{{
-                        'library.spiderwalk_drill.step.finger' | translate
-                      }}</label>
-                      <p-inputnumber
-                        [ngModel]="step.finger"
-                        [ngModelOptions]="{ standalone: true }"
-                        [min]="1"
-                        [max]="4"
-                        [showButtons]="true"
-                        buttonLayout="stacked"
-                        [step]="1"
-                        styleClass="step-input--narrow"
-                        [disabled]="readOnly"
-                        (onInput)="onStepFieldChange(i, 'finger', $event)"
-                      />
-                    </div>
-
-                    <div class="step-field">
-                      <label class="step-field-label">{{
-                        'library.spiderwalk_drill.step.fret' | translate
-                      }}</label>
-                      <p-inputnumber
-                        [ngModel]="step.fret"
-                        [ngModelOptions]="{ standalone: true }"
-                        [min]="0"
-                        [max]="22"
-                        [showButtons]="true"
-                        buttonLayout="stacked"
-                        [step]="1"
-                        styleClass="step-input"
-                        [disabled]="readOnly"
-                        (onInput)="onStepFieldChange(i, 'fret', $event)"
-                      />
-                    </div>
-
-                    <div class="step-field">
-                      <label class="step-field-label">{{
-                        'library.spiderwalk_drill.step.string' | translate
-                      }}</label>
-                      <p-inputnumber
-                        [ngModel]="step.string"
-                        [ngModelOptions]="{ standalone: true }"
-                        [min]="1"
-                        [max]="6"
-                        [showButtons]="true"
-                        buttonLayout="stacked"
-                        [step]="1"
-                        styleClass="step-input--narrow"
-                        [disabled]="readOnly"
-                        (onInput)="onStepFieldChange(i, 'string', $event)"
-                      />
-                    </div>
-
-                    @if (!readOnly) {
-                      <p-button
-                        [text]="true"
-                        severity="secondary"
-                        size="small"
-                        icon="pi pi-times"
-                        styleClass="step-remove-button"
-                        [ariaLabel]="'library.spiderwalk_drill.step.remove' | translate"
-                        [pTooltip]="'library.spiderwalk_drill.step.remove' | translate"
-                        tooltipPosition="top"
-                        (onClick)="removeStep(i)"
-                      />
-                    }
-                  </div>
-
-                  <div class="step-row__line">
-                    <div class="step-field step-field--technique">
-                      <label class="step-field-label">{{
-                        'library.spiderwalk_drill.step.technique' | translate
-                      }}</label>
-                      <p-select
-                        [options]="techniqueOptions"
-                        optionLabel="label"
-                        optionValue="value"
-                        [ngModel]="step.technique"
-                        [ngModelOptions]="{ standalone: true }"
-                        styleClass="step-technique-select"
-                        [disabled]="readOnly"
-                        (onChange)="onStepTechniqueChange(i, $event.value)"
-                      >
-                        <ng-template #selectedItem let-opt>{{ opt.label | translate }}</ng-template>
-                        <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
-                      </p-select>
-                    </div>
-                  </div>
+                      <i class="pi pi-times"></i>
+                    </button>
+                  }
                 </div>
+              }
+
+              @if (!readOnly) {
+                <button
+                  type="button"
+                  class="step-chip step-chip--add"
+                  [style.width.px]="chipWidthPx()"
+                  [attr.aria-label]="'library.spiderwalk_drill.step.add' | translate"
+                  (click)="addStep()"
+                >
+                  <i class="pi pi-plus"></i>
+                </button>
               }
             </div>
 
-            @if (!readOnly) {
-              <div class="add-step-row">
-                <p-button
-                  severity="secondary"
-                  [outlined]="true"
-                  size="small"
-                  [label]="'library.spiderwalk_drill.step.add' | translate"
-                  icon="pi pi-plus"
-                  (onClick)="addStep()"
-                />
+            @if (selectedStep(); as step) {
+              <div class="step-detail-panel">
+                <span class="step-detail-panel__title">{{
+                  'library.spiderwalk_drill.step.panel_title'
+                    | translate: { number: selectedStepIndex()! + 1 }
+                }}</span>
+
+                <div class="step-detail-panel__fields">
+                  <div class="step-detail-panel__field">
+                    <label class="step-field-label" for="step-finger">{{
+                      'library.spiderwalk_drill.step.finger' | translate
+                    }}</label>
+                    <p-inputnumber
+                      id="step-finger"
+                      [ngModel]="step.finger"
+                      [ngModelOptions]="{ standalone: true }"
+                      [min]="1"
+                      [max]="4"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      [step]="1"
+                      styleClass="step-input--narrow"
+                      [disabled]="readOnly"
+                      (onInput)="onSelectedStepFieldChange('finger', $event)"
+                    />
+                  </div>
+
+                  <div class="step-detail-panel__field">
+                    <label class="step-field-label" for="step-fret">{{
+                      'library.spiderwalk_drill.step.fret' | translate
+                    }}</label>
+                    <p-inputnumber
+                      id="step-fret"
+                      [ngModel]="step.fret"
+                      [ngModelOptions]="{ standalone: true }"
+                      [min]="0"
+                      [max]="22"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      [step]="1"
+                      styleClass="step-input"
+                      [disabled]="readOnly"
+                      (onInput)="onSelectedStepFieldChange('fret', $event)"
+                    />
+                  </div>
+
+                  <div class="step-detail-panel__field">
+                    <label class="step-field-label" for="step-string">{{
+                      'library.spiderwalk_drill.step.string' | translate
+                    }}</label>
+                    <p-inputnumber
+                      id="step-string"
+                      [ngModel]="step.string"
+                      [ngModelOptions]="{ standalone: true }"
+                      [min]="1"
+                      [max]="6"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      [step]="1"
+                      styleClass="step-input--narrow"
+                      [disabled]="readOnly"
+                      (onInput)="onSelectedStepFieldChange('string', $event)"
+                    />
+                  </div>
+
+                  <div class="step-detail-panel__field step-detail-panel__field--technique">
+                    <label class="step-field-label" for="step-technique">{{
+                      'library.spiderwalk_drill.step.technique' | translate
+                    }}</label>
+                    <p-select
+                      id="step-technique"
+                      [options]="techniqueOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      [ngModel]="step.technique"
+                      [ngModelOptions]="{ standalone: true }"
+                      styleClass="step-technique-select"
+                      [disabled]="readOnly"
+                      (onChange)="onSelectedStepTechniqueChange($event.value)"
+                    >
+                      <ng-template #selectedItem let-opt>{{ opt.label | translate }}</ng-template>
+                      <ng-template #item let-opt>{{ opt.label | translate }}</ng-template>
+                    </p-select>
+                  </div>
+
+                  @if (!readOnly) {
+                    <p-button
+                      [text]="true"
+                      severity="danger"
+                      icon="pi pi-trash"
+                      [ariaLabel]="'library.spiderwalk_drill.step.remove' | translate"
+                      [pTooltip]="'library.spiderwalk_drill.step.remove' | translate"
+                      tooltipPosition="top"
+                      (onClick)="removeStep(selectedStepIndex()!, $event)"
+                    />
+                  }
+                </div>
               </div>
             }
 
@@ -602,7 +702,7 @@ const PREVIEW_DEBOUNCE_MS = 300
     </div>
   `,
 })
-export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
+export class SpiderwalkDrillFormComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() initialValue: SpiderwalkDrill | null = null
   @Input() saving = false
   @Input() readOnly = false
@@ -610,6 +710,7 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
   @Output() cancelled = new EventEmitter<void>()
 
   @ViewChild('previewContainer') private previewContainer?: ElementRef<HTMLDivElement>
+  @ViewChild('chipListContainer') private chipListContainer?: ElementRef<HTMLDivElement>
 
   private readonly t = inject(TranslateService)
 
@@ -632,6 +733,17 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
   })
 
   readonly steps = signal<SpiderwalkStep[]>([])
+
+  // Index into steps() of the step currently shown in the detail panel.
+  // null only when steps().length === 0 (nothing to select).
+  readonly selectedStepIndex = signal<number | null>(null)
+
+  readonly selectedStep = computed<SpiderwalkStep | null>(() => {
+    const idx = this.selectedStepIndex()
+    const list = this.steps()
+    return idx !== null && idx < list.length ? list[idx] : null
+  })
+
   readonly isTouched = signal(false)
 
   readonly displayMode = signal<'score' | 'tab' | 'scoretab'>('tab')
@@ -639,6 +751,28 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
   readonly isMuted = signal(false)
   readonly previewLoading = signal(true)
   readonly previewError = signal(false)
+
+  // Chip grid sizing — recalculated by chipListResizeObserver (see
+  // initChipListResizeObserver/recomputeChipGrid). Always a multiple of 4,
+  // minimum 4 — see specs/ui/spiderwalk-drill-form.spec.md.
+  readonly chipWidthPx = signal(140)
+  readonly chipColumns = signal(4)
+
+  // The chip label ("D: 1 Tr: 1 C: 6 Tc: H") needs close to the full 140px
+  // preferred chip width to render without clipping at the default 13px
+  // font-size — shrinking the chip's width alone (without also shrinking
+  // its font) left the label wider than its box. Scaling font-size down
+  // proportionally with chipWidthPx keeps it fitting at any computed width.
+  readonly chipFontSizePx = computed(() => {
+    const width = this.chipWidthPx()
+    if (width >= 140) return 13
+    // Padding stays a fixed 30px regardless of chip width (the remove
+    // button's overlay needs the same absolute clearance either way), so it
+    // eats a bigger proportion of a narrower chip — scaling font-size by
+    // width alone still clipped the last character; the extra 0.85 factor
+    // leaves enough margin for that fixed padding cost.
+    return Math.max(8, Math.round((width / 140) * 13 * 0.85))
+  })
 
   // `label` holds the raw i18n KEY, not a pre-translated string — the
   // template applies `| translate` reactively via #item/#selectedItem
@@ -689,6 +823,7 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
   private api?: import('@coderline/alphatab').AlphaTabApi
   private alphaTabModule?: typeof import('@coderline/alphatab')
   private previewResizeObserver?: ResizeObserver
+  private chipListResizeObserver?: ResizeObserver
 
   firstValidationMsg(): string | undefined {
     const key = this.pendingValidations()[0]?.key
@@ -699,15 +834,68 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     if (this.initialValue) {
       this.form.patchValue({ name: this.initialValue.name })
       this.steps.set([...this.initialValue.steps])
+      if (this.steps().length > 0) this.selectedStepIndex.set(0)
     }
     if (this.readOnly) this.form.disable({ emitEvent: false })
     void this.initAlphaTab()
   }
 
+  // @ViewChild references aren't populated until the view has initialized —
+  // calling this from ngOnInit found chipListContainer always undefined,
+  // silently skipping the ResizeObserver setup and leaving chipWidthPx/
+  // chipColumns stuck at their hardcoded defaults (140/4) forever.
+  ngAfterViewInit(): void {
+    this.initChipListResizeObserver()
+  }
+
   ngOnDestroy(): void {
     if (this.renderDebounceRef) clearTimeout(this.renderDebounceRef)
     this.previewResizeObserver?.disconnect()
+    this.chipListResizeObserver?.disconnect()
     this.api?.destroy()
+  }
+
+  // Container width is measured from the chip list's own parent (the
+  // .steps-editor wrap), not the chip list itself — the chip list's width is
+  // what we're computing here, so measuring it directly would be circular.
+  private initChipListResizeObserver(): void {
+    const el = this.chipListContainer?.nativeElement
+    const target = el?.parentElement ?? el
+    if (!target) return
+    // Deferred past the current paint (requestAnimationFrame), not run
+    // synchronously at ngAfterViewInit — this fires right as initAlphaTab()
+    // is starting its own async setup (AlphaTabApi with useWorkers: true,
+    // which loads/registers the Bravura notation font inside a Web Worker).
+    // A forced synchronous layout read this early was found to disrupt that
+    // worker's font registration specifically in Safari (clef/time
+    // signature/noteheads silently missing on the very first render),
+    // even though it never reproduced in Chromium or Playwright's WebKit.
+    requestAnimationFrame(() => {
+      this.chipListResizeObserver = new ResizeObserver((entries) => {
+        const width = entries[0]?.contentRect.width
+        if (width) this.recomputeChipGrid(width)
+      })
+      this.chipListResizeObserver.observe(target)
+      this.recomputeChipGrid(target.getBoundingClientRect().width)
+    })
+  }
+
+  // Pure sizing logic — CSS Grid (not flex-wrap) renders exactly
+  // chipColumns() chips per row regardless of leftover space, so the "always
+  // a multiple of 4" rule holds even when chips don't fill the row.
+  private recomputeChipGrid(containerWidth: number): void {
+    const GAP = 8
+    const PREFERRED_WIDTH = 140
+    const columnsAtPreferred = Math.floor((containerWidth + GAP) / (PREFERRED_WIDTH + GAP))
+    if (columnsAtPreferred >= 4) {
+      this.chipWidthPx.set(PREFERRED_WIDTH)
+      this.chipColumns.set(Math.floor(columnsAtPreferred / 4) * 4)
+    } else {
+      // Even 4 don't fit at the preferred width — shrink the chip instead of
+      // going below 4 columns or introducing horizontal scroll.
+      this.chipWidthPx.set(Math.floor((containerWidth - GAP * 3) / 4))
+      this.chipColumns.set(4)
+    }
   }
 
   private async initAlphaTab(): Promise<void> {
@@ -820,6 +1008,11 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     this.renderDebounceRef = setTimeout(() => this.renderPreview(), PREVIEW_DEBOUNCE_MS)
   }
 
+  selectStep(index: number): void {
+    if (this.selectedStepIndex() === index) return
+    this.selectedStepIndex.set(index)
+  }
+
   addStep(): void {
     if (this.readOnly) return
     const current = this.steps()
@@ -836,23 +1029,37 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
         }
       : { finger: 1, fret: 1, string: 6, technique: 'free_picking' }
     this.steps.set([...current, newStep])
+    this.selectedStepIndex.set(current.length)
     this.isTouched.set(true)
     this.scheduleRenderPreview()
   }
 
-  removeStep(index: number): void {
+  removeStep(index: number, event: Event): void {
+    event.stopPropagation()
     if (this.readOnly) return
+    const wasSelected = this.selectedStepIndex() === index
     this.steps.set(this.steps().filter((_, i) => i !== index))
+
+    if (wasSelected) {
+      if (this.steps().length === 0) this.selectedStepIndex.set(null)
+      else if (index < this.steps().length) this.selectedStepIndex.set(index)
+      else this.selectedStepIndex.set(this.steps().length - 1)
+    } else {
+      const current = this.selectedStepIndex()
+      if (current !== null && index < current) this.selectedStepIndex.set(current - 1)
+    }
+
     this.isTouched.set(true)
     this.scheduleRenderPreview()
   }
 
-  onStepFieldChange(
-    index: number,
+  onSelectedStepFieldChange(
     field: 'finger' | 'fret' | 'string',
     event: InputNumberInputEvent,
   ): void {
     if (this.readOnly) return
+    const index = this.selectedStepIndex()
+    if (index === null) return
     const rawValue = typeof event.value === 'number' ? event.value : null
     if (rawValue === null) return
     const [min, max] = STEP_FIELD_BOUNDS[field]
@@ -866,8 +1073,10 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
     this.scheduleRenderPreview()
   }
 
-  onStepTechniqueChange(index: number, technique: ExecutionTechnique): void {
+  onSelectedStepTechniqueChange(technique: ExecutionTechnique): void {
     if (this.readOnly) return
+    const index = this.selectedStepIndex()
+    if (index === null) return
     this.steps.update((s) => {
       const copy = [...s]
       copy[index] = { ...copy[index], technique }
@@ -879,11 +1088,13 @@ export class SpiderwalkDrillFormComponent implements OnInit, OnDestroy {
 
   onStepDropped(event: CdkDragDrop<SpiderwalkStep[]>): void {
     if (this.readOnly) return
+    const selected = this.selectedStep()
     this.steps.update((s) => {
       const copy = [...s]
       moveItemInArray(copy, event.previousIndex, event.currentIndex)
       return copy
     })
+    if (selected) this.selectedStepIndex.set(this.steps().indexOf(selected))
     this.isTouched.set(true)
     this.scheduleRenderPreview()
   }

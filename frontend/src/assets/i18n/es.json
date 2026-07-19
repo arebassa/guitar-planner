@@ -1264,6 +1264,12 @@
         "alternate_picking": "Alternate picking",
         "free_picking": "Picado libre"
       },
+      "technique_abbr": {
+        "hammer_on": "H",
+        "pull_off": "P",
+        "alternate_picking": "A",
+        "free_picking": "L"
+      },
       "display": {
         "tab": "Tablatura",
         "score": "Pentagrama",
@@ -1279,6 +1285,12 @@
         "fret": "Traste",
         "string": "Cuerda",
         "technique": "Técnica",
+        "abbr_finger": "D",
+        "abbr_fret": "Tr",
+        "abbr_string": "C",
+        "abbr_technique": "Tc",
+        "select": "Seleccionar step {{number}}",
+        "panel_title": "Step {{number}}",
         "reorder": "Arrastrar para reordenar",
         "remove": "Eliminar step",
         "add": "Añadir step"

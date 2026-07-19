@@ -116,10 +116,6 @@ private api?: import('@coderline/alphatab').AlphaTabApi
 private alphaTabModule?: typeof import('@coderline/alphatab')
 private previewResizeObserver?: ResizeObserver
 private chipListResizeObserver?: ResizeObserver
-
-// Beats of the currently rendered score, parallel to steps() — used to sync
-// the AlphaTab preview highlight to whichever step is selected.
-private builtBeats: import('@coderline/alphatab').model.Beat[] = []
 ```
 
 ```ts
@@ -345,7 +341,7 @@ app-validation-summary
 
   The chip grid uses CSS Grid (`repeat(chipColumns(), chipWidthPx()px)`) rather than flex-wrap specifically so the browser never fits more than `chipColumns()` chips in a row regardless of leftover space — flex-wrap would pack as many as fit at a given width, which could break the "always a multiple of 4" rule. `justify-content: center` on the grid container centers the block of `chipColumns()` tracks when they don't fill the container's full width.
 
-- **selectStep(index: number)**: `if (this.selectedStepIndex() === index) return` (no-op, re-selecting is a no-op per grill decision). Otherwise `selectedStepIndex.set(index)` and `syncHighlightToSelection()`.
+- **selectStep(index: number)**: `if (this.selectedStepIndex() === index) return` (no-op, re-selecting is a no-op per grill decision). Otherwise `selectedStepIndex.set(index)`.
 
 - **addStep()**: if `readOnly` return. Builds the new step from the _last_ step in the list (unchanged position — always appended at the end, matching current behavior): `{ finger: (last.finger % 4) + 1, fret: min(last.fret + 1, 22), string: last.string, technique: last.technique }` (technique now copies the previous step's explicit value — no more `null`/inherit; first step ever added to an empty drill uses `{ finger: 1, fret: 1, string: 6, technique: 'free_picking' }`). `steps.set([...current, newStep])`; `selectedStepIndex.set(current.length)` (auto-select the new last step); `isTouched.set(true)`; `scheduleRenderPreview()`.
 
@@ -357,9 +353,9 @@ app-validation-summary
 
 - **onStepDropped(event: CdkDragDrop<SpiderwalkStep[]>)**: if `readOnly` return. Capture `const selected = this.selectedStep()` (object reference) before reordering. `steps.update(s => { const copy = [...s]; moveItemInArray(copy, event.previousIndex, event.currentIndex); return copy })`. Afterwards, re-point the selection at the same step object: `if (selected) this.selectedStepIndex.set(this.steps().indexOf(selected))` — keeps the detail panel showing the step the user was editing, even though its position changed. `isTouched.set(true)`; `scheduleRenderPreview()`.
 
-- **renderPreview()**: unchanged trigger conditions (`steps().length === 0` → skip). Calls `buildSpiderwalkScore(steps(), PREVIEW_TEMPO, alphaTabModule)` — **new signature, no `defaultTechnique` argument**. Stores `this.builtBeats = result.beats`. `api.renderScore(result.score, [0])`. On `api.renderFinished`, after the existing `sizePreviewContainerToContent()` call, also calls `syncHighlightToSelection()`.
+- **renderPreview()**: unchanged trigger conditions (`steps().length === 0` → skip). Calls `buildSpiderwalkScore(steps(), PREVIEW_TEMPO, alphaTabModule)` — **new signature, no `defaultTechnique` argument**. `api.renderScore(result.score, [0])`.
 
-- **syncHighlightToSelection()**: `const idx = this.selectedStepIndex(); if (idx !== null && this.builtBeats[idx]) { this.api?.highlightPlaybackRange(this.builtBeats[idx], this.builtBeats[idx]) } else { this.api?.clearPlaybackRangeHighlight() }`. Called from `syncHighlightToSelection()`'s two call sites: `selectStep()` and after every `renderPreview()`'s `renderFinished`.
+  Note: an earlier version of this spec called for a `syncHighlightToSelection()` that highlighted the AlphaTab beat matching the selected step via `api.highlightPlaybackRange(beat, beat)`. Dropped — AlphaTab 1.8.4's `_cursorSelectRange` internally no-ops whenever `startBeat === endBeat` (verified against the live preview: 0 highlight elements drawn with the same beat passed twice, 1 drawn when the beats differ), so a single-beat highlight isn't achievable through the public API as originally envisioned. Not pursued further — no preview-highlight-on-selection feature in this iteration.
 
 - **onSave()**: unchanged shape, minus `defaultTechnique`: `formSaved.emit({ name: form.controls.name.value.trim(), steps: steps() })`.
 
