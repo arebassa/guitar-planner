@@ -24,6 +24,25 @@ async function archiveCategoryAndExercises(categoryId: string): Promise<void> {
   )
 }
 
+async function createTestExercise(input: {
+  name: string
+  categoryId: string
+  payload: Record<string, unknown>
+}): Promise<{ id: string }> {
+  const res = await fetch(`${API_URL}/exercises`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: input.name,
+      type: 'looper',
+      categoryIds: [input.categoryId],
+      difficulty: 3,
+      payload: input.payload,
+    }),
+  })
+  return (await res.json()) as { id: string }
+}
+
 async function fillBaseFields(page: Page, name: string, categoryName: string): Promise<void> {
   await page.locator('#field-name').fill(name)
   // p-rating: 5 star options, clicking the 3rd sets difficulty=3.
@@ -242,17 +261,208 @@ test.describe('Looper exercise form (issue #395, ADR-0051)', () => {
     await expect(page.locator('#looper-external-url')).toHaveValue('')
   })
 
-  test('an invalid YouTube URL shows a validation error on blur', async ({ page }) => {
+  test('an invalid YouTube URL shows a validation error on blur and blocks Guardar', async ({
+    page,
+  }) => {
+    const name = `E2E looper invalid youtube ${Date.now()}`
+    const categoryName = `E2E looper category ${Date.now()}`
+    const category = await createTestCategory(categoryName)
+
+    try {
+      await page.goto('/exercises/new/looper')
+      await fillBaseFields(page, name, categoryName)
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+
+      await page.getByRole('button', { name: 'YouTube', exact: true }).click()
+      await page.locator('#youtube-url').fill('https://vimeo.com/123')
+      await page.locator('#youtube-url').blur()
+
+      await expect(
+        page.locator('span.error-text', { hasText: 'La URL de YouTube no es válida' }),
+      ).toBeVisible()
+      // Every other field is valid — only the malformed YouTube URL keeps Guardar disabled.
+      await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    } finally {
+      await archiveCategoryAndExercises(category.id)
+    }
+  })
+
+  test('creating a looper exercise with an external_url origin saves it', async ({ page }) => {
+    const name = `E2E looper external url ${Date.now()}`
+    const categoryName = `E2E looper category ${Date.now()}`
+    const category = await createTestCategory(categoryName)
+
+    try {
+      await page.goto('/exercises/new/looper')
+      await fillBaseFields(page, name, categoryName)
+
+      await page.getByRole('button', { name: 'URL externa', exact: true }).click()
+      // Unlike 'youtube', 'external_url' still shows the audio/video media-kind picker.
+      await expect(page.getByRole('button', { name: 'Audio', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Vídeo', exact: true })).toBeVisible()
+
+      await page.locator('#looper-external-url').fill('https://mi-servidor.local/riff.mp4')
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+
+      await page.getByRole('button', { name: 'Guardar' }).click()
+
+      await expect(page).toHaveURL(/\/exercises$/)
+      await expect(page.getByText(name)).toBeVisible()
+    } finally {
+      await archiveCategoryAndExercises(category.id)
+    }
+  })
+
+  test('an external_url that is not a well-formed http(s) URL blocks Guardar', async ({ page }) => {
+    const name = `E2E looper invalid external url ${Date.now()}`
+    const categoryName = `E2E looper category ${Date.now()}`
+    const category = await createTestCategory(categoryName)
+
+    try {
+      await page.goto('/exercises/new/looper')
+      await fillBaseFields(page, name, categoryName)
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+
+      await page.getByRole('button', { name: 'URL externa', exact: true }).click()
+      await page.locator('#looper-external-url').fill('not-a-url')
+
+      // Every other field is valid — only the malformed external URL keeps Guardar disabled.
+      await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    } finally {
+      await archiveCategoryAndExercises(category.id)
+    }
+  })
+
+  test('youtube origin hides the media-kind picker (always video)', async ({ page }) => {
     await page.goto('/exercises/new/looper')
 
     await page.getByRole('button', { name: 'YouTube', exact: true }).click()
-    await page.locator('#youtube-url').fill('https://vimeo.com/123')
-    await page.locator('#youtube-url').blur()
 
-    await expect(
-      page.locator('span.error-text', { hasText: 'La URL de YouTube no es válida' }),
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Audio', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Vídeo', exact: true })).toHaveCount(0)
   })
+
+  test('editing an existing external_url looper exercise reloads its URL and segments', async ({
+    page,
+  }) => {
+    const name = `E2E looper edit external url ${Date.now()}`
+    const categoryName = `E2E looper category ${Date.now()}`
+    const category = await createTestCategory(categoryName)
+
+    try {
+      const exercise = await createTestExercise({
+        name,
+        categoryId: category.id,
+        payload: {
+          version: 1,
+          mediaSource: {
+            origin: 'external_url',
+            mediaKind: 'audio',
+            url: 'https://mi-servidor.local/riff.mp3',
+          },
+          segments: [{ label: 'Estribillo', start: 5, end: 15, repeatCount: 2, playbackRate: 1 }],
+        },
+      })
+
+      await page.goto(`/exercises/${exercise.id}/edit`)
+
+      await expect(page.getByRole('button', { name: 'URL externa', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      await expect(page.locator('#looper-external-url')).toHaveValue(
+        'https://mi-servidor.local/riff.mp3',
+      )
+      await expect(page.getByRole('button', { name: 'Audio', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      await expect(page.locator('.segment-chip__label')).toContainText('Estribillo')
+
+      // Loop Segment editor keeps working unchanged: adding a segment and saving succeeds.
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+      await page.getByRole('button', { name: 'Guardar' }).click()
+      await expect(page).toHaveURL(/\/exercises$/)
+    } finally {
+      await archiveCategoryAndExercises(category.id)
+    }
+  })
+
+  test('editing an existing youtube looper exercise reloads its URL and segments', async ({
+    page,
+  }) => {
+    const name = `E2E looper edit youtube ${Date.now()}`
+    const categoryName = `E2E looper category ${Date.now()}`
+    const category = await createTestCategory(categoryName)
+
+    try {
+      const exercise = await createTestExercise({
+        name,
+        categoryId: category.id,
+        payload: {
+          version: 1,
+          mediaSource: {
+            origin: 'youtube',
+            mediaKind: 'video',
+            url: 'https://youtu.be/dQw4w9WgXcQ',
+          },
+          segments: [{ label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }],
+        },
+      })
+
+      await page.goto(`/exercises/${exercise.id}/edit`)
+
+      await expect(page.getByRole('button', { name: 'YouTube', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      await expect(page.locator('#youtube-url')).toHaveValue('https://youtu.be/dQw4w9WgXcQ')
+      await expect(page.getByRole('button', { name: 'Audio', exact: true })).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+      await page.getByRole('button', { name: 'Guardar' }).click()
+      await expect(page).toHaveURL(/\/exercises$/)
+    } finally {
+      await archiveCategoryAndExercises(category.id)
+    }
+  })
+
+  const YOUTUBE_URL_FORMATS: Array<{ shape: string; url: string }> = [
+    { shape: 'watch?v=', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+    { shape: 'youtu.be/', url: 'https://youtu.be/dQw4w9WgXcQ' },
+    { shape: 'embed/', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
+    { shape: 'shorts/', url: 'https://www.youtube.com/shorts/dQw4w9WgXcQ' },
+  ]
+
+  for (const { shape, url } of YOUTUBE_URL_FORMATS) {
+    test(`creating a looper exercise with a youtube origin accepts the "${shape}" URL format`, async ({
+      page,
+    }) => {
+      const name = `E2E looper youtube ${shape.replace(/[^a-z0-9]/gi, '')} ${Date.now()}`
+      const categoryName = `E2E looper category ${Date.now()}`
+      const category = await createTestCategory(categoryName)
+
+      try {
+        await page.goto('/exercises/new/looper')
+        await fillBaseFields(page, name, categoryName)
+
+        await page.getByRole('button', { name: 'YouTube', exact: true }).click()
+        await page.locator('#youtube-url').fill(url)
+        await page.locator('#youtube-url').blur()
+        await expect(
+          page.locator('span.error-text', { hasText: 'La URL de YouTube no es válida' }),
+        ).toHaveCount(0)
+
+        await page.getByRole('button', { name: 'Añadir segmento' }).click()
+        await page.getByRole('button', { name: 'Guardar' }).click()
+
+        await expect(page).toHaveURL(/\/exercises$/)
+        await expect(page.getByText(name)).toBeVisible()
+      } finally {
+        await archiveCategoryAndExercises(category.id)
+      }
+    })
+  }
 
   test.describe('Media preview (issue #400, ADR-0052)', () => {
     async function stageFile(page: Page, kind: 'audio' | 'video' = 'audio'): Promise<void> {
