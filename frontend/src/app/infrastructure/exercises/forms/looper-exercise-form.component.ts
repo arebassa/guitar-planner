@@ -163,11 +163,33 @@ function defaultSegment(): LooperLoopSegment {
         gap: 10px;
         margin-bottom: 20px;
       }
-      .preview-player {
+      .preview-frame {
+        position: relative;
         width: 100%;
-        max-height: 240px;
+        max-width: 480px;
+        aspect-ratio: 16 / 9;
+        margin: 0 auto;
         background: #000;
         border-radius: 4px;
+        overflow: hidden;
+      }
+      /* ::ng-deep: for the 'youtube' origin, new YT.Player() replaces
+         #previewYoutubeContainer with an <iframe> created by YouTube's own
+         script, outside Angular's rendering — it never gets the
+         auto-generated _ngcontent attribute view encapsulation relies on,
+         so a normally-scoped rule here would silently never match it
+         (confirmed: without ::ng-deep the iframe kept YouTube's raw
+         640×360 default, and stretching it to a mismatched box left the
+         video content shifted/cropped instead of centered). Absolutely
+         positioning it to fill the aspect-ratio-locked .preview-frame
+         above sidesteps the iframe's own competing 640×360 intrinsic size
+         entirely, rather than fighting it via width/height/aspect-ratio. */
+      ::ng-deep .preview-frame .preview-player {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
       }
       .preview-player-audio {
         width: 100%;
@@ -473,7 +495,9 @@ function defaultSegment(): LooperLoopSegment {
             @switch (mediaOrigin()) {
               @case ('youtube') {
                 @if (hasMediaSource()) {
-                  <div #previewYoutubeContainer class="preview-player"></div>
+                  <div class="preview-frame">
+                    <div #previewYoutubeContainer class="preview-player"></div>
+                  </div>
 
                   <div class="preview-actions">
                     <p-button
@@ -503,7 +527,9 @@ function defaultSegment(): LooperLoopSegment {
               @default {
                 @if (previewUrl(); as url) {
                   @if (mediaKind() === 'video') {
-                    <video #previewMediaEl class="preview-player" [src]="url" controls></video>
+                    <div class="preview-frame">
+                      <video #previewMediaEl class="preview-player" [src]="url" controls></video>
+                    </div>
                   } @else {
                     <audio
                       #previewMediaEl

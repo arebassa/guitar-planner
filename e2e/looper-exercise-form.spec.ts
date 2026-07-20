@@ -628,6 +628,30 @@ test.describe('Looper exercise form (issue #395, ADR-0051)', () => {
       await expect(page.locator('iframe.preview-player')).toBeVisible({ timeout: 30_000 })
     })
 
+    test('the video keeps a real 16:9 aspect ratio and stays centered, not stretched/shifted', async ({
+      page,
+    }) => {
+      // Regression guard: new YT.Player() replaces the div with an <iframe>
+      // carrying YouTube's own raw 640×360 default, which Angular's scoped
+      // CSS can't touch (it lacks the _ngcontent attribute view encapsulation
+      // relies on) — without ::ng-deep + an aspect-ratio-locked wrapper, the
+      // iframe stayed at its raw size while stretching, leaving the video
+      // content shifted to one side instead of centered.
+      await page.goto('/exercises/new/looper')
+      await page.getByRole('button', { name: 'YouTube', exact: true }).click()
+      await page.locator('#youtube-url').fill('https://youtu.be/dQw4w9WgXcQ')
+      await page.locator('#youtube-url').blur()
+      await expect(page.locator('iframe.preview-player')).toBeVisible({ timeout: 30_000 })
+
+      const iframeBox = (await page.locator('iframe.preview-player').boundingBox())!
+      const frameBox = (await page.locator('.preview-frame').boundingBox())!
+
+      expect(iframeBox.width / iframeBox.height).toBeCloseTo(16 / 9, 1)
+      const leftGap = iframeBox.x - frameBox.x
+      const rightGap = frameBox.x + frameBox.width - (iframeBox.x + iframeBox.width)
+      expect(Math.abs(leftGap - rightGap)).toBeLessThan(2)
+    })
+
     test('the "Marcar" buttons are disabled until a segment is selected', async ({ page }) => {
       await page.goto('/exercises/new/looper')
       await page.getByRole('button', { name: 'YouTube', exact: true }).click()

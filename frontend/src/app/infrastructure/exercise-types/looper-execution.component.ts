@@ -75,8 +75,32 @@ import { loadYoutubeIframeApi, extractYoutubeVideoId } from '../shared/youtube-i
         justify-content: center;
         background: #000;
       }
-      .youtube-container,
+      .media-frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+      }
       .native-media {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      /* ::ng-deep: new YT.Player() replaces #youtubeContainer with an
+         <iframe> created by YouTube's own script, outside Angular's
+         rendering — it never gets the auto-generated _ngcontent attribute
+         view encapsulation relies on, so a normally-scoped rule here would
+         silently never match it (confirmed: without ::ng-deep the iframe
+         kept YouTube's raw 640×360 default, and stretching it to a
+         mismatched box left the video content shifted/cropped instead of
+         centered). Absolutely positioning it to fill the aspect-ratio-
+         locked .media-frame above sidesteps the iframe's own competing
+         640×360 intrinsic size entirely, rather than fighting it via
+         width/height/aspect-ratio. */
+      ::ng-deep .media-frame .youtube-container {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
       }
@@ -232,26 +256,25 @@ import { loadYoutubeIframeApi, extractYoutubeVideoId } from '../shared/youtube-i
 
           @switch (mediaSource.origin === 'youtube' ? 'youtube' : mediaSource.mediaKind) {
             @case ('youtube') {
-              <div
-                #youtubeContainer
-                class="youtube-container"
-                [class.hidden]="loadState() !== 'ready'"
-              ></div>
+              <div class="media-frame" [class.hidden]="loadState() !== 'ready'">
+                <div #youtubeContainer class="youtube-container"></div>
+              </div>
             }
             @case ('video') {
-              <video
-                #mediaEl
-                class="native-media"
-                [class.hidden]="loadState() !== 'ready'"
-                [src]="mediaSource.url"
-                [controls]="false"
-                playsinline
-                (loadedmetadata)="onMediaReady()"
-                (error)="onMediaError()"
-                (timeupdate)="onNativeTimeUpdate()"
-                (play)="isPlaying.set(true)"
-                (pause)="isPlaying.set(false)"
-              ></video>
+              <div class="media-frame" [class.hidden]="loadState() !== 'ready'">
+                <video
+                  #mediaEl
+                  class="native-media"
+                  [src]="mediaSource.url"
+                  [controls]="false"
+                  playsinline
+                  (loadedmetadata)="onMediaReady()"
+                  (error)="onMediaError()"
+                  (timeupdate)="onNativeTimeUpdate()"
+                  (play)="isPlaying.set(true)"
+                  (pause)="isPlaying.set(false)"
+                ></video>
+              </div>
             }
             @case ('audio') {
               <div class="audio-placeholder" [class.hidden]="loadState() !== 'ready'">
