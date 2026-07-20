@@ -96,7 +96,6 @@ readonly YOUTUBE_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
 private youtubePlayer?: YT.Player
 private youtubePollRef: ReturnType<typeof setInterval> | null = null
-private wasPlayingBeforePause = false
 ```
 
 ## Template
@@ -123,11 +122,13 @@ div.looper-execution
 
       @switch (mediaSource.origin === 'youtube' ? 'youtube' : mediaSource.mediaKind)
         @case ('youtube')
-          div #youtubeContainer.youtube-container [class.hidden]="loadState() !== 'ready'"
+          div.media-frame [class.hidden]="loadState() !== 'ready'"
+            div #youtubeContainer.youtube-container
         @case ('video')
-          video #mediaEl.native-media [class.hidden]="loadState() !== 'ready'"
-            [src]="mediaSource.url" [controls]="false" playsinline
-            (loadedmetadata)="onMediaReady()" (error)="onMediaError()" (timeupdate)="onNativeTimeUpdate()"
+          div.media-frame [class.hidden]="loadState() !== 'ready'"
+            video #mediaEl.native-media
+              [src]="mediaSource.url" [controls]="false" playsinline
+              (loadedmetadata)="onMediaReady()" (error)="onMediaError()" (timeupdate)="onNativeTimeUpdate()"
         @case ('audio')
           div.audio-placeholder [class.hidden]="loadState() !== 'ready'"
             i.pi.pi-volume-up.audio-icon
@@ -171,31 +172,36 @@ div.looper-execution
 
 ## Interactions
 
-- **`ngOnInit()`**:
-  1. `selectedIndex.set(0)`, `playbackRateOverride.set(this.segments[0].playbackRate)`.
-  2. If `mediaSource.origin === 'youtube'`: call `initYoutubePlayer()`. Else: the native `<video>`/`<audio>` element is bound directly in the template via `[src]` — wait for its own `(loadedmetadata)`/`(error)` events (`onMediaReady()`/`onMediaError()`).
+- **`ngOnInit()`**: `selectedIndex.set(0)`, `currentTime.set(segments[0].start)`, `playbackRateOverride.set(segments[0].playbackRate)`.
 
-- **`initYoutubePlayer()`**: loads `https://www.youtube.com/iframe_api` once (module-level singleton promise, checks `window.YT?.Player` first to avoid re-injecting the script tag across multiple executions in the same session), extracts the video ID from `mediaSource.url` (any of the 4 accepted formats, ADR-0051), then:
+- **`ngAfterViewInit()`**: if `mediaSource.origin === 'youtube'`, call `initYoutubePlayer()`. Else: the native `<video>`/`<audio>` element is bound directly in the template via `[src]` — wait for its own `(loadedmetadata)`/`(error)` events (`onMediaReady()`/`onMediaError()`). **Implementation note**: this runs from `ngAfterViewInit()`, not `ngOnInit()` — `#youtubeContainer`'s `ElementRef` (a `@ViewChild`) only resolves once the view has initialized, unlike the native path which binds via template events regardless of timing.
+
+- **`initYoutubePlayer()`** (private, async): extracts the video ID from `mediaSource.url` first (any of the 4 accepted formats, ADR-0051) — if it doesn't parse, calls `onMediaError()` and returns immediately, without ever touching the IFrame API. Otherwise `await loadYoutubeIframeApi()` (loads `https://www.youtube.com/iframe_api` once — module-level singleton promise shared with `looper-exercise-form`'s own YouTube preview via `infrastructure/shared/youtube-iframe-api.ts`, checks `window.YT?.Player` first to avoid re-injecting the script tag), then:
 
   ```ts
   this.youtubePlayer = new YT.Player(this.youtubeContainer!.nativeElement, {
     videoId,
     playerVars: { controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1 },
     events: {
-      onReady: () => this.onMediaReady(),
+      onReady: () => {
+        this.onMediaReady()
+        this.youtubePollRef = setInterval(() => {
+          if (this.youtubePlayer) this.checkSegmentBoundary(this.youtubePlayer.getCurrentTime())
+        }, 200)
+      },
       onError: () => this.onMediaError(),
       onStateChange: (e) => this.isPlaying.set(e.data === YT.PlayerState.PLAYING),
     },
   })
   ```
 
-  Starts a `setInterval(200ms)` poll (`youtubePollRef`) calling `checkSegmentBoundary(this.youtubePlayer.getCurrentTime())` — the IFrame API exposes no native `timeupdate`-equivalent event, so this poll is the only way to track position and enforce loop boundaries.
+  **Implementation note**: the `setInterval(200ms)` poll (`youtubePollRef`) must start from _inside_ `onReady`, not right after the `new YT.Player(...)` call returns — `getCurrentTime()`/other playback methods aren't reliably callable for a short window even after construction, only once `onReady` actually fires. The poll calls `checkSegmentBoundary(this.youtubePlayer.getCurrentTime())` — the IFrame API exposes no native `timeupdate`-equivalent event, so this poll is the only way to track position and enforce loop boundaries.
 
-- **`onMediaReady()`**: `loadState.set('ready')`; seeks to the selected segment's start (`seekTo(selectedSegment().start)`, see below) so the very first frame shown is already inside the segment, not the recording's actual start.
+- **`onMediaReady()`**: `loadState.set('ready')`; seeks to the selected segment's start (`seekTo(selectedSegment().start)`, see below) so the very first frame shown is already inside the segment, not the recording's actual start. For `youtube` specifically, also calls `youtubePlayer?.pauseVideo()` immediately after — **implementation note**: `seekTo()` resumes playback as a side effect unless the player is already paused, and right after `onReady` it's "cued", not paused, so without this the video would start playing itself the instant it's ready, before "Empezar" is ever pressed.
 
 - **`onMediaError()`**: `loadState.set('error')`.
 
-- **`retryLoad()`**: `loadState.set('loading')`; for `youtube`, destroys and recreates the player (`youtubePlayer?.destroy()` then `initYoutubePlayer()`); for native media, resets the element's `src` to itself (forces a reload) via `mediaEl!.nativeElement.load()`.
+- **`retryLoad()`**: `loadState.set('loading')`; for `youtube`, clears `youtubePollRef` (if set) before destroying/recreating the player (`youtubePlayer?.destroy()` then `initYoutubePlayer()`) — **implementation note**: skipping this leaks the old poll interval, which keeps running (harmlessly no-op'ing while `youtubePlayer` is briefly `undefined`) until the new player's own `onReady` starts a _second_ interval, double-processing every tick from then on; for native media, resets the element's `src` to itself (forces a reload) via `mediaEl!.nativeElement.load()`.
 
 - **`onNativeTimeUpdate()`** (native `<video>`/`<audio>` only): `currentTime.set(this.mediaEl!.nativeElement.currentTime)`; `checkSegmentBoundary(this.mediaEl!.nativeElement.currentTime)`.
 
@@ -254,7 +260,11 @@ div.looper-execution
 
 `.player-area`: `position: relative; flex: 1; min-height: 200px; display: flex; align-items: center; justify-content: center; background: #000` — black background for the video case (matches how AlphaTab's `.tab-container`/`.gp-tab-container` always sit on white regardless of theme — here it's black, since video content itself defines its own background, not the app's surface).
 
-`.youtube-container`, `.native-media`: `width: 100%; height: 100%`.
+`.media-frame` (wraps `.youtube-container`/`.native-media`, `[class.hidden]` moved onto it — see below): `position: relative; width: 100%; aspect-ratio: 16 / 9`. **Fix, post-#398**: `new YT.Player()` replaces `#youtubeContainer` with an `<iframe>` created by YouTube's own script, entirely outside Angular's rendering — that iframe never gets the auto-generated `_ngcontent` attribute view encapsulation relies on for scoping, so a normally-scoped rule targeting `.youtube-container` directly (the original `width: 100%; height: 100%` below) silently never matched it. The iframe kept YouTube's raw 640×360 default while `.player-area`'s flex box stretched it to an unrelated aspect ratio, leaving the video content shifted/cropped instead of centered. `.media-frame` is a plain, always-Angular-rendered `<div>` with no competing intrinsic size, so `aspect-ratio` on it behaves predictably regardless of what ends up inside; `.player-area`'s existing `align-items: center; justify-content: center` then centers this correctly-proportioned box within itself. Moving `[class.hidden]` from `#youtubeContainer`/`#mediaEl` onto `.media-frame` is deliberate too, not just incidental: a binding on the div Angular itself keeps rendering is more robust than one on an element YouTube's script might replace.
+
+`.native-media`: `position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain` — fills `.media-frame` completely; properly scoped, no `::ng-deep` needed (never replaced).
+
+`::ng-deep .media-frame .youtube-container`: same fill rule as `.native-media` above, but unscoped — required only because of the iframe-replacement issue described above.
 
 `.audio-placeholder`: `display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text-color-secondary)` — `.audio-icon` `font-size: 64px`, `.audio-filename` `font-size: var(--text-sm)`. The underlying `<audio>` element itself stays visually hidden (`display: none` via `.hidden`, not removed from the DOM — its events still need to fire).
 
@@ -334,8 +344,21 @@ Not applicable — a `looper` Exercise always has ≥ 1 Loop Segment, enforced b
   justify-content: center;
   background: #000;
 }
-.youtube-container,
+.media-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
 .native-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+::ng-deep .media-frame .youtube-container {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
