@@ -10,7 +10,7 @@
 
 ## Purpose
 
-Create/edit form for a `looper` Exercise: base fields, a Media Source configuration (upload / external URL / YouTube), a media preview with active start/end capture for the `uploaded` origin (`ADR-0052`), and an ordered list of Loop Segments edited via the same compact chip + shared detail panel pattern established for `SpiderwalkDrill` (issue #391, `specs/ui/spiderwalk-drill-form.spec.md`) — no separate library entity, everything lives in this one page (`ADR-0051`).
+Create/edit form for a `looper` Exercise: base fields, a Media Source configuration (upload / external URL / YouTube), a media preview with active start/end capture for all 3 origins (`ADR-0052`, extended post-#398 to cover `external_url`/`youtube`, initially `uploaded`-only), and an ordered list of Loop Segments edited via the same compact chip + shared detail panel pattern established for `SpiderwalkDrill` (issue #391, `specs/ui/spiderwalk-drill-form.spec.md`) — no separate library entity, everything lives in this one page (`ADR-0051`).
 
 ## Shared component reused: `DurationStepperInputComponent`
 
@@ -77,14 +77,24 @@ private existingFilePath = signal('') // 'uploaded' origin, already-saved intern
 private existingUploadedFilename = signal('') // display only, derived from existingFilePath
 fileDisplayName = computed(() => this.stagedFile()?.name || this.existingUploadedFilename() || null)
 
-// ── Media preview (ADR-0052) — 'uploaded' origin only for now ──
+// ── Media preview (ADR-0052, extended to all 3 origins post-#398) ──
 private existingUrl = signal('') // 'uploaded' origin — the real, backend-computed url (ADR-0051 decision 8), previously received in fillFromExercise() and silently discarded; now kept for playback
 private stagedFileBlobUrl = signal<string | null>(null) // URL.createObjectURL(stagedFile()) — see setStagedFile()
-previewUrl = computed<string | null>(() => this.stagedFileBlobUrl() ?? (this.existingUrl() || null))
+// 'uploaded'/'external_url' share this — 'youtube' is handled separately below via its own IFrame player.
+previewUrl = computed<string | null>(() => {
+  if (mediaOrigin() === 'external_url') return isValidHttpUrl(externalUrlText()) ? externalUrlText() : null
+  return this.stagedFileBlobUrl() ?? (this.existingUrl() || null)
+})
 
 externalUrlText = signal('') // 'external_url' origin — plain ngModel-bound text
 youtubeUrlText = signal('') // 'youtube' origin — plain ngModel-bound text
 youtubeUrlError = signal(false) // true when youtubeUrlText() doesn't match any of the 4 accepted formats, set onBlur
+
+// 'youtube' origin preview — signal-based viewChild (not @ViewChild) so an
+// effect() can react to it appearing/disappearing as mediaOrigin() switches.
+private previewYoutubeContainer = viewChild<ElementRef<HTMLDivElement>>('previewYoutubeContainer')
+private previewYoutubePlayer?: YT.Player
+private previewYoutubeVideoId: string | null = null
 
 hasMediaSource = computed(() => {
   switch (this.mediaOrigin()) {
@@ -234,27 +244,44 @@ Identical structure to `spiderwalk-drill-form.spec.md`'s chip list + detail pane
 ```
 p-card [header]: 'exercise.looper.section_segments' | translate
 
-  // ── Media preview (ADR-0052) — only rendered for mediaOrigin() === 'uploaded' for now;
-  // external_url/youtube get their own preview once #396/#398 make those origins real ──
-  @if (mediaOrigin() === 'uploaded')
-    div.preview-section
-      @if (previewUrl(); as url)
-        @if (mediaKind() === 'video')
-          video #previewMediaEl.preview-player [src]="url" controls
-        @else
-          audio #previewMediaEl.preview-player-audio [src]="url" controls
+  // ── Media preview (ADR-0052, extended to all 3 origins) — 'uploaded'/
+  // 'external_url' share the same native <video>/<audio> element via
+  // previewUrl(); 'youtube' embeds its own IFrame player ──
+  div.preview-section
+    @switch (mediaOrigin())
+      @case ('youtube')
+        @if (hasMediaSource())
+          div #previewYoutubeContainer.preview-player
 
-        div.preview-actions
-          p-button severity="secondary" size="small" icon="pi pi-map-marker"
-            [label]: 'exercise.looper.preview.mark_start' | translate
-            [disabled]: selectedSegment() === null
-            (onClick): markStartHere()
-          p-button severity="secondary" size="small" icon="pi pi-map-marker"
-            [label]: 'exercise.looper.preview.mark_end' | translate
-            [disabled]: selectedSegment() === null
-            (onClick): markEndHere()
-      @else
-        p-message severity="info" → 'exercise.looper.preview.empty' | translate
+          div.preview-actions
+            p-button severity="secondary" size="small" icon="pi pi-map-marker"
+              [label]: 'exercise.looper.preview.mark_start' | translate
+              [disabled]: selectedSegment() === null
+              (onClick): markStartHere()
+            p-button severity="secondary" size="small" icon="pi pi-map-marker"
+              [label]: 'exercise.looper.preview.mark_end' | translate
+              [disabled]: selectedSegment() === null
+              (onClick): markEndHere()
+        @else
+          p-message severity="info" → 'exercise.looper.preview.empty_youtube' | translate
+      @default
+        @if (previewUrl(); as url)
+          @if (mediaKind() === 'video')
+            video #previewMediaEl.preview-player [src]="url" controls
+          @else
+            audio #previewMediaEl.preview-player-audio [src]="url" controls
+
+          div.preview-actions
+            p-button severity="secondary" size="small" icon="pi pi-map-marker"
+              [label]: 'exercise.looper.preview.mark_start' | translate
+              [disabled]: selectedSegment() === null
+              (onClick): markStartHere()
+            p-button severity="secondary" size="small" icon="pi pi-map-marker"
+              [label]: 'exercise.looper.preview.mark_end' | translate
+              [disabled]: selectedSegment() === null
+              (onClick): markEndHere()
+        @else
+          p-message severity="info" → (mediaOrigin() === 'external_url' ? 'exercise.looper.preview.empty_url' : 'exercise.looper.preview.empty') | translate
 
   div.segment-chip-list #segmentChipList
     [style.grid-template-columns]: 'repeat(' + chipColumns() + ', ' + chipWidthPx() + 'px)'
@@ -342,15 +369,23 @@ p-card [header]: 'exercise.looper.section_segments' | translate
 
 - **`setStagedFile(file: File | null)`** (ADR-0052): if `stagedFileBlobUrl()` is set, `URL.revokeObjectURL(stagedFileBlobUrl()!)` first — a previously-staged file's blob must never leak, whether it's being replaced by a new one or cleared entirely. `stagedFile.set(file)`. `stagedFileBlobUrl.set(file ? URL.createObjectURL(file) : null)`. Called from `onFileSelected()` and from `onOriginChange()`'s reset (in place of the plain `stagedFile.set(...)` calls this component previously made directly).
 
-- **`markStartHere()`** (ADR-0052): `const idx = selectedSegmentIndex(); if (idx === null || !previewMediaEl) return`. `onSegmentStartChange(Math.floor(previewMediaEl.nativeElement.currentTime))` — reuses the exact same clamp already applied to manual stepper edits, so a captured value can never produce an invalid `end <= start`.
+- **`getPreviewCurrentTime()`** (private, ADR-0052 follow-up): dispatches by origin — `'youtube'` → `previewYoutubePlayer ? Math.floor(previewYoutubePlayer.getCurrentTime()) : null`; else → `previewMediaEl ? Math.floor(previewMediaEl.nativeElement.currentTime) : null`.
 
-- **`markEndHere()`** (ADR-0052): same shape — `onSegmentEndChange(Math.floor(previewMediaEl.nativeElement.currentTime))`.
+- **`markStartHere()`** (ADR-0052): `const idx = selectedSegmentIndex(); const time = getPreviewCurrentTime(); if (idx === null || time === null) return`. `onSegmentStartChange(time)` — reuses the exact same clamp already applied to manual stepper edits, so a captured value can never produce an invalid `end <= start`.
+
+- **`markEndHere()`** (ADR-0052): same shape — `onSegmentEndChange(time)`.
+
+- **`initPreviewYoutubePlayer(container, videoId)`** (private, async, ADR-0052 follow-up): destroys any existing preview player, `await loadYoutubeIframeApi()` (shared with `looper-execution`, `infrastructure/shared/youtube-iframe-api.ts`), then `new YT.Player(container, { videoId, playerVars: { controls: 1, modestbranding: 1, rel: 0, playsinline: 1 }, events: { onReady: () => previewYoutubePlayer?.pauseVideo() } })` — native controls (unlike `looper-execution`'s hidden-controls player), and an immediate pause since `seekTo()`/being freshly cued would otherwise start it playing on its own.
+
+- **`destroyPreviewYoutubePlayer()`** (private, ADR-0052 follow-up): `previewYoutubePlayer?.destroy()`; clears the player and video-id fields.
+
+- Constructor `effect()` (ADR-0052 follow-up): reads `previewYoutubeContainer()` and derives `videoId` from `mediaOrigin() === 'youtube' ? extractYoutubeVideoId(youtubeUrlText()) : null`. If either is missing, `destroyPreviewYoutubePlayer()`. If `videoId` is unchanged from the currently-shown one, no-op. Otherwise `initPreviewYoutubePlayer(container.nativeElement, videoId)`. Runs on every `youtubeUrlText()` keystroke — harmless, since an incomplete URL just yields no `videoId` (a teardown, not a recreate) until a full one lands.
 
 - **`addSegment()`**: `const current = segments(); const last = current[current.length - 1]`. New segment: `last ? { label: null, start: last.end, end: last.end + 10, repeatCount: last.repeatCount, playbackRate: last.playbackRate } : { label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }` — mirrors `SpiderwalkDrillFormComponent.addStep()`'s "copy from the previous entry, sensible fallback when empty" convention. `segments.set([...current, newSegment])`; `selectedSegmentIndex.set(current.length)`; `isTouched.set(true)`.
 
 - **`removeSegment(index, event)`**: `event.stopPropagation()`. Reselection logic identical to `SpiderwalkDrillFormComponent.removeStep()`: if the removed segment was selected — empty list → `selectedSegmentIndex.set(null)`; else if a segment now occupies `index` → `selectedSegmentIndex.set(index)`; else (`index` was the last) → `selectedSegmentIndex.set(segments().length - 1)`. If a different, earlier segment was removed, decrement `selectedSegmentIndex` by 1 to keep pointing at the same logical segment. `isTouched.set(true)`.
 
-- **`selectSegment(index)`**: `if (selectedSegmentIndex() === index) return` (no-op, re-selecting). Else `selectedSegmentIndex.set(index)`; if `previewMediaEl` exists, also `previewMediaEl.nativeElement.currentTime = segments()[index].start` (ADR-0052 decision 6 — seeks the preview to the newly-selected segment's start; playback then continues normally past its `end`, no auto-loop).
+- **`selectSegment(index)`**: `if (selectedSegmentIndex() === index) return` (no-op, re-selecting). Else `selectedSegmentIndex.set(index)`; seeks the preview to the newly-selected segment's start (ADR-0052 decision 6 — playback then continues normally past its `end`, no auto-loop): `'youtube'` → `previewYoutubePlayer?.seekTo(start, true)`; else → `previewMediaEl.nativeElement.currentTime = start` if it exists.
 
 - **`onSegmentDropped(event: CdkDragDrop<LooperLoopSegment[]>)`**: identical to `SpiderwalkDrillFormComponent.onStepDropped()` — capture `const selected = selectedSegment()` (object reference) before reordering, `moveItemInArray`, then `if (selected) selectedSegmentIndex.set(segments().indexOf(selected))` to keep the panel pinned to the same segment across the reorder. `isTouched.set(true)`.
 
@@ -372,7 +407,7 @@ p-card [header]: 'exercise.looper.section_segments' | translate
 
 - **`navigateBack()`**: `router.navigate(['/exercises'])`.
 
-- **`ngOnDestroy()`**: `chipListResizeObserver?.disconnect()` (implied by "identical to `spiderwalk-drill-form.spec.md`", made explicit here); `if (stagedFileBlobUrl()) URL.revokeObjectURL(stagedFileBlobUrl()!)` (ADR-0052 — a staged file's blob URL must never outlive the component).
+- **`ngOnDestroy()`**: `chipListResizeObserver?.disconnect()` (implied by "identical to `spiderwalk-drill-form.spec.md`", made explicit here); `if (stagedFileBlobUrl()) URL.revokeObjectURL(stagedFileBlobUrl()!)` (ADR-0052 — a staged file's blob URL must never outlive the component); `destroyPreviewYoutubePlayer()` (ADR-0052 follow-up).
 
 - **`onSave()`**:
   1. `isTouched.set(true)`; if `!canSave()` return.
@@ -437,6 +472,8 @@ Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per sec
 
 - **No Loop Segments yet** (new exercise, before the first `addSegment()`): the chip list shows only the `+` add-chip; no detail panel (nothing selected); `validation.looper.segments_required` blocks Guardar. The preview player itself is unaffected by this — it can already be playing before any segment exists (ADR-0052 decision 5); only the two "Marcar" buttons stay disabled.
 - **`mediaOrigin() === 'uploaded'` with no file staged/existing**: `.file-row` shows only the empty `<input type="file">`, no `.file-name`; `validation.looper.media_source_required` blocks Guardar. The preview section shows `p-message severity="info"` with `exercise.looper.preview.empty` in place of the player (`previewUrl()` is `null`).
+- **`mediaOrigin() === 'external_url'` with no (or invalid) URL typed**: preview section shows `exercise.looper.preview.empty_url` in place of the player (`previewUrl()` is `null`).
+- **`mediaOrigin() === 'youtube'` with no (or invalid) URL typed**: preview section shows `exercise.looper.preview.empty_youtube` in place of the IFrame player (`hasMediaSource()` is `false`).
 
 ## CSS classes (component-scoped)
 
@@ -601,44 +638,46 @@ Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per sec
 
 ## i18n keys
 
-| Key                                         | Spanish                             |
-| ------------------------------------------- | ----------------------------------- |
-| `exercise.looper.new_title`                 | Nuevo ejercicio — Looper            |
-| `exercise.looper.section_media`             | Origen del medio                    |
-| `exercise.looper.origin_label`              | Origen                              |
-| `exercise.looper.origin.uploaded`           | Subida                              |
-| `exercise.looper.origin.external_url`       | URL externa                         |
-| `exercise.looper.origin.youtube`            | YouTube                             |
-| `exercise.looper.media_kind_label`          | Tipo de medio                       |
-| `exercise.looper.media_kind.audio`          | Audio                               |
-| `exercise.looper.media_kind.video`          | Vídeo                               |
-| `exercise.looper.file_label`                | Fichero                             |
-| `exercise.looper.external_url_label`        | URL del fichero                     |
-| `exercise.looper.external_url_placeholder`  | https://tu-servidor/...             |
-| `exercise.looper.youtube_url_label`         | URL de YouTube                      |
-| `exercise.looper.youtube_url_placeholder`   | https://www.youtube.com/watch?v=... |
-| `exercise.looper.section_segments`          | Loop Segments                       |
-| `exercise.looper.segment.select`            | Seleccionar segmento {{number}}     |
-| `exercise.looper.segment.panel_title`       | Segmento {{number}}                 |
-| `exercise.looper.segment.remove`            | Eliminar segmento                   |
-| `exercise.looper.segment.add`               | Añadir segmento                     |
-| `exercise.looper.segment.label_field`       | Etiqueta                            |
-| `exercise.looper.segment.label_placeholder` | Ej: Estribillo                      |
-| `exercise.looper.segment.start_field`       | Inicio                              |
-| `exercise.looper.segment.end_field`         | Fin                                 |
-| `exercise.looper.segment.repeat_field`      | Repeticiones                        |
-| `exercise.looper.segment.infinite_label`    | Bucle infinito                      |
-| `exercise.looper.segment.rate_field`        | Velocidad por defecto               |
-| `exercise.looper.preview.empty`             | Sube un fichero para ver el preview |
-| `exercise.looper.preview.mark_start`        | Marcar inicio aquí                  |
-| `exercise.looper.preview.mark_end`          | Marcar fin aquí                     |
-| `validation.looper.media_source_required`   | Configura el origen del medio       |
-| `validation.looper.youtube_url_invalid`     | La URL de YouTube no es válida      |
-| `validation.looper.segments_required`       | Añade al menos un Loop Segment      |
-| `exercise.load_error`                       | Error al cargar el ejercicio        |
-| `exercise.save_error`                       | Error al guardar el ejercicio       |
-| `action.save`                               | Guardar                             |
-| `action.back`                               | Volver                              |
+| Key                                         | Spanish                                          |
+| ------------------------------------------- | ------------------------------------------------ |
+| `exercise.looper.new_title`                 | Nuevo ejercicio — Looper                         |
+| `exercise.looper.section_media`             | Origen del medio                                 |
+| `exercise.looper.origin_label`              | Origen                                           |
+| `exercise.looper.origin.uploaded`           | Subida                                           |
+| `exercise.looper.origin.external_url`       | URL externa                                      |
+| `exercise.looper.origin.youtube`            | YouTube                                          |
+| `exercise.looper.media_kind_label`          | Tipo de medio                                    |
+| `exercise.looper.media_kind.audio`          | Audio                                            |
+| `exercise.looper.media_kind.video`          | Vídeo                                            |
+| `exercise.looper.file_label`                | Fichero                                          |
+| `exercise.looper.external_url_label`        | URL del fichero                                  |
+| `exercise.looper.external_url_placeholder`  | https://tu-servidor/...                          |
+| `exercise.looper.youtube_url_label`         | URL de YouTube                                   |
+| `exercise.looper.youtube_url_placeholder`   | https://www.youtube.com/watch?v=...              |
+| `exercise.looper.section_segments`          | Loop Segments                                    |
+| `exercise.looper.segment.select`            | Seleccionar segmento {{number}}                  |
+| `exercise.looper.segment.panel_title`       | Segmento {{number}}                              |
+| `exercise.looper.segment.remove`            | Eliminar segmento                                |
+| `exercise.looper.segment.add`               | Añadir segmento                                  |
+| `exercise.looper.segment.label_field`       | Etiqueta                                         |
+| `exercise.looper.segment.label_placeholder` | Ej: Estribillo                                   |
+| `exercise.looper.segment.start_field`       | Inicio                                           |
+| `exercise.looper.segment.end_field`         | Fin                                              |
+| `exercise.looper.segment.repeat_field`      | Repeticiones                                     |
+| `exercise.looper.segment.infinite_label`    | Bucle infinito                                   |
+| `exercise.looper.segment.rate_field`        | Velocidad por defecto                            |
+| `exercise.looper.preview.empty`             | Sube un fichero para ver el preview              |
+| `exercise.looper.preview.empty_url`         | Introduce una URL para ver el preview            |
+| `exercise.looper.preview.empty_youtube`     | Introduce una URL de YouTube para ver el preview |
+| `exercise.looper.preview.mark_start`        | Marcar inicio aquí                               |
+| `exercise.looper.preview.mark_end`          | Marcar fin aquí                                  |
+| `validation.looper.media_source_required`   | Configura el origen del medio                    |
+| `validation.looper.youtube_url_invalid`     | La URL de YouTube no es válida                   |
+| `validation.looper.segments_required`       | Añade al menos un Loop Segment                   |
+| `exercise.load_error`                       | Error al cargar el ejercicio                     |
+| `exercise.save_error`                       | Error al guardar el ejercicio                    |
+| `action.save`                               | Guardar                                          |
+| `action.back`                               | Volver                                           |
 
 ## Validation
 

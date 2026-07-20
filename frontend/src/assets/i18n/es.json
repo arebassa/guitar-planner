@@ -464,6 +464,8 @@
       },
       "preview": {
         "empty": "Sube un fichero para ver el preview",
+        "empty_url": "Introduce una URL para ver el preview",
+        "empty_youtube": "Introduce una URL de YouTube para ver el preview",
         "mark_start": "Marcar inicio aquí",
         "mark_end": "Marcar fin aquí"
       },
