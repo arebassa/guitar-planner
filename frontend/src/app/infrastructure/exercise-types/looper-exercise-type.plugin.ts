@@ -5,9 +5,6 @@ export const LOOPER_TYPE_ID = 'looper' as const
 
 export class LooperExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = LOOPER_TYPE_ID
-  // Placeholder component for now (issue #395 is authoring-only) — the real
-  // player ships in #397/#398, replacing LooperExecutionComponent's
-  // contents in place. See that component's doc comment.
   readonly executionComponent = LooperExecutionComponent
 
   defaultPayload(): Record<string, unknown> {

@@ -109,6 +109,47 @@ export async function attachGuitarProFile(
   })
 }
 
+interface UploadLooperMediaResult {
+  filePath: string
+  originalFilename: string
+  url: string
+}
+
+/** Mirrors the frontend's own two-step flow (looper-exercise-form.component.ts):
+ *  upload the binary via the dedicated multipart endpoint, then PATCH the
+ *  exercise so mediaSource.filePath/segments land in its payload — the
+ *  upload endpoint itself only saves the file to disk, it never touches the
+ *  exercise row. */
+export async function attachLooperMedia(
+  exerciseId: string,
+  mediaKind: 'audio' | 'video',
+  fixturePath: string,
+  filename: string,
+  segments: Record<string, unknown>[],
+): Promise<void> {
+  const buffer = await readFile(fixturePath)
+  const form = new FormData()
+  form.append('file', new Blob([buffer]), filename)
+  const res = await fetch(
+    `${API_URL}/exercises/${exerciseId}/looper-media?mediaKind=${mediaKind}`,
+    { method: 'POST', body: form },
+  )
+  if (!res.ok) {
+    throw new Error(`upload looper-media -> ${res.status}: ${await res.text()}`)
+  }
+  const uploaded = (await res.json()) as UploadLooperMediaResult
+  await api(`/exercises/${exerciseId}`, {
+    method: 'PATCH',
+    body: {
+      payload: {
+        version: 1,
+        mediaSource: { origin: 'uploaded', mediaKind, filePath: uploaded.filePath },
+        segments,
+      },
+    },
+  })
+}
+
 export interface TestTemplate {
   id: string
   name: string
@@ -220,6 +261,41 @@ export async function createGuitarProPractice(
     payload: { version: 1 },
   })
   await attachGuitarProFile(exercise.id, fixturePath, filename)
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+  }
+}
+
+/** Composite setup for a `looper`-type exercise with a real, playable audio
+ *  fixture (issue #397, ADR-0051) — a category, an 'uploaded'/'audio'
+ *  looper exercise with `segments` and the fixture file uploaded, a pinned
+ *  template, and a generated practice ready to execute. Needs an actual
+ *  decodable audio file (not arbitrary bytes, unlike form-only tests) so the
+ *  browser really plays it and fires real `timeupdate` events driving the
+ *  Loop Segment engine — see `e2e/fixtures/silence.wav`. */
+export async function createLooperPractice(
+  namePrefix: string,
+  fixturePath: string,
+  filename: string,
+  segments: Record<string, unknown>[],
+): Promise<PracticeFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'looper',
+    categoryIds: [category.id],
+    payload: {
+      version: 1,
+      mediaSource: { origin: 'uploaded', mediaKind: 'audio', filePath: '' },
+      segments,
+    },
+  })
+  await attachLooperMedia(exercise.id, 'audio', fixturePath, filename, segments)
   const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
   const practice = await generatePractice(template.id)
   return {
