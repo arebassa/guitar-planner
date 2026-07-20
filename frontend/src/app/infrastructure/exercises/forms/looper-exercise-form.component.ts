@@ -241,8 +241,8 @@ function defaultSegment(): LooperLoopSegment {
         position: absolute;
         top: 2px;
         right: 2px;
-        width: 18px;
-        height: 18px;
+        width: 10px;
+        height: 10px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -251,6 +251,14 @@ function defaultSegment(): LooperLoopSegment {
         background: transparent;
         color: var(--text-color-secondary);
         cursor: pointer;
+      }
+      /* transform: scale(), not font-size, controls the icon's visual size —
+         a browser's "minimum font size" accessibility setting clamps any
+         font-based size (the pi-times glyph included) up to that minimum
+         regardless of a smaller font-size we ask for, but a transform is
+         applied after text layout and isn't subject to that clamp. */
+      .segment-chip__remove i {
+        transform: scale(0.55);
       }
       .segment-chip__remove:hover {
         color: var(--danger-color);
