@@ -20,6 +20,17 @@ function fakeProgressEvent(clientX: number, trackWidth = 100, trackLeft = 0) {
   return { clientX, currentTarget: track } as unknown as MouseEvent
 }
 
+function fakeYoutubePlayer(currentTime = 0) {
+  return {
+    getCurrentTime: vi.fn(() => currentTime),
+    seekTo: vi.fn(),
+    setPlaybackRate: vi.fn(),
+    playVideo: vi.fn(),
+    pauseVideo: vi.fn(),
+    destroy: vi.fn(),
+  }
+}
+
 const SEG_A: LooperLoopSegment = {
   label: 'Intro',
   start: 0,
@@ -51,6 +62,20 @@ function payload(segments: LooperLoopSegment[]): LooperPayloadV1 {
 function createComponent(segments: LooperLoopSegment[] = [SEG_A, SEG_B]): LooperExecutionComponent {
   const comp = new LooperExecutionComponent()
   comp.payload = payload(segments) as unknown as Record<string, unknown>
+  comp.ngOnInit()
+  return comp
+}
+
+function createYoutubeComponent(
+  segments: LooperLoopSegment[] = [SEG_A, SEG_B],
+  url = 'https://youtu.be/abc123',
+): LooperExecutionComponent {
+  const comp = new LooperExecutionComponent()
+  comp.payload = {
+    version: 1,
+    mediaSource: { origin: 'youtube', mediaKind: 'video', url },
+    segments,
+  } as unknown as Record<string, unknown>
   comp.ngOnInit()
   return comp
 }
@@ -338,6 +363,147 @@ describe('LooperExecutionComponent (issue #397, ADR-0051)', () => {
     it('filenameFrom() falls back to the raw input when the URL has no path segment', () => {
       const comp = createComponent()
       expect(comp.filenameFrom('https://host')).toBe('https://host')
+    })
+  })
+
+  describe('youtube origin (issue #398, ADR-0051)', () => {
+    it('start()/resume() call playVideo() instead of touching a native element', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+
+      comp.start()
+      comp.resume()
+
+      expect(player.playVideo).toHaveBeenCalledTimes(2)
+    })
+
+    it('pause() calls pauseVideo()', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+
+      comp.pause()
+
+      expect(player.pauseVideo).toHaveBeenCalled()
+    })
+
+    it('finish() pauses via pauseVideo() and emits completed(null)', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+      const emitted: (boolean | null)[] = []
+      comp.completed.subscribe((v) => emitted.push(v))
+
+      comp.finish()
+
+      expect(player.pauseVideo).toHaveBeenCalled()
+      expect(emitted).toEqual([null])
+    })
+
+    it('selectSegment() seeks via seekTo() and applies the rate via setPlaybackRate()', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+
+      comp.selectSegment(1)
+
+      expect(player.seekTo).toHaveBeenCalledWith(SEG_B.start, true)
+      expect(player.setPlaybackRate).toHaveBeenCalledWith(SEG_B.playbackRate)
+    })
+
+    it('selectSegment() resumes via playVideo() if it was already playing', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+      comp.isPlaying.set(true)
+
+      comp.selectSegment(1)
+
+      expect(player.playVideo).toHaveBeenCalled()
+    })
+
+    it('onMediaReady() seeks to the selected segment start via seekTo()', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+
+      comp.onMediaReady()
+
+      expect(comp.loadState()).toBe('ready')
+      expect(player.seekTo).toHaveBeenCalledWith(SEG_A.start, true)
+    })
+
+    it('onRateChange() snaps a raw dragged value to the nearest allowed YouTube rate', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+
+      comp.onRateChange(1.6)
+
+      expect(comp.playbackRateOverride()).toBe(1.5)
+      expect(player.setPlaybackRate).toHaveBeenCalledWith(1.5)
+    })
+
+    it('onRateChange() snapping picks the boundary between two rates consistently', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+
+      comp.onRateChange(0.3)
+
+      expect(comp.playbackRateOverride()).toBe(0.25)
+    })
+
+    it('progress-bar scrubbing seeks via seekTo() rather than a native element', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+
+      comp.onProgressBarClick(fakeProgressEvent(50, 100)) // 50% across a 0–10s segment
+
+      expect(player.seekTo).toHaveBeenCalledWith(5, true)
+    })
+
+    it('retryLoad() destroys the current player before reinitializing', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+
+      comp.retryLoad()
+
+      expect(comp.loadState()).toBe('loading')
+      expect(player.destroy).toHaveBeenCalled()
+    })
+
+    it('an unparseable YouTube URL fails immediately without attempting to load the IFrame API', async () => {
+      const comp = createYoutubeComponent([SEG_A], 'https://vimeo.com/123')
+
+      await (comp as unknown as { initYoutubePlayer(): Promise<void> }).initYoutubePlayer()
+
+      expect(comp.loadState()).toBe('error')
+    })
+
+    it('methods are safe no-ops before the player has finished initializing', () => {
+      const comp = createYoutubeComponent()
+
+      expect(() => {
+        comp.start()
+        comp.pause()
+        comp.resume()
+        comp.selectSegment(1)
+        comp.onRateChange(1.5)
+      }).not.toThrow()
+    })
+
+    it('ngOnDestroy() stops the poll and destroys the player', () => {
+      const comp = createYoutubeComponent()
+      const player = fakeYoutubePlayer()
+      Object.assign(comp, { youtubePlayer: player })
+
+      comp.ngOnDestroy()
+
+      expect(player.destroy).toHaveBeenCalled()
     })
   })
 })

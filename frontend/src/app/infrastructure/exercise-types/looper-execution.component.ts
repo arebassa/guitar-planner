@@ -1,4 +1,6 @@
+/// <reference types="youtube" />
 import {
+  AfterViewInit,
   Component,
   ElementRef,
   EventEmitter,
@@ -20,14 +22,49 @@ import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 import type { LooperLoopSegment, LooperMediaSource, LooperPayloadV1 } from '../../domain/looper'
 
+declare global {
+  interface Window {
+    onYouTubeIframeAPIReady?: () => void
+    YT?: { Player: typeof YT.Player }
+  }
+}
+
+// Module-level singleton — the IFrame API script must only be injected once
+// per session, even across multiple looper executions (issue #398).
+let youtubeApiPromise: Promise<void> | null = null
+
+function loadYoutubeIframeApi(): Promise<void> {
+  if (window.YT?.Player) return Promise.resolve()
+  if (!youtubeApiPromise) {
+    youtubeApiPromise = new Promise((resolve) => {
+      const previous = window.onYouTubeIframeAPIReady
+      window.onYouTubeIframeAPIReady = () => {
+        previous?.()
+        resolve()
+      }
+      const script = document.createElement('script')
+      script.src = 'https://www.youtube.com/iframe_api'
+      document.head.appendChild(script)
+    })
+  }
+  return youtubeApiPromise
+}
+
+// The 4 URL shapes YouTube itself commonly produces — same pattern as
+// looper-exercise-form.component.ts's own validation (ADR-0051).
+const YOUTUBE_URL_PATTERN =
+  /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]+)/
+
+function extractYoutubeVideoId(url: string): string | null {
+  return YOUTUBE_URL_PATTERN.exec(url)?.[1] ?? null
+}
+
 /**
- * Native `<audio>`/`<video>` playback for the 'uploaded'/'external_url'
- * origins (issue #397, ADR-0051) — both play through the exact same code
- * path since 'external_url' is just a URL the element points at directly.
- * 'youtube' playback (IFrame Player API) ships in #398; until then this
- * component shows the same "not ready" message the whole type showed before
- * #397, rather than running the native media state machine against
- * something that isn't an <audio>/<video> element.
+ * Drives practice against uploaded/external-URL audio+video (native
+ * `<audio>`/`<video>`) and YouTube (IFrame Player API) Media Sources
+ * (issues #397/#398, ADR-0051) — all three share the same Loop Segment
+ * engine (`checkSegmentBoundary`), just fed from a native `timeupdate` event
+ * or a polling loop depending on origin.
  */
 @Component({
   selector: 'app-looper-execution',
@@ -74,6 +111,7 @@ import type { LooperLoopSegment, LooperMediaSource, LooperPayloadV1 } from '../.
         justify-content: center;
         background: #000;
       }
+      .youtube-container,
       .native-media {
         width: 100%;
         height: 100%;
@@ -203,13 +241,7 @@ import type { LooperLoopSegment, LooperMediaSource, LooperPayloadV1 } from '../.
   ],
   template: `
     <div class="looper-execution">
-      @if (mediaSource.origin === 'youtube') {
-        <div class="looper-error">
-          <p-message severity="info">{{
-            'exercise.looper.execution.not_ready' | translate
-          }}</p-message>
-        </div>
-      } @else if (loadState() === 'error') {
+      @if (loadState() === 'error') {
         <div class="looper-error">
           <p-message severity="error">{{
             'exercise.looper.execution.load_error' | translate
@@ -234,7 +266,14 @@ import type { LooperLoopSegment, LooperMediaSource, LooperPayloadV1 } from '../.
             <p-progressspinner [strokeWidth]="'3'" styleClass="player-loading-spinner" />
           }
 
-          @switch (mediaSource.mediaKind) {
+          @switch (mediaSource.origin === 'youtube' ? 'youtube' : mediaSource.mediaKind) {
+            @case ('youtube') {
+              <div
+                #youtubeContainer
+                class="youtube-container"
+                [class.hidden]="loadState() !== 'ready'"
+              ></div>
+            }
             @case ('video') {
               <video
                 #mediaEl
@@ -302,7 +341,7 @@ import type { LooperLoopSegment, LooperMediaSource, LooperPayloadV1 } from '../.
               [ngModelOptions]="{ standalone: true }"
               [min]="0.25"
               [max]="2"
-              [step]="0.05"
+              [step]="mediaSource.origin === 'youtube' ? null : 0.05"
               (onChange)="onRateChange($event.value)"
             />
             <span class="rate-value">{{ playbackRateOverride() }}x</span>
@@ -333,7 +372,9 @@ import type { LooperLoopSegment, LooperMediaSource, LooperPayloadV1 } from '../.
     </div>
   `,
 })
-export class LooperExecutionComponent implements ExerciseExecutionComponent, OnInit, OnDestroy {
+export class LooperExecutionComponent
+  implements ExerciseExecutionComponent, OnInit, AfterViewInit, OnDestroy
+{
   @Input({ required: true }) payload!: Record<string, unknown>
   @Input() bpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
@@ -342,6 +383,14 @@ export class LooperExecutionComponent implements ExerciseExecutionComponent, OnI
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   @ViewChild('mediaEl') private mediaEl?: ElementRef<HTMLVideoElement | HTMLAudioElement>
+  @ViewChild('youtubeContainer') private youtubeContainer?: ElementRef<HTMLDivElement>
+
+  private youtubePlayer?: YT.Player
+  private youtubePollRef: ReturnType<typeof setInterval> | null = null
+
+  // YouTube's IFrame API only accepts this fixed set (ADR-0051 decision 6) —
+  // a dragged slider value snaps to the nearest one for this origin only.
+  readonly YOUTUBE_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
   get typedPayload(): LooperPayloadV1 {
     return this.payload as unknown as LooperPayloadV1
@@ -393,18 +442,55 @@ export class LooperExecutionComponent implements ExerciseExecutionComponent, OnI
     this.selectedIndex.set(0)
     this.currentTime.set(this.segments[0].start)
     this.playbackRateOverride.set(this.segments[0].playbackRate)
-    // 'youtube' origin renders no <video>/<audio> element at all (see
-    // Template) — the native ready/error events this component drives off
-    // of never apply to it, so there's nothing to wire up here (#398).
+  }
+
+  ngAfterViewInit(): void {
+    // The youtubeContainer div needs a real, mounted DOM node before
+    // YT.Player can attach to it — only available once the view is
+    // initialized, unlike native <audio>/<video> which bind via template
+    // events regardless of when they're wired up.
+    if (this.mediaSource.origin === 'youtube') void this.initYoutubePlayer()
   }
 
   ngOnDestroy(): void {
     this.onDragEnd()
+    if (this.youtubePollRef) clearInterval(this.youtubePollRef)
+    this.youtubePlayer?.destroy()
+  }
+
+  private async initYoutubePlayer(): Promise<void> {
+    const videoId = extractYoutubeVideoId(this.mediaSource.url ?? '')
+    if (!videoId) {
+      this.onMediaError()
+      return
+    }
+    await loadYoutubeIframeApi()
+    this.youtubePlayer = new YT.Player(this.youtubeContainer!.nativeElement, {
+      videoId,
+      playerVars: { controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1 },
+      events: {
+        onReady: () => {
+          this.onMediaReady()
+          // The IFrame API exposes no native timeupdate-equivalent event —
+          // this poll is the only way to track position and enforce Loop
+          // Segment boundaries for this origin.
+          this.youtubePollRef = setInterval(() => {
+            if (this.youtubePlayer) this.checkSegmentBoundary(this.youtubePlayer.getCurrentTime())
+          }, 200)
+        },
+        onError: () => this.onMediaError(),
+        onStateChange: (e) => this.isPlaying.set(e.data === YT.PlayerState.PLAYING),
+      },
+    })
   }
 
   onMediaReady(): void {
     this.loadState.set('ready')
     this.seekTo(this.selectedSegment().start)
+    // YouTube's seekTo() resumes playback as a side effect unless the player
+    // is already paused — right after onReady it's "cued", not paused, so
+    // without this it would start playing before "Empezar" is ever pressed.
+    if (this.mediaSource.origin === 'youtube') this.youtubePlayer?.pauseVideo()
   }
 
   onMediaError(): void {
@@ -413,18 +499,24 @@ export class LooperExecutionComponent implements ExerciseExecutionComponent, OnI
 
   retryLoad(): void {
     this.loadState.set('loading')
-    this.mediaEl?.nativeElement.load()
+    if (this.mediaSource.origin === 'youtube') {
+      if (this.youtubePollRef) clearInterval(this.youtubePollRef)
+      this.youtubePollRef = null
+      this.youtubePlayer?.destroy()
+      this.youtubePlayer = undefined
+      void this.initYoutubePlayer()
+    } else {
+      this.mediaEl?.nativeElement.load()
+    }
   }
 
   onNativeTimeUpdate(): void {
-    const time = this.mediaEl!.nativeElement.currentTime
-    const seg = this.selectedSegment()
-    this.currentTime.set(Math.min(seg.end, Math.max(seg.start, time)))
-    this.checkSegmentBoundary(time)
+    this.checkSegmentBoundary(this.mediaEl!.nativeElement.currentTime)
   }
 
   private checkSegmentBoundary(time: number): void {
     const seg = this.selectedSegment()
+    this.currentTime.set(Math.min(seg.end, Math.max(seg.start, time)))
     if (time >= seg.end || time < seg.start) {
       // Reached the end of the segment OR drifted outside its bounds (e.g. a
       // manual scrub past the edge) — either way, count a rep and loop back.
@@ -439,7 +531,8 @@ export class LooperExecutionComponent implements ExerciseExecutionComponent, OnI
   }
 
   private seekTo(seconds: number): void {
-    if (this.mediaEl) this.mediaEl.nativeElement.currentTime = seconds
+    if (this.mediaSource.origin === 'youtube') this.youtubePlayer?.seekTo(seconds, true)
+    else if (this.mediaEl) this.mediaEl.nativeElement.currentTime = seconds
     this.currentTime.set(seconds)
   }
 
@@ -451,7 +544,7 @@ export class LooperExecutionComponent implements ExerciseExecutionComponent, OnI
     this.playbackRateOverride.set(rate)
     this.applyPlaybackRate(rate)
     this.seekTo(this.segments[index].start)
-    if (wasPlaying) this.mediaEl?.nativeElement.play()
+    if (wasPlaying) this.playMedia()
   }
 
   nextSegment(): void {
@@ -460,12 +553,30 @@ export class LooperExecutionComponent implements ExerciseExecutionComponent, OnI
 
   onRateChange(value: number | undefined): void {
     if (typeof value !== 'number') return
-    this.playbackRateOverride.set(value)
-    this.applyPlaybackRate(value)
+    const rate = this.mediaSource.origin === 'youtube' ? this.nearestYoutubeRate(value) : value
+    this.playbackRateOverride.set(rate)
+    this.applyPlaybackRate(rate)
+  }
+
+  private nearestYoutubeRate(value: number): number {
+    return this.YOUTUBE_RATES.reduce((closest, rate) =>
+      Math.abs(rate - value) < Math.abs(closest - value) ? rate : closest,
+    )
   }
 
   private applyPlaybackRate(rate: number): void {
-    if (this.mediaEl) this.mediaEl.nativeElement.playbackRate = rate
+    if (this.mediaSource.origin === 'youtube') this.youtubePlayer?.setPlaybackRate(rate)
+    else if (this.mediaEl) this.mediaEl.nativeElement.playbackRate = rate
+  }
+
+  private playMedia(): void {
+    if (this.mediaSource.origin === 'youtube') this.youtubePlayer?.playVideo()
+    else this.mediaEl?.nativeElement.play()
+  }
+
+  private pauseMedia(): void {
+    if (this.mediaSource.origin === 'youtube') this.youtubePlayer?.pauseVideo()
+    else this.mediaEl?.nativeElement.pause()
   }
 
   onProgressBarClick(event: MouseEvent): void {
@@ -501,7 +612,7 @@ export class LooperExecutionComponent implements ExerciseExecutionComponent, OnI
   }
 
   start(): void {
-    this.mediaEl?.nativeElement.play()
+    this.playMedia()
   }
 
   finish(): void {
@@ -510,7 +621,7 @@ export class LooperExecutionComponent implements ExerciseExecutionComponent, OnI
   }
 
   pause(): void {
-    this.mediaEl?.nativeElement.pause()
+    this.pauseMedia()
   }
 
   resume(): void {
