@@ -21,43 +21,7 @@ import { Slider } from 'primeng/slider'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 import type { ExecutionKeybindings, GuitarProDisplayPreferences } from '../../domain/user-settings'
 import type { LooperLoopSegment, LooperMediaSource, LooperPayloadV1 } from '../../domain/looper'
-
-declare global {
-  interface Window {
-    onYouTubeIframeAPIReady?: () => void
-    YT?: { Player: typeof YT.Player }
-  }
-}
-
-// Module-level singleton — the IFrame API script must only be injected once
-// per session, even across multiple looper executions (issue #398).
-let youtubeApiPromise: Promise<void> | null = null
-
-function loadYoutubeIframeApi(): Promise<void> {
-  if (window.YT?.Player) return Promise.resolve()
-  if (!youtubeApiPromise) {
-    youtubeApiPromise = new Promise((resolve) => {
-      const previous = window.onYouTubeIframeAPIReady
-      window.onYouTubeIframeAPIReady = () => {
-        previous?.()
-        resolve()
-      }
-      const script = document.createElement('script')
-      script.src = 'https://www.youtube.com/iframe_api'
-      document.head.appendChild(script)
-    })
-  }
-  return youtubeApiPromise
-}
-
-// The 4 URL shapes YouTube itself commonly produces — same pattern as
-// looper-exercise-form.component.ts's own validation (ADR-0051).
-const YOUTUBE_URL_PATTERN =
-  /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]+)/
-
-function extractYoutubeVideoId(url: string): string | null {
-  return YOUTUBE_URL_PATTERN.exec(url)?.[1] ?? null
-}
+import { loadYoutubeIframeApi, extractYoutubeVideoId } from '../shared/youtube-iframe-api'
 
 /**
  * Drives practice against uploaded/external-URL audio+video (native

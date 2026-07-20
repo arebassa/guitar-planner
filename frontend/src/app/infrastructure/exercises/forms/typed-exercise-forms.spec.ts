@@ -1207,6 +1207,15 @@ describe('typed exercise forms', () => {
       return { nativeElement: { currentTime } }
     }
 
+    function fakeYoutubePlayer(currentTime = 0) {
+      return {
+        getCurrentTime: vi.fn(() => currentTime),
+        seekTo: vi.fn(),
+        pauseVideo: vi.fn(),
+        destroy: vi.fn(),
+      }
+    }
+
     it('starts with the uploaded origin, video kind, and no segments', () => {
       const comp = createComponent(LooperExerciseFormComponent)
       expect(comp.mediaOrigin()).toBe('uploaded')
@@ -1575,6 +1584,87 @@ describe('typed exercise forms', () => {
         comp.selectSegment(1)
 
         expect(media.nativeElement.currentTime).toBe(SEGMENT_B.start)
+      })
+
+      describe('external_url origin', () => {
+        it('previewUrl() reflects the typed URL once it is a well-formed http(s) URL', () => {
+          const comp = createComponent(LooperExerciseFormComponent)
+          comp.onOriginChange('external_url')
+
+          expect(comp.previewUrl()).toBeNull()
+
+          comp.externalUrlText.set('not-a-url')
+          expect(comp.previewUrl()).toBeNull()
+
+          comp.externalUrlText.set('https://host/riff.mp3')
+          expect(comp.previewUrl()).toBe('https://host/riff.mp3')
+        })
+
+        it('markStartHere()/selectSegment() read/seek the same native element as uploaded', () => {
+          const comp = createComponent(LooperExerciseFormComponent)
+          comp.onOriginChange('external_url')
+          comp.segments.set([{ ...SEGMENT_A }, SEGMENT_B])
+          comp.selectSegment(0)
+          const media = fakeMediaEl(7.8)
+          Object.assign(comp, { previewMediaEl: media })
+
+          comp.markStartHere()
+          expect(comp.segments()[0].start).toBe(7)
+
+          comp.selectSegment(1)
+          expect(media.nativeElement.currentTime).toBe(SEGMENT_B.start)
+        })
+      })
+
+      describe('youtube origin (preview extension, ADR-0052 follow-up)', () => {
+        it('markStartHere()/markEndHere() read the position via getCurrentTime(), floored', () => {
+          const comp = createComponent(LooperExerciseFormComponent)
+          comp.onOriginChange('youtube')
+          comp.segments.set([{ ...SEGMENT_A, start: 0, end: 20 }])
+          comp.selectSegment(0)
+          const player = fakeYoutubePlayer(12.9)
+          Object.assign(comp, { previewYoutubePlayer: player })
+
+          comp.markStartHere()
+
+          expect(comp.segments()[0].start).toBe(12)
+        })
+
+        it('selectSegment() seeks via seekTo() rather than touching a native element', () => {
+          const comp = createComponent(LooperExerciseFormComponent)
+          comp.onOriginChange('youtube')
+          comp.segments.set([SEGMENT_A, SEGMENT_B])
+          const player = fakeYoutubePlayer(0)
+          Object.assign(comp, { previewYoutubePlayer: player })
+
+          comp.selectSegment(1)
+
+          expect(player.seekTo).toHaveBeenCalledWith(SEGMENT_B.start, true)
+        })
+
+        it('markStartHere()/markEndHere() are no-ops before the preview player exists', () => {
+          const comp = createComponent(LooperExerciseFormComponent)
+          comp.onOriginChange('youtube')
+          comp.segments.set([{ ...SEGMENT_A }])
+          comp.selectSegment(0)
+
+          expect(() => {
+            comp.markStartHere()
+            comp.markEndHere()
+          }).not.toThrow()
+          expect(comp.segments()[0]).toEqual(SEGMENT_A)
+        })
+
+        it('ngOnDestroy() destroys the preview player', () => {
+          const comp = createComponent(LooperExerciseFormComponent)
+          comp.onOriginChange('youtube')
+          const player = fakeYoutubePlayer()
+          Object.assign(comp, { previewYoutubePlayer: player })
+
+          comp.ngOnDestroy()
+
+          expect(player.destroy).toHaveBeenCalled()
+        })
       })
     })
   })

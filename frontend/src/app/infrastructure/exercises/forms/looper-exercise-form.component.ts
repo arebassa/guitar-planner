@@ -1,3 +1,4 @@
+/// <reference types="youtube" />
 import {
   AfterViewInit,
   Component,
@@ -7,8 +8,10 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core'
 import { FormGroup } from '@angular/forms'
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
@@ -44,6 +47,7 @@ import {
   createBaseExerciseFormControls,
   extractBaseExercisePayload,
 } from './exercise-form-base.utils'
+import { loadYoutubeIframeApi, extractYoutubeVideoId } from '../../shared/youtube-iframe-api'
 
 interface SelectOption {
   value: string
@@ -61,11 +65,6 @@ const MEDIA_KIND_OPTIONS: SelectOption[] = [
   { value: 'audio', labelKey: 'exercise.looper.media_kind.audio' },
 ]
 
-// The 4 URL shapes YouTube itself commonly produces (full watch URL, the
-// "Compartir" short link, an already-built embed URL, and Shorts) — ADR-0051.
-const YOUTUBE_URL_PATTERN =
-  /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]+)/
-
 function isValidHttpUrl(value: string): boolean {
   try {
     const u = new URL(value)
@@ -73,10 +72,6 @@ function isValidHttpUrl(value: string): boolean {
   } catch {
     return false
   }
-}
-
-function extractYoutubeVideoId(value: string): string | null {
-  return YOUTUBE_URL_PATTERN.exec(value)?.[1] ?? null
 }
 
 function defaultSegment(): LooperLoopSegment {
@@ -471,39 +466,85 @@ function defaultSegment(): LooperLoopSegment {
 
         <!-- ── Loop Segments ── -->
         <p-card [header]="'exercise.looper.section_segments' | translate">
-          <!-- Media preview (ADR-0052) — 'uploaded' origin only for now -->
-          @if (mediaOrigin() === 'uploaded') {
-            <div class="preview-section">
-              @if (previewUrl(); as url) {
-                @if (mediaKind() === 'video') {
-                  <video #previewMediaEl class="preview-player" [src]="url" controls></video>
-                } @else {
-                  <audio #previewMediaEl class="preview-player-audio" [src]="url" controls></audio>
-                }
+          <!-- Media preview (ADR-0052) — 'uploaded'/'external_url' share the
+               same native <video>/<audio> player; 'youtube' embeds its own
+               IFrame player (extended to all 3 origins per ADR-0052 follow-up) -->
+          <div class="preview-section">
+            @switch (mediaOrigin()) {
+              @case ('youtube') {
+                @if (hasMediaSource()) {
+                  <div #previewYoutubeContainer class="preview-player"></div>
 
-                <div class="preview-actions">
-                  <p-button
-                    severity="secondary"
-                    size="small"
-                    icon="pi pi-map-marker"
-                    [label]="'exercise.looper.preview.mark_start' | translate"
-                    [disabled]="selectedSegment() === null"
-                    (onClick)="markStartHere()"
+                  <div class="preview-actions">
+                    <p-button
+                      severity="secondary"
+                      size="small"
+                      icon="pi pi-map-marker"
+                      [label]="'exercise.looper.preview.mark_start' | translate"
+                      [disabled]="selectedSegment() === null"
+                      (onClick)="markStartHere()"
+                    />
+                    <p-button
+                      severity="secondary"
+                      size="small"
+                      icon="pi pi-map-marker"
+                      [label]="'exercise.looper.preview.mark_end' | translate"
+                      [disabled]="selectedSegment() === null"
+                      (onClick)="markEndHere()"
+                    />
+                  </div>
+                } @else {
+                  <p-message
+                    severity="info"
+                    [text]="'exercise.looper.preview.empty_youtube' | translate"
                   />
-                  <p-button
-                    severity="secondary"
-                    size="small"
-                    icon="pi pi-map-marker"
-                    [label]="'exercise.looper.preview.mark_end' | translate"
-                    [disabled]="selectedSegment() === null"
-                    (onClick)="markEndHere()"
-                  />
-                </div>
-              } @else {
-                <p-message severity="info" [text]="'exercise.looper.preview.empty' | translate" />
+                }
               }
-            </div>
-          }
+              @default {
+                @if (previewUrl(); as url) {
+                  @if (mediaKind() === 'video') {
+                    <video #previewMediaEl class="preview-player" [src]="url" controls></video>
+                  } @else {
+                    <audio
+                      #previewMediaEl
+                      class="preview-player-audio"
+                      [src]="url"
+                      controls
+                    ></audio>
+                  }
+
+                  <div class="preview-actions">
+                    <p-button
+                      severity="secondary"
+                      size="small"
+                      icon="pi pi-map-marker"
+                      [label]="'exercise.looper.preview.mark_start' | translate"
+                      [disabled]="selectedSegment() === null"
+                      (onClick)="markStartHere()"
+                    />
+                    <p-button
+                      severity="secondary"
+                      size="small"
+                      icon="pi pi-map-marker"
+                      [label]="'exercise.looper.preview.mark_end' | translate"
+                      [disabled]="selectedSegment() === null"
+                      (onClick)="markEndHere()"
+                    />
+                  </div>
+                } @else {
+                  <p-message
+                    severity="info"
+                    [text]="
+                      (mediaOrigin() === 'external_url'
+                        ? 'exercise.looper.preview.empty_url'
+                        : 'exercise.looper.preview.empty'
+                      ) | translate
+                    "
+                  />
+                }
+              }
+            }
+          </div>
 
           <div
             #segmentChipList
@@ -663,6 +704,12 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
   @ViewChild('previewMediaEl') private readonly previewMediaEl?: ElementRef<
     HTMLVideoElement | HTMLAudioElement
   >
+  // Signal-based (not @ViewChild) so the sync effect below reacts to it
+  // appearing/disappearing as mediaOrigin() switches to/from 'youtube'.
+  private readonly previewYoutubeContainer =
+    viewChild<ElementRef<HTMLDivElement>>('previewYoutubeContainer')
+  private previewYoutubePlayer?: YT.Player
+  private previewYoutubeVideoId: string | null = null
 
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
@@ -698,12 +745,17 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
     () => this.stagedFile()?.name || this.existingUploadedFilename() || null,
   )
 
-  // ── Media preview (ADR-0052) — 'uploaded' origin only for now ──
+  // ── Media preview (ADR-0052, extended to all 3 origins) ──
   private readonly existingUrl = signal('') // the real, backend-computed url (ADR-0051 decision 8) — previously discarded in fillFromExercise(), now kept for playback
   private readonly stagedFileBlobUrl = signal<string | null>(null) // URL.createObjectURL(stagedFile()) — see setStagedFile()
-  readonly previewUrl = computed<string | null>(
-    () => this.stagedFileBlobUrl() ?? (this.existingUrl() || null),
-  )
+  // 'uploaded'/'external_url' share the same native <video>/<audio> element —
+  // 'youtube' is handled separately below via its own IFrame player.
+  readonly previewUrl = computed<string | null>(() => {
+    if (this.mediaOrigin() === 'external_url') {
+      return isValidHttpUrl(this.externalUrlText()) ? this.externalUrlText() : null
+    }
+    return this.stagedFileBlobUrl() ?? (this.existingUrl() || null)
+  })
 
   readonly externalUrlText = signal('')
   readonly youtubeUrlText = signal('')
@@ -762,6 +814,26 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
 
   private chipListResizeObserver?: ResizeObserver
 
+  constructor() {
+    // Keeps the youtube preview player in sync with the origin/URL, reacting
+    // both to the container div appearing/disappearing (origin switches
+    // to/from 'youtube') and to the URL settling on a new valid video id
+    // (edit-mode load, or the user finishing typing/pasting one). Recreating
+    // per keystroke is harmless: an incomplete URL yields no videoId, which
+    // just tears down any existing player until a full one lands.
+    effect(() => {
+      const container = this.previewYoutubeContainer()
+      const videoId =
+        this.mediaOrigin() === 'youtube' ? extractYoutubeVideoId(this.youtubeUrlText()) : null
+      if (!container || !videoId) {
+        this.destroyPreviewYoutubePlayer()
+        return
+      }
+      if (this.previewYoutubeVideoId === videoId) return
+      void this.initPreviewYoutubePlayer(container.nativeElement, videoId)
+    })
+  }
+
   ngOnInit(): void {
     if (this.exerciseInput) {
       this.exercise.set(this.exerciseInput)
@@ -779,6 +851,35 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
   ngOnDestroy(): void {
     this.chipListResizeObserver?.disconnect()
     if (this.stagedFileBlobUrl()) URL.revokeObjectURL(this.stagedFileBlobUrl()!)
+    this.destroyPreviewYoutubePlayer()
+  }
+
+  private async initPreviewYoutubePlayer(
+    container: HTMLDivElement,
+    videoId: string,
+  ): Promise<void> {
+    this.destroyPreviewYoutubePlayer()
+    this.previewYoutubeVideoId = videoId
+    await loadYoutubeIframeApi()
+    this.previewYoutubePlayer = new YT.Player(container, {
+      videoId,
+      // Native YouTube controls (unlike looper-execution's hidden-controls
+      // player) — this preview has nothing to enforce, only a position to
+      // find (ADR-0052 decision 3).
+      playerVars: { controls: 1, modestbranding: 1, rel: 0, playsinline: 1 },
+      events: {
+        // seekTo() resumes playback as a side effect unless already paused
+        // — right after onReady it's "cued", not paused, so without this
+        // the preview would start playing itself the moment it loads.
+        onReady: () => this.previewYoutubePlayer?.pauseVideo(),
+      },
+    })
+  }
+
+  private destroyPreviewYoutubePlayer(): void {
+    this.previewYoutubePlayer?.destroy()
+    this.previewYoutubePlayer = undefined
+    this.previewYoutubeVideoId = null
   }
 
   private initChipListResizeObserver(): void {
@@ -879,16 +980,29 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
     this.youtubeUrlError.set(!!value && extractYoutubeVideoId(value) === null)
   }
 
+  // 'youtube' reads position via the IFrame API; 'uploaded'/'external_url'
+  // read it directly off the native element — same capture buttons either way.
+  private getPreviewCurrentTime(): number | null {
+    if (this.mediaOrigin() === 'youtube') {
+      return this.previewYoutubePlayer
+        ? Math.floor(this.previewYoutubePlayer.getCurrentTime())
+        : null
+    }
+    return this.previewMediaEl ? Math.floor(this.previewMediaEl.nativeElement.currentTime) : null
+  }
+
   markStartHere(): void {
     const idx = this.selectedSegmentIndex()
-    if (idx === null || !this.previewMediaEl) return
-    this.onSegmentStartChange(Math.floor(this.previewMediaEl.nativeElement.currentTime))
+    const time = this.getPreviewCurrentTime()
+    if (idx === null || time === null) return
+    this.onSegmentStartChange(time)
   }
 
   markEndHere(): void {
     const idx = this.selectedSegmentIndex()
-    if (idx === null || !this.previewMediaEl) return
-    this.onSegmentEndChange(Math.floor(this.previewMediaEl.nativeElement.currentTime))
+    const time = this.getPreviewCurrentTime()
+    if (idx === null || time === null) return
+    this.onSegmentEndChange(time)
   }
 
   selectSegment(index: number): void {
@@ -897,8 +1011,11 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
     // Seeks the preview to the newly-selected segment's start (ADR-0052
     // decision 6) — playback then continues normally past its end, no
     // auto-loop in the form (that's looper-execution's job, not this one's).
-    if (this.previewMediaEl) {
-      this.previewMediaEl.nativeElement.currentTime = this.segments()[index].start
+    const start = this.segments()[index].start
+    if (this.mediaOrigin() === 'youtube') {
+      this.previewYoutubePlayer?.seekTo(start, true)
+    } else if (this.previewMediaEl) {
+      this.previewMediaEl.nativeElement.currentTime = start
     }
   }
 

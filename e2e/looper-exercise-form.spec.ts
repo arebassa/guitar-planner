@@ -571,4 +571,106 @@ test.describe('Looper exercise form (issue #395, ADR-0051)', () => {
       expect(currentTime).toBe(0)
     })
   })
+
+  test.describe('Media preview — external_url origin (ADR-0052 follow-up)', () => {
+    test('shows an empty-state message until a URL is entered, then shows the native player', async ({
+      page,
+    }) => {
+      await page.goto('/exercises/new/looper')
+      await page.getByRole('button', { name: 'URL externa', exact: true }).click()
+
+      await expect(page.getByText('Introduce una URL para ver el preview')).toBeVisible()
+      await expect(page.locator('.preview-player-audio')).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'Audio', exact: true }).click()
+      await page.locator('#looper-external-url').fill('https://example.com/riff.mp3')
+
+      await expect(page.getByText('Introduce una URL para ver el preview')).toHaveCount(0)
+      await expect(page.locator('.preview-player-audio')).toHaveCount(1)
+    })
+
+    test('"Marcar inicio/fin aquí" write the current playback position, same as uploaded', async ({
+      page,
+    }) => {
+      await page.goto('/exercises/new/looper')
+      await page.getByRole('button', { name: 'URL externa', exact: true }).click()
+      await page.getByRole('button', { name: 'Audio', exact: true }).click()
+      await page.locator('#looper-external-url').fill('https://example.com/riff.mp3')
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+
+      await page
+        .locator('.preview-player-audio')
+        .evaluate((el: HTMLAudioElement) => (el.currentTime = 15))
+      await page.getByRole('button', { name: 'Marcar inicio aquí' }).click()
+
+      await expect(page.locator('.segment-detail-panel').getByLabel('Inicio')).toHaveValue('00:15')
+    })
+  })
+
+  test.describe('Media preview — youtube origin (ADR-0052 follow-up)', () => {
+    test.describe.configure({ timeout: 60_000 })
+
+    test('shows an empty-state message until a valid URL is entered, then embeds the real IFrame player', async ({
+      page,
+    }) => {
+      await page.goto('/exercises/new/looper')
+      await page.getByRole('button', { name: 'YouTube', exact: true }).click()
+
+      await expect(page.getByText('Introduce una URL de YouTube para ver el preview')).toBeVisible()
+
+      await page.locator('#youtube-url').fill('https://youtu.be/dQw4w9WgXcQ')
+      await page.locator('#youtube-url').blur()
+
+      await expect(page.getByText('Introduce una URL de YouTube para ver el preview')).toHaveCount(
+        0,
+      )
+      // YT.Player() replaces the container div with an <iframe> inheriting its class.
+      await expect(page.locator('iframe.preview-player')).toBeVisible({ timeout: 30_000 })
+    })
+
+    test('the "Marcar" buttons are disabled until a segment is selected', async ({ page }) => {
+      await page.goto('/exercises/new/looper')
+      await page.getByRole('button', { name: 'YouTube', exact: true }).click()
+      await page.locator('#youtube-url').fill('https://youtu.be/dQw4w9WgXcQ')
+      await page.locator('#youtube-url').blur()
+      await expect(page.locator('iframe.preview-player')).toBeVisible({ timeout: 30_000 })
+
+      await expect(page.getByRole('button', { name: 'Marcar inicio aquí' })).toBeDisabled()
+
+      await page.getByRole('button', { name: 'Añadir segmento' }).click()
+
+      await expect(page.getByRole('button', { name: 'Marcar inicio aquí' })).toBeEnabled()
+    })
+
+    test('selecting a segment chip seeks the real player, and "Marcar" captures that position back', async ({
+      page,
+    }) => {
+      await page.goto('/exercises/new/looper')
+      await page.getByRole('button', { name: 'YouTube', exact: true }).click()
+      await page.locator('#youtube-url').fill('https://youtu.be/dQw4w9WgXcQ')
+      await page.locator('#youtube-url').blur()
+      await expect(page.locator('iframe.preview-player')).toBeVisible({ timeout: 30_000 })
+      // Real IFrame widget needs a brief moment to finish its own handshake
+      // before seekTo()/getCurrentTime() are reliable (same as looper-execution-youtube.spec.ts).
+      await page.waitForTimeout(1500)
+
+      for (let i = 0; i < 2; i++) {
+        await page.getByRole('button', { name: 'Añadir segmento' }).click()
+      }
+      // Segment 0: start 0:00, Segment 1: start 0:10. addSegment() auto-selects
+      // via a direct signal set (not selectSegment()), so it does NOT itself seek
+      // the preview — explicitly click chip 0 then chip 1 to force a real
+      // selectSegment(1) call (re-clicking an already-selected chip is a no-op).
+      await page.locator('.segment-chip:not(.segment-chip--add)').first().click() // selects segment 0
+      await page.waitForTimeout(300)
+      await page.locator('.segment-chip:not(.segment-chip--add)').nth(1).click() // selects segment 1 -> seeks real player to 10s
+      // Real seek is a network round-trip to the IFrame — give it a moment to land
+      // before reading the position back, same as looper-execution-youtube.spec.ts.
+      await page.waitForTimeout(1000)
+
+      await page.getByRole('button', { name: 'Marcar inicio aquí' }).click()
+
+      await expect(page.locator('.segment-detail-panel').getByLabel('Inicio')).toHaveValue('00:10')
+    })
+  })
 })
