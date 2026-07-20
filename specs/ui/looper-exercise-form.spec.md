@@ -251,7 +251,8 @@ p-card [header]: 'exercise.looper.section_segments' | translate
     @switch (mediaOrigin())
       @case ('youtube')
         @if (hasMediaSource())
-          div #previewYoutubeContainer.preview-player
+          div.preview-frame
+            div #previewYoutubeContainer.preview-player
 
           div.preview-actions
             p-button severity="secondary" size="small" icon="pi pi-map-marker"
@@ -267,7 +268,8 @@ p-card [header]: 'exercise.looper.section_segments' | translate
       @default
         @if (previewUrl(); as url)
           @if (mediaKind() === 'video')
-            video #previewMediaEl.preview-player [src]="url" controls
+            div.preview-frame
+              video #previewMediaEl.preview-player [src]="url" controls
           @else
             audio #previewMediaEl.preview-player-audio [src]="url" controls
 
@@ -444,13 +446,15 @@ Column of `.field` blocks (`display: flex; flex-direction: column; gap: 6px`), s
 
 `.rate-row`: `display: flex; align-items: center; gap: 8px` — `p-slider` `flex: 1`, `.rate-value` monospace (`min-width: 40px; text-align: right`).
 
-### Media preview (ADR-0052)
+### Media preview (ADR-0052, extended to all 3 origins — see follow-up fix below)
 
 `.preview-section`: `display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px` — sits above `.segment-chip-list` inside the same Loop Segments `p-card`.
 
-`.preview-player` (video): `width: 100%; max-height: 240px; background: #000; border-radius: 4px` — capped height so a vertical/portrait video doesn't dominate the form; black background is the content's own letterboxing, not app chrome.
+`.preview-frame` (video kind and `youtube`, wraps `.preview-player`): `position: relative; width: 100%; max-width: 480px; aspect-ratio: 16 / 9; margin: 0 auto; background: #000; border-radius: 4px; overflow: hidden` — establishes a real, 16:9-locked box that Angular fully controls, centered in the card. **Fix, post-#406**: `new YT.Player()` replaces `#previewYoutubeContainer` with an `<iframe>` created by YouTube's own script, entirely outside Angular's rendering — that iframe never gets the auto-generated `_ngcontent` attribute view encapsulation relies on for scoping, so a normally-scoped rule targeting it directly silently never matched (confirmed: the iframe kept YouTube's raw 640×360 default while the old approach — `width: 100%; max-height: 240px` directly on `.preview-player` — stretched its box to an unrelated aspect ratio, leaving the video content shifted/cropped instead of centered). `.preview-frame` sidesteps this: it's a plain, always-Angular-rendered `<div>` with no competing intrinsic size, so `aspect-ratio` on it behaves predictably regardless of what ends up inside.
 
-`.preview-player-audio` (audio): `width: 100%` — the native audio control bar, no extra box/icon around it (unlike `looper-execution`'s hidden-controls audio placeholder — this player keeps its native controls, ADR-0052 decision 3, and a native audio bar is already self-explanatory).
+`::ng-deep .preview-frame .preview-player`: `position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain` — fills `.preview-frame` completely, for both the native `<video>` (properly scoped already, but the rule is written unscoped so the exact same declaration also reaches the youtube-replaced `<iframe>`) and the iframe case. `::ng-deep` is required only because of the iframe-replacement issue above; using it for the native case too avoids two near-duplicate rules.
+
+`.preview-player-audio` (audio): `width: 100%` — the native audio control bar, no extra box/icon around it (unlike `looper-execution`'s hidden-controls audio placeholder — this player keeps its native controls, ADR-0052 decision 3, and a native audio bar is already self-explanatory). Not wrapped in `.preview-frame` — there's no video frame to lock an aspect ratio on.
 
 `.preview-actions`: `display: flex; gap: 8px` — the two `p-button`s side by side.
 
@@ -540,13 +544,25 @@ Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per sec
   position: absolute;
   top: 2px;
   right: 2px;
-  width: 18px;
-  height: 18px;
+  width: 10px;
+  height: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   border-radius: 50%;
   background: transparent;
   color: var(--text-color-secondary);
   cursor: pointer;
+}
+/* transform: scale(), not font-size, controls the icon's visual size — a
+   browser's "minimum font size" accessibility setting clamps any
+   font-based size up to that minimum regardless of a smaller font-size we
+   ask for, but a transform is applied after text layout and isn't subject
+   to that clamp. Matches SpiderwalkDrill's .step-chip__remove exactly
+   (issue #391) — fixed post-#406 to stop looking heavier/bigger than it. */
+.segment-chip__remove i {
+  transform: scale(0.55);
 }
 .segment-chip__remove:hover {
   color: var(--danger-color);
@@ -605,11 +621,22 @@ Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per sec
   gap: 10px;
   margin-bottom: 20px;
 }
-.preview-player {
+.preview-frame {
+  position: relative;
   width: 100%;
-  max-height: 240px;
+  max-width: 480px;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
   background: #000;
   border-radius: 4px;
+  overflow: hidden;
+}
+::ng-deep .preview-frame .preview-player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .preview-player-audio {
   width: 100%;
