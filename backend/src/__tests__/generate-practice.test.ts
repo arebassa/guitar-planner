@@ -290,6 +290,89 @@ describe('GeneratePractice', () => {
     })
   })
 
+  it('computes the looper public url on an uploaded Media Source in the snapshot payload', async () => {
+    const looperExercise = {
+      ...pinnedExercise,
+      type: 'looper',
+      payload: {
+        version: 1,
+        mediaSource: {
+          origin: 'uploaded',
+          mediaKind: 'audio',
+          filePath: '/app/uploads/exercises/ex-pinned/riff.mp3',
+        },
+        segments: [{ label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }],
+      },
+    }
+    const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
+    const practiceRepo = makePracticeRepo({
+      findExerciseForPinning: vi.fn().mockResolvedValue(looperExercise),
+    })
+    const storage = {
+      uploadsRoot: '/app/uploads',
+      save: vi.fn(),
+      delete: vi.fn(),
+      buildPublicUrl: vi.fn((filePath: string) => filePath.replace('/app/uploads', '/uploads')),
+    }
+
+    await new GeneratePractice(
+      tmplRepo,
+      practiceRepo,
+      makeScoring(),
+      3,
+      undefined,
+      storage,
+    ).execute('tmpl-1', 1)
+
+    expect(storage.buildPublicUrl).toHaveBeenCalledWith('/app/uploads/exercises/ex-pinned/riff.mp3')
+    const created = createdArg(practiceRepo)
+    expect(created.plannedExercises[0].snapshotPayload).toEqual({
+      version: 1,
+      mediaSource: {
+        origin: 'uploaded',
+        mediaKind: 'audio',
+        filePath: '/app/uploads/exercises/ex-pinned/riff.mp3',
+        url: '/uploads/exercises/ex-pinned/riff.mp3',
+      },
+      segments: [{ label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }],
+    })
+  })
+
+  it('leaves an external_url/youtube looper Media Source untouched (already has a usable url)', async () => {
+    const looperExercise = {
+      ...pinnedExercise,
+      type: 'looper',
+      payload: {
+        version: 1,
+        mediaSource: { origin: 'external_url', mediaKind: 'audio', url: 'https://host/riff.mp3' },
+        segments: [{ label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }],
+      },
+    }
+    const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
+    const practiceRepo = makePracticeRepo({
+      findExerciseForPinning: vi.fn().mockResolvedValue(looperExercise),
+    })
+    const storage = {
+      uploadsRoot: '/app/uploads',
+      save: vi.fn(),
+      delete: vi.fn(),
+      buildPublicUrl: vi.fn(),
+    }
+
+    await new GeneratePractice(
+      tmplRepo,
+      practiceRepo,
+      makeScoring(),
+      3,
+      undefined,
+      storage,
+    ).execute('tmpl-1', 1)
+
+    expect(storage.buildPublicUrl).not.toHaveBeenCalled()
+    const created = createdArg(practiceRepo)
+    expect(created.plannedExercises[0].snapshotPayload).toEqual(looperExercise.payload)
+  })
+
   it('skips an archived pinned exercise without aborting generation', async () => {
     const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
     const practiceRepo = makePracticeRepo({

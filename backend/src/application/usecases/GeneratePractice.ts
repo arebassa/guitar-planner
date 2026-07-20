@@ -244,6 +244,23 @@ export class GeneratePractice {
       }
     }
 
+    // Same reasoning as guitar_pro above, but the filePath lives one level
+    // deeper on 'uploaded' Media Sources (see exercise.routes.ts's
+    // withLooperUrl) — external_url/youtube already carry a directly usable
+    // url, nothing to compute for those.
+    if (type === 'looper' && payload && this.storage) {
+      const mediaSource = payload['mediaSource'] as Record<string, unknown> | undefined
+      if (mediaSource?.['origin'] === 'uploaded') {
+        const filePath = mediaSource['filePath']
+        if (typeof filePath === 'string' && filePath) {
+          return {
+            ...payload,
+            mediaSource: { ...mediaSource, url: this.storage.buildPublicUrl(filePath) },
+          }
+        }
+      }
+    }
+
     return payload ?? undefined
   }
 }
