@@ -19,6 +19,8 @@ import { CategoryFilterNodeComponent } from './category-filter-node.component'
 import type { Exercise, ManualPriority } from '../../domain/exercise'
 import type { CategoryTreeNode } from '../../domain/category'
 
+const CATEGORIES_SECTION_COLLAPSED_KEY = 'exercises.categoriesSectionCollapsed'
+
 @Component({
   selector: 'app-exercises-page',
   standalone: true,
@@ -68,6 +70,27 @@ import type { CategoryTreeNode } from '../../domain/category'
         letter-spacing: 0.6px;
         color: var(--text-color-secondary);
         margin-bottom: 8px;
+      }
+
+      .filter-section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        cursor: pointer;
+      }
+
+      .filter-section-header .filter-section-title {
+        margin-bottom: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .section-chevron {
+        font-size: 11px;
+        color: var(--text-color-secondary);
+        flex-shrink: 0;
       }
 
       .filter-chips {
@@ -242,19 +265,44 @@ import type { CategoryTreeNode } from '../../domain/category'
         </div>
 
         <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.categories' | translate }}</span>
-          <div class="category-filter-tree">
-            @for (node of categoryTree(); track node.id) {
-              <app-category-filter-node
-                [node]="node"
-                [expanded]="categoryExpanded()"
-                [selectedId]="selectedCategoryId()"
-                [depth]="0"
-                (toggleExpand)="onCategoryToggleExpand($event)"
-                (selectCategory)="selectedCategoryId.set($event)"
-              />
-            }
+          <div
+            class="filter-section-header"
+            role="button"
+            tabindex="0"
+            [attr.aria-expanded]="!categoriesSectionCollapsed()"
+            (click)="onToggleCategoriesSection()"
+            (keydown.enter)="onToggleCategoriesSection()"
+          >
+            <span class="filter-section-title">
+              @if (categoriesSectionCollapsed() && selectedCategoryName()) {
+                {{
+                  'exercise.filter.categories_with_selection'
+                    | translate: { name: selectedCategoryName() }
+                }}
+              } @else {
+                {{ 'exercise.filter.categories' | translate }}
+              }
+            </span>
+            <i
+              class="pi section-chevron"
+              [class.pi-chevron-right]="categoriesSectionCollapsed()"
+              [class.pi-chevron-down]="!categoriesSectionCollapsed()"
+            ></i>
           </div>
+          @if (!categoriesSectionCollapsed()) {
+            <div class="category-filter-tree">
+              @for (node of categoryTree(); track node.id) {
+                <app-category-filter-node
+                  [node]="node"
+                  [expanded]="categoryExpanded()"
+                  [selectedId]="selectedCategoryId()"
+                  [depth]="0"
+                  (toggleExpand)="onCategoryToggleExpand($event)"
+                  (selectCategory)="selectedCategoryId.set($event)"
+                />
+              }
+            </div>
+          }
         </div>
 
         <div class="filter-section">
@@ -417,6 +465,9 @@ export class ExercisesPageComponent implements OnInit {
   readonly categoryTree = signal<CategoryTreeNode[]>([])
   readonly selectedCategoryId = signal<string | null>(null)
   readonly categoryExpanded = signal<Set<string>>(new Set())
+  readonly categoriesSectionCollapsed = signal<boolean>(
+    localStorage.getItem(CATEGORIES_SECTION_COLLAPSED_KEY) === 'true',
+  )
   readonly selectedDifficulties = signal<Set<number>>(new Set())
   readonly selectedTypes = signal<Set<string>>(new Set())
   readonly selectedPriorities = signal<Set<ManualPriority | null>>(new Set())
@@ -473,6 +524,20 @@ export class ExercisesPageComponent implements OnInit {
     }
     collect(this.categoryTree(), false)
     return result
+  })
+
+  readonly selectedCategoryName = computed<string | null>(() => {
+    const id = this.selectedCategoryId()
+    if (!id) return null
+    const find = (nodes: CategoryTreeNode[]): string | null => {
+      for (const node of nodes) {
+        if (node.id === id) return node.name
+        const found = find(node.children)
+        if (found) return found
+      }
+      return null
+    }
+    return find(this.categoryTree())
   })
 
   readonly filteredExercises = computed<Exercise[]>(() => {
@@ -538,6 +603,12 @@ export class ExercisesPageComponent implements OnInit {
     const next = new Set(this.categoryExpanded())
     next.has(id) ? next.delete(id) : next.add(id)
     this.categoryExpanded.set(next)
+  }
+
+  onToggleCategoriesSection(): void {
+    const next = !this.categoriesSectionCollapsed()
+    this.categoriesSectionCollapsed.set(next)
+    localStorage.setItem(CATEGORIES_SECTION_COLLAPSED_KEY, String(next))
   }
 
   onDifficultyToggle(d: number): void {
