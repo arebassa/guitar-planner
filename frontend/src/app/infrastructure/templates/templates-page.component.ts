@@ -1,11 +1,15 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
-import { TranslatePipe } from '@ngx-translate/core'
+import { HttpErrorResponse } from '@angular/common/http'
+import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { ToggleSwitch } from 'primeng/toggleswitch'
 import { InputText } from 'primeng/inputtext'
 import { Tooltip } from 'primeng/tooltip'
+import { Toast } from 'primeng/toast'
+import { ConfirmDialog } from 'primeng/confirmdialog'
+import { ConfirmationService, MessageService } from 'primeng/api'
 import { TemplateService } from '../../application/template.service'
 import { TemplateTableComponent } from './template-table.component'
 import { TemplateListComponent } from './template-list.component'
@@ -41,10 +45,13 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
     ToggleSwitch,
     InputText,
     Tooltip,
+    Toast,
+    ConfirmDialog,
     TemplateTableComponent,
     TemplateListComponent,
     TemplateDetailComponent,
   ],
+  providers: [ConfirmationService, MessageService],
   styles: [
     `
       .templates-layout {
@@ -209,6 +216,9 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
     `,
   ],
   template: `
+    <p-toast />
+    <p-confirmdialog />
+
     <div class="templates-layout">
       @if (!selected()) {
         <aside class="filter-panel">
@@ -317,7 +327,8 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
                 (selected)="selected.set($event)"
                 (editRequested)="onEdit($event)"
                 (duplicated)="onDuplicate($event)"
-                (archived)="onArchive($event)"
+                (archived)="confirmArchive($event)"
+                (deleted)="confirmDelete($event)"
               />
             } @else {
               <app-template-list
@@ -327,7 +338,8 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
                 (selected)="selected.set($event)"
                 (editRequested)="onEdit($event)"
                 (duplicated)="onDuplicate($event)"
-                (archived)="onArchive($event)"
+                (archived)="confirmArchive($event)"
+                (deleted)="confirmDelete($event)"
               />
             }
           </div>
@@ -339,7 +351,8 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
               (selected)="selected.set($event)"
               (editRequested)="onEdit($event)"
               (duplicated)="onDuplicate($event)"
-              (archived)="onArchive($event)"
+              (archived)="confirmArchive($event)"
+              (deleted)="confirmDelete($event)"
             />
           </div>
         }
@@ -350,6 +363,9 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
 export class TemplatesPageComponent implements OnInit {
   private readonly templateSvc = inject(TemplateService)
   private readonly router = inject(Router)
+  private readonly confirmationService = inject(ConfirmationService)
+  private readonly messageService = inject(MessageService)
+  private readonly t = inject(TranslateService)
 
   readonly durationBuckets = DURATION_BUCKETS
   readonly blockBuckets = BLOCK_BUCKETS
@@ -448,9 +464,57 @@ export class TemplatesPageComponent implements OnInit {
     await this.load()
   }
 
-  async onArchive(id: string): Promise<void> {
-    await this.templateSvc.archive(id)
-    await this.load()
+  confirmArchive(id: string): void {
+    const template = this.templates().find((t) => t.id === id)
+    if (!template) return
+    this.confirmationService.confirm({
+      header: this.t.instant('template.archive_confirm_header'),
+      message: this.t.instant('template.archive_confirm_message', { name: template.name }),
+      icon: 'pi pi-exclamation-triangle',
+      accept: async () => {
+        try {
+          await this.templateSvc.archive(id)
+          this.messageService.add({
+            severity: 'success',
+            summary: this.t.instant('template.archived_ok'),
+          })
+          await this.load()
+        } catch {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.t.instant('template.archive_error'),
+          })
+        }
+      },
+    })
+  }
+
+  confirmDelete(id: string): void {
+    const template = this.templates().find((t) => t.id === id)
+    if (!template) return
+    this.confirmationService.confirm({
+      header: this.t.instant('template.delete_confirm_header'),
+      message: this.t.instant('template.delete_confirm_message', { name: template.name }),
+      icon: 'pi pi-exclamation-triangle',
+      accept: async () => {
+        try {
+          await this.templateSvc.delete(id)
+          this.messageService.add({
+            severity: 'success',
+            summary: this.t.instant('template.deleted_ok'),
+          })
+          await this.load()
+        } catch (err) {
+          const blocked = err instanceof HttpErrorResponse && err.status === 409
+          this.messageService.add({
+            severity: 'error',
+            summary: blocked
+              ? this.t.instant('template.delete_blocked')
+              : this.t.instant('template.delete_error'),
+          })
+        }
+      },
+    })
   }
 
   private async load(): Promise<void> {

@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import type { CreateVariation } from '../../../application/usecases/CreateVariation.js'
 import type { UpdateVariation } from '../../../application/usecases/UpdateVariation.js'
 import type { ArchiveVariation } from '../../../application/usecases/ArchiveVariation.js'
+import type { DeleteVariation } from '../../../application/usecases/DeleteVariation.js'
 import type { GetVariations } from '../../../application/usecases/GetVariations.js'
 import type { GetVariation } from '../../../application/usecases/GetVariation.js'
 
@@ -9,6 +10,7 @@ export interface VariationUseCases {
   create: CreateVariation
   update: UpdateVariation
   archive: ArchiveVariation
+  delete: DeleteVariation
   getAll: GetVariations
   getOne: GetVariation
 }
@@ -95,6 +97,20 @@ export function registerVariationRoutes(app: FastifyInstance, useCases: Variatio
     async (request, reply) => {
       try {
         return await useCases.archive.execute(request.params.varId)
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error'
+        const status = (err as { status?: number }).status ?? 404
+        return reply.status(status).send({ error: msg })
+      }
+    },
+  )
+
+  app.delete<{ Params: { exerciseId: string; varId: string } }>(
+    '/exercises/:exerciseId/variations/:varId',
+    async (request, reply) => {
+      try {
+        await useCases.delete.execute(request.params.varId)
+        return reply.status(204).send()
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Unknown error'
         const status = (err as { status?: number }).status ?? 404

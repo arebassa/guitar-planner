@@ -135,6 +135,13 @@ import type { CategoryTreeNode } from '../../domain/category'
             [ariaLabel]="'category.archive' | translate"
             (onClick)="archiveRequested.emit(node())"
           />
+          <p-button
+            [text]="true"
+            severity="danger"
+            icon="pi pi-trash"
+            [ariaLabel]="'category.delete_btn' | translate"
+            (onClick)="deleteRequested.emit(node())"
+          />
         </div>
       </div>
 
@@ -148,6 +155,7 @@ import type { CategoryTreeNode } from '../../domain/category'
               (toggleExpand)="toggleExpand.emit($event)"
               (editRequested)="editRequested.emit($event)"
               (archiveRequested)="archiveRequested.emit($event)"
+              (deleteRequested)="deleteRequested.emit($event)"
             />
           }
         </div>
@@ -163,6 +171,7 @@ export class CategoryCardComponent {
   readonly toggleExpand = output<string>()
   readonly editRequested = output<string>()
   readonly archiveRequested = output<CategoryTreeNode>()
+  readonly deleteRequested = output<CategoryTreeNode>()
 
   readonly isExpanded = computed(() => this.expanded().has(this.node().id))
 }

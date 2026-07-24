@@ -108,6 +108,15 @@ import type { PracticeTemplate } from '../../domain/template'
                   (onClick)="archived.emit(t.id)"
                 />
               }
+              <p-button
+                [text]="true"
+                severity="danger"
+                icon="pi pi-trash"
+                [ariaLabel]="'template.delete_btn' | translate"
+                [pTooltip]="'template.delete_btn' | translate"
+                tooltipPosition="top"
+                (onClick)="deleted.emit(t.id)"
+              />
             </div>
           </td>
         </tr>
@@ -128,4 +137,5 @@ export class TemplateTableComponent {
   @Output() editRequested = new EventEmitter<PracticeTemplate>()
   @Output() duplicated = new EventEmitter<string>()
   @Output() archived = new EventEmitter<string>()
+  @Output() deleted = new EventEmitter<string>()
 }

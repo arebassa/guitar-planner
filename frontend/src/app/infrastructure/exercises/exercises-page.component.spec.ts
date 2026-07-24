@@ -2,8 +2,9 @@ import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslateService } from '@ngx-translate/core'
-import { MessageService } from 'primeng/api'
+import { ConfirmationService, MessageService } from 'primeng/api'
 import { ExercisesPageComponent } from './exercises-page.component'
 import { ExerciseService } from '../../application/exercise.service'
 import { CategoryService } from '../../application/category.service'
@@ -62,9 +63,11 @@ describe('ExercisesPageComponent', () => {
     getAll: Mock<() => Promise<Exercise[]>>
     archive: Mock<() => Promise<Exercise>>
     duplicate: Mock<() => Promise<Exercise>>
+    delete: Mock<() => Promise<void>>
   }
   let mockCatSvc: { getAll: Mock<() => Promise<CategoryTreeNode[]>> }
   let mockRouter: { navigate: Mock<() => Promise<boolean>> }
+  let mockConfirm: { confirm: Mock }
   let mockMessage: { add: Mock }
   let mockTranslate: { instant: Mock<(k: string, params?: Record<string, unknown>) => string> }
 
@@ -74,11 +77,13 @@ describe('ExercisesPageComponent', () => {
       getAll: vi.fn<() => Promise<Exercise[]>>().mockResolvedValue([EX]),
       archive: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
       duplicate: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     mockCatSvc = {
       getAll: vi.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT_NODE]),
     }
     mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockConfirm = { confirm: vi.fn() }
     mockMessage = { add: vi.fn() }
     mockTranslate = {
       instant: vi.fn<(k: string, params?: Record<string, unknown>) => string>((k) => k),
@@ -89,6 +94,7 @@ describe('ExercisesPageComponent', () => {
         { provide: ExerciseService, useValue: mockExSvc },
         { provide: CategoryService, useValue: mockCatSvc },
         { provide: Router, useValue: mockRouter },
+        { provide: ConfirmationService, useValue: mockConfirm },
         { provide: MessageService, useValue: mockMessage },
         { provide: TranslateService, useValue: mockTranslate },
       ],
@@ -155,13 +161,82 @@ describe('ExercisesPageComponent', () => {
     })
   })
 
-  describe('onArchive', () => {
-    it('calls archive with the id and reloads', async () => {
+  describe('confirmArchive', () => {
+    it('does nothing when the exercise id is not found', async () => {
+      await comp.ngOnInit()
+      comp.confirmArchive('missing')
+      expect(mockConfirm.confirm).not.toHaveBeenCalled()
+    })
+
+    it('calls confirmationService.confirm with the exercise name', async () => {
+      await comp.ngOnInit()
+      comp.confirmArchive('ex-1')
+      expect(mockConfirm.confirm).toHaveBeenCalled()
+      const call = mockConfirm.confirm.mock.calls[0][0] as { message: string }
+      expect(typeof call.message).toBe('string')
+    })
+
+    it('calls archive and reloads on accept', async () => {
       await comp.ngOnInit()
       mockExSvc.getAll.mockClear()
-      await comp.onArchive('ex-1')
+      comp.confirmArchive('ex-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
       expect(mockExSvc.archive).toHaveBeenCalledWith('ex-1')
       expect(mockExSvc.getAll).toHaveBeenCalled()
+      expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }))
+    })
+
+    it('adds an error toast when archive fails', async () => {
+      await comp.ngOnInit()
+      mockExSvc.archive.mockRejectedValueOnce(new Error('fail'))
+      comp.confirmArchive('ex-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+
+  describe('confirmDelete', () => {
+    it('does nothing when the exercise id is not found', async () => {
+      await comp.ngOnInit()
+      comp.confirmDelete('missing')
+      expect(mockConfirm.confirm).not.toHaveBeenCalled()
+    })
+
+    it('calls delete and reloads on accept', async () => {
+      await comp.ngOnInit()
+      mockExSvc.getAll.mockClear()
+      comp.confirmDelete('ex-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockExSvc.delete).toHaveBeenCalledWith('ex-1')
+      expect(mockExSvc.getAll).toHaveBeenCalled()
+      expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }))
+    })
+
+    it('shows the specific blocked message on a 409 error', async () => {
+      await comp.ngOnInit()
+      mockExSvc.delete.mockRejectedValueOnce(
+        new HttpErrorResponse({ status: 409, error: { error: 'has history' } }),
+      )
+      comp.confirmDelete('ex-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockMessage.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: 'exercise.delete_blocked' }),
+      )
+    })
+
+    it('shows the generic error message on a non-409 error', async () => {
+      await comp.ngOnInit()
+      mockExSvc.delete.mockRejectedValueOnce(new Error('network error'))
+      comp.confirmDelete('ex-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockMessage.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: 'exercise.delete_error' }),
+      )
     })
   })
 

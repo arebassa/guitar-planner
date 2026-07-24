@@ -218,6 +218,10 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     return this.toEntity(row as unknown as PrismaExercise)
   }
 
+  async delete(id: string): Promise<void> {
+    await this.prisma.exercise.delete({ where: { id } })
+  }
+
   async hasPendingPractices(id: string): Promise<boolean> {
     const count = await this.prisma.plannedExercise.count({
       where: {
@@ -226,6 +230,11 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         practice: { state: { in: ['pending', 'in_progress', 'paused'] } },
       },
     })
+    return count > 0
+  }
+
+  async hasAnyPracticeHistory(id: string): Promise<boolean> {
+    const count = await this.prisma.plannedExercise.count({ where: { exerciseId: id } })
     return count > 0
   }
 

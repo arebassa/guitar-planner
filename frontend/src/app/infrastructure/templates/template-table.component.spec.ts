@@ -79,13 +79,14 @@ describe('TemplateTableComponent', () => {
   it('hides edit/duplicate/archive actions for archived templates', () => {
     create([template({ archived: true })])
     const buttons = fixture.nativeElement.querySelectorAll('.template-table__actions button')
-    // Only the "view" action remains for archived templates.
-    expect(buttons.length).toBe(1)
+    // Only "view" and "delete" remain for archived templates — delete depends on
+    // practice history, not archived state (ADR-0053).
+    expect(buttons.length).toBe(2)
   })
 
-  it('shows all four actions for non-archived templates', () => {
+  it('shows all five actions for non-archived templates', () => {
     create([template({ archived: false })])
     const buttons = fixture.nativeElement.querySelectorAll('.template-table__actions button')
-    expect(buttons.length).toBe(4)
+    expect(buttons.length).toBe(5)
   })
 })

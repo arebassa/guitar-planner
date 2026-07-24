@@ -1,0 +1,81 @@
+import { describe, it, expect, vi } from 'vitest'
+import { DeleteExercise } from '../application/usecases/DeleteExercise.js'
+import type { ExerciseRepository } from '../domain/ports/exercise.repository.js'
+import type { Exercise } from '../domain/model/exercise.entity.js'
+
+function makeExercise(id = 'ex-1'): Exercise {
+  return {
+    id,
+    name: 'Test',
+    successCriteria: null,
+    difficulty: 3,
+    bpm: null,
+    instructions: null,
+    manualPriority: null,
+    maintenanceFrequency: null,
+    fixedDuration: false,
+    minDurationMinutes: null,
+    maxDurationMinutes: null,
+    targetDurationMinutes: null,
+    bpmProgressionStep: null,
+    favorite: false,
+    archived: false,
+    temporaryBlockUntil: null,
+    physicalIntensity: 3,
+    isWarmup: false,
+    type: 'free',
+    payload: { version: 1 },
+    url: null,
+    categories: [],
+    title: null,
+    artistComposer: null,
+    section: null,
+    pieceStatusKey: null,
+    currentBpm: null,
+    targetBpm: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }
+}
+
+function makeRepo(hasHistory: boolean): ExerciseRepository {
+  return {
+    findById: vi.fn(async () => makeExercise()),
+    findAll: vi.fn(async () => []),
+    create: vi.fn(),
+    update: vi.fn(),
+    archive: vi.fn(),
+    duplicate: vi.fn(),
+    delete: vi.fn(),
+    hasPendingPractices: vi.fn(async () => false),
+    hasAnyPracticeHistory: vi.fn(async () => hasHistory),
+    hasActiveChordProgressionReferencingPattern: vi.fn(async () => false),
+  }
+}
+
+describe('DeleteExercise', () => {
+  it('deletes the exercise when it has no practice history', async () => {
+    const repo = makeRepo(false)
+    const useCase = new DeleteExercise(repo)
+
+    await useCase.execute('ex-1')
+
+    expect(repo.delete).toHaveBeenCalledWith('ex-1')
+  })
+
+  it('throws a 409 when the exercise has practice history', async () => {
+    const repo = makeRepo(true)
+    const useCase = new DeleteExercise(repo)
+
+    await expect(useCase.execute('ex-1')).rejects.toMatchObject({ status: 409 })
+    expect(repo.delete).not.toHaveBeenCalled()
+  })
+
+  it('throws when exercise not found', async () => {
+    const repo = makeRepo(false)
+    repo.findById = vi.fn(async () => null)
+    const useCase = new DeleteExercise(repo)
+
+    await expect(useCase.execute('nonexistent')).rejects.toThrow('not found')
+  })
+})

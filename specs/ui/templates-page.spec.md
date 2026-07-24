@@ -26,6 +26,7 @@ Manages the library of Practice Templates: search, filter, view detail, create, 
 - `filteredTemplates = computed(() => ...)` — client-side filter of `templates()` by name (case-insensitive `includes`) **and** by duration/block buckets. Within a dimension, selected buckets combine with OR; across dimensions (name, duration, blocks) with AND — same convention as Exercises' filter chips.
 - `emptyMessageKey = computed(() => (searchQuery().trim() || hasActiveFilters()) ? 'template.empty_filtered' : 'template.empty')`
 - `templateSvc = inject(TemplateService)`, `router = inject(Router)`
+- `confirmationService = inject(ConfirmationService)`, `messageService = inject(MessageService)`, `t = inject(TranslateService)` — new (ADR-0053): this page had neither before; needed for the confirm+toast pattern on Archivar (fixed alongside, see Interactions) and the new Eliminar action. `providers: [ConfirmationService, MessageService]` added to the component, `<p-toast />` and `<p-confirmdialog />` added at the top of the template (same placement as `exercises-page.component.ts`/`categories-page.component.ts`).
 
 ## Duration and block-count buckets
 
@@ -47,6 +48,9 @@ Boundaries were chosen from observed seed data (durations 5/15/30/45/60, block c
 ## Template
 
 ```
+p-toast
+p-confirmdialog
+
 div.templates-layout                            // flex row: aside + main-area
   @if !selected()
     aside.filter-panel                           // ~240px, sticky, no border — matches Exercises
@@ -101,18 +105,18 @@ div.templates-layout                            // flex row: aside + main-area
           app-template-table
             [templates]: filteredTemplates()
             [emptyMessageKey]: emptyMessageKey()
-            (selected)/(editRequested)/(duplicated)/(archived) → same handlers as below
+            (selected)/(editRequested)/(duplicated)/(archived)/(deleted) → same handlers as below
         @else
           app-template-list layout="grid"
             [templates]: filteredTemplates()
             [emptyMessageKey]: emptyMessageKey()
-            (selected)/(editRequested)/(duplicated)/(archived) → same handlers
+            (selected)/(editRequested)/(duplicated)/(archived)/(deleted) → same handlers
 
       div.mobile-only         // display:block below 768px, display:none at/above
         app-template-list layout="stack"
           [templates]: filteredTemplates()
           [emptyMessageKey]: emptyMessageKey()
-          (selected)/(editRequested)/(duplicated)/(archived) → onEdit/onDuplicate/onArchive
+          (selected)/(editRequested)/(duplicated)/(archived)/(deleted) → onEdit/onDuplicate/confirmArchive/confirmDelete
 ```
 
 The header block (`.page-header` > `.header-text` with title + subtitle, "+" icon on the primary button) mirrors the local (component-scoped, not a shared class) pattern already used by `exercises-page.component.ts` and `library-chords-page.component.ts`. The filter panel (`aside.filter-panel`) is hidden while `selected()` is truthy — a list-level filter control doesn't apply to a single template's detail view.
@@ -123,13 +127,13 @@ The header block (`.page-header` > `.header-text` with title + subtitle, "+" ico
 
 - **File**: `frontend/src/app/infrastructure/templates/template-table.component.ts`
 - `@Input() templates: PracticeTemplate[]`, `@Input() emptyMessageKey = 'template.empty'`
-- `@Output()` `selected` / `editRequested` (emits the `PracticeTemplate`), `duplicated` / `archived` (emit the id string) — same four events as the pre-existing `app-template-list`, so the parent wires both identically.
+- `@Output()` `selected` / `editRequested` (emits the `PracticeTemplate`), `duplicated` / `archived` / `deleted` (emit the id string) — same events as the pre-existing `app-template-list`, so the parent wires both identically. `deleted` is new (ADR-0053).
 - `p-table` with `#header`/`#body` templates (see `practice-history.component.ts` for the reference pattern — explicit `<th>` header row, not the header-less table found and flagged in issue #344):
   - **Nombre** — sortable (`pSortableColumn="name"` + `p-sortIcon`), row click emits `selected`
   - **Duración** — `{{ t.totalDurationMinutes }} {{ 'template.minutes' | translate }}`
   - **Bloques** — `{{ t.blocks.length }}`
   - **Estado** — `p-tag`, `template.state.active` (severity `success`) / `template.state.archived` (severity `secondary`)
-  - **Acciones** — icon buttons (`pi-eye`/`pi-pencil`/`pi-copy`/`pi-inbox`, `[text]="true"`), each with **both** `[ariaLabel]` and `[pTooltip]` (unlike the pre-existing Exercises/Chords tables, which only set `ariaLabel` — no visible tooltip). Edit/duplicate/archive hidden for archived templates, `pi-eye` (view) always shown. Actions cell stops row-click propagation.
+  - **Acciones** — icon buttons (`pi-eye`/`pi-pencil`/`pi-copy`/`pi-inbox`/`pi-trash`, `[text]="true"`), each with **both** `[ariaLabel]` and `[pTooltip]` (unlike the pre-existing Exercises/Chords tables, which only set `ariaLabel` — no visible tooltip). Edit/duplicate/archive hidden for archived templates; `pi-eye` (view) and `pi-trash` (danger, `deleted.emit(t.id)`) are **always shown regardless of archived state** — deletion depends on whether the template was ever used in a Practice, not on whether it's archived (ADR-0053). `pi-trash` goes last, after the `@if (!t.archived)` block that wraps edit/duplicate/archive. Actions cell stops row-click propagation.
 - **Row styling** (follow-up fix): the header row keeps the standard `p-table` look (sortable columns, sort icon), but the body rows do **not** use PrimeNG's default striped/edge-to-edge table look — that visually clashed with the bordered-card row style used by every other list in the app (Exercises, Strumming patterns). Body rows are restyled via `::ng-deep` (see below) to render as individually bordered, rounded, gapped rows — same visual language as `.exercise-card`/`.pattern-card`, while keeping the real `<table>`/sortable-header semantics. `stripedRows` was removed.
   - **Note on piercing PrimeNG internals**: `:deep(...)` (the Vue-style function syntax) silently does **not** pierce view encapsulation in this Angular version — a rule written that way is accepted by the compiler but never matches anything, with no error. Use `::ng-deep` instead. This had already caused an earlier `cursor: pointer` rule to silently no-op before this fix.
 - Empty state (`templates.length === 0`): `.empty-state` with `{{ emptyMessageKey | translate }}`.
@@ -141,7 +145,7 @@ The header block (`.page-header` > `.header-text` with title + subtitle, "+" ico
 - **Card header** always shows a state `p-tag` (`template.state.active`/`template.state.archived`), not just when archived as before.
 - **Blocks list is no longer always visible.** A `p-button` `[text]="true"` toggle (`pi-chevron-down`/`pi-chevron-up`, label `template.blocks_expand`/`template.blocks_collapse`) sits where the tag row used to be; the `.blocks-row` of per-block tags only renders `@if (isExpanded(t.id))`.
 - `expandedIds = signal<ReadonlySet<string>>(new Set())`, private to the component — `isExpanded(id)`/`toggleExpanded(id)` track per-card state independently, not persisted (resets on reload, matching every other ephemeral UI-only toggle in this app).
-- **Actions are icon-only** (`pi-eye`/`pi-pencil`/`pi-copy`/`pi-inbox`, `[text]="true"`, both `[ariaLabel]` and `[pTooltip]`) — follow-up fix: these were originally labeled buttons (`[label]="'template.view' | translate"` etc.), which read as visually inconsistent once compared side-by-side against `TemplateTableComponent`'s icon actions and against every other card-row list in the app (`ExerciseListComponent`, the Strumming patterns list/grid cards), none of which use labeled action buttons at any breakpoint.
+- **Actions are icon-only** (`pi-eye`/`pi-pencil`/`pi-copy`/`pi-inbox`/`pi-trash`, `[text]="true"`, both `[ariaLabel]` and `[pTooltip]`) — follow-up fix: these were originally labeled buttons (`[label]="'template.view' | translate"` etc.), which read as visually inconsistent once compared side-by-side against `TemplateTableComponent`'s icon actions and against every other card-row list in the app (`ExerciseListComponent`, the Strumming patterns list/grid cards), none of which use labeled action buttons at any breakpoint. `pi-trash` (danger, `deleted.emit(t.id)`, new output — ADR-0053) is always shown, placed after the `@if (!t.archived)` block, same reasoning as `TemplateTableComponent`.
 - `layout` toggles a `.template-stack--grid` class (`[class.template-stack--grid]="layout === 'grid'"`) on the wrapping `.template-stack` div: `display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;` vs the default `display: flex; flex-direction: column;`. Same card markup either way — reused verbatim rather than a bespoke desktop grid-card design (per the #345 follow-up decision).
 - **Bottom-aligned actions in grid mode** (follow-up fix): in a grid row, sibling cards can have different content heights (name wraps to two lines, blocks expanded vs not), which left the icon-action rows at inconsistent vertical positions across a row. Fixed with `.template-stack--grid .card { display: flex; flex-direction: column; height: 100%; }` (lets each card stretch to CSS Grid's default per-row height) plus `.template-actions { margin-top: auto; }` (pushes the actions row to the bottom of that stretched card, regardless of what's above it). Both rules are inert in `stack` mode: `.card` there isn't a flex container, so `margin-top: auto` has no effect outside a flex/grid context.
 - **Testing note**: an `@Input()` mutated directly on an already-rendered fixture (`comp.layout = 'grid'; fixture.detectChanges()`) does **not** reflect in the DOM in this Angular version — use `fixture.componentRef.setInput('layout', 'grid')` instead. See the project memory on this if it resurfaces elsewhere.
@@ -151,11 +155,24 @@ The header block (`.page-header` > `.header-text` with title + subtitle, "+" ico
 - **createTemplate()**: `router.navigate(['/templates/new'])`
 - **onEdit(template)**: `router.navigate(['/templates', template.id, 'edit'])`
 - **onDuplicate(id)**: `templateSvc.duplicate(id)` → reload
-- **onArchive(id)**: `templateSvc.archive(id)` → reload — **no confirmation dialog**, matching the existing (pre-this-issue) behavior on both this page and Exercises' own archive action; DESIGN.md's confirmation-pattern section names archiving as an example needing `p-confirmdialog`, but neither page actually implements it today. Out of scope for issue #345 — flag separately if this inconsistency should be fixed app-wide.
+- **confirmArchive(id)**: (ADR-0053 — replaces the old `onArchive`, which fired immediately with no confirmation or toast) busca la plantilla en `templates()` por `id` (si no existe, no hace nada). `confirmationService.confirm({ header: t.instant('template.archive_confirm_header'), message: t.instant('template.archive_confirm_message', { name: template.name }), icon: 'pi pi-exclamation-triangle', accept: ... })`. En `accept`: `await templateSvc.archive(id)` → `messageService.add({ severity: 'success', summary: t.instant('template.archived_ok') })` → reload. En `catch`: `messageService.add({ severity: 'error', summary: t.instant('template.archive_error') })`. Same pattern as `categories-page.component.ts`'s `onArchive`, now applied consistently across Exercises/Categories/Templates.
+- **confirmDelete(id)**: busca la plantilla en `templates()` por `id` (si no existe, no hace nada). `confirmationService.confirm({ header: t.instant('template.delete_confirm_header'), message: t.instant('template.delete_confirm_message', { name: template.name }), icon: 'pi pi-exclamation-triangle', accept: ... })`. En `accept`: `await templateSvc.delete(id)` → `messageService.add({ severity: 'success', summary: t.instant('template.deleted_ok') })` → reload. En `catch (err)`: si `err instanceof HttpErrorResponse && err.status === 409` (el backend rechaza el borrado porque la plantilla tiene al menos una Practice generada — ADR-0053), `messageService.add({ severity: 'error', summary: t.instant('template.delete_blocked') })`; en cualquier otro error, `messageService.add({ severity: 'error', summary: t.instant('template.delete_error') })`. Requiere importar `HttpErrorResponse` de `@angular/common/http`. Único motivo de bloqueo posible (a diferencia de Category) — no hace falta un array de `codes`, basta con el status 409, igual que Exercise.
 - **toggleArchived()**: mirrors `showArchivedVal` into `showArchived`, reloads via `getAll(includeArchived)`
 - **toggleViewMode()**: flips `viewMode` between `'table'` and `'grid'`
 - **onDurationBucketToggle(id)** / **onBlockBucketToggle(id)**: toggle membership of `id` in the respective `Set` signal
 - **clearFilters()**: resets both bucket signals to empty sets (does not touch `searchQuery` or `showArchived`)
+
+## TemplateService addition
+
+`TemplateService.delete(id: string): Promise<void>` — nuevo método, mismo estilo que `archive()`/`duplicate()`:
+
+```typescript
+delete(id: string): Promise<void> {
+  return firstValueFrom(this.http.delete<void>(`/templates/${id}`))
+}
+```
+
+Backend: `DELETE /templates/:id`. El use case `DeleteTemplate` sigue el mismo patrón que `ArchiveTemplate`/`DeleteExercise`: busca la plantilla, comprueba si tiene alguna `Practice` generada (`Practice.templateId`, cualquier estado, no solo pendiente — nuevo método de puerto, ej. `TemplateRepository.hasAnyPractice(id)`) y si la tiene lanza `Object.assign(new Error('Cannot delete: template has generated practices'), { status: 409 })`; si no, borra la fila. Un único motivo de bloqueo posible, así que la ruta responde `{ error: msg }` (sin `codes` — a diferencia de Category, que sí necesita distinguir varios motivos simultáneos). Ver ADR-0053.
 
 ## CSS classes
 
@@ -267,32 +284,44 @@ The header block (`.page-header` > `.header-text` with title + subtitle, "+" ico
 
 ## i18n keys
 
-| Key                               | Spanish                                          |
-| --------------------------------- | ------------------------------------------------ |
-| `template.search_placeholder`     | Buscar plantilla...                              |
-| `template.empty_filtered`         | No hay plantillas que coincidan con los filtros. |
-| `template.view_grid`              | Ver como cuadrícula                              |
-| `template.view_table`             | Ver como tabla                                   |
-| `template.state.active`           | Activa                                           |
-| `template.state.archived`         | Archivada                                        |
-| `template.col.name`               | Nombre                                           |
-| `template.col.duration`           | Duración                                         |
-| `template.col.blocks`             | Bloques                                          |
-| `template.col.state`              | Estado                                           |
-| `template.col.actions`            | Acciones                                         |
-| `template.blocks_expand`          | Ver bloques                                      |
-| `template.blocks_collapse`        | Ocultar bloques                                  |
-| `template.filter.clear`           | Limpiar filtros                                  |
-| `template.filter.duration`        | Duración                                         |
-| `template.filter.duration_short`  | < 30 min                                         |
-| `template.filter.duration_medium` | 30-60 min                                        |
-| `template.filter.duration_long`   | > 60 min                                         |
-| `template.filter.blocks`          | Nº de bloques                                    |
-| `template.filter.blocks_few`      | 1-3 bloques                                      |
-| `template.filter.blocks_some`     | 4-6 bloques                                      |
-| `template.filter.blocks_many`     | 7+ bloques                                       |
+| Key                                | Spanish                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| `template.search_placeholder`      | Buscar plantilla...                                                              |
+| `template.empty_filtered`          | No hay plantillas que coincidan con los filtros.                                 |
+| `template.view_grid`               | Ver como cuadrícula                                                              |
+| `template.view_table`              | Ver como tabla                                                                   |
+| `template.state.active`            | Activa                                                                           |
+| `template.state.archived`          | Archivada                                                                        |
+| `template.col.name`                | Nombre                                                                           |
+| `template.col.duration`            | Duración                                                                         |
+| `template.col.blocks`              | Bloques                                                                          |
+| `template.col.state`               | Estado                                                                           |
+| `template.col.actions`             | Acciones                                                                         |
+| `template.blocks_expand`           | Ver bloques                                                                      |
+| `template.blocks_collapse`         | Ocultar bloques                                                                  |
+| `template.filter.clear`            | Limpiar filtros                                                                  |
+| `template.filter.duration`         | Duración                                                                         |
+| `template.filter.duration_short`   | < 30 min                                                                         |
+| `template.filter.duration_medium`  | 30-60 min                                                                        |
+| `template.filter.duration_long`    | > 60 min                                                                         |
+| `template.filter.blocks`           | Nº de bloques                                                                    |
+| `template.filter.blocks_few`       | 1-3 bloques                                                                      |
+| `template.filter.blocks_some`      | 4-6 bloques                                                                      |
+| `template.filter.blocks_many`      | 7+ bloques                                                                       |
+| `template.delete_btn`              | Eliminar                                                                         |
+| `template.archive_confirm_header`  | Archivar plantilla                                                               |
+| `template.archive_confirm_message` | ¿Archivar «{{name}}»?                                                            |
+| `template.archived_ok`             | Plantilla archivada                                                              |
+| `template.archive_error`           | Error al archivar la plantilla                                                   |
+| `template.delete_confirm_header`   | Eliminar plantilla                                                               |
+| `template.delete_confirm_message`  | ¿Eliminar «{{name}}»? Esta acción no se puede deshacer.                          |
+| `template.deleted_ok`              | Plantilla eliminada                                                              |
+| `template.delete_error`            | Error al eliminar la plantilla                                                   |
+| `template.delete_blocked`          | No se puede eliminar: se ha usado en una o más prácticas. Archívala en su lugar. |
 
 The standalone `template.archived` key ("archivada", lowercase, used only as a bare tag value before this change) was removed — superseded by `template.state.archived`/`template.state.active`, used consistently by both the table and the card list.
+
+Claves ya existentes reutilizadas (no añadir): `template.view`, `template.edit_btn`, `template.duplicate`, `template.archive`.
 
 ## Validation
 

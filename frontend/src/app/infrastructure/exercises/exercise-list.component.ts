@@ -138,6 +138,13 @@ import type { Exercise } from '../../domain/exercise'
                   (onClick)="archived.emit(ex.id)"
                 />
               }
+              <p-button
+                [text]="true"
+                severity="danger"
+                icon="pi pi-trash"
+                [ariaLabel]="'exercise.delete_btn' | translate"
+                (onClick)="deleted.emit(ex.id)"
+              />
             </div>
           </div>
         </div>
@@ -151,4 +158,5 @@ export class ExerciseListComponent {
   @Output() editRequested = new EventEmitter<Exercise>()
   @Output() archived = new EventEmitter<string>()
   @Output() duplicated = new EventEmitter<string>()
+  @Output() deleted = new EventEmitter<string>()
 }

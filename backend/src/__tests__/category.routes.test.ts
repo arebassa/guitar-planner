@@ -7,6 +7,7 @@ import { DatabaseCategoryAdapter } from '../infrastructure/adapters/category/dat
 import { CreateCategory } from '../application/usecases/CreateCategory.js'
 import { UpdateCategory } from '../application/usecases/UpdateCategory.js'
 import { ArchiveCategory } from '../application/usecases/ArchiveCategory.js'
+import { DeleteCategory } from '../application/usecases/DeleteCategory.js'
 import { GetCategories } from '../application/usecases/GetCategories.js'
 
 let prisma: PrismaClient | null = null
@@ -28,12 +29,16 @@ describe('Category routes (integration)', () => {
   const p = prisma
 
   beforeAll(async () => {
+    await p.block.deleteMany()
+    await p.practiceTemplate.deleteMany()
     await p.exerciseCategory.deleteMany()
     await p.exercise.deleteMany()
     await p.category.deleteMany()
   })
 
   afterAll(async () => {
+    await p.block.deleteMany()
+    await p.practiceTemplate.deleteMany()
     await p.exerciseCategory.deleteMany()
     await p.exercise.deleteMany()
     await p.category.deleteMany()
@@ -47,6 +52,7 @@ describe('Category routes (integration)', () => {
       create: new CreateCategory(repo),
       update: new UpdateCategory(repo),
       archive: new ArchiveCategory(repo),
+      delete: new DeleteCategory(repo),
       getAll: new GetCategories(repo),
     })
     return app
@@ -146,6 +152,87 @@ describe('Category routes (integration)', () => {
     const res = await app.inject({ method: 'GET', url: '/categories?includeArchived=true' })
     const tree = res.json()
     expect(tree.some((c: { archived: boolean }) => c.archived)).toBe(true)
+  })
+
+  it('DELETE /categories/:id deletes a category with none of the 3 conditions', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/categories',
+      payload: { name: 'To Delete', type: 'exercise', parentId: null },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({ method: 'DELETE', url: `/categories/${id}` })
+    expect(res.statusCode).toBe(204)
+
+    const stillThere = await p.category.findUnique({ where: { id } })
+    expect(stillThere).toBeNull()
+  })
+
+  it('DELETE /categories/:id returns 409 with has_tagged_exercises when an exercise is tagged', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/categories',
+      payload: { name: 'Tagged', type: 'exercise', parentId: null },
+    })
+    const { id } = created.json()
+    await p.exercise.create({
+      data: { name: 'Ex', difficulty: 1, categories: { create: { categoryId: id } } },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/categories/${id}` })
+    expect(res.statusCode).toBe(409)
+    expect(res.json().codes).toEqual(['has_tagged_exercises'])
+  })
+
+  it('DELETE /categories/:id returns 409 with has_child_categories when it has a subcategory', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/categories',
+      payload: { name: 'Parent', type: 'exercise', parentId: null },
+    })
+    const { id } = created.json()
+    await app.inject({
+      method: 'POST',
+      url: '/categories',
+      payload: { name: 'Child', type: 'exercise', parentId: id },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/categories/${id}` })
+    expect(res.statusCode).toBe(409)
+    expect(res.json().codes).toEqual(['has_child_categories'])
+  })
+
+  it('DELETE /categories/:id returns 409 with all applicable codes when multiple conditions apply', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/categories',
+      payload: { name: 'Multi-blocked', type: 'exercise', parentId: null },
+    })
+    const { id } = created.json()
+    await p.exercise.create({
+      data: { name: 'Ex2', difficulty: 1, categories: { create: { categoryId: id } } },
+    })
+    const template = await p.practiceTemplate.create({
+      data: { name: 'Tpl', totalDurationMinutes: 30 },
+    })
+    await p.block.create({
+      data: {
+        templateId: template.id,
+        categoryId: id,
+        minExercises: 1,
+        maxExercises: 3,
+        order: 0,
+      },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/categories/${id}` })
+    expect(res.statusCode).toBe(409)
+    expect(res.json().codes).toEqual(['has_tagged_exercises', 'has_blocks'])
   })
 
   it('PATCH /categories/:id returns 422 when parentId creates a cycle', async () => {

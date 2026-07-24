@@ -165,6 +165,10 @@ _Avoid_: Starred, bookmarked.
 A soft-delete state applied to Exercises, Variations, Categories, or Practice Templates. Archived entities do not appear by default in new Practices but are preserved for history and statistics. Can be reactivated. An Exercise or Variation cannot be archived if a pending Practice contains it.
 _Avoid_: Deletion, hiding.
 
+**Deletion**:
+A permanent, irreversible row removal of an Exercise, Variation, Category, or Practice Template — distinct from Archiving, which is reversible and always available. Only permitted when the entity has never appeared in any Practice, pending or historical: for Category this additionally requires no Exercises tagged with it and no child Categories. Available regardless of whether the entity is currently archived. Attempting to delete an ineligible entity fails with a specific reason (e.g. "still has assigned Exercises"), not a generic error. See ADR-0053.
+_Avoid_: Archiving (the reversible, always-available action — see above), Remove, Purge.
+
 **Onboarding**:
 The initial setup process that collects the user's general level, musical styles of interest, main goals, usual practice time, and desired weekly practice frequency. Used to propose Initial Content.
 _Avoid_: Setup wizard, configuration.
