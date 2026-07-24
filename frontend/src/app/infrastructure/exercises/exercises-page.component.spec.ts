@@ -69,6 +69,7 @@ describe('ExercisesPageComponent', () => {
   let mockTranslate: { instant: Mock<(k: string) => string> }
 
   beforeEach(() => {
+    localStorage.clear()
     mockExSvc = {
       getAll: vi.fn<() => Promise<Exercise[]>>().mockResolvedValue([EX]),
       archive: vi.fn<() => Promise<Exercise>>().mockResolvedValue(EX),
@@ -182,6 +183,81 @@ describe('ExercisesPageComponent', () => {
       comp.onCategoryToggleExpand('cat-1')
       comp.onCategoryToggleExpand('cat-1')
       expect(comp.categoryExpanded().has('cat-1')).toBe(false)
+    })
+  })
+
+  describe('categoriesSectionCollapsed', () => {
+    it('defaults to expanded (false) when localStorage has no stored value', () => {
+      expect(comp.categoriesSectionCollapsed()).toBe(false)
+    })
+
+    it('initializes from a stored localStorage value', () => {
+      localStorage.setItem('exercises.categoriesSectionCollapsed', 'true')
+      const env = TestBed.inject(EnvironmentInjector)
+      const reloaded = runInInjectionContext(env, () => new ExercisesPageComponent())
+      expect(reloaded.categoriesSectionCollapsed()).toBe(true)
+    })
+  })
+
+  describe('onToggleCategoriesSection', () => {
+    it('flips categoriesSectionCollapsed and persists it to localStorage', () => {
+      comp.onToggleCategoriesSection()
+      expect(comp.categoriesSectionCollapsed()).toBe(true)
+      expect(localStorage.getItem('exercises.categoriesSectionCollapsed')).toBe('true')
+
+      comp.onToggleCategoriesSection()
+      expect(comp.categoriesSectionCollapsed()).toBe(false)
+      expect(localStorage.getItem('exercises.categoriesSectionCollapsed')).toBe('false')
+    })
+
+    it('does not affect selectedCategoryId or categoryExpanded', () => {
+      comp.selectedCategoryId.set('cat-1')
+      comp.onCategoryToggleExpand('cat-1')
+
+      comp.onToggleCategoriesSection()
+
+      expect(comp.selectedCategoryId()).toBe('cat-1')
+      expect(comp.categoryExpanded().has('cat-1')).toBe(true)
+    })
+  })
+
+  describe('selectedCategoryName', () => {
+    it('is null when no category is selected', () => {
+      expect(comp.selectedCategoryName()).toBeNull()
+    })
+
+    it('returns the name of the selected top-level category', () => {
+      comp.categoryTree.set([CAT_NODE])
+      comp.selectedCategoryId.set('cat-1')
+      expect(comp.selectedCategoryName()).toBe('Técnica')
+    })
+
+    it('finds the selected category name inside nested children', () => {
+      const child: CategoryTreeNode = {
+        id: 'child-1',
+        name: 'Escalas',
+        type: 'exercise',
+        archived: false,
+        exerciseCount: 0,
+        children: [],
+        parentId: 'parent-1',
+        createdAt: '',
+        updatedAt: '',
+      }
+      const parent: CategoryTreeNode = {
+        id: 'parent-1',
+        name: 'Técnica',
+        type: 'exercise',
+        archived: false,
+        exerciseCount: 0,
+        children: [child],
+        parentId: null,
+        createdAt: '',
+        updatedAt: '',
+      }
+      comp.categoryTree.set([parent])
+      comp.selectedCategoryId.set('child-1')
+      expect(comp.selectedCategoryName()).toBe('Escalas')
     })
   })
 

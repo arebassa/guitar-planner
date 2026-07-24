@@ -46,3 +46,54 @@ test('the sidebar type filter includes Looper and filters the list down to it', 
     await archiveCategory(category.id)
   }
 })
+
+test('the Categories filter section collapses, shows the active category when collapsed, and stays collapsed on reload', async ({
+  page,
+}) => {
+  const suffix = Date.now()
+  const category = await createCategory(`E2E collapse category ${suffix}`)
+  const exerciseName = `E2E collapse exercise ${suffix}`
+  const exercise = await createExercise({
+    name: exerciseName,
+    type: 'free',
+    categoryIds: [category.id],
+  })
+
+  // role=button + substring name (not getByText/exact) to disambiguate from the top nav's own
+  // "Categorías" menu item, and to keep matching the same header element across its two label
+  // states ("Categorías" / "Categorías: <name>") — toHaveText below checks the exact label.
+  const header = page.getByRole('button', { name: 'Categorías', exact: false })
+  const categoryNode = page.getByText(category.name, { exact: true })
+
+  try {
+    await page.goto('/exercises')
+
+    // Expanded by default: header is generic and the tree is visible
+    await expect(header).toBeVisible()
+    await expect(header).toHaveAttribute('aria-expanded', 'true')
+    await expect(header).toHaveText('Categorías')
+    await expect(categoryNode).toBeVisible()
+
+    // Selecting a category does not collapse the section
+    await categoryNode.click()
+    await expect(header).toHaveText('Categorías')
+
+    // Collapsing hides the tree and, since a category is active, shows its name in the header
+    await header.click()
+    await expect(categoryNode).toHaveCount(0)
+    await expect(header).toHaveText(`Categorías: ${category.name}`)
+    await expect(header).toHaveAttribute('aria-expanded', 'false')
+
+    // Collapsed state persists across reloads; the category selection itself does not
+    await page.reload()
+    await expect(categoryNode).toHaveCount(0)
+    await expect(header).toHaveText('Categorías')
+
+    // Expanding again reveals the tree
+    await header.click()
+    await expect(categoryNode).toBeVisible()
+  } finally {
+    await archiveExercise(exercise.id)
+    await archiveCategory(category.id)
+  }
+})

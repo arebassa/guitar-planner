@@ -21,6 +21,7 @@ Página de biblioteca de ejercicios con panel lateral de filtros (categoría, di
 - `categoryTree = signal<CategoryTreeNode[]>([])` — árbol de categorías para el filtro
 - `selectedCategoryId = signal<string | null>(null)` — nodo seleccionado en el árbol (null = todas)
 - `categoryExpanded = signal<Set<string>>(new Set())` — nodos del árbol de categorías expandidos
+- `categoriesSectionCollapsed = signal<boolean>(localStorage.getItem('exercises.categoriesSectionCollapsed') === 'true')` — si la sección "Categorías" del panel de filtros está plegada. Inicializado desde `localStorage`; `false` (expandida) cuando la clave no existe o tiene cualquier otro valor.
 - `selectedDifficulties = signal<Set<number>>(new Set())` — dificultades marcadas (vacío = todas)
 - `selectedTypes = signal<Set<string>>(new Set())` — tipos marcados (vacío = todos)
 - `selectedPriorities = signal<Set<string | null>>(new Set())` — prioridades marcadas (vacío = todas)
@@ -84,6 +85,26 @@ filteredExercises = computed<Exercise[]>(() => {
   })
 })
 ```
+
+### selectedCategoryName (computed)
+
+```typescript
+selectedCategoryName = computed<string | null>(() => {
+  const id = this.selectedCategoryId()
+  if (!id) return null
+  const find = (nodes: CategoryTreeNode[]): string | null => {
+    for (const node of nodes) {
+      if (node.id === id) return node.name
+      const found = find(node.children)
+      if (found) return found
+    }
+    return null
+  }
+  return find(this.categoryTree())
+})
+```
+
+Usado para mostrar el nombre de la categoría activa en el título de la sección "Categorías" cuando está plegada.
 
 ### hasActiveFilters (computed)
 
@@ -155,16 +176,28 @@ div.exercises-layout
         {{ 'exercise.filter.clear' | translate }}
 
     div.filter-section
-      span.filter-section-title: {{ 'exercise.filter.categories' | translate }}
-      div.category-filter-tree
-        @for node of categoryTree(); track node.id
-          app-category-filter-node
-            [node]: node
-            [expanded]: categoryExpanded()
-            [selectedId]: selectedCategoryId()
-            [depth]: 0
-            (toggleExpand): onCategoryToggleExpand($event)
-            (selectCategory): selectedCategoryId.set($event)
+      div.filter-section-header role="button" tabindex="0"
+        [attr.aria-expanded]: !categoriesSectionCollapsed()
+        (click): onToggleCategoriesSection()
+        (keydown.enter): onToggleCategoriesSection()
+        span.filter-section-title
+          @if categoriesSectionCollapsed() && selectedCategoryName()
+            {{ 'exercise.filter.categories_with_selection' | translate: { name: selectedCategoryName() } }}
+          @else
+            {{ 'exercise.filter.categories' | translate }}
+        i.pi.section-chevron
+          [class.pi-chevron-right]: categoriesSectionCollapsed()
+          [class.pi-chevron-down]: !categoriesSectionCollapsed()
+      @if !categoriesSectionCollapsed()
+        div.category-filter-tree
+          @for node of categoryTree(); track node.id
+            app-category-filter-node
+              [node]: node
+              [expanded]: categoryExpanded()
+              [selectedId]: selectedCategoryId()
+              [depth]: 0
+              (toggleExpand): onCategoryToggleExpand($event)
+              (selectCategory): selectedCategoryId.set($event)
 
     div.filter-section
       span.filter-section-title: {{ 'exercise.filter.difficulty' | translate }}
@@ -343,6 +376,7 @@ div.card-list
 - **onArchive(id)**: `await exerciseService.archive(id)` → `allExercises.set(await exerciseService.getAll({}))`
 - **onDuplicate(id)**: `await exerciseService.duplicate(id)` → `allExercises.set(await exerciseService.getAll({}))`
 - **onCategoryToggleExpand(id)**: crea `new Set(categoryExpanded())`; si contiene id lo elimina, si no lo añade; `categoryExpanded.set(newSet)`
+- **onToggleCategoriesSection()**: `const next = !categoriesSectionCollapsed()` → `categoriesSectionCollapsed.set(next)` → `localStorage.setItem('exercises.categoriesSectionCollapsed', String(next))`. No afecta a `selectedCategoryId` ni a `categoryExpanded` — el filtro activo y el estado de expansión de los nodos del árbol se conservan mientras la sección está plegada.
 - **onDifficultyToggle(d)**: crea `new Set(selectedDifficulties())`; si contiene d lo elimina, si no lo añade; `selectedDifficulties.set(newSet)`. Vinculado al `(click)` del chip de dificultad.
 - **onTypeToggle(t)**: mismo patrón con `selectedTypes`. Vinculado al `(click)` del chip de tipo.
 - **onPriorityToggle(p)**: mismo patrón con `selectedPriorities`. Vinculado al `(click)` del chip de prioridad.
@@ -429,6 +463,27 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
   letter-spacing: 0.6px;
   color: var(--text-color-secondary);
   margin-bottom: 8px;
+}
+
+.filter-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.filter-section-header .filter-section-title {
+  margin-bottom: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-chevron {
+  font-size: 11px;
+  color: var(--text-color-secondary);
+  flex-shrink: 0;
 }
 
 .filter-chips {
@@ -715,19 +770,20 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
 
 ## i18n keys
 
-| Key                           | Spanish                              |
-| ----------------------------- | ------------------------------------ |
-| `exercise.subtitle`           | Gestiona tu biblioteca de ejercicios |
-| `exercise.search_placeholder` | Buscar ejercicio...                  |
-| `exercise.empty_filtered`     | No hay ejercicios con estos filtros. |
-| `exercise.list_load_error`    | Error al cargar los ejercicios       |
-| `exercise.filter.clear`       | Limpiar filtros                      |
-| `exercise.filter.categories`  | Categorías                           |
-| `exercise.filter.difficulty`  | Dificultad                           |
-| `exercise.filter.type`        | Tipo                                 |
-| `exercise.filter.priority`    | Prioridad                            |
-| `exercise.filter.intensity`   | Intensidad física                    |
-| `exercise.filter.warmup_only` | Solo calentamiento                   |
+| Key                                         | Spanish                              |
+| ------------------------------------------- | ------------------------------------ |
+| `exercise.subtitle`                         | Gestiona tu biblioteca de ejercicios |
+| `exercise.search_placeholder`               | Buscar ejercicio...                  |
+| `exercise.empty_filtered`                   | No hay ejercicios con estos filtros. |
+| `exercise.list_load_error`                  | Error al cargar los ejercicios       |
+| `exercise.filter.clear`                     | Limpiar filtros                      |
+| `exercise.filter.categories`                | Categorías                           |
+| `exercise.filter.categories_with_selection` | Categorías: {{name}}                 |
+| `exercise.filter.difficulty`                | Dificultad                           |
+| `exercise.filter.type`                      | Tipo                                 |
+| `exercise.filter.priority`                  | Prioridad                            |
+| `exercise.filter.intensity`                 | Intensidad física                    |
+| `exercise.filter.warmup_only`               | Solo calentamiento                   |
 
 Claves ya existentes reutilizadas (no añadir): `exercise.title`, `exercise.add`, `exercise.show_archived`, `exercise.only_favorites`, `exercise.empty`, `exercise.type_*`, `exercise.priority_*`, `exercise.detail`, `exercise.edit_btn`, `exercise.duplicate`, `exercise.archive`.
 
