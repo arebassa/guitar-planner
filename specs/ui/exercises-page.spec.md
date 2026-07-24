@@ -9,6 +9,7 @@
 - **Sub-components modified**:
   - `ExerciseListComponent` — `exercises/exercise-list.component.ts` (reescrito a estilo tarjeta)
   - `CategoryFilterNodeComponent` (NUEVO) — `exercises/category-filter-node.component.ts`
+  - `FilterSectionHeaderComponent` (NUEVO) — `exercises/filter-section-header.component.ts`
 
 ## Purpose
 
@@ -21,7 +22,7 @@ Página de biblioteca de ejercicios con panel lateral de filtros (categoría, di
 - `categoryTree = signal<CategoryTreeNode[]>([])` — árbol de categorías para el filtro
 - `selectedCategoryId = signal<string | null>(null)` — nodo seleccionado en el árbol (null = todas)
 - `categoryExpanded = signal<Set<string>>(new Set())` — nodos del árbol de categorías expandidos
-- `categoriesSectionCollapsed = signal<boolean>(localStorage.getItem('exercises.categoriesSectionCollapsed') === 'true')` — si la sección "Categorías" del panel de filtros está plegada. Inicializado desde `localStorage`; `false` (expandida) cuando la clave no existe o tiene cualquier otro valor.
+- `collapsedSections = signal<Set<string>>(new Set(JSON.parse(localStorage.getItem('exercises.collapsedFilterSections') ?? '[]')))` — claves de las secciones del panel de filtros que están plegadas. Claves válidas: `'categories'`, `'difficulty'`, `'type'`, `'priority'`, `'intensity'`. Inicializado desde `localStorage`; conjunto vacío (todas expandidas) cuando la clave no existe. Sustituye a la antigua clave `exercises.categoriesSectionCollapsed` (issue #411) — no se migra su valor, se parte de cero con la nueva clave consolidada.
 - `selectedDifficulties = signal<Set<number>>(new Set())` — dificultades marcadas (vacío = todas)
 - `selectedTypes = signal<Set<string>>(new Set())` — tipos marcados (vacío = todos)
 - `selectedPriorities = signal<Set<string | null>>(new Set())` — prioridades marcadas (vacío = todas)
@@ -106,6 +107,44 @@ selectedCategoryName = computed<string | null>(() => {
 
 Usado para mostrar el nombre de la categoría activa en el título de la sección "Categorías" cuando está plegada.
 
+### Section labels (computed)
+
+```typescript
+private countSectionLabel(sectionKey: string, baseKey: string, count: number): string {
+  return this.collapsedSections().has(sectionKey) && count > 0
+    ? this.t.instant('exercise.filter.section_with_count', {
+        label: this.t.instant(baseKey),
+        count,
+      })
+    : this.t.instant(baseKey)
+}
+
+readonly categoriesSectionLabel = computed<string>(() => {
+  const name = this.selectedCategoryName()
+  return this.collapsedSections().has('categories') && name
+    ? this.t.instant('exercise.filter.categories_with_selection', { name })
+    : this.t.instant('exercise.filter.categories')
+})
+
+readonly difficultySectionLabel = computed<string>(() =>
+  this.countSectionLabel('difficulty', 'exercise.filter.difficulty', this.selectedDifficulties().size),
+)
+
+readonly typeSectionLabel = computed<string>(() =>
+  this.countSectionLabel('type', 'exercise.filter.type', this.selectedTypes().size),
+)
+
+readonly prioritySectionLabel = computed<string>(() =>
+  this.countSectionLabel('priority', 'exercise.filter.priority', this.selectedPriorities().size),
+)
+
+readonly intensitySectionLabel = computed<string>(() =>
+  this.countSectionLabel('intensity', 'exercise.filter.intensity', this.selectedIntensities().size),
+)
+```
+
+Cada label solo muestra el indicador (nombre o contador) cuando la sección está plegada **y** hay algo seleccionado — mientras está expandida, el propio contenido de la sección (árbol o chips activos) ya lo muestra, así que el título se queda genérico para no duplicar la información. Usan `TranslateService.instant()` (no el pipe `| translate`) porque el resultado es un `string` plano que se pasa como `@Input` a `FilterSectionHeaderComponent`, mismo patrón ya usado en `load()` para el toast de error.
+
 ### hasActiveFilters (computed)
 
 ```typescript
@@ -157,6 +196,14 @@ readonly intensityValues = [0, 1, 2, 3, 4, 5]
 - `isExpanded = computed(() => this.expanded().has(this.node().id))`
 - `isSelected = computed(() => this.selectedId() === this.node().id)`
 
+## State — FilterSectionHeaderComponent
+
+Puramente presentacional — no calcula ni conoce nada de negocio (nombre de categoría, contadores). Recibe el texto ya resuelto.
+
+- `label = input.required<string>()` — texto ya traducido a mostrar (ej. `"Categorías"`, `"Dificultad (2)"`)
+- `collapsed = input.required<boolean>()`
+- `toggled = output<void>()` — emitido al hacer click en la fila o al pulsar Enter con foco en ella
+
 ## Template — ExercisesPageComponent
 
 ```
@@ -176,19 +223,11 @@ div.exercises-layout
         {{ 'exercise.filter.clear' | translate }}
 
     div.filter-section
-      div.filter-section-header role="button" tabindex="0"
-        [attr.aria-expanded]: !categoriesSectionCollapsed()
-        (click): onToggleCategoriesSection()
-        (keydown.enter): onToggleCategoriesSection()
-        span.filter-section-title
-          @if categoriesSectionCollapsed() && selectedCategoryName()
-            {{ 'exercise.filter.categories_with_selection' | translate: { name: selectedCategoryName() } }}
-          @else
-            {{ 'exercise.filter.categories' | translate }}
-        i.pi.section-chevron
-          [class.pi-chevron-right]: categoriesSectionCollapsed()
-          [class.pi-chevron-down]: !categoriesSectionCollapsed()
-      @if !categoriesSectionCollapsed()
+      app-filter-section-header
+        [label]: categoriesSectionLabel()
+        [collapsed]: collapsedSections().has('categories')
+        (toggled): onToggleSection('categories')
+      @if !collapsedSections().has('categories')
         div.category-filter-tree
           @for node of categoryTree(); track node.id
             app-category-filter-node
@@ -200,42 +239,61 @@ div.exercises-layout
               (selectCategory): selectedCategoryId.set($event)
 
     div.filter-section
-      span.filter-section-title: {{ 'exercise.filter.difficulty' | translate }}
-      app-difficulty-filter
-        [selectedDifficulties]: selectedDifficulties()
-        (difficultyToggled): onDifficultyToggle($event)
+      app-filter-section-header
+        [label]: difficultySectionLabel()
+        [collapsed]: collapsedSections().has('difficulty')
+        (toggled): onToggleSection('difficulty')
+      @if !collapsedSections().has('difficulty')
+        div.filter-chips
+          @for d of difficultyValues; track d
+            button.filter-chip type="button"
+              [class.filter-chip--active]: selectedDifficulties().has(d)
+              (click): onDifficultyToggle(d)
+              {{ '★'.repeat(d) }}
 
     div.filter-section
-      span.filter-section-title: {{ 'exercise.filter.type' | translate }}
-      div.filter-chips
-        @for t of exerciseTypes; track t.value
-          button.filter-chip.filter-chip--icon type="button"
-            [class.filter-chip--active]: selectedTypes().has(t.value)
-            (click): onTypeToggle(t.value)
-            [pTooltip]: t.labelKey | translate
-            tooltipPosition="right"
-            [attr.aria-label]: t.labelKey | translate
-            i [class]="'pi ' + t.icon"
+      app-filter-section-header
+        [label]: typeSectionLabel()
+        [collapsed]: collapsedSections().has('type')
+        (toggled): onToggleSection('type')
+      @if !collapsedSections().has('type')
+        div.filter-chips
+          @for t of exerciseTypes; track t.value
+            button.filter-chip.filter-chip--icon type="button"
+              [class.filter-chip--active]: selectedTypes().has(t.value)
+              (click): onTypeToggle(t.value)
+              [pTooltip]: t.labelKey | translate
+              tooltipPosition="right"
+              [attr.aria-label]: t.labelKey | translate
+              i [class]="'pi ' + t.icon"
 
     div.filter-section
-      span.filter-section-title: {{ 'exercise.filter.priority' | translate }}
-      div.filter-chips
-        @for p of priorityOptions; track p.labelKey
-          button.filter-chip type="button"
-            [class.filter-chip--active]: selectedPriorities().has(p.value)
-            (click): onPriorityToggle(p.value)
-            {{ p.chipLabel }}
+      app-filter-section-header
+        [label]: prioritySectionLabel()
+        [collapsed]: collapsedSections().has('priority')
+        (toggled): onToggleSection('priority')
+      @if !collapsedSections().has('priority')
+        div.filter-chips
+          @for p of priorityOptions; track p.labelKey
+            button.filter-chip type="button"
+              [class.filter-chip--active]: selectedPriorities().has(p.value)
+              (click): onPriorityToggle(p.value)
+              {{ p.chipLabel }}
 
     div.filter-section
-      span.filter-section-title: {{ 'exercise.filter.intensity' | translate }}
-      div.filter-chips
-        @for v of intensityValues; track v
-          button.filter-chip type="button"
-            [class.filter-chip--active]: selectedIntensities().has(v)
-            (click): onIntensityToggle(v)
-            [pTooltip]: 'exercise.physical_intensity.' + v | translate
-            tooltipPosition="right"
-            {{ v }}
+      app-filter-section-header
+        [label]: intensitySectionLabel()
+        [collapsed]: collapsedSections().has('intensity')
+        (toggled): onToggleSection('intensity')
+      @if !collapsedSections().has('intensity')
+        div.filter-chips
+          @for v of intensityValues; track v
+            button.filter-chip type="button"
+              [class.filter-chip--active]: selectedIntensities().has(v)
+              (click): onIntensityToggle(v)
+              [pTooltip]: 'exercise.physical_intensity.' + v | translate
+              tooltipPosition="right"
+              {{ v }}
 
     div.filter-divider
 
@@ -330,6 +388,21 @@ div.filter-node
           (selectCategory): selectCategory.emit($event)
 ```
 
+## Template — FilterSectionHeaderComponent
+
+```
+div.filter-section-header role="button" tabindex="0"
+  [attr.aria-expanded]: !collapsed()
+  (click): toggled.emit()
+  (keydown.enter): toggled.emit()
+
+  span.filter-section-title {{ label() }}
+
+  i.pi.section-chevron
+    [class.pi-chevron-right]: collapsed()
+    [class.pi-chevron-down]: !collapsed()
+```
+
 ## Template — ExerciseListComponent (reescrito, card style)
 
 ```
@@ -376,7 +449,7 @@ div.card-list
 - **onArchive(id)**: `await exerciseService.archive(id)` → `allExercises.set(await exerciseService.getAll({}))`
 - **onDuplicate(id)**: `await exerciseService.duplicate(id)` → `allExercises.set(await exerciseService.getAll({}))`
 - **onCategoryToggleExpand(id)**: crea `new Set(categoryExpanded())`; si contiene id lo elimina, si no lo añade; `categoryExpanded.set(newSet)`
-- **onToggleCategoriesSection()**: `const next = !categoriesSectionCollapsed()` → `categoriesSectionCollapsed.set(next)` → `localStorage.setItem('exercises.categoriesSectionCollapsed', String(next))`. No afecta a `selectedCategoryId` ni a `categoryExpanded` — el filtro activo y el estado de expansión de los nodos del árbol se conservan mientras la sección está plegada.
+- **onToggleSection(key)**: crea `new Set(collapsedSections())`; si contiene `key` lo elimina, si no lo añade; `collapsedSections.set(newSet)` → `localStorage.setItem('exercises.collapsedFilterSections', JSON.stringify([...newSet]))`. Compartido por las 5 secciones (`'categories'`, `'difficulty'`, `'type'`, `'priority'`, `'intensity'`) — vinculado al `(toggled)` de cada `app-filter-section-header`. No afecta a ninguna selección (`selectedCategoryId`, `selectedDifficulties`, etc.) ni a `categoryExpanded` — los filtros activos y el estado de expansión de los nodos del árbol se conservan mientras su sección está plegada.
 - **onDifficultyToggle(d)**: crea `new Set(selectedDifficulties())`; si contiene d lo elimina, si no lo añade; `selectedDifficulties.set(newSet)`. Vinculado al `(click)` del chip de dificultad.
 - **onTypeToggle(t)**: mismo patrón con `selectedTypes`. Vinculado al `(click)` del chip de tipo.
 - **onPriorityToggle(p)**: mismo patrón con `selectedPriorities`. Vinculado al `(click)` del chip de prioridad.
@@ -387,6 +460,10 @@ div.card-list
 
 - **onRowClick()**: si `isSelected()` → `selectCategory.emit(null)`; si no → `selectCategory.emit(node().id)`
 - **onChevronClick($event)**: `$event.stopPropagation()` → `toggleExpand.emit(node().id)`
+
+## Interactions — FilterSectionHeaderComponent
+
+Sin métodos propios — el `(click)` y `(keydown.enter)` del template emiten `toggled` directamente, sin lógica intermedia.
 
 ## Layout
 
@@ -453,37 +530,6 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
 
 .filter-section {
   margin-bottom: 20px;
-}
-
-.filter-section-title {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--text-color-secondary);
-  margin-bottom: 8px;
-}
-
-.filter-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.filter-section-header .filter-section-title {
-  margin-bottom: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.section-chevron {
-  font-size: 11px;
-  color: var(--text-color-secondary);
-  flex-shrink: 0;
 }
 
 .filter-chips {
@@ -686,6 +732,37 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
 }
 ```
 
+## CSS classes — FilterSectionHeaderComponent (scoped)
+
+```css
+.filter-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.filter-section-title {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-color-secondary);
+  margin-bottom: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-chevron {
+  font-size: 11px;
+  color: var(--text-color-secondary);
+  flex-shrink: 0;
+}
+```
+
 ## CSS classes — ExerciseListComponent (scoped)
 
 ```css
@@ -779,6 +856,7 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
 | `exercise.filter.clear`                     | Limpiar filtros                      |
 | `exercise.filter.categories`                | Categorías                           |
 | `exercise.filter.categories_with_selection` | Categorías: {{name}}                 |
+| `exercise.filter.section_with_count`        | {{label}} ({{count}})                |
 | `exercise.filter.difficulty`                | Dificultad                           |
 | `exercise.filter.type`                      | Tipo                                 |
 | `exercise.filter.priority`                  | Prioridad                            |

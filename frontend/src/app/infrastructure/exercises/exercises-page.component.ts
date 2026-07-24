@@ -16,10 +16,11 @@ import { ExerciseListComponent } from './exercise-list.component'
 import { ExerciseDetailComponent } from './exercise-detail.component'
 import { ExerciseTypeSelectDialogComponent } from './exercise-type-select-dialog.component'
 import { CategoryFilterNodeComponent } from './category-filter-node.component'
+import { FilterSectionHeaderComponent } from './filter-section-header.component'
 import type { Exercise, ManualPriority } from '../../domain/exercise'
 import type { CategoryTreeNode } from '../../domain/category'
 
-const CATEGORIES_SECTION_COLLAPSED_KEY = 'exercises.categoriesSectionCollapsed'
+const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
 
 @Component({
   selector: 'app-exercises-page',
@@ -38,6 +39,7 @@ const CATEGORIES_SECTION_COLLAPSED_KEY = 'exercises.categoriesSectionCollapsed'
     ExerciseDetailComponent,
     ExerciseTypeSelectDialogComponent,
     CategoryFilterNodeComponent,
+    FilterSectionHeaderComponent,
   ],
   providers: [MessageService],
   styles: [
@@ -60,37 +62,6 @@ const CATEGORIES_SECTION_COLLAPSED_KEY = 'exercises.categoriesSectionCollapsed'
 
       .filter-section {
         margin-bottom: 20px;
-      }
-
-      .filter-section-title {
-        display: block;
-        font-size: var(--text-xs);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: var(--text-color-secondary);
-        margin-bottom: 8px;
-      }
-
-      .filter-section-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        cursor: pointer;
-      }
-
-      .filter-section-header .filter-section-title {
-        margin-bottom: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .section-chevron {
-        font-size: 11px;
-        color: var(--text-color-secondary);
-        flex-shrink: 0;
       }
 
       .filter-chips {
@@ -265,31 +236,12 @@ const CATEGORIES_SECTION_COLLAPSED_KEY = 'exercises.categoriesSectionCollapsed'
         </div>
 
         <div class="filter-section">
-          <div
-            class="filter-section-header"
-            role="button"
-            tabindex="0"
-            [attr.aria-expanded]="!categoriesSectionCollapsed()"
-            (click)="onToggleCategoriesSection()"
-            (keydown.enter)="onToggleCategoriesSection()"
-          >
-            <span class="filter-section-title">
-              @if (categoriesSectionCollapsed() && selectedCategoryName()) {
-                {{
-                  'exercise.filter.categories_with_selection'
-                    | translate: { name: selectedCategoryName() }
-                }}
-              } @else {
-                {{ 'exercise.filter.categories' | translate }}
-              }
-            </span>
-            <i
-              class="pi section-chevron"
-              [class.pi-chevron-right]="categoriesSectionCollapsed()"
-              [class.pi-chevron-down]="!categoriesSectionCollapsed()"
-            ></i>
-          </div>
-          @if (!categoriesSectionCollapsed()) {
+          <app-filter-section-header
+            [label]="categoriesSectionLabel()"
+            [collapsed]="collapsedSections().has('categories')"
+            (toggled)="onToggleSection('categories')"
+          />
+          @if (!collapsedSections().has('categories')) {
             <div class="category-filter-tree">
               @for (node of categoryTree(); track node.id) {
                 <app-category-filter-node
@@ -306,72 +258,96 @@ const CATEGORIES_SECTION_COLLAPSED_KEY = 'exercises.categoriesSectionCollapsed'
         </div>
 
         <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.difficulty' | translate }}</span>
-          <div class="filter-chips">
-            @for (d of difficultyValues; track d) {
-              <button
-                type="button"
-                class="filter-chip"
-                [class.filter-chip--active]="selectedDifficulties().has(d)"
-                (click)="onDifficultyToggle(d)"
-              >
-                {{ '★'.repeat(d) }}
-              </button>
-            }
-          </div>
+          <app-filter-section-header
+            [label]="difficultySectionLabel()"
+            [collapsed]="collapsedSections().has('difficulty')"
+            (toggled)="onToggleSection('difficulty')"
+          />
+          @if (!collapsedSections().has('difficulty')) {
+            <div class="filter-chips">
+              @for (d of difficultyValues; track d) {
+                <button
+                  type="button"
+                  class="filter-chip"
+                  [class.filter-chip--active]="selectedDifficulties().has(d)"
+                  (click)="onDifficultyToggle(d)"
+                >
+                  {{ '★'.repeat(d) }}
+                </button>
+              }
+            </div>
+          }
         </div>
 
         <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.type' | translate }}</span>
-          <div class="filter-chips">
-            @for (t of exerciseTypes; track t.value) {
-              <button
-                type="button"
-                class="filter-chip filter-chip--icon"
-                [class.filter-chip--active]="selectedTypes().has(t.value)"
-                (click)="onTypeToggle(t.value)"
-                [pTooltip]="t.labelKey | translate"
-                tooltipPosition="right"
-                [attr.aria-label]="t.labelKey | translate"
-              >
-                <i [class]="'pi ' + t.icon"></i>
-              </button>
-            }
-          </div>
+          <app-filter-section-header
+            [label]="typeSectionLabel()"
+            [collapsed]="collapsedSections().has('type')"
+            (toggled)="onToggleSection('type')"
+          />
+          @if (!collapsedSections().has('type')) {
+            <div class="filter-chips">
+              @for (t of exerciseTypes; track t.value) {
+                <button
+                  type="button"
+                  class="filter-chip filter-chip--icon"
+                  [class.filter-chip--active]="selectedTypes().has(t.value)"
+                  (click)="onTypeToggle(t.value)"
+                  [pTooltip]="t.labelKey | translate"
+                  tooltipPosition="right"
+                  [attr.aria-label]="t.labelKey | translate"
+                >
+                  <i [class]="'pi ' + t.icon"></i>
+                </button>
+              }
+            </div>
+          }
         </div>
 
         <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.priority' | translate }}</span>
-          <div class="filter-chips">
-            @for (p of priorityOptions; track p.labelKey) {
-              <button
-                type="button"
-                class="filter-chip"
-                [class.filter-chip--active]="selectedPriorities().has(p.value)"
-                (click)="onPriorityToggle(p.value)"
-              >
-                {{ p.chipLabel }}
-              </button>
-            }
-          </div>
+          <app-filter-section-header
+            [label]="prioritySectionLabel()"
+            [collapsed]="collapsedSections().has('priority')"
+            (toggled)="onToggleSection('priority')"
+          />
+          @if (!collapsedSections().has('priority')) {
+            <div class="filter-chips">
+              @for (p of priorityOptions; track p.labelKey) {
+                <button
+                  type="button"
+                  class="filter-chip"
+                  [class.filter-chip--active]="selectedPriorities().has(p.value)"
+                  (click)="onPriorityToggle(p.value)"
+                >
+                  {{ p.chipLabel }}
+                </button>
+              }
+            </div>
+          }
         </div>
 
         <div class="filter-section">
-          <span class="filter-section-title">{{ 'exercise.filter.intensity' | translate }}</span>
-          <div class="filter-chips">
-            @for (v of intensityValues; track v) {
-              <button
-                type="button"
-                class="filter-chip"
-                [class.filter-chip--active]="selectedIntensities().has(v)"
-                (click)="onIntensityToggle(v)"
-                [pTooltip]="'exercise.physical_intensity.' + v | translate"
-                tooltipPosition="right"
-              >
-                {{ v }}
-              </button>
-            }
-          </div>
+          <app-filter-section-header
+            [label]="intensitySectionLabel()"
+            [collapsed]="collapsedSections().has('intensity')"
+            (toggled)="onToggleSection('intensity')"
+          />
+          @if (!collapsedSections().has('intensity')) {
+            <div class="filter-chips">
+              @for (v of intensityValues; track v) {
+                <button
+                  type="button"
+                  class="filter-chip"
+                  [class.filter-chip--active]="selectedIntensities().has(v)"
+                  (click)="onIntensityToggle(v)"
+                  [pTooltip]="'exercise.physical_intensity.' + v | translate"
+                  tooltipPosition="right"
+                >
+                  {{ v }}
+                </button>
+              }
+            </div>
+          }
         </div>
 
         <div class="filter-divider"></div>
@@ -465,8 +441,8 @@ export class ExercisesPageComponent implements OnInit {
   readonly categoryTree = signal<CategoryTreeNode[]>([])
   readonly selectedCategoryId = signal<string | null>(null)
   readonly categoryExpanded = signal<Set<string>>(new Set())
-  readonly categoriesSectionCollapsed = signal<boolean>(
-    localStorage.getItem(CATEGORIES_SECTION_COLLAPSED_KEY) === 'true',
+  readonly collapsedSections = signal<Set<string>>(
+    new Set(JSON.parse(localStorage.getItem(COLLAPSED_FILTER_SECTIONS_KEY) ?? '[]')),
   )
   readonly selectedDifficulties = signal<Set<number>>(new Set())
   readonly selectedTypes = signal<Set<string>>(new Set())
@@ -540,6 +516,37 @@ export class ExercisesPageComponent implements OnInit {
     return find(this.categoryTree())
   })
 
+  readonly categoriesSectionLabel = computed<string>(() => {
+    const name = this.selectedCategoryName()
+    return this.collapsedSections().has('categories') && name
+      ? this.t.instant('exercise.filter.categories_with_selection', { name })
+      : this.t.instant('exercise.filter.categories')
+  })
+
+  readonly difficultySectionLabel = computed<string>(() =>
+    this.countSectionLabel(
+      'difficulty',
+      'exercise.filter.difficulty',
+      this.selectedDifficulties().size,
+    ),
+  )
+
+  readonly typeSectionLabel = computed<string>(() =>
+    this.countSectionLabel('type', 'exercise.filter.type', this.selectedTypes().size),
+  )
+
+  readonly prioritySectionLabel = computed<string>(() =>
+    this.countSectionLabel('priority', 'exercise.filter.priority', this.selectedPriorities().size),
+  )
+
+  readonly intensitySectionLabel = computed<string>(() =>
+    this.countSectionLabel(
+      'intensity',
+      'exercise.filter.intensity',
+      this.selectedIntensities().size,
+    ),
+  )
+
   readonly filteredExercises = computed<Exercise[]>(() => {
     const q = this.searchQuery().trim().toLowerCase()
     const catIds = this.selectedCategoryIds()
@@ -605,10 +612,11 @@ export class ExercisesPageComponent implements OnInit {
     this.categoryExpanded.set(next)
   }
 
-  onToggleCategoriesSection(): void {
-    const next = !this.categoriesSectionCollapsed()
-    this.categoriesSectionCollapsed.set(next)
-    localStorage.setItem(CATEGORIES_SECTION_COLLAPSED_KEY, String(next))
+  onToggleSection(key: string): void {
+    const next = new Set(this.collapsedSections())
+    next.has(key) ? next.delete(key) : next.add(key)
+    this.collapsedSections.set(next)
+    localStorage.setItem(COLLAPSED_FILTER_SECTIONS_KEY, JSON.stringify([...next]))
   }
 
   onDifficultyToggle(d: number): void {
@@ -645,6 +653,15 @@ export class ExercisesPageComponent implements OnInit {
     this.showArchived.set(false)
     this.showFavorites.set(false)
     this.searchQuery.set('')
+  }
+
+  private countSectionLabel(sectionKey: string, baseKey: string, count: number): string {
+    return this.collapsedSections().has(sectionKey) && count > 0
+      ? this.t.instant('exercise.filter.section_with_count', {
+          label: this.t.instant(baseKey),
+          count,
+        })
+      : this.t.instant(baseKey)
   }
 
   private async load(): Promise<void> {

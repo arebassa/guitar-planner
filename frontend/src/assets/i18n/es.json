@@ -99,6 +99,7 @@
       "clear": "Limpiar filtros",
       "categories": "Categorías",
       "categories_with_selection": "Categorías: {{name}}",
+      "section_with_count": "{{label}} ({{count}})",
       "difficulty": "Dificultad",
       "type": "Tipo",
       "priority": "Prioridad",
