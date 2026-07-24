@@ -97,3 +97,41 @@ test('the Categories filter section collapses, shows the active category when co
     await archiveCategory(category.id)
   }
 })
+
+test('the Dificultad filter section collapses, shows a count when active, and stays collapsed on reload', async ({
+  page,
+}) => {
+  // Difficulty chips are static (values 1-5, not data-dependent) — no exercise/category
+  // fixtures needed, this test only exercises the sidebar section itself.
+  const header = page.getByRole('button', { name: 'Dificultad', exact: false })
+  const chip2 = page.getByRole('button', { name: '★★', exact: true })
+  const chip4 = page.getByRole('button', { name: '★★★★', exact: true })
+
+  await page.goto('/exercises')
+
+  // Expanded by default: header is generic and the chips are visible
+  await expect(header).toBeVisible()
+  await expect(header).toHaveAttribute('aria-expanded', 'true')
+  await expect(header).toHaveText('Dificultad')
+  await expect(chip2).toBeVisible()
+
+  // Selecting chips does not collapse the section
+  await chip2.click()
+  await chip4.click()
+  await expect(header).toHaveText('Dificultad')
+
+  // Collapsing hides the chips and shows the active count in the header
+  await header.click()
+  await expect(chip2).toHaveCount(0)
+  await expect(header).toHaveText('Dificultad (2)')
+  await expect(header).toHaveAttribute('aria-expanded', 'false')
+
+  // Collapsed state persists across reloads; the selection itself does not
+  await page.reload()
+  await expect(chip2).toHaveCount(0)
+  await expect(header).toHaveText('Dificultad')
+
+  // Expanding again reveals the chips
+  await header.click()
+  await expect(chip2).toBeVisible()
+})

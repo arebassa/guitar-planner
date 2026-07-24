@@ -66,7 +66,7 @@ describe('ExercisesPageComponent', () => {
   let mockCatSvc: { getAll: Mock<() => Promise<CategoryTreeNode[]>> }
   let mockRouter: { navigate: Mock<() => Promise<boolean>> }
   let mockMessage: { add: Mock }
-  let mockTranslate: { instant: Mock<(k: string) => string> }
+  let mockTranslate: { instant: Mock<(k: string, params?: Record<string, unknown>) => string> }
 
   beforeEach(() => {
     localStorage.clear()
@@ -80,7 +80,9 @@ describe('ExercisesPageComponent', () => {
     }
     mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockMessage = { add: vi.fn() }
-    mockTranslate = { instant: vi.fn<(k: string) => string>((k) => k) }
+    mockTranslate = {
+      instant: vi.fn<(k: string, params?: Record<string, unknown>) => string>((k) => k),
+    }
 
     TestBed.configureTestingModule({
       providers: [
@@ -186,38 +188,156 @@ describe('ExercisesPageComponent', () => {
     })
   })
 
-  describe('categoriesSectionCollapsed', () => {
-    it('defaults to expanded (false) when localStorage has no stored value', () => {
-      expect(comp.categoriesSectionCollapsed()).toBe(false)
+  describe('collapsedSections', () => {
+    it('defaults to empty (all expanded) when localStorage has no stored value', () => {
+      expect(comp.collapsedSections().size).toBe(0)
     })
 
     it('initializes from a stored localStorage value', () => {
-      localStorage.setItem('exercises.categoriesSectionCollapsed', 'true')
+      localStorage.setItem(
+        'exercises.collapsedFilterSections',
+        JSON.stringify(['difficulty', 'priority']),
+      )
       const env = TestBed.inject(EnvironmentInjector)
       const reloaded = runInInjectionContext(env, () => new ExercisesPageComponent())
-      expect(reloaded.categoriesSectionCollapsed()).toBe(true)
+      expect(reloaded.collapsedSections().has('difficulty')).toBe(true)
+      expect(reloaded.collapsedSections().has('priority')).toBe(true)
+      expect(reloaded.collapsedSections().has('type')).toBe(false)
     })
   })
 
-  describe('onToggleCategoriesSection', () => {
-    it('flips categoriesSectionCollapsed and persists it to localStorage', () => {
-      comp.onToggleCategoriesSection()
-      expect(comp.categoriesSectionCollapsed()).toBe(true)
-      expect(localStorage.getItem('exercises.categoriesSectionCollapsed')).toBe('true')
-
-      comp.onToggleCategoriesSection()
-      expect(comp.categoriesSectionCollapsed()).toBe(false)
-      expect(localStorage.getItem('exercises.categoriesSectionCollapsed')).toBe('false')
+  describe('onToggleSection', () => {
+    it('adds a section key to collapsedSections and persists it to localStorage', () => {
+      comp.onToggleSection('type')
+      expect(comp.collapsedSections().has('type')).toBe(true)
+      expect(JSON.parse(localStorage.getItem('exercises.collapsedFilterSections')!)).toEqual([
+        'type',
+      ])
     })
 
-    it('does not affect selectedCategoryId or categoryExpanded', () => {
+    it('removes the section key when toggled again', () => {
+      comp.onToggleSection('type')
+      comp.onToggleSection('type')
+      expect(comp.collapsedSections().has('type')).toBe(false)
+      expect(JSON.parse(localStorage.getItem('exercises.collapsedFilterSections')!)).toEqual([])
+    })
+
+    it('toggling one section does not affect another', () => {
+      comp.onToggleSection('difficulty')
+      comp.onToggleSection('priority')
+      expect(comp.collapsedSections().has('difficulty')).toBe(true)
+      expect(comp.collapsedSections().has('priority')).toBe(true)
+      expect(comp.collapsedSections().has('type')).toBe(false)
+    })
+
+    it('does not affect any active filter selection or the category tree expand state', () => {
       comp.selectedCategoryId.set('cat-1')
       comp.onCategoryToggleExpand('cat-1')
+      comp.onDifficultyToggle(3)
 
-      comp.onToggleCategoriesSection()
+      comp.onToggleSection('categories')
 
       expect(comp.selectedCategoryId()).toBe('cat-1')
       expect(comp.categoryExpanded().has('cat-1')).toBe(true)
+      expect(comp.selectedDifficulties().has(3)).toBe(true)
+    })
+  })
+
+  describe('categoriesSectionLabel', () => {
+    it('resolves the generic key when expanded', () => {
+      expect(comp.categoriesSectionLabel()).toBe('exercise.filter.categories')
+    })
+
+    it('resolves the generic key when collapsed but nothing is selected', () => {
+      comp.onToggleSection('categories')
+      expect(comp.categoriesSectionLabel()).toBe('exercise.filter.categories')
+    })
+
+    it('resolves the with-selection key with the category name when collapsed and selected', () => {
+      comp.categoryTree.set([CAT_NODE])
+      comp.selectedCategoryId.set('cat-1')
+      comp.onToggleSection('categories')
+      expect(comp.categoriesSectionLabel()).toBe('exercise.filter.categories_with_selection')
+      expect(mockTranslate.instant).toHaveBeenCalledWith(
+        'exercise.filter.categories_with_selection',
+        { name: 'Técnica' },
+      )
+    })
+
+    it('stays generic when selected but still expanded', () => {
+      comp.categoryTree.set([CAT_NODE])
+      comp.selectedCategoryId.set('cat-1')
+      expect(comp.categoriesSectionLabel()).toBe('exercise.filter.categories')
+    })
+  })
+
+  describe('difficultySectionLabel', () => {
+    it('resolves the generic key when nothing is selected', () => {
+      expect(comp.difficultySectionLabel()).toBe('exercise.filter.difficulty')
+    })
+
+    it('stays generic when expanded even with an active selection', () => {
+      comp.onDifficultyToggle(3)
+      expect(comp.difficultySectionLabel()).toBe('exercise.filter.difficulty')
+    })
+
+    it('resolves the count key with the label and count when collapsed and something is selected', () => {
+      comp.onDifficultyToggle(3)
+      comp.onDifficultyToggle(5)
+      comp.onToggleSection('difficulty')
+      expect(comp.difficultySectionLabel()).toBe('exercise.filter.section_with_count')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('exercise.filter.section_with_count', {
+        label: 'exercise.filter.difficulty',
+        count: 2,
+      })
+    })
+  })
+
+  describe('typeSectionLabel', () => {
+    it('resolves the generic key when nothing is selected', () => {
+      expect(comp.typeSectionLabel()).toBe('exercise.filter.type')
+    })
+
+    it('resolves the count key when collapsed and something is selected', () => {
+      comp.onTypeToggle('free')
+      comp.onToggleSection('type')
+      expect(comp.typeSectionLabel()).toBe('exercise.filter.section_with_count')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('exercise.filter.section_with_count', {
+        label: 'exercise.filter.type',
+        count: 1,
+      })
+    })
+  })
+
+  describe('prioritySectionLabel', () => {
+    it('resolves the generic key when nothing is selected', () => {
+      expect(comp.prioritySectionLabel()).toBe('exercise.filter.priority')
+    })
+
+    it('resolves the count key when collapsed and something is selected', () => {
+      comp.onPriorityToggle('high')
+      comp.onToggleSection('priority')
+      expect(comp.prioritySectionLabel()).toBe('exercise.filter.section_with_count')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('exercise.filter.section_with_count', {
+        label: 'exercise.filter.priority',
+        count: 1,
+      })
+    })
+  })
+
+  describe('intensitySectionLabel', () => {
+    it('resolves the generic key when nothing is selected', () => {
+      expect(comp.intensitySectionLabel()).toBe('exercise.filter.intensity')
+    })
+
+    it('resolves the count key when collapsed and something is selected', () => {
+      comp.onIntensityToggle(0)
+      comp.onToggleSection('intensity')
+      expect(comp.intensitySectionLabel()).toBe('exercise.filter.section_with_count')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('exercise.filter.section_with_count', {
+        label: 'exercise.filter.intensity',
+        count: 1,
+      })
     })
   })
 
