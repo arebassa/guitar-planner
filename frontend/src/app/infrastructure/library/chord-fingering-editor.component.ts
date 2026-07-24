@@ -17,8 +17,22 @@ import { FloatLabel } from 'primeng/floatlabel'
 import { InputText } from 'primeng/inputtext'
 import { InputNumber } from 'primeng/inputnumber'
 import { Button } from 'primeng/button'
-import type { StringState, BarreData, ChordFingeringData } from '../../domain/chord-fingering'
+import { Select } from 'primeng/select'
+import type {
+  StringState,
+  BarreData,
+  ChordFingeringData,
+  CagedShapeLetter,
+} from '../../domain/chord-fingering'
 import { ChordDiagramComponent } from './chord-diagram.component'
+
+export const CAGED_SHAPE_OPTIONS: { label: string; value: CagedShapeLetter }[] = [
+  { label: 'C', value: 'C' },
+  { label: 'A', value: 'A' },
+  { label: 'G', value: 'G' },
+  { label: 'E', value: 'E' },
+  { label: 'D', value: 'D' },
+]
 
 export function createChordFingeringFormControls() {
   return {
@@ -29,6 +43,7 @@ export function createChordFingeringFormControls() {
       { nonNullable: true },
     ),
     barre: new FormControl<BarreData | null>(null),
+    cagedShape: new FormControl<CagedShapeLetter | null>(null),
   }
 }
 
@@ -59,6 +74,7 @@ const SVG_H = MT + FRET_ROWS * FS + 12
     InputText,
     InputNumber,
     Button,
+    Select,
     ChordDiagramComponent,
   ],
   styles: [
@@ -134,6 +150,24 @@ const SVG_H = MT + FRET_ROWS * FS + 12
         />
         <label for="field-fingering-label">{{ 'library.chord.fingering.label' | translate }}</label>
       </p-floatlabel>
+
+      <div class="field">
+        <label for="field-caged-shape">{{
+          'library.chord.fingering.caged_shape' | translate
+        }}</label>
+        <p-select
+          id="field-caged-shape"
+          [formControl]="form.controls.cagedShape"
+          [options]="cagedShapeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [showClear]="true"
+          [placeholder]="'library.chord.fingering.caged_shape_placeholder' | translate"
+          styleClass="w-full"
+          (onChange)="touched.emit()"
+          (onClear)="touched.emit()"
+        />
+      </div>
 
       <div class="fretboard-section">
         <div class="fretboard-wrap">
@@ -341,6 +375,8 @@ export class ChordFingeringEditorComponent implements OnInit, AfterViewInit {
   @Output() touched = new EventEmitter<void>()
 
   private readonly destroyRef = inject(DestroyRef)
+
+  readonly cagedShapeOptions = CAGED_SHAPE_OPTIONS
 
   readonly strings = signal<StringState[]>(
     Array.from({ length: 6 }, () => ({ type: 'open' as const })),

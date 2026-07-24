@@ -1,0 +1,127 @@
+import { test, expect, type Page } from '@playwright/test'
+import {
+  createCategory,
+  createChord,
+  createCagedFingering,
+  createExercise,
+  archiveExercise,
+  archiveCategory,
+  deleteChord,
+} from './helpers/api'
+
+// Golden path for the `caged` ExerciseType (issue #416, ADR-0054): creating
+// the exercise only allows shapes the selected Chord already has tagged via
+// ChordFingering.cagedShape, and the type is wired into the same
+// hand-maintained surfaces (filter chips, type-select dialog) as every other
+// type (issue #395 pattern).
+
+async function fillBaseFields(page: Page, name: string, categoryName: string): Promise<void> {
+  await page.locator('#field-name').fill(name)
+  // p-rating: 5 star options, clicking the 3rd sets difficulty=3.
+  await page.locator('#field-difficulty .p-rating-option').nth(2).click()
+  await page.locator('#field-categories').click()
+  await page
+    .locator('li[role="treeitem"]', { hasText: categoryName })
+    .locator('.p-tree-node-content')
+    .click()
+  await page.keyboard.press('Escape')
+}
+
+test('creating a caged exercise only allows CAGED shapes the chord already has tagged', async ({
+  page,
+}) => {
+  const suffix = Date.now()
+  const name = `E2E caged ${suffix}`
+  const categoryName = `E2E caged category ${suffix}`
+  const chordName = `E2E caged chord ${suffix}`
+
+  const category = await createCategory(categoryName)
+  const chord = await createChord(chordName)
+  await createCagedFingering(chord.id, 'C')
+
+  try {
+    await page.goto('/exercises/new/caged')
+    await fillBaseFields(page, name, categoryName)
+
+    const chordInput = page.locator('#field-chord input[role="combobox"]')
+    await chordInput.click()
+    await chordInput.fill(chordName)
+    const escaped = chordName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const option = page.locator('.p-autocomplete-option', { hasText: new RegExp(`^${escaped}$`) })
+    await expect(option).toBeVisible()
+    await option.click()
+
+    const shapeCards = page.locator('.shape-card')
+    await expect(shapeCards).toHaveCount(5)
+
+    // Template order matches CAGED_SHAPE_LETTERS: C, A, G, E, D — only 'C' is tagged.
+    await expect(shapeCards.nth(0).locator('input[type="checkbox"]')).toBeEnabled()
+    await expect(shapeCards.nth(1).locator('input[type="checkbox"]')).toBeDisabled()
+    await expect(shapeCards.nth(2).locator('input[type="checkbox"]')).toBeDisabled()
+    await expect(shapeCards.nth(3).locator('input[type="checkbox"]')).toBeDisabled()
+    await expect(shapeCards.nth(4).locator('input[type="checkbox"]')).toBeDisabled()
+
+    await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+
+    await shapeCards.nth(0).locator('.shape-card__header').click()
+    await expect(page.getByRole('button', { name: 'Guardar' })).toBeEnabled()
+
+    await page.getByRole('button', { name: 'Guardar' }).click()
+
+    await expect(page).toHaveURL(/\/exercises$/)
+    await expect(page.getByText(name)).toBeVisible()
+  } finally {
+    const exercises = await fetch(
+      `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+    ).then((r) => r.json() as Promise<{ id: string }[]>)
+    for (const ex of exercises) await archiveExercise(ex.id)
+    await archiveCategory(category.id)
+    await deleteChord(chord.id)
+  }
+})
+
+test('the sidebar type filter includes CAGED and filters the list down to it', async ({ page }) => {
+  const suffix = Date.now()
+  const category = await createCategory(`E2E caged filter category ${suffix}`)
+  const chord = await createChord(`E2E caged filter chord ${suffix}`)
+  await createCagedFingering(chord.id, 'A')
+
+  const cagedName = `E2E caged filter exercise ${suffix}`
+  const freeName = `E2E free filter exercise ${suffix}`
+
+  const caged = await createExercise({
+    name: cagedName,
+    type: 'caged',
+    categoryIds: [category.id],
+    payload: {
+      version: 1,
+      chordId: chord.id,
+      selectedShapes: ['A'],
+      sequenceType: 'fixed',
+      advanceMode: 'manual',
+      beatsPerShape: 4,
+    },
+  })
+  const free = await createExercise({
+    name: freeName,
+    type: 'free',
+    categoryIds: [category.id],
+  })
+
+  try {
+    await page.goto('/exercises')
+
+    await expect(page.getByText(cagedName)).toBeVisible()
+    await expect(page.getByText(freeName)).toBeVisible()
+
+    await page.getByRole('button', { name: 'CAGED', exact: true }).click()
+
+    await expect(page.getByText(cagedName)).toBeVisible()
+    await expect(page.getByText(freeName)).toHaveCount(0)
+  } finally {
+    await archiveExercise(caged.id)
+    await archiveExercise(free.id)
+    await archiveCategory(category.id)
+    await deleteChord(chord.id)
+  }
+})

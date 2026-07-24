@@ -587,3 +587,40 @@ export async function teardownPracticeFixture(f: PracticeFixture): Promise<void>
   await archiveExercise(f.exerciseId)
   await archiveCategory(f.categoryId)
 }
+
+export interface TestChordFull {
+  id: string
+  name: string
+}
+
+export async function createChord(name: string): Promise<TestChordFull> {
+  return api<TestChordFull>('/library/chords', {
+    method: 'POST',
+    body: { name, root: null, quality: null, difficulty: null, tags: [] },
+  })
+}
+
+export async function deleteChord(id: string): Promise<void> {
+  await api(`/library/chords/${id}`, { method: 'DELETE' })
+}
+
+const OPEN_FINGERING_DATA = {
+  version: 1,
+  startFret: 1,
+  strings: Array.from({ length: 6 }, () => ({ type: 'open' })),
+  barre: null,
+}
+
+/** Tags one ChordFingering on `chordId` with the given CAGED letter (ADR-0054)
+ *  — used by tests that need a `caged` exercise to have at least one
+ *  practicable shape without relying on seed data, which does not yet tag
+ *  any fingerings (tracked as separate follow-up work). */
+export async function createCagedFingering(
+  chordId: string,
+  cagedShape: 'C' | 'A' | 'G' | 'E' | 'D',
+): Promise<{ id: string }> {
+  return api<{ id: string }>(`/library/chords/${chordId}/fingerings`, {
+    method: 'POST',
+    body: { label: `${cagedShape} shape`, fingeringData: OPEN_FINGERING_DATA, cagedShape },
+  })
+}

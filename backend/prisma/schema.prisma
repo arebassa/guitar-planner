@@ -309,6 +309,7 @@ model ChordFingering {
   chord         Chord    @relation(fields: [chordId], references: [id], onDelete: Cascade)
   label         String
   fingeringData Json     @db.JsonB
+  cagedShape    String? // CagedShapeLetter: 'C' | 'A' | 'G' | 'E' | 'D' (ADR-0054)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }

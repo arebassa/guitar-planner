@@ -470,6 +470,7 @@ export class ExercisesPageComponent implements OnInit {
     { value: 'guitar_pro', labelKey: 'exercise.type_guitar_pro', icon: 'pi-file' },
     { value: 'spiderwalk', labelKey: 'exercise.type_spiderwalk', icon: 'pi-directions' },
     { value: 'looper', labelKey: 'exercise.type_looper', icon: 'pi-replay' },
+    { value: 'caged', labelKey: 'exercise.type_caged', icon: 'pi-th-large' },
   ]
 
   readonly priorityOptions: {
