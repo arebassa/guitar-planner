@@ -14,12 +14,7 @@ describe('Exercise execution components declare every generic input (issue #384)
   // a new exercise type is registered, instead of only at runtime in the app.
   const registry = new ExerciseTypeRegistryService()
 
-  // 'caged' has no executionComponent yet — a deliberate, already-agreed
-  // scope decision (ADR-0054 / issue #416): the execution component and
-  // static screen/PDF renderer are follow-up work, not delivered by the
-  // initial CagedExerciseFormComponent. Skip it here until that follow-up
-  // registers one.
-  it.each(EXERCISE_TYPES.filter((t) => t !== 'caged'))(
+  it.each(EXERCISE_TYPES)(
     '%s: executionComponent declares guitarProDisplay and maximized',
     (typeId) => {
       const plugin = registry.resolve(typeId)

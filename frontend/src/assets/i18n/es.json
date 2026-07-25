@@ -527,7 +527,12 @@
       "advance_mode": "Avance",
       "advance_bpm": "Por tempo (BPM)",
       "advance_manual": "Manual",
-      "beats_per_shape": "Pulsos por forma"
+      "beats_per_shape": "Pulsos por forma",
+      "execution": {
+        "load_error": "Error al cargar el ejercicio",
+        "reveal": "Pista",
+        "next": "Siguiente"
+      }
     },
     "fretboard_notes": {
       "new_title": "Nuevo ejercicio — Notas en el mástil",

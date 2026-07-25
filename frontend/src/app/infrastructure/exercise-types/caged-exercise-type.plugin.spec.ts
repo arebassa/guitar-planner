@@ -1,4 +1,5 @@
 import { CagedExerciseTypePlugin } from './caged-exercise-type.plugin'
+import { CagedExecutionComponent } from './caged-execution.component'
 
 describe('CagedExerciseTypePlugin', () => {
   const plugin = new CagedExerciseTypePlugin()
@@ -7,8 +8,12 @@ describe('CagedExerciseTypePlugin', () => {
     expect(plugin.typeId).toBe('caged')
   })
 
-  it('has no execution/screen/pdf component yet (deferred follow-up work, ADR-0054)', () => {
-    expect(plugin.executionComponent).toBeUndefined()
+  it('has an execution component and supports Maximized Execution Mode (issue #431)', () => {
+    expect(plugin.executionComponent).toBe(CagedExecutionComponent)
+    expect(plugin.hasMaximizableContent).toBe(true)
+  })
+
+  it('has no screen/pdf component yet (deferred follow-up work, ADR-0054)', () => {
     expect(plugin.screenComponent).toBeUndefined()
     expect(plugin.pdfComponent).toBeUndefined()
   })
