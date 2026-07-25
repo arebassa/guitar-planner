@@ -5,6 +5,8 @@
 - **Type**: dialog component
 - **Selector**: app-exercise-picker-dialog
 - **File**: frontend/src/app/infrastructure/shared/exercise-picker-dialog.component.ts
+- **Sub-components used**:
+  - `DifficultyFilterComponent` — `shared/difficulty-filter.component.ts` (replaces the old numeric `1..5` chip filter; ver `specs/ui/difficulty-filter.spec.md`)
 
 ## Purpose
 
@@ -31,7 +33,7 @@ interface ExercisePickerResult {
 - `searchQuery = signal('')` — bound to search input (debounced 200ms)
 - `selectedCategories = signal<string[]>([])` — filter: category ids
 - `selectedTypes = signal<string[]>([])` — filter: exercise type keys
-- `selectedDifficulties = signal<number[]>([])` — filter: 1–5
+- `selectedDifficulties = signal<Set<number>>(new Set())` — filter: 1–5. Changed from `number[]` to `Set<number>` to match `app-difficulty-filter`'s contract (see `specs/ui/difficulty-filter.spec.md`), same type used by `exercises-page` and `library-chords-page`.
 - `filtered = computed(...)` — exercises filtered by all active filters + search query
 - `categoryTree = signal<CategoryTreeNode[]>([])` — for the category filter panel
 - `exerciseSvc = inject(ExerciseService)`
@@ -75,12 +77,10 @@ p-dialog
               {{ 'exercise.type_' + type.key | translate }}
 
       section.filter-section
-        h4.filter-label  i18n: 'exercise_picker.filter.difficulty'
-        div.difficulty-chips
-          @for (d of [1,2,3,4,5]; track d)
-            span.diff-chip [class.active]: selectedDifficulties().includes(d)
-              (click): onToggleDifficulty(d)
-              {{ d }}
+        h4.filter-label  i18n: 'filter.difficulty'
+        app-difficulty-filter
+          [selectedDifficulties]: selectedDifficulties()
+          (difficultyToggled): onToggleDifficulty($event)
 
       @if (hasActiveFilters())
         button.clear-filters (click): clearFilters()
@@ -131,10 +131,10 @@ p-dialog
 - **`onHide()`**: emits `visibleChange(false)`.
 - **`onSelect(ex: ExercisePickerResult)`**: emits `exerciseSelected(ex)`, then emits `visibleChange(false)`.
 - **`onToggleCategory(id: string)`**: toggles `id` in `selectedCategories()`.
-- **`onToggleDifficulty(d: number)`**: toggles `d` in `selectedDifficulties()`.
-- **`clearFilters()`**: resets `selectedCategories`, `selectedTypes`, `selectedDifficulties`, `searchQuery` to empty.
+- **`onToggleDifficulty(d: number)`**: creates `new Set(selectedDifficulties())`; adds/removes `d`; `selectedDifficulties.set(newSet)`. Wired to `app-difficulty-filter`'s `(difficultyToggled)` (see `specs/ui/difficulty-filter.spec.md`).
+- **`clearFilters()`**: resets `selectedCategories`, `selectedTypes`, `searchQuery` to empty, and `selectedDifficulties` to `new Set()`.
 - **Loading**: on first open (when `exercises()` is empty and `loading()` is false), calls `exerciseSvc.getAll()` + `categorySvc.getAll()`. Results cached for the lifetime of the component. Does NOT reload on every open.
-- **`filtered` computed**: applies AND logic across all active filters. Search matches exercise name case-insensitively (substring). Category filter matches if the exercise belongs to ANY selected category (OR within the filter, AND with other filter groups). Type filter: OR within group. Difficulty filter: OR within group. Archived exercises are never included.
+- **`filtered` computed**: applies AND logic across all active filters. Search matches exercise name case-insensitively (substring). Category filter matches if the exercise belongs to ANY selected category (OR within the filter, AND with other filter groups). Type filter: OR within group. Difficulty filter: `selectedDifficulties().size > 0 && !selectedDifficulties().has(ex.difficulty)` excludes (OR within group). Archived exercises are never included.
 
 ## Layout
 
@@ -161,7 +161,7 @@ p-dialog
 │  □ Escalas       │                                           │
 │                  │                                           │
 │  DIFICULTAD      │                                           │
-│  [1][2][3][4][5] │                                           │
+│ [★][★★][★★★]...  │                                           │
 │                  │                                           │
 │  Limpiar filtros │                                           │
 └──────────────────┴───────────────────────────────────────────┘
@@ -259,34 +259,6 @@ p-dialog
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.difficulty-chips {
-  display: flex;
-  gap: 4px;
-}
-
-.diff-chip {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid var(--surface-border);
-  color: var(--text-color-secondary);
-  transition:
-    border-color 0.15s,
-    color 0.15s;
-}
-
-.diff-chip.active {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
 
 .clear-filters {
@@ -420,17 +392,17 @@ p-dialog
 
 ## i18n keys
 
-| Key                                  | Spanish                             |
-| ------------------------------------ | ----------------------------------- |
-| `exercise_picker.title`              | Seleccionar ejercicio               |
-| `exercise_picker.search_placeholder` | Buscar por nombre...                |
-| `exercise_picker.filter.category`    | Categoría                           |
-| `exercise_picker.filter.type`        | Tipo                                |
-| `exercise_picker.filter.difficulty`  | Dificultad                          |
-| `exercise_picker.clear_filters`      | Limpiar filtros                     |
-| `exercise_picker.empty`              | No hay ejercicios con estos filtros |
-| `exercise_picker.no_exercises`       | No hay ejercicios en la biblioteca  |
-| `exercise_picker.load_error`         | Error al cargar los ejercicios      |
+| Key                                  | Spanish                                                                 |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `exercise_picker.title`              | Seleccionar ejercicio                                                   |
+| `exercise_picker.search_placeholder` | Buscar por nombre...                                                    |
+| `exercise_picker.filter.category`    | Categoría                                                               |
+| `exercise_picker.filter.type`        | Tipo                                                                    |
+| `filter.difficulty`                  | Dificultad (clave compartida, ver `specs/ui/difficulty-filter.spec.md`) |
+| `exercise_picker.clear_filters`      | Limpiar filtros                                                         |
+| `exercise_picker.empty`              | No hay ejercicios con estos filtros                                     |
+| `exercise_picker.no_exercises`       | No hay ejercicios en la biblioteca                                      |
+| `exercise_picker.load_error`         | Error al cargar los ejercicios                                          |
 
 ## Validation
 
