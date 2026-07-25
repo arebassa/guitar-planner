@@ -266,7 +266,7 @@ type AdvanceMode = 'bpm' | 'manual'
                     [value]="customOrder()"
                     (onReorder)="onCustomOrderChange($event.value)"
                   >
-                    <ng-template let-letter>{{ letter }}</ng-template>
+                    <ng-template #item let-letter>{{ letter }}</ng-template>
                   </p-orderlist>
                 </div>
               }
