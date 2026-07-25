@@ -87,6 +87,7 @@ import { ScalesExerciseTypePlugin } from '../adapters/exercise-type/scales-exerc
 import { GuitarProExerciseTypePlugin } from '../adapters/exercise-type/guitar-pro-exercise-type.plugin.js'
 import { SpiderwalkExerciseTypePlugin } from '../adapters/exercise-type/spiderwalk-exercise-type.plugin.js'
 import { LooperExerciseTypePlugin } from '../adapters/exercise-type/looper-exercise-type.plugin.js'
+import { CagedExerciseTypePlugin } from '../adapters/exercise-type/caged-exercise-type.plugin.js'
 import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
 import { FreeCriterionPlugin } from '../adapters/success-criterion/free-criterion.plugin.js'
 import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
@@ -239,6 +240,7 @@ exerciseTypeRegistry.register(new ScalesExerciseTypePlugin())
 exerciseTypeRegistry.register(new GuitarProExerciseTypePlugin())
 exerciseTypeRegistry.register(new SpiderwalkExerciseTypePlugin())
 exerciseTypeRegistry.register(new LooperExerciseTypePlugin())
+exerciseTypeRegistry.register(new CagedExerciseTypePlugin())
 
 const criterionRegistry = new SuccessCriterionRegistryAdapter()
 criterionRegistry.register(new FreeCriterionPlugin())

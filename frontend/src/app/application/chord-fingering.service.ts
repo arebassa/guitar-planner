@@ -1,5 +1,9 @@
 import { Injectable } from '@angular/core'
-import type { ChordFingering, ChordFingeringData } from '../domain/chord-fingering'
+import type {
+  CagedShapeLetter,
+  ChordFingering,
+  ChordFingeringData,
+} from '../domain/chord-fingering'
 
 @Injectable({ providedIn: 'root' })
 export class ChordFingeringService {
@@ -15,28 +19,38 @@ export class ChordFingeringService {
 
   async create(
     chordId: string,
-    data: { label: string; fingeringData: ChordFingeringData },
+    data: {
+      label: string
+      fingeringData: ChordFingeringData
+      cagedShape?: CagedShapeLetter | null
+    },
   ): Promise<ChordFingering> {
     const res = await fetch(this.base(chordId), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     })
-    if (!res.ok) throw new Error('Failed to create fingering')
+    if (!res.ok)
+      throw Object.assign(new Error('Failed to create fingering'), { status: res.status })
     return res.json() as Promise<ChordFingering>
   }
 
   async update(
     chordId: string,
     id: string,
-    data: { label?: string; fingeringData?: ChordFingeringData },
+    data: {
+      label?: string
+      fingeringData?: ChordFingeringData
+      cagedShape?: CagedShapeLetter | null
+    },
   ): Promise<ChordFingering> {
     const res = await fetch(`${this.base(chordId)}/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     })
-    if (!res.ok) throw new Error('Failed to update fingering')
+    if (!res.ok)
+      throw Object.assign(new Error('Failed to update fingering'), { status: res.status })
     return res.json() as Promise<ChordFingering>
   }
 

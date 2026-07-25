@@ -16,6 +16,7 @@ import { SightReadingExerciseFormComponent } from './forms/sight-reading-exercis
 import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form.component'
 import { SpiderwalkExerciseFormComponent } from './forms/spiderwalk-exercise-form.component'
 import { LooperExerciseFormComponent } from './forms/looper-exercise-form.component'
+import { CagedExerciseFormComponent } from './forms/caged-exercise-form.component'
 import type { Exercise } from '../../domain/exercise'
 
 const KNOWN_TYPES = new Set([
@@ -32,6 +33,7 @@ const KNOWN_TYPES = new Set([
   'guitar_pro',
   'spiderwalk',
   'looper',
+  'caged',
 ])
 
 @Component({
@@ -53,6 +55,7 @@ const KNOWN_TYPES = new Set([
     GuitarProExerciseFormComponent,
     SpiderwalkExerciseFormComponent,
     LooperExerciseFormComponent,
+    CagedExerciseFormComponent,
   ],
   template: `
     @if (loading()) {
@@ -107,6 +110,9 @@ const KNOWN_TYPES = new Set([
         }
         @case ('looper') {
           <app-looper-exercise-form [exerciseInput]="exercise()" />
+        }
+        @case ('caged') {
+          <app-caged-exercise-form [exerciseInput]="exercise()" />
         }
       }
     }

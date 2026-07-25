@@ -13,11 +13,14 @@ export interface ChordFingeringData {
   barre: BarreData | null
 }
 
+export type CagedShapeLetter = 'C' | 'A' | 'G' | 'E' | 'D'
+
 export interface ChordFingering {
   id: string
   chordId: string
   label: string
   fingeringData: ChordFingeringData
+  cagedShape: CagedShapeLetter | null
   createdAt: string
   updatedAt: string
 }

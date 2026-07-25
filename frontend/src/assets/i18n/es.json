@@ -214,7 +214,8 @@
       "chord_changes": "Chord Changes",
       "sight_reading": "Lectura a primera vista",
       "strumming": "Rasgueo",
-      "books": "Libros"
+      "books": "Libros",
+      "caged": "CAGED"
     },
     "book_ref": {
       "search_placeholder": "Buscar libro...",
@@ -288,6 +289,7 @@
     "type_guitar_pro": "Guitar Pro",
     "type_spiderwalk": "Spiderwalk",
     "type_looper": "Looper",
+    "type_caged": "CAGED",
     "type_not_supported": "Tipo de ejercicio no soportado",
     "form_coming_soon": "Formulario en construcción",
     "not_found": "Ejercicio no encontrado",
@@ -304,6 +306,7 @@
     "type_desc_guitar_pro": "Importa un archivo Guitar Pro y practica con tablatura y reproducción",
     "type_desc_spiderwalk": "Independencia de dedos con un patrón de steps definido",
     "type_desc_looper": "Practica en bucle fragmentos de un audio o vídeo externo",
+    "type_desc_caged": "Practica las 5 formas móviles del sistema CAGED sobre un acorde",
     "sight_reading": {
       "new_title": "Nuevo ejercicio — Lectura a primera vista",
       "section": {
@@ -501,6 +504,25 @@
         "speed": "Velocidad",
         "next_segment": "Siguiente segmento"
       }
+    },
+    "caged": {
+      "new_title": "Nuevo ejercicio — CAGED",
+      "chord": "Acorde",
+      "chord_placeholder": "Buscar acorde...",
+      "select_chord_first": "Elige un acorde para ver sus formas CAGED disponibles.",
+      "shapes": "Formas a practicar",
+      "no_fingering": "Sin digitación",
+      "no_shapes_at_all": "Este acorde todavía no tiene ninguna forma CAGED etiquetada.",
+      "edit_in_library": "Editar en la biblioteca",
+      "sequence_type": "Orden de práctica",
+      "sequence_fixed": "Orden CAGED",
+      "sequence_custom": "Orden personalizado",
+      "sequence_random": "Aleatorio",
+      "custom_order": "Ordena las formas",
+      "advance_mode": "Avance",
+      "advance_bpm": "Por tempo (BPM)",
+      "advance_manual": "Manual",
+      "beats_per_shape": "Pulsos por forma"
     },
     "fretboard_notes": {
       "new_title": "Nuevo ejercicio — Notas en el mástil",
@@ -1017,9 +1039,12 @@
         "add": "Añadir digitación",
         "empty": "No hay digitaciones. Añade la primera.",
         "save_error": "Error al guardar la digitación",
+        "caged_shape_conflict": "Ya existe una digitación con esta forma CAGED para este acorde",
         "delete_error": "Error al eliminar la digitación",
         "delete_confirm": "¿Eliminar la digitación «{{label}}»?",
         "label": "Nombre de la digitación",
+        "caged_shape": "Forma CAGED",
+        "caged_shape_placeholder": "Ninguna",
         "start_fret": "Traste inicial",
         "preview": "Vista previa",
         "barre_at": "Cejilla en traste",
@@ -1694,6 +1719,10 @@
       "media_source_required": "Configura el origen del medio",
       "youtube_url_invalid": "La URL de YouTube no es válida",
       "segments_required": "Añade al menos un Loop Segment"
+    },
+    "caged": {
+      "chord_required": "Selecciona un acorde",
+      "shapes_required": "Selecciona al menos una forma"
     },
     "sight_reading": {
       "scale_required": "Selecciona una escala",

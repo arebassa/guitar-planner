@@ -15,6 +15,7 @@ import { SightReadingExerciseFormComponent } from './forms/sight-reading-exercis
 import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form.component'
 import { SpiderwalkExerciseFormComponent } from './forms/spiderwalk-exercise-form.component'
 import { LooperExerciseFormComponent } from './forms/looper-exercise-form.component'
+import { CagedExerciseFormComponent } from './forms/caged-exercise-form.component'
 
 @Component({
   selector: 'app-exercise-new-page',
@@ -35,6 +36,7 @@ import { LooperExerciseFormComponent } from './forms/looper-exercise-form.compon
     GuitarProExerciseFormComponent,
     SpiderwalkExerciseFormComponent,
     LooperExerciseFormComponent,
+    CagedExerciseFormComponent,
   ],
   template: `
     @switch (exerciseType()) {
@@ -76,6 +78,9 @@ import { LooperExerciseFormComponent } from './forms/looper-exercise-form.compon
       }
       @case ('looper') {
         <app-looper-exercise-form />
+      }
+      @case ('caged') {
+        <app-caged-exercise-form />
       }
       @default {
         <div class="page-content">

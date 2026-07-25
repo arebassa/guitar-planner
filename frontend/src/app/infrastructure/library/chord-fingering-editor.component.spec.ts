@@ -3,6 +3,7 @@ import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { FormGroup } from '@angular/forms'
 import {
+  CAGED_SHAPE_OPTIONS,
   ChordFingeringEditorComponent,
   createChordFingeringFormControls,
   extractChordFingeringData,
@@ -37,6 +38,10 @@ describe('createChordFingeringFormControls', () => {
     expect(makeForm().controls.barre.value).toBeNull()
   })
 
+  it('initialises cagedShape to null', () => {
+    expect(makeForm().controls.cagedShape.value).toBeNull()
+  })
+
   it('marks form invalid when label is empty', () => {
     expect(makeForm().controls.label.invalid).toBe(true)
   })
@@ -45,6 +50,12 @@ describe('createChordFingeringFormControls', () => {
     const form = makeForm()
     form.controls.label.setValue('Am - pos 1')
     expect(form.controls.label.valid).toBe(true)
+  })
+})
+
+describe('CAGED_SHAPE_OPTIONS', () => {
+  it('lists the 5 CAGED shape letters in order', () => {
+    expect(CAGED_SHAPE_OPTIONS.map((o) => o.value)).toEqual(['C', 'A', 'G', 'E', 'D'])
   })
 })
 

@@ -295,6 +295,14 @@ import { ChordDiagramComponent, type ChordDisplayMode } from './chord-diagram.co
                   [root]="chord()?.root ?? null"
                 />
                 <span class="fingering-card__label">{{ f.label }}</span>
+                @if (f.cagedShape) {
+                  <p-tag
+                    severity="secondary"
+                    [value]="
+                      ('library.chord.fingering.caged_shape' | translate) + ': ' + f.cagedShape
+                    "
+                  />
+                }
                 <div class="fingering-card__actions">
                   <p-button
                     [text]="true"
@@ -423,6 +431,7 @@ export class LibraryChordDetailPageComponent implements OnInit {
       startFret: f.fingeringData.startFret,
       strings: [...f.fingeringData.strings],
       barre: f.fingeringData.barre,
+      cagedShape: f.cagedShape,
     })
     this.showDialog.set(true)
   }
@@ -440,15 +449,12 @@ export class LibraryChordDetailPageComponent implements OnInit {
       await this.fingeringService.create(this.chordId, {
         label: this.editorForm.controls.label.value,
         fingeringData: extractChordFingeringData(this.editorForm),
+        cagedShape: this.editorForm.controls.cagedShape.value,
       })
       this.cancelEditor()
       this.fingerings.set(await this.fingeringService.getAll(this.chordId))
-    } catch {
-      this.messageService.add({
-        severity: 'error',
-        summary: this.t.instant('common.error'),
-        detail: this.t.instant('library.chord.fingering.save_error'),
-      })
+    } catch (err) {
+      this.showSaveError(err)
     }
   }
 
@@ -458,16 +464,25 @@ export class LibraryChordDetailPageComponent implements OnInit {
       await this.fingeringService.update(this.chordId, id, {
         label: this.editorForm.controls.label.value,
         fingeringData: extractChordFingeringData(this.editorForm),
+        cagedShape: this.editorForm.controls.cagedShape.value,
       })
       this.cancelEditor()
       this.fingerings.set(await this.fingeringService.getAll(this.chordId))
-    } catch {
-      this.messageService.add({
-        severity: 'error',
-        summary: this.t.instant('common.error'),
-        detail: this.t.instant('library.chord.fingering.save_error'),
-      })
+    } catch (err) {
+      this.showSaveError(err)
     }
+  }
+
+  private showSaveError(err: unknown): void {
+    const status = (err as { status?: number })?.status
+    this.messageService.add({
+      severity: 'error',
+      summary: this.t.instant('common.error'),
+      detail:
+        status === 409
+          ? this.t.instant('library.chord.fingering.caged_shape_conflict')
+          : this.t.instant('library.chord.fingering.save_error'),
+    })
   }
 
   confirmDelete(f: ChordFingering): void {
@@ -495,6 +510,7 @@ export class LibraryChordDetailPageComponent implements OnInit {
       startFret: 1,
       strings: Array.from({ length: 6 }, () => ({ type: 'open' as const })),
       barre: null,
+      cagedShape: null,
     })
   }
 }
