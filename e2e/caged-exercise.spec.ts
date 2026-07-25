@@ -95,6 +95,57 @@ test('creating a caged exercise only allows CAGED shapes the chord already has t
   }
 })
 
+test('custom sequence order shows the selected shapes as reorderable items', async ({ page }) => {
+  const suffix = Date.now()
+  const categoryName = `E2E caged custom order category ${suffix}`
+  const chordName = `E2E caged custom order chord ${suffix}`
+
+  const category = await createCategory(categoryName)
+  const chord = await createChord(chordName)
+  await createCagedFingering(chord.id, 'C')
+  await createCagedFingering(chord.id, 'A')
+
+  try {
+    await page.goto('/exercises/new/caged')
+    await fillBaseFields(page, `E2E caged custom order ${suffix}`, categoryName)
+
+    const chordInput = page.locator('#field-chord input[role="combobox"]')
+    await chordInput.click()
+    await chordInput.fill(chordName)
+    const escaped = chordName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    await page.locator('.p-autocomplete-option', { hasText: new RegExp(`^${escaped}$`) }).click()
+
+    const shapeCards = page.locator('.shape-card')
+    await shapeCards.nth(0).locator('.shape-card__header').click() // C
+    await shapeCards.nth(1).locator('.shape-card__header').click() // A
+
+    // Matches either the translated label or the raw i18n key: sequenceTypeOptions'
+    // labels used to resolve via t.instant() in a class-field initializer,
+    // before the async-loaded translation file could possibly have arrived on
+    // a cold page load — fixed separately (see the i18n test below);
+    // decoupled from here rather than relied upon.
+    await page
+      .getByRole('button', { name: /^(Orden personalizado|exercise\.caged\.sequence_custom)$/ })
+      .click()
+
+    // Regression: p-orderlist needs its item template's <ng-template> to
+    // carry a #item reference variable (PrimeNG v21 queries it by that
+    // exact name) — without it, itemTemplate stays undefined and the list
+    // renders empty rows with no way to tell which shape is which.
+    const items = page.locator('.p-listbox-option')
+    await expect(items).toHaveCount(2)
+    await expect(items.nth(0)).toHaveText('C')
+    await expect(items.nth(1)).toHaveText('A')
+  } finally {
+    const exercises = await fetch(
+      `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+    ).then((r) => r.json() as Promise<{ id: string }[]>)
+    for (const ex of exercises) await archiveExercise(ex.id)
+    await archiveCategory(category.id)
+    await deleteChord(chord.id)
+  }
+})
+
 test('sequence-type and advance-mode buttons show translated text on a fresh page load, not raw i18n keys', async ({
   page,
 }) => {
