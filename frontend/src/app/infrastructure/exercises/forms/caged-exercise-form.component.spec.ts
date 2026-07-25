@@ -2,7 +2,7 @@ import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { ActivatedRoute, Router } from '@angular/router'
-import { TranslateService } from '@ngx-translate/core'
+import { TranslateService, provideTranslateService } from '@ngx-translate/core'
 import { MessageService } from 'primeng/api'
 import { CagedExerciseFormComponent } from './caged-exercise-form.component'
 import { ExerciseService } from '../../../application/exercise.service'
@@ -10,6 +10,7 @@ import { AttachmentService } from '../../../application/attachment.service'
 import { BookReferenceService } from '../../../application/book-reference.service'
 import { ChordService } from '../../../application/chord.service'
 import { ChordFingeringService } from '../../../application/chord-fingering.service'
+import { CategoryService } from '../../../application/category.service'
 import type { Exercise } from '../../../domain/exercise'
 import type { Chord } from '../../../domain/chord'
 import type { ChordFingering } from '../../../domain/chord-fingering'
@@ -176,6 +177,41 @@ describe('CagedExerciseFormComponent', () => {
     expect(comp.selectedChord()).toBeNull()
     expect(comp.selectedShapes().size).toBe(0)
     expect(comp.canSave()).toBe(false)
+  })
+
+  // Regression guard for the [object Object] bug: p-autoComplete needs
+  // optionLabel (PrimeNG v21) to render a selected object's name in its
+  // input — the removed `field` prop is silently ignored, not an error, so
+  // this can only be caught by actually rendering the component, unlike the
+  // rest of this file's tests which instantiate the class directly.
+  it('renders the selected chord name in the Acorde input, not [object Object]', async () => {
+    // The rest of this file's tests mock TranslateService with just
+    // `instant()` (the only method the component class itself calls
+    // directly) and never mock CategoryService at all. This test actually
+    // renders the full template — including the shared
+    // ExerciseFormBaseFieldsComponent, which injects CategoryService
+    // directly — and the `| translate` pipe, which needs the real
+    // TranslateService, not the hand-rolled mock. Swap/add both for this
+    // test only.
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        { provide: CategoryService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+      ],
+    })
+
+    const fixture = TestBed.createComponent(CagedExerciseFormComponent)
+    fixture.detectChanges()
+    await fixture.whenStable()
+
+    fixture.componentInstance.onChordSelected({ value: CHORD_A })
+    fixture.detectChanges()
+    await fixture.whenStable()
+
+    const input: HTMLInputElement = fixture.nativeElement.querySelector(
+      '#field-chord input[role="combobox"]',
+    )
+    expect(input.value).toBe(CHORD_A.name)
   })
 
   // Regression guard: canSave() combines form.valid (a plain, non-signal

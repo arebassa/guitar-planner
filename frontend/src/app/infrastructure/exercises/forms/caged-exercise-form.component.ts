@@ -161,7 +161,7 @@ type AdvanceMode = 'bpm' | 'manual'
               <p-autoComplete
                 id="field-chord"
                 [suggestions]="chordSearchResults()"
-                field="name"
+                optionLabel="name"
                 [ngModel]="selectedChord()"
                 [ngModelOptions]="{ standalone: true }"
                 (completeMethod)="searchChords($event)"
