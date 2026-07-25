@@ -214,6 +214,36 @@ describe('CagedExerciseFormComponent', () => {
     expect(input.value).toBe(CHORD_A.name)
   })
 
+  // Regression guard for the oversized-diagram bug: .shape-card had
+  // min-width but no max-width, so with only one shape selected (nothing
+  // else in its flex-wrap row to share space with) app-chord-diagram's
+  // width:100% stretched to ~300px instead of the ~72-180px used by every
+  // other consumer in the app. jsdom doesn't do real layout, so this can
+  // only assert the CSS declaration is present, not the rendered pixel
+  // size — see e2e/caged-exercise.spec.ts for the real-browser assertion
+  // that actually measures it (confirmed to fail without the fix, ~300px).
+  it('caps the shape card width so the chord diagram cannot render oversized', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        { provide: CategoryService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+      ],
+    })
+
+    const fixture = TestBed.createComponent(CagedExerciseFormComponent)
+    fixture.detectChanges()
+    await fixture.whenStable()
+
+    fixture.componentInstance.onChordSelected({ value: CHORD_A })
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    const shapeCard: HTMLElement = fixture.nativeElement.querySelector('.shape-card')
+    expect(shapeCard).toBeTruthy()
+    expect(getComputedStyle(shapeCard).maxWidth).toBe('180px')
+  })
+
   // Regression guard: canSave() combines form.valid (a plain, non-signal
   // property read) with selectedChord()/selectedShapes() signal reads via
   // `&&`. Reading canSave() once while form.valid is still false (as the

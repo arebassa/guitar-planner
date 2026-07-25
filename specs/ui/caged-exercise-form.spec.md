@@ -329,6 +329,7 @@ No `.sticky-header`/`.validation-bar`/`.page-content` CSS in this component — 
   border-radius: 8px;
   background: var(--surface-card);
   min-width: 140px;
+  max-width: 180px;
   flex: 0 1 auto;
 }
 
@@ -356,9 +357,12 @@ No `.sticky-header`/`.validation-bar`/`.page-content` CSS in this component — 
 @media (max-width: 767px) {
   .shape-card {
     flex: 1 1 100%;
+    max-width: none;
   }
 }
 ```
+
+`max-width: 180px` on `.shape-card` bounds `app-chord-diagram`'s `width: 100%` (see `chord-diagram.component.ts`) — without it, a shape card with no siblings in its flex-wrap row (e.g. only 1 of 5 shapes selected) stretches to fill the available row width, producing an oversized diagram. Every other `app-chord-diagram` consumer in the app (`library-chord-detail-page`, `chord-changes-screen-renderer`, `chord-changes-execution`, `chord-fingering-picker`) explicitly bounds its container width (72–250px depending on context) for the same reason; 180px matches `library-chord-detail-page`'s `.fingerings-grid` card size, the closest analogous "multiple named-fingering cards side by side" layout.
 
 ## i18n keys
 
