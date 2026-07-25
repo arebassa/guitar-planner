@@ -51,6 +51,11 @@ test('creating a caged exercise only allows CAGED shapes the chord already has t
     await expect(option).toBeVisible()
     await option.click()
 
+    // Regression: p-autoComplete needs optionLabel (not the removed `field`
+    // input) to render the selected Chord object as its name instead of
+    // "[object Object]".
+    await expect(chordInput).toHaveValue(chordName)
+
     const shapeCards = page.locator('.shape-card')
     await expect(shapeCards).toHaveCount(5)
 
