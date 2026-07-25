@@ -365,7 +365,12 @@ type SeedSuccessCriteria =
   | { version: 1; type: 'repetitions' | 'consecutive_repetitions'; count: number }
   | { version: 1; type: 'checklist'; items: string[] }
 
-type SeedExerciseType = NonNullable<ExDef['type']> | 'scales' | 'sight_reading' | 'repertoire'
+type SeedExerciseType =
+  | NonNullable<ExDef['type']>
+  | 'scales'
+  | 'sight_reading'
+  | 'repertoire'
+  | 'caged'
 
 function buildSeedSuccessCriteria(ex: ExDef): SeedSuccessCriteria {
   if (ex.successCriterionType === 'bpm_target') {
@@ -419,6 +424,8 @@ function defaultExerciseInstructions(ex: {
       return `<p>Observa la tonalidad y la posición antes de empezar. Cuando arranque el ejercicio, sigue leyendo hacia delante y evita parar aunque haya errores.</p>`
     case 'repertoire':
       return '<p>Toca la pieza o fragmento de principio a fin. Marca después los compases inseguros para trabajarlos por separado.</p>'
+    case 'caged':
+      return `<p>Toca cada forma CAGED cuando aparezca su letra, manteniendo el mismo acorde en todo el mástil.${tempo} Antes de pulsar "Pista", intenta recordar la digitación de memoria.</p>`
     case 'free':
     default:
       return `<p>Trabaja "${ex.name}" con atención al sonido, postura relajada y tempo estable.${tempo} Detente si aparece tensión y repite en bloques cortos.</p>`
@@ -1692,6 +1699,7 @@ async function ensureOneOfEachTemplateUsesFixedDurations(): Promise<void> {
     'degree_changes',
     'sight_reading',
     'spiderwalk',
+    'caged',
   ]
   const pinnedIds: string[] = []
   for (const type of oneOfEachTypes) {
@@ -1789,6 +1797,9 @@ async function main() {
   }
   console.log(`✓ ${chordDefs.length} seed chords + ${nullChords.length} user chords backfilled`)
 
+  // CAGED shapes on G major (always idempotent — has own guard; must run after seed chords)
+  await seedCagedShapes()
+
   // Strumming patterns (always idempotent — has own guard)
   await seedStrummingPatterns()
 
@@ -1802,6 +1813,7 @@ async function main() {
   const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
   if (alreadySeeded) {
     await backfillSeedExerciseExecutionFields()
+    await seedCagedExercise()
     await ensureOneOfEachTemplateUsesFixedDurations()
     console.log('✓ Domain data already seeded — skipping')
     return
@@ -2060,7 +2072,10 @@ async function main() {
     console.log('✓ 1 repertoire exercise')
   }
 
-  // 4b-quater. Validation template: one PINNED block per exercise type, 1 exercise each.
+  // 4b-quater. Caged exercise (needs chord "g" + its 5 tagged CAGED shapes from seedCagedShapes()).
+  await seedCagedExercise()
+
+  // 4b-quinquies. Validation template: one PINNED block per exercise type, 1 exercise each.
   const oneOfEachTypes = [
     'free',
     'strumming',
@@ -2073,6 +2088,7 @@ async function main() {
     'degree_changes',
     'sight_reading',
     'spiderwalk',
+    'caged',
   ]
   const pinnedIds: string[] = []
   for (const t of oneOfEachTypes) {
@@ -2416,6 +2432,169 @@ function buildFingeringData(pos: ChordsDbPosition) {
   }
 
   return { version: 1 as const, startFret: pos.baseFret, strings, barre }
+}
+
+// The 5 CAGED shapes (C, A, G, E, D) applied to G major — chosen because G
+// itself is the "home" shape (no barre needed), while the other 4 shapes are
+// moved up the neck to also produce a G chord, giving a real, playable
+// example of every letter for a single target chord (ADR-0054's "tag all 5
+// CAGED shapes for the common major/minor chords" follow-up). Fret data
+// derived from the standard CAGED formula (each shape's natural open
+// fingering, offset by the semitone distance from that shape's own root to
+// G) — not arbitrary. `strings` is ordered index 0=high e … index 5=low E,
+// matching chord-fingering-editor.component.ts's model.
+const CAGED_G_SHAPES: Array<{
+  cagedShape: 'C' | 'A' | 'G' | 'E' | 'D'
+  label: string
+  startFret: number
+  strings: Array<{ type: 'fret'; fret: number } | { type: 'open' } | { type: 'muted' }>
+  barre: { fret: number; fromString: number; toString: number } | null
+}> = [
+  {
+    cagedShape: 'G',
+    label: 'Forma G (posición abierta)',
+    startFret: 1,
+    strings: [
+      { type: 'fret', fret: 3 }, // e
+      { type: 'open' }, // B
+      { type: 'open' }, // G
+      { type: 'open' }, // D
+      { type: 'fret', fret: 2 }, // A
+      { type: 'fret', fret: 3 }, // low E
+    ],
+    barre: null,
+  },
+  {
+    cagedShape: 'E',
+    label: 'Forma E (cejilla 3er traste)',
+    startFret: 3,
+    strings: [
+      { type: 'fret', fret: 3 }, // e
+      { type: 'fret', fret: 3 }, // B
+      { type: 'fret', fret: 4 }, // G
+      { type: 'fret', fret: 5 }, // D
+      { type: 'fret', fret: 5 }, // A
+      { type: 'fret', fret: 3 }, // low E
+    ],
+    barre: { fret: 3, fromString: 6, toString: 1 },
+  },
+  {
+    cagedShape: 'D',
+    label: 'Forma D (5º traste)',
+    startFret: 5,
+    strings: [
+      { type: 'fret', fret: 7 }, // e
+      { type: 'fret', fret: 8 }, // B
+      { type: 'fret', fret: 7 }, // G
+      { type: 'fret', fret: 5 }, // D
+      { type: 'muted' }, // A
+      { type: 'muted' }, // low E
+    ],
+    barre: null,
+  },
+  {
+    cagedShape: 'C',
+    label: 'Forma C (7º traste)',
+    startFret: 7,
+    strings: [
+      { type: 'fret', fret: 7 }, // e
+      { type: 'fret', fret: 8 }, // B
+      { type: 'fret', fret: 7 }, // G
+      { type: 'fret', fret: 9 }, // D
+      { type: 'fret', fret: 10 }, // A
+      { type: 'muted' }, // low E
+    ],
+    barre: null,
+  },
+  {
+    cagedShape: 'A',
+    label: 'Forma A (cejilla 10º traste)',
+    startFret: 9,
+    strings: [
+      { type: 'fret', fret: 10 }, // e
+      { type: 'fret', fret: 12 }, // B
+      { type: 'fret', fret: 12 }, // G
+      { type: 'fret', fret: 12 }, // D
+      { type: 'fret', fret: 10 }, // A
+      { type: 'muted' }, // low E
+    ],
+    barre: { fret: 10, fromString: 5, toString: 1 },
+  },
+]
+
+async function seedCagedShapes(): Promise<void> {
+  const existing = await prisma.chordFingering.count({ where: { cagedShape: { not: null } } })
+  if (existing > 0) {
+    console.log('✓ CAGED shapes already seeded — skipping')
+    return
+  }
+
+  const gChord = await prisma.chord.findUnique({ where: { id: 'g' } })
+  if (!gChord) {
+    console.log('⚠ Chord "g" not found — skipping CAGED shape seeding')
+    return
+  }
+
+  for (const shape of CAGED_G_SHAPES) {
+    await prisma.chordFingering.create({
+      data: {
+        chordId: gChord.id,
+        label: shape.label,
+        cagedShape: shape.cagedShape,
+        fingeringData: {
+          version: 1,
+          startFret: shape.startFret,
+          strings: shape.strings,
+          barre: shape.barre,
+        } as object,
+      },
+    })
+  }
+  console.log(`✓ ${CAGED_G_SHAPES.length} CAGED shapes tagged on chord "G"`)
+}
+
+// Idempotent (skips if a `caged` exercise already exists) and callable from
+// both the fresh-install flow and the already-seeded backfill branch, since
+// exercise creation there is otherwise gated behind the one-time `alreadySeeded`
+// check. Depends on seedCagedShapes() (chord "g" + its 5 tagged shapes) and
+// the "Acordes" category already existing.
+async function seedCagedExercise(): Promise<void> {
+  const existing = await prisma.exercise.findFirst({ where: { type: 'caged' } })
+  if (existing) {
+    console.log('✓ Caged exercise already seeded — skipping')
+    return
+  }
+
+  const chord = await prisma.chord.findUnique({ where: { id: 'g' } })
+  const category = await prisma.category.findFirst({ where: { name: 'Acordes' } })
+  if (!chord || !category) {
+    console.log('⚠ Chord "g" or category "Acordes" not found — skipping caged exercise seeding')
+    return
+  }
+
+  const name = 'CAGED — Sol mayor, las 5 formas'
+  await prisma.exercise.create({
+    data: {
+      name,
+      difficulty: 3,
+      bpm: 70,
+      physicalIntensity: 2,
+      isWarmup: false,
+      successCriteria: { version: 1, type: 'repetitions', count: 5 },
+      instructions: defaultExerciseInstructions({ name, type: 'caged', bpm: 70 }),
+      type: 'caged',
+      payload: {
+        version: 1,
+        chordId: chord.id,
+        selectedShapes: ['C', 'A', 'G', 'E', 'D'],
+        sequenceType: 'fixed',
+        advanceMode: 'bpm',
+        beatsPerShape: 4,
+      },
+      categories: { create: [{ categoryId: category.id }] },
+    },
+  })
+  console.log('✓ 1 caged exercise')
 }
 
 async function seedFingerings(): Promise<void> {

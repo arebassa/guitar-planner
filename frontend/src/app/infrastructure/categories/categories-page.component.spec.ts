@@ -2,6 +2,7 @@ import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslateService } from '@ngx-translate/core'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { CategoriesPageComponent } from './categories-page.component'
@@ -25,21 +26,25 @@ describe('CategoriesPageComponent', () => {
   let mockSvc: {
     getAll: Mock<() => Promise<CategoryTreeNode[]>>
     archive: Mock<() => Promise<CategoryTreeNode>>
+    delete: Mock<() => Promise<void>>
   }
   let mockRouter: { navigate: Mock<() => Promise<boolean>> }
   let mockConfirm: { confirm: Mock }
   let mockMessage: { add: Mock }
-  let mockTranslate: { instant: Mock<(k: string) => string> }
+  let mockTranslate: { instant: Mock<(k: string, params?: Record<string, unknown>) => string> }
 
   beforeEach(() => {
     mockSvc = {
       getAll: vi.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT]),
       archive: vi.fn<() => Promise<CategoryTreeNode>>().mockResolvedValue(CAT),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockConfirm = { confirm: vi.fn() }
     mockMessage = { add: vi.fn() }
-    mockTranslate = { instant: vi.fn<(k: string) => string>((k) => k) }
+    mockTranslate = {
+      instant: vi.fn<(k: string, params?: Record<string, unknown>) => string>((k) => k),
+    }
 
     TestBed.configureTestingModule({
       providers: [
@@ -112,6 +117,50 @@ describe('CategoriesPageComponent', () => {
       const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
       await accept()
       expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+
+  describe('onDelete', () => {
+    it('calls confirmationService.confirm with the node name', () => {
+      comp.onDelete(CAT)
+      expect(mockConfirm.confirm).toHaveBeenCalled()
+      const call = mockConfirm.confirm.mock.calls[0][0] as { message: string }
+      expect(typeof call.message).toBe('string')
+    })
+
+    it('calls delete and reloads on accept', async () => {
+      mockSvc.getAll.mockResolvedValue([])
+      comp.onDelete(CAT)
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockSvc.delete).toHaveBeenCalledWith('cat-1')
+      expect(mockSvc.getAll).toHaveBeenCalled()
+      expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }))
+    })
+
+    it('shows the joined reasons message when blocked with multiple codes', async () => {
+      mockSvc.delete.mockRejectedValueOnce(
+        new HttpErrorResponse({
+          status: 409,
+          error: { error: 'in use', codes: ['has_tagged_exercises', 'has_blocks'] },
+        }),
+      )
+      comp.onDelete(CAT)
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockMessage.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: 'category.delete_blocked' }),
+      )
+    })
+
+    it('shows the generic error message when the error has no codes', async () => {
+      mockSvc.delete.mockRejectedValueOnce(new Error('network error'))
+      comp.onDelete(CAT)
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockMessage.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: 'category.delete_error' }),
+      )
     })
   })
 

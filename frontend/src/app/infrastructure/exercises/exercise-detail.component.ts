@@ -1,9 +1,13 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
 import { NgComponentOutlet } from '@angular/common'
-import { TranslatePipe } from '@ngx-translate/core'
+import { HttpErrorResponse } from '@angular/common/http'
+import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { FormsModule } from '@angular/forms'
 import { Button } from 'primeng/button'
 import { ToggleSwitch } from 'primeng/toggleswitch'
+import { Toast } from 'primeng/toast'
+import { ConfirmDialog } from 'primeng/confirmdialog'
+import { ConfirmationService, MessageService } from 'primeng/api'
 import { VariationService } from '../../application/variation.service'
 import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 import { VariationListComponent } from './variation-list.component'
@@ -21,10 +25,13 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
     FormsModule,
     Button,
     ToggleSwitch,
+    Toast,
+    ConfirmDialog,
     VariationListComponent,
     VariationFormComponent,
     ExerciseAttachmentPanelComponent,
   ],
+  providers: [ConfirmationService, MessageService],
   styles: [
     `
       .detail-card {
@@ -135,6 +142,9 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
     `,
   ],
   template: `
+    <p-toast />
+    <p-confirmdialog />
+
     <div class="card detail-card">
       <div class="detail-header">
         <h3 class="detail-title">{{ exercise.name }}</h3>
@@ -307,7 +317,8 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
       <app-variation-list
         [variations]="variations()"
         (editRequested)="onEditVariation($event)"
-        (archived)="onArchive($event)"
+        (archived)="confirmArchive($event)"
+        (deleted)="confirmDelete($event)"
       />
     </div>
   `,
@@ -318,6 +329,9 @@ export class ExerciseDetailComponent implements OnInit {
 
   private readonly variationSvc = inject(VariationService)
   private readonly registry = inject(ExerciseTypeRegistryService)
+  private readonly confirmationService = inject(ConfirmationService)
+  private readonly messageService = inject(MessageService)
+  private readonly t = inject(TranslateService)
 
   screenComponent = signal<import('@angular/core').Type<unknown> | null>(null)
 
@@ -358,9 +372,57 @@ export class ExerciseDetailComponent implements OnInit {
     await this.loadVariations()
   }
 
-  async onArchive(varId: string): Promise<void> {
-    await this.variationSvc.archive(this.exercise.id, varId)
-    await this.loadVariations()
+  confirmArchive(varId: string): void {
+    const variation = this.variations().find((v) => v.id === varId)
+    if (!variation) return
+    this.confirmationService.confirm({
+      header: this.t.instant('variation.archive_confirm_header'),
+      message: this.t.instant('variation.archive_confirm_message', { name: variation.name }),
+      icon: 'pi pi-exclamation-triangle',
+      accept: async () => {
+        try {
+          await this.variationSvc.archive(this.exercise.id, varId)
+          this.messageService.add({
+            severity: 'success',
+            summary: this.t.instant('variation.archived_ok'),
+          })
+          await this.loadVariations()
+        } catch {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.t.instant('variation.archive_error'),
+          })
+        }
+      },
+    })
+  }
+
+  confirmDelete(varId: string): void {
+    const variation = this.variations().find((v) => v.id === varId)
+    if (!variation) return
+    this.confirmationService.confirm({
+      header: this.t.instant('variation.delete_confirm_header'),
+      message: this.t.instant('variation.delete_confirm_message', { name: variation.name }),
+      icon: 'pi pi-exclamation-triangle',
+      accept: async () => {
+        try {
+          await this.variationSvc.delete(this.exercise.id, varId)
+          this.messageService.add({
+            severity: 'success',
+            summary: this.t.instant('variation.deleted_ok'),
+          })
+          await this.loadVariations()
+        } catch (err) {
+          const blocked = err instanceof HttpErrorResponse && err.status === 409
+          this.messageService.add({
+            severity: 'error',
+            summary: blocked
+              ? this.t.instant('variation.delete_blocked')
+              : this.t.instant('variation.delete_error'),
+          })
+        }
+      },
+    })
   }
 
   private async loadVariations(): Promise<void> {

@@ -164,6 +164,15 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
     return this.toEntity(row as PrismaTemplate)
   }
 
+  async delete(id: string): Promise<void> {
+    await this.prisma.practiceTemplate.delete({ where: { id } })
+  }
+
+  async hasAnyPractice(id: string): Promise<boolean> {
+    const count = await this.prisma.practice.count({ where: { templateId: id } })
+    return count > 0
+  }
+
   async isDefaultOptimalTemplate(id: string): Promise<boolean> {
     const count = await this.prisma.userSettings.count({
       where: { defaultOptimalTemplateId: id },

@@ -43,6 +43,10 @@ export class TemplateService {
     return firstValueFrom(this.http.post<PracticeTemplate>(`/templates/${id}/duplicate`, {}))
   }
 
+  delete(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/templates/${id}`))
+  }
+
   getBlockWarnings(id: string): Promise<BlockWarning[]> {
     return firstValueFrom(this.http.get<BlockWarning[]>(`/templates/${id}/block-warnings`))
   }

@@ -10,12 +10,14 @@ import { DatabaseCatalogAdapter } from '../infrastructure/adapters/catalog/datab
 import { CreateExercise } from '../application/usecases/CreateExercise.js'
 import { UpdateExercise } from '../application/usecases/UpdateExercise.js'
 import { ArchiveExercise } from '../application/usecases/ArchiveExercise.js'
+import { DeleteExercise } from '../application/usecases/DeleteExercise.js'
 import { GetExercises } from '../application/usecases/GetExercises.js'
 import { GetExercise } from '../application/usecases/GetExercise.js'
 import { DuplicateExercise } from '../application/usecases/DuplicateExercise.js'
 import { CreateVariation } from '../application/usecases/CreateVariation.js'
 import { UpdateVariation } from '../application/usecases/UpdateVariation.js'
 import { ArchiveVariation } from '../application/usecases/ArchiveVariation.js'
+import { DeleteVariation } from '../application/usecases/DeleteVariation.js'
 import { GetVariations } from '../application/usecases/GetVariations.js'
 import { GetVariation } from '../application/usecases/GetVariation.js'
 import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise-type/exercise-type-registry.adapter.js'
@@ -82,6 +84,7 @@ describe('Variation routes (integration)', () => {
   })
 
   afterAll(async () => {
+    await p.practice.deleteMany() // cascades to plannedExercise — must run before variation/exercise cleanup
     await p.variation.deleteMany()
     await p.exerciseCategory.deleteMany()
     await p.exercise.deleteMany()
@@ -102,6 +105,7 @@ describe('Variation routes (integration)', () => {
       create: new CreateExercise(exerciseRepo, catalog, registry),
       update: new UpdateExercise(exerciseRepo, catalog),
       archive: new ArchiveExercise(exerciseRepo),
+      delete: new DeleteExercise(exerciseRepo),
       getAll: new GetExercises(exerciseRepo),
       getOne: new GetExercise(exerciseRepo),
       duplicate: new DuplicateExercise(exerciseRepo),
@@ -113,6 +117,7 @@ describe('Variation routes (integration)', () => {
       create: new CreateVariation(variationRepo, exerciseRepo),
       update: new UpdateVariation(variationRepo),
       archive: new ArchiveVariation(variationRepo),
+      delete: new DeleteVariation(variationRepo),
       getAll: new GetVariations(variationRepo, exerciseRepo),
       getOne: new GetVariation(variationRepo, exerciseRepo),
     })
@@ -205,6 +210,67 @@ describe('Variation routes (integration)', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.json().archived).toBe(true)
+  })
+
+  it('DELETE /exercises/:id/variations/:varId deletes a variation with no practice history', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: `/exercises/${exerciseId}/variations`,
+      payload: { name: 'To Delete' },
+    })
+    const { id: varId } = created.json()
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/exercises/${exerciseId}/variations/${varId}`,
+    })
+    expect(res.statusCode).toBe(204)
+
+    const getRes = await app.inject({
+      method: 'GET',
+      url: `/exercises/${exerciseId}/variations/${varId}`,
+    })
+    expect(getRes.statusCode).toBe(404)
+  })
+
+  it('DELETE /exercises/:id/variations/:varId returns 409 when the variation has practice history', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: `/exercises/${exerciseId}/variations`,
+      payload: { name: 'With History' },
+    })
+    const { id: varId } = created.json()
+
+    const practice = await p.practice.create({
+      data: { state: 'completed', type: 'normal', totalDurationMinutes: 30 },
+    })
+    await p.plannedExercise.create({
+      data: {
+        practiceId: practice.id,
+        exerciseId,
+        variationId: varId,
+        state: 'performed',
+        inclusionReasonKey: 'variety',
+        order: 0,
+        plannedDurationSeconds: 300,
+        snapshotExerciseName: 'With History',
+        snapshotDifficulty: 1,
+      },
+    })
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/exercises/${exerciseId}/variations/${varId}`,
+    })
+    expect(res.statusCode).toBe(409)
+
+    const getRes = await app.inject({
+      method: 'GET',
+      url: `/exercises/${exerciseId}/variations/${varId}`,
+    })
+    expect(getRes.statusCode).toBe(200)
   })
 
   it('GET /exercises/:id/variations excludes archived by default', async () => {

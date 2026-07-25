@@ -61,4 +61,8 @@ export class ExerciseService {
   duplicate(id: string): Promise<Exercise> {
     return firstValueFrom(this.http.post<Exercise>(`/exercises/${id}/duplicate`, {}))
   }
+
+  delete(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/exercises/${id}`))
+  }
 }

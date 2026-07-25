@@ -45,6 +45,8 @@ function makeRepo(overrides: Partial<TemplateRepository> = {}): TemplateReposito
     create: vi.fn().mockResolvedValue(baseTemplate),
     update: vi.fn().mockResolvedValue(baseTemplate),
     archive: vi.fn().mockResolvedValue({ ...baseTemplate, archived: true }),
+    delete: vi.fn(),
+    hasAnyPractice: vi.fn().mockResolvedValue(false),
     isDefaultOptimalTemplate: vi.fn().mockResolvedValue(false),
     countEligibleExercises: vi.fn().mockResolvedValue(3),
     getPinnedExerciseStatus: vi.fn().mockResolvedValue(null),

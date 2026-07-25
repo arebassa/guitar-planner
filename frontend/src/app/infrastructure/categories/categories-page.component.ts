@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { InputText } from 'primeng/inputtext'
@@ -237,6 +238,7 @@ import type { CategoryTreeNode } from '../../domain/category'
                 (toggleExpand)="onToggleExpand($event)"
                 (editRequested)="router.navigate(['/categories', $event, 'edit'])"
                 (archiveRequested)="onArchive($event)"
+                (deleteRequested)="onDelete($event)"
               />
             }
           </div>
@@ -311,6 +313,43 @@ export class CategoriesPageComponent implements OnInit {
             severity: 'error',
             summary: this.t.instant('category.archive_error'),
           })
+        }
+      },
+    })
+  }
+
+  onDelete(node: CategoryTreeNode): void {
+    this.confirmationService.confirm({
+      header: this.t.instant('category.delete_confirm_header'),
+      message: this.t.instant('category.delete_confirm_message', { name: node.name }),
+      icon: 'pi pi-exclamation-triangle',
+      accept: async () => {
+        try {
+          await this.categoryService.delete(node.id)
+          this.messageService.add({
+            severity: 'success',
+            summary: this.t.instant('category.deleted_ok'),
+          })
+          await this.load()
+        } catch (err) {
+          const codes =
+            err instanceof HttpErrorResponse
+              ? (err.error?.codes as string[] | undefined)
+              : undefined
+          if (codes?.length) {
+            const reasons = codes
+              .map((c) => this.t.instant('category.delete_blocked_reason.' + c))
+              .join(' y ')
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('category.delete_blocked', { name: node.name, reasons }),
+            })
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('category.delete_error'),
+            })
+          }
         }
       },
     })

@@ -46,7 +46,9 @@ function makeRepo(hasPending: boolean): ExerciseRepository {
     update: vi.fn(),
     archive: vi.fn(async () => ({ ...makeExercise(), archived: true })),
     duplicate: vi.fn(),
+    delete: vi.fn(),
     hasPendingPractices: vi.fn(async () => hasPending),
+    hasAnyPracticeHistory: vi.fn(async () => false),
     hasActiveChordProgressionReferencingPattern: vi.fn(async () => false),
   }
 }

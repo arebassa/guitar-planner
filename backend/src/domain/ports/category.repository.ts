@@ -20,4 +20,8 @@ export interface CategoryRepository {
   create(data: CreateCategoryData): Promise<Category>
   update(id: string, data: UpdateCategoryData): Promise<Category>
   archive(id: string): Promise<Category>
+  delete(id: string): Promise<void>
+  hasTaggedExercises(id: string): Promise<boolean>
+  hasChildCategories(id: string): Promise<boolean>
+  hasBlocks(id: string): Promise<boolean>
 }

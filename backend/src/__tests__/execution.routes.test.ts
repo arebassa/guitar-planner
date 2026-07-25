@@ -12,6 +12,7 @@ import { DEFAULT_SCORING_CONFIG } from '../infrastructure/adapters/scoring/Scori
 import { CreateTemplate } from '../application/usecases/CreateTemplate.js'
 import { UpdateTemplate } from '../application/usecases/UpdateTemplate.js'
 import { ArchiveTemplate } from '../application/usecases/ArchiveTemplate.js'
+import { DeleteTemplate } from '../application/usecases/DeleteTemplate.js'
 import { DuplicateTemplate } from '../application/usecases/DuplicateTemplate.js'
 import { GetTemplates } from '../application/usecases/GetTemplates.js'
 import { GetTemplate } from '../application/usecases/GetTemplate.js'
@@ -109,6 +110,7 @@ describe('Execution routes (integration)', () => {
       create: new CreateTemplate(templateRepo),
       update: new UpdateTemplate(templateRepo),
       archive: new ArchiveTemplate(templateRepo),
+      delete: new DeleteTemplate(templateRepo),
       duplicate: new DuplicateTemplate(templateRepo),
       getAll: new GetTemplates(templateRepo),
       getOne: new GetTemplate(templateRepo),

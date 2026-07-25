@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import type { CreateExercise } from '../../../application/usecases/CreateExercise.js'
 import type { UpdateExercise } from '../../../application/usecases/UpdateExercise.js'
 import type { ArchiveExercise } from '../../../application/usecases/ArchiveExercise.js'
+import type { DeleteExercise } from '../../../application/usecases/DeleteExercise.js'
 import type { GetExercises } from '../../../application/usecases/GetExercises.js'
 import type { GetExercise } from '../../../application/usecases/GetExercise.js'
 import type { DuplicateExercise } from '../../../application/usecases/DuplicateExercise.js'
@@ -15,6 +16,7 @@ export interface ExerciseUseCases {
   create: CreateExercise
   update: UpdateExercise
   archive: ArchiveExercise
+  delete: DeleteExercise
   getAll: GetExercises
   getOne: GetExercise
   duplicate: DuplicateExercise
@@ -167,6 +169,17 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
   app.post<{ Params: { id: string } }>('/exercises/:id/archive', async (request, reply) => {
     try {
       return await useCases.archive.execute(request.params.id)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 404
+      return reply.status(status).send({ error: msg })
+    }
+  })
+
+  app.delete<{ Params: { id: string } }>('/exercises/:id', async (request, reply) => {
+    try {
+      await useCases.delete.execute(request.params.id)
+      return reply.status(204).send()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 404

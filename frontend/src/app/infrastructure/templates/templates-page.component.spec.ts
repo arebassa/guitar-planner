@@ -2,6 +2,9 @@ import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
+import { TranslateService } from '@ngx-translate/core'
+import { ConfirmationService, MessageService } from 'primeng/api'
 import { TemplatesPageComponent } from './templates-page.component'
 import { TemplateService } from '../../application/template.service'
 import type { PracticeTemplate } from '../../domain/template'
@@ -63,21 +66,34 @@ describe('TemplatesPageComponent', () => {
     getAll: Mock
     duplicate: Mock
     archive: Mock
+    delete: Mock
   }
   let mockRouter: { navigate: Mock }
+  let mockConfirm: { confirm: Mock }
+  let mockMessage: { add: Mock }
+  let mockTranslate: { instant: Mock<(k: string, params?: Record<string, unknown>) => string> }
 
   beforeEach(() => {
     mockSvc = {
       getAll: vi.fn<() => Promise<PracticeTemplate[]>>().mockResolvedValue([TPL]),
       duplicate: vi.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
       archive: vi.fn<() => Promise<PracticeTemplate>>().mockResolvedValue(TPL),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockConfirm = { confirm: vi.fn() }
+    mockMessage = { add: vi.fn() }
+    mockTranslate = {
+      instant: vi.fn<(k: string, params?: Record<string, unknown>) => string>((k) => k),
+    }
 
     TestBed.configureTestingModule({
       providers: [
         { provide: TemplateService, useValue: mockSvc },
         { provide: Router, useValue: mockRouter },
+        { provide: ConfirmationService, useValue: mockConfirm },
+        { provide: MessageService, useValue: mockMessage },
+        { provide: TranslateService, useValue: mockTranslate },
       ],
     })
 
@@ -115,11 +131,74 @@ describe('TemplatesPageComponent', () => {
     })
   })
 
-  describe('onArchive', () => {
-    it('calls archive and refreshes the list', async () => {
-      await comp.onArchive('tpl-1')
+  describe('confirmArchive', () => {
+    it('does nothing when the template id is not found', async () => {
+      await comp.ngOnInit()
+      comp.confirmArchive('missing')
+      expect(mockConfirm.confirm).not.toHaveBeenCalled()
+    })
+
+    it('calls archive and refreshes the list on accept', async () => {
+      await comp.ngOnInit()
+      mockSvc.getAll.mockClear()
+      comp.confirmArchive('tpl-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
       expect(mockSvc.archive).toHaveBeenCalledWith('tpl-1')
       expect(mockSvc.getAll).toHaveBeenCalled()
+      expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }))
+    })
+
+    it('adds an error toast when archive fails', async () => {
+      await comp.ngOnInit()
+      mockSvc.archive.mockRejectedValueOnce(new Error('fail'))
+      comp.confirmArchive('tpl-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+
+  describe('confirmDelete', () => {
+    it('does nothing when the template id is not found', async () => {
+      await comp.ngOnInit()
+      comp.confirmDelete('missing')
+      expect(mockConfirm.confirm).not.toHaveBeenCalled()
+    })
+
+    it('calls delete and refreshes the list on accept', async () => {
+      await comp.ngOnInit()
+      mockSvc.getAll.mockClear()
+      comp.confirmDelete('tpl-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockSvc.delete).toHaveBeenCalledWith('tpl-1')
+      expect(mockSvc.getAll).toHaveBeenCalled()
+      expect(mockMessage.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }))
+    })
+
+    it('shows the specific blocked message on a 409 error', async () => {
+      await comp.ngOnInit()
+      mockSvc.delete.mockRejectedValueOnce(
+        new HttpErrorResponse({ status: 409, error: { error: 'has practices' } }),
+      )
+      comp.confirmDelete('tpl-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockMessage.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: 'template.delete_blocked' }),
+      )
+    })
+
+    it('shows the generic error message on a non-409 error', async () => {
+      await comp.ngOnInit()
+      mockSvc.delete.mockRejectedValueOnce(new Error('network error'))
+      comp.confirmDelete('tpl-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockMessage.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: 'template.delete_error' }),
+      )
     })
   })
 

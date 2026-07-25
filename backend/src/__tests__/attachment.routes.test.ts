@@ -16,6 +16,7 @@ import { GetExercises } from '../application/usecases/GetExercises.js'
 import { GetExercise } from '../application/usecases/GetExercise.js'
 import { UpdateExercise } from '../application/usecases/UpdateExercise.js'
 import { ArchiveExercise } from '../application/usecases/ArchiveExercise.js'
+import { DeleteExercise } from '../application/usecases/DeleteExercise.js'
 import { DuplicateExercise } from '../application/usecases/DuplicateExercise.js'
 import { UploadAttachment } from '../application/usecases/UploadAttachment.js'
 import { UploadGuitarProFile } from '../application/usecases/UploadGuitarProFile.js'
@@ -106,6 +107,7 @@ describe('Attachment routes (integration)', () => {
       create: new CreateExercise(exerciseRepo, catalog, registry),
       update: new UpdateExercise(exerciseRepo, catalog),
       archive: new ArchiveExercise(exerciseRepo),
+      delete: new DeleteExercise(exerciseRepo),
       getAll: new GetExercises(exerciseRepo),
       getOne: new GetExercise(exerciseRepo),
       duplicate: new DuplicateExercise(exerciseRepo),

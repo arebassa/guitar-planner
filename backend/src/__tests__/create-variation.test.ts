@@ -12,7 +12,9 @@ function makeVariationRepo(overrides: Partial<VariationRepository> = {}): Variat
     create: vi.fn(),
     update: vi.fn(),
     archive: vi.fn(),
+    delete: vi.fn(),
     hasPendingPractices: vi.fn(),
+    hasAnyPracticeHistory: vi.fn(),
     ...overrides,
   }
 }
@@ -25,7 +27,9 @@ function makeExerciseRepo(exercise: Exercise | null): ExerciseRepository {
     update: vi.fn(),
     archive: vi.fn(),
     duplicate: vi.fn(),
+    delete: vi.fn(),
     hasPendingPractices: vi.fn(),
+    hasAnyPracticeHistory: vi.fn(),
     hasActiveChordProgressionReferencingPattern: vi.fn(async () => false),
   }
 }

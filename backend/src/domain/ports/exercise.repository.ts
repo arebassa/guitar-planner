@@ -73,6 +73,8 @@ export interface ExerciseRepository {
   update(id: string, data: UpdateExerciseData): Promise<Exercise>
   archive(id: string): Promise<Exercise>
   duplicate(id: string): Promise<Exercise>
+  delete(id: string): Promise<void>
   hasPendingPractices(id: string): Promise<boolean>
+  hasAnyPracticeHistory(id: string): Promise<boolean>
   hasActiveChordProgressionReferencingPattern(strummingPatternId: string): Promise<boolean>
 }

@@ -28,7 +28,9 @@ function makeRepo(overrides: Partial<VariationRepository> = {}): VariationReposi
     create: vi.fn(),
     update: vi.fn(),
     archive: vi.fn().mockResolvedValue({ ...baseVariation, archived: true }),
+    delete: vi.fn(),
     hasPendingPractices: vi.fn().mockResolvedValue(false),
+    hasAnyPracticeHistory: vi.fn().mockResolvedValue(false),
     ...overrides,
   }
 }
