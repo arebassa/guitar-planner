@@ -2,262 +2,331 @@
 
 ## Metadata
 
-- **Type**: component (sección dentro del formulario de ejercicio)
+- **Type**: page
 - **Selector**: `app-scales-exercise-form`
-- **File**: `frontend/src/app/infrastructure/exercise-types/scales-exercise-form.component.ts`
-- **Usado desde**: formulario de creación/edición de ejercicio cuando `exercise.typeId === 'scales'`
+- **File**: `frontend/src/app/infrastructure/exercises/forms/scales-exercise-form.component.ts`
+- **Route (create)**: `/exercises/new/scales`
+- **Route (edit)**: `/exercises/:id/edit` (when `exercise.type === 'scales'`)
 
 ## Purpose
 
-Sección de configuración específica del tipo `scales`. Permite seleccionar una Escala de la biblioteca (no inline — enlace a `/library/scales`), opcionalmente una digitación específica, el modo de visualización por defecto y la dirección de práctica.
+Full-page form for creating and editing an Exercise of type `scales`. Base fields first (via `ExerciseFormBaseFieldsComponent`), then a single type-specific `p-card`: pick a Scale from the library (no inline creation — link to `/library/scales/new`), optionally a specific fingering, the default display mode, and the practice direction.
 
-## Inputs / Outputs
-
-```ts
-@Input() payload: ScalesPayload | null = null   // null en creación
-@Output() payloadChange = new EventEmitter<ScalesPayload>()
-
-interface ScalesPayload {
-  version: 1
-  scaleId: string
-  scaleFingerId: string | null      // null = practicar todas las digitaciones
-  displayMode: 'empty' | 'note' | 'interval' | 'finger'
-  direction: 'ascending' | 'descending' | 'both'
-}
-```
-
-## State (interno)
-
-- `allScales = signal<ScaleSummary[]>([])` — escalas disponibles
-- `selectedScale = signal<ScaleWithFingerings | null>(null)` — escala cargada con sus digitaciones
-- `loading = signal(false)`
-- `form: FormGroup` con controles:
-  - `scaleId: FormControl<string | null>` — requerido
-  - `scaleFingerId: FormControl<string | null>` — opcional (null = todas)
-  - `displayMode: FormControl<'empty' | 'note' | 'interval' | 'finger'>` — requerido, default 'note'
-  - `direction: FormControl<'ascending' | 'descending' | 'both'>` — requerido, default 'both'
-- `scaleService = inject(ScaleService)`
-- `router = inject(Router)`
-- `t = inject(TranslateService)`
+## State
 
 ```ts
-interface ScaleSummary {
-  id: string
-  name: string // "{root} {scaleTypeName}"
-  root: string
-  scaleTypeName: string
-  fingeringCount: number
-}
+exercise = signal<Exercise | null>(null)
+isEditMode = computed(() => exercise() !== null)
+isTouched = signal(false)
+loading = signal(false)
+loadError = signal(false)
+scalesLoading = signal(true)
+availableScales = signal<Scale[]>([])
 
-interface ScaleWithFingerings extends ScaleSummary {
-  fingerings: Array<{ id: string; label: string }>
-}
+selectedScaleId: string | null = null   // plain field, not a signal — bound via [(ngModel)]
+selectedFingerId: string | null = null
+displayMode: ScaleDisplayMode = 'note'
+direction: ScaleDirection = 'both'
+
+selectedScale = computed<Scale | null>(
+  () => availableScales().find((s) => s.id === selectedScaleId) ?? null,
+)
+
+fingeringOptions = computed(() => {
+  const s = selectedScale()
+  if (!s) return []
+  return [
+    { label: 'Todas las posiciones', value: null as string | null },
+    ...s.fingerings.map((f) => ({ label: f.label, value: f.id as string | null })),
+  ]
+})
+
+displayModeOptions: Array<{ value: ScaleDisplayMode; label: string }>  // module-level constant, see Constants
+directionOptions: Array<{ value: ScaleDirection; label: string }>     // module-level constant, see Constants
+
+form = new FormGroup({ ...createBaseExerciseFormControls() })  // no scales-specific FormControls — scale/fingering/displayMode/direction are plain fields, not reactive-form controls
+
+canSave = computed(() => {
+  if (form.invalid) return false
+  if (!selectedScaleId) return false
+  return true
+})
+
+pendingValidations = computed<ValidationItem[]>(() => {
+  if (!isTouched()) return []
+  const v = form.getRawValue()
+  const items: ValidationItem[] = []
+  if (!v.name?.trim()) items.push({ key: 'validation.exercise.name_required', fieldId: 'field-name' })
+  if (v.difficulty == null) items.push({ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' })
+  if (!v.categoryIds?.length) items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
+  if (!selectedScaleId) items.push({ key: 'exercise.scales.scale_required', fieldId: 'scale-select' })
+  return items
+})
+
+route = inject(ActivatedRoute)
+router = inject(Router)
+exerciseService = inject(ExerciseService)
+attachmentService = inject(AttachmentService)
+bookRefService = inject(BookReferenceService)
+scaleService = inject(ScaleService)
+messageService = inject(MessageService)
+t = inject(TranslateService)
 ```
+
+Category loading, difficulty/priority options, and form filling on edit are handled entirely by `ExerciseFormBaseFieldsComponent` — do not inject `CategoryService` here.
+
+**No variations section** — unlike `free`/`strumming`/`chord-changes`/`chord-progression`, this type has no Section for Variaciones at all, even in edit mode.
+
+## Constants
+
+```ts
+const DISPLAY_MODE_OPTIONS: Array<{ value: ScaleDisplayMode; label: string }> = [
+  { value: 'empty', label: 'Solo posición' },
+  { value: 'note', label: 'Nota' },
+  { value: 'interval', label: 'Intervalo' },
+  { value: 'finger', label: 'Dedo' },
+]
+
+const DIRECTION_OPTIONS: Array<{ value: ScaleDirection; label: string }> = [
+  { value: 'ascending', label: 'Ascendente' },
+  { value: 'descending', label: 'Descendente' },
+  { value: 'both', label: 'Ambas' },
+]
+```
+
+These labels are literal Spanish strings fixed in the component — not i18n keys. Fidelity to current code: do not invent translate-pipe usage for them.
 
 ## Template
 
+### Page shell
+
+Uses the shared `app-form-page-shell` instead of a hand-rolled sticky header. `contentWidth="fluid"` (needed for `ExerciseFormBaseFieldsComponent`'s Quill toolbar — ADR-0055).
+
 ```
-div.scales-form [formGroup]="form"
+p-toast
+p-confirmdialog
 
-  @if loading()
-    p-skeleton height="44px" styleClass="w-full"
-    p-skeleton height="44px" styleClass="w-full"
+app-form-page-shell
+  [titleText]: isEditMode() ? (exercise()?.name ?? null) : null
+  titleKey="exercise.scales.new_title"
+  [loading]: loading()
+  [loadError]: loadError()
+  loadErrorKey="exercise.load_error"
+  contentWidth="fluid"
+  [showSaveButton]: true
+  [canSave]: canSave()
+  [saveTooltip]: pendingValidations()[0]?.key | translate
+  [validationItems]: pendingValidations()
+  (back): navigateBack()
+  (save): onSave()
 
-  @else
+  ng-template formPageShellContent
+    app-exercise-form-base-fields #baseFields
+      [form]: form
+      [exerciseId]: exercise()?.id ?? null
+      [exerciseToFill]: exercise()
+      (touched): isTouched.set(true)
 
-    // Selector de escala + enlace a biblioteca
-    div.field
-      label.field-label for="field-scale"
-        → 'exercise.scales.field.scale' | translate
-      div.scale-picker-row
-        p-select id="field-scale"
-          [options]="allScales()"
-          [formControl]="form.controls.scaleId"
-          optionLabel="name"
-          optionValue="id"
-          [placeholder]="'exercise.scales.scale_placeholder' | translate"
-          styleClass="scale-select"
-          [filter]="true"
-          filterBy="name"
-          (onChange): onScaleSelected($event)
-        p-button [text] severity="secondary" icon="pi pi-external-link"
-          [pTooltip]: 'exercise.scales.go_to_library' | translate
-          tooltipPosition="top"
-          (onClick): router.navigate(['/library/scales'])
-
-    // Selector de digitación (solo si hay una escala seleccionada con fingerings)
-    @if selectedScale() && selectedScale().fingerings.length > 0
+    p-card [header]="'exercise.scales.section_config' | translate"
       div.field
-        label.field-label for="field-fingering"
-          → 'exercise.scales.field.fingering' | translate
-        p-select id="field-fingering"
-          [options]="fingeringOptions()"    // [{ id: null, label: 'Todas' }, ...fingerings]
-          [formControl]="form.controls.scaleFingerId"
-          optionLabel="label"
-          optionValue="id"
-          (onChange): emitPayload()
+        label for="scale-select" → 'exercise.scales.scale_label' | translate
 
-    // Sin digitaciones disponibles (informativo)
-    @if selectedScale() && selectedScale().fingerings.length === 0
-      p-message severity="info"
-        [text]: 'exercise.scales.no_fingerings' | translate
+        @if (scalesLoading())
+          p-skeleton height="40px"
+        @else
+          p-select id="scale-select"
+            [options]: availableScales()
+            [(ngModel)]: selectedScaleId
+            optionLabel="name" optionValue="id"
+            [filter]="true" filterBy="name"
+            [placeholder]: 'exercise.scales.scale_placeholder' | translate
+            [showClear]="true"
+            styleClass="w-full"
+            (onChange): onScaleChange(); isTouched.set(true)
 
-    // Modo de visualización
-    @if form.controls.scaleId.value
-      div.field
-        label.field-label → 'exercise.scales.field.display_mode' | translate
-        p-selectbutton
-          [options]="displayModeOptions"
-          [formControl]="form.controls.displayMode"
-          optionLabel="label"
-          optionValue="value"
-          (onChange): emitPayload()
+        a.create-link href="/library/scales/new" target="_blank"
+          {{ 'exercise.scales.create_scale' | translate }} →
 
-      // Dirección
-      div.field
-        label.field-label → 'exercise.scales.field.direction' | translate
-        p-selectbutton
-          [options]="directionOptions"
-          [formControl]="form.controls.direction"
-          optionLabel="label"
-          optionValue="value"
-          (onChange): emitPayload()
+        @if (selectedScale())
+          div.scale-summary
+            div.scale-summary__name {{ selectedScale()!.name }}
+            div.scale-summary__meta
+              {{ selectedScale()!.fingerings.length }} {{ 'library.scale.fingerings_count' | translate }}
 
-    // Sin escala seleccionada
-    @if !form.controls.scaleId.value && !loading()
-      p-message severity="info"
-        [text]: 'exercise.scales.no_scale_selected' | translate
+        @if (isTouched() && !selectedScaleId)
+          p-message severity="error" [text]: 'exercise.scales.scale_required' | translate
+
+      @if (selectedScale())
+        div.field
+          label → 'exercise.scales.fingering_label' | translate
+          p-select
+            [options]: fingeringOptions()
+            [(ngModel)]: selectedFingerId
+            optionLabel="label" optionValue="value"
+            styleClass="w-full"
+            (onChange): isTouched.set(true)
+
+        div.field
+          label → 'exercise.scales.display_mode' | translate
+          div.segmented
+            @for (opt of displayModeOptions; track opt.value)
+              button.seg-btn [class.active]="displayMode === opt.value"
+                (click): displayMode = opt.value; isTouched.set(true)
+                {{ opt.label }}
+
+        div.field
+          label → 'exercise.scales.direction' | translate
+          div.segmented
+            @for (opt of directionOptions; track opt.value)
+              button.seg-btn [class.active]="direction === opt.value"
+                (click): direction = opt.value; isTouched.set(true)
+                {{ opt.label }}
 ```
+
+Note: the display-mode and direction pickers are hand-rolled `<button class="seg-btn">` elements, not `p-selectbutton` — confirmed via code (no `SelectButton` import, and no `<p-selectbutton>` in the template). There is no `Button` (PrimeNG) import either — the create-link is a plain `<a>`, not a `p-button`.
 
 ## Interactions
 
-- **ngOnInit**: `loadScales()` + si `payload` no es null → `patchForm(payload)`.
+- **ngOnInit()**: `loadScales()` (async, not awaited). If `exerciseInput`: `exercise.set(exerciseInput)`, `fillFromExercise(exerciseInput)`. Else: reads `:id` from route, `loadExercise(id)` if present.
 
-- **loadScales()**: `ScaleService.getAll()` → `allScales.set(result)`. `loading` true durante la llamada. Si hay `payload.scaleId`, también llama `loadScaleWithFingerings(payload.scaleId)`.
+- **onScaleChange()**: `selectedFingerId = null` — resets the fingering pick whenever the scale changes.
 
-- **patchForm(payload)**: `form.patchValue({ scaleId: payload.scaleId, scaleFingerId: payload.scaleFingerId, displayMode: payload.displayMode, direction: payload.direction })`.
+- **navigateBack()**: `router.navigate(['/exercises'])`.
 
-- **onScaleSelected(event)**:
-  - `form.controls.scaleFingerId.setValue(null)`.
-  - `loadScaleWithFingerings(event.value)`.
-  - `emitPayload()`.
-
-- **loadScaleWithFingerings(id)**: `ScaleService.getById(id)` → `selectedScale.set(result)`.
-
-- **fingeringOptions** (computed):
+- **onSave()**: `isTouched.set(true)`; if `!canSave()` return. Builds:
 
   ```ts
-  ;[
-    { id: null, label: t.instant('exercise.scales.all_fingerings') },
-    ...(selectedScale()?.fingerings ?? []),
-  ]
-  ```
-
-- **displayModeOptions**:
-
-  ```ts
-  ;[
-    { value: 'empty', label: t.instant('exercise.scales.display_mode.empty') },
-    { value: 'note', label: t.instant('exercise.scales.display_mode.note') },
-    { value: 'interval', label: t.instant('exercise.scales.display_mode.interval') },
-    { value: 'finger', label: t.instant('exercise.scales.display_mode.finger') },
-  ]
-  ```
-
-- **directionOptions**:
-
-  ```ts
-  ;[
-    { value: 'ascending', label: t.instant('exercise.scales.direction.ascending') },
-    { value: 'descending', label: t.instant('exercise.scales.direction.descending') },
-    { value: 'both', label: t.instant('exercise.scales.direction.both') },
-  ]
-  ```
-
-- **emitPayload()**: si `form.controls.scaleId.value` no es null, emite:
-  ```ts
-  payloadChange.emit({
+  const payload = {
     version: 1,
-    scaleId: form.controls.scaleId.value,
-    scaleFingerId: form.controls.scaleFingerId.value,
-    displayMode: form.controls.displayMode.value,
-    direction: form.controls.direction.value,
-  })
+    scaleId: selectedScaleId!,
+    scaleFingerId: selectedFingerId,
+    displayMode,
+    direction,
+  }
   ```
+
+  Edit mode: `exerciseService.update(exercise()!.id, { ...base, type: 'scales', payload })`. Create mode: `exerciseService.create(...)` → uploads `baseFields.getStagedFiles()` and `baseFields.getBufferedBookRefs()`. On success: `router.navigate(['/exercises'])`. On error: `messageService.add({ severity: 'error', summary: t.instant('common.error'), detail: t.instant('exercise.save_error') })`.
+
+- **fillFromExercise(ex)**: reads `ex.payload`; sets `selectedScaleId`, `selectedFingerId`, `displayMode`, `direction` from it (each guarded by a type check, defaults left untouched if the field is missing).
+
+- **loadScales()**: `scalesLoading.set(true)` → `scaleService.getAll()` → `availableScales.set(...)`. `scalesLoading.set(false)` in `finally`.
+
+- **loadExercise(id)**: `loading.set(true)`, `loadError.set(false)` → `exerciseService.getOne(id)` → `exercise.set(ex)`, `fillFromExercise(ex)`. On error: `loadError.set(true)`. `loading.set(false)` in `finally`.
 
 ## Layout
 
-Columna única, sin card propia (la card la aporta el formulario padre). `display: flex; flex-direction: column; gap: 16px;`
-
-`.scale-picker-row`: `display: flex; align-items: center; gap: 8px;` — select con `flex: 1`, botón fijo.
+The shell's content area (`contentWidth="fluid"`) provides the outer padding. Inside the type `p-card`, fields stack with `gap: 16px` implicitly via `margin-top: 16px` between blocks (no flex/grid wrapper — see CSS).
 
 ## Responsive
 
-| Elemento                       | Móvil (< 480px)   | Escritorio (≥ 480px)  |
-| ------------------------------ | ----------------- | --------------------- |
-| `p-selectbutton` (displayMode) | apila en 2×2      | fila única            |
-| `.scale-picker-row`            | `flex-wrap: wrap` | `flex-direction: row` |
+No component-specific breakpoints — layout is a simple vertical stack of fields inside the `p-card`; the shell's own responsive behavior applies (see `specs/ui/_template-page-form.spec.md`).
 
-## CSS classes
+## Loading state
+
+Mientras `loading()` es true, `app-form-page-shell` muestra su skeleton incorporado y sustituye el botón Guardar por un skeleton propio. Si `loadError()` es true, el shell muestra `p-message severity="error"` con `'exercise.load_error'`. Ninguno de los dos lo implementa este componente — viven dentro del shell.
+
+Mientras `scalesLoading()` es true: `p-skeleton height="40px"` en lugar del `p-select` de escala.
+
+## Empty states
+
+- **Escala sin digitaciones**: el selector de digitación no aparece en absoluto (`selectedScale()!.fingerings.length > 0` gates it) — no hay mensaje "sin digitaciones" explícito para este tipo (a diferencia de `sight-reading`).
+- **Sin escala seleccionada**: no se muestran ni el selector de digitación ni los pickers de modo/dirección — solo el `p-select` de escala, el enlace "crear escala" y (si `isTouched()`) el mensaje de error.
+
+## CSS classes (component-scoped)
+
+No `.sticky-header`/`.page-content` CSS in this component — that layout lives entirely in `app-form-page-shell`. Remaining component-scoped classes:
 
 ```css
-.scales-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
-.field-label {
-  font-size: var(--text-sm);
-  font-weight: 600;
+.field label {
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--text-color-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
-.scale-picker-row {
+.scale-summary {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: var(--surface-ground);
+  font-size: 0.875rem;
+}
+.scale-summary__name {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.scale-summary__meta {
+  color: var(--text-color-secondary);
+  font-size: 0.8rem;
+}
+.create-link {
+  font-size: 0.82rem;
+  color: var(--primary-color);
+  text-decoration: none;
+}
+.create-link:hover {
+  text-decoration: underline;
+}
+.segmented {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  gap: 0;
+  border: 1px solid var(--surface-border);
+  border-radius: 6px;
+  overflow: hidden;
 }
-.scale-select {
+.seg-btn {
   flex: 1;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--surface-border);
+  color: var(--text-color-secondary);
+  transition: all 0.15s;
 }
-
-@media (max-width: 479px) {
-  .scale-picker-row {
-    flex-wrap: wrap;
-  }
-  .scale-select {
-    width: 100%;
-  }
+.seg-btn:last-child {
+  border-right: none;
+}
+.seg-btn.active {
+  background: var(--primary-color);
+  color: #0f172a;
+  font-weight: 600;
 }
 ```
 
 ## i18n keys
 
-| Key                                     | Spanish                                                               |
-| --------------------------------------- | --------------------------------------------------------------------- |
-| `exercise.scales.field.scale`           | Escala                                                                |
-| `exercise.scales.scale_placeholder`     | Selecciona una escala                                                 |
-| `exercise.scales.go_to_library`         | Ir a la biblioteca de escalas                                         |
-| `exercise.scales.field.fingering`       | Digitación                                                            |
-| `exercise.scales.all_fingerings`        | Todas las digitaciones                                                |
-| `exercise.scales.no_fingerings`         | Esta escala no tiene digitaciones todavía. Añádelas en la biblioteca. |
-| `exercise.scales.no_scale_selected`     | Selecciona una escala para continuar                                  |
-| `exercise.scales.field.display_mode`    | Mostrar en el diagrama                                                |
-| `exercise.scales.display_mode.empty`    | Vacío                                                                 |
-| `exercise.scales.display_mode.note`     | Nota                                                                  |
-| `exercise.scales.display_mode.interval` | Grado                                                                 |
-| `exercise.scales.display_mode.finger`   | Dedo                                                                  |
-| `exercise.scales.field.direction`       | Dirección                                                             |
-| `exercise.scales.direction.ascending`   | Ascendente                                                            |
-| `exercise.scales.direction.descending`  | Descendente                                                           |
-| `exercise.scales.direction.both`        | Ambas                                                                 |
+| Key                                 | Spanish                       |
+| ----------------------------------- | ----------------------------- |
+| `exercise.scales.new_title`         | Nuevo ejercicio — Escalas     |
+| `exercise.scales.section_config`    | Configuración de la escala    |
+| `exercise.scales.scale_label`       | Escala                        |
+| `exercise.scales.scale_placeholder` | Selecciona una escala         |
+| `exercise.scales.create_scale`      | Crear una escala nueva        |
+| `exercise.scales.scale_required`    | Selecciona una escala         |
+| `exercise.scales.fingering_label`   | Digitación                    |
+| `library.scale.fingerings_count`    | digitaciones                  |
+| `exercise.load_error`               | Error al cargar el ejercicio  |
+| `exercise.save_error`               | Error al guardar el ejercicio |
+| `action.save`                       | Guardar                       |
+| `action.back`                       | Volver                        |
+
+Note: `exercise.scales.display_mode`/`exercise.scales.direction` labels are the _field_ labels (translated); the _option_ labels inside `displayModeOptions`/`directionOptions` (Vacío/Nota/Intervalo/Dedo, Ascendente/Descendente/Ambas) are hardcoded literals, not i18n keys (see Constants).
 
 ## Validation
 
-El formulario padre considera el payload inválido si `scaleId` es null. El botón guardar del padre está deshabilitado mientras `form.controls.scaleId.value` sea null.
+Items for `<app-validation-summary>` (via the shell's `[validationItems]="pendingValidations()"`):
+
+| Key                                       | fieldId            | Condición              |
+| ----------------------------------------- | ------------------ | ---------------------- |
+| `validation.exercise.name_required`       | `field-name`       | `name` vacío           |
+| `validation.exercise.difficulty_required` | `field-difficulty` | `difficulty` nulo      |
+| `validation.exercise.categories_required` | `field-categories` | `categoryIds` vacío    |
+| `exercise.scales.scale_required`          | `scale-select`     | `selectedScaleId` nulo |
+
+El botón Guardar del shell está deshabilitado mientras `!canSave()` (form inválido o sin escala seleccionada).

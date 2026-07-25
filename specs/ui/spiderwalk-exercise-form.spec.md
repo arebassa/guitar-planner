@@ -29,22 +29,13 @@ selectedDrill = computed<SpiderwalkDrill | null>(
   () => availableDrills().find(d => d.id === selectedDrillId) ?? null
 )
 
-// Rango de trastes usado y cuentas de cuerdas — mismos cálculos que
-// library-spiderwalk-drills-page.spec.md, reutilizables desde ahí
-// (candidatos a extraerse a un util compartido, p. ej.
-// frontend/src/app/domain/spiderwalk-drill.ts).
-selectedDrillFretRange = computed<[number, number] | null>(() => {
-  const d = selectedDrill()
-  if (!d || d.steps.length === 0) return null
-  const frets = d.steps.map((s) => s.fret)
-  return [Math.min(...frets), Math.max(...frets)]
-})
-
-selectedDrillStringCount = computed<number | null>(() => {
-  const d = selectedDrill()
-  if (!d) return null
-  return new Set(d.steps.map((s) => s.string)).size
-})
+// Fret range and distinct string count now live as shared, exported utils in
+// frontend/src/app/domain/spiderwalk-drill.ts (fretRangeOf, distinctStringCountOf)
+// rather than as computed signals on this component — same functions used by
+// library-spiderwalk-drills-page.spec.md. Rendered via plain methods, not signals:
+fretRangeLabel(): string    // `${min}–${max}` via fretRangeOf(drill), '' if no drill selected
+stringCountLabel(): string  // `${distinctStringCountOf(drill)} ${t.instant('library.spiderwalk_drill.strings_label')}`
+stepCountLabel(): string    // `${drill.steps.length} ${t.instant('library.spiderwalk_drill.steps_label')}`
 
 form = new FormGroup({ ...createBaseExerciseFormControls() })
 
@@ -78,55 +69,29 @@ t                      = inject(TranslateService)
 
 ## Template
 
-### Sticky header
+### Page shell
+
+Uses the shared `app-form-page-shell` instead of a hand-rolled sticky header. The shell owns the back button, title, Guardar button (tooltip + skeleton while loading), validation bar and loading/error states. `contentWidth="fluid"` (needed for `ExerciseFormBaseFieldsComponent`'s Quill toolbar — ADR-0055).
 
 ```
 p-toast
 p-confirmdialog
 
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] icon="pi pi-arrow-left"
-      [ariaLabel]: 'action.back' | translate
-      (onClick): navigateBack()
+app-form-page-shell
+  [titleText]: isEditMode() ? (exercise()?.name ?? null) : null
+  titleKey="exercise.spiderwalk.new_title"
+  [loading]: loading()
+  [loadError]: loadError()
+  loadErrorKey="exercise.load_error"
+  contentWidth="fluid"
+  [showSaveButton]: true
+  [canSave]: canSave()
+  [saveTooltip]: firstValidationKey() | translate
+  [validationItems]: pendingValidations()
+  (back): navigateBack()
+  (save): onSave()
 
-    h1
-      @if isEditMode()  → exercise()?.name
-      @else             → 'exercise.spiderwalk.new_title' | translate
-
-    @if loading()
-      p-skeleton width="80px" height="36px"
-    @else
-      span [pTooltip]: pendingValidations()[0]?.key | translate  tooltipPosition="top"
-        p-button
-          [label]: 'action.save' | translate
-          [disabled]: !canSave()
-          (onClick): onSave()
-
-  @if isTouched() && !canSave()
-    div.validation-bar
-      app-validation-summary [items]: pendingValidations()
-```
-
-### Loading / Error states
-
-```
-@if loading()
-  div.page-content
-    p-skeleton height="200px" styleClass="w-full"
-    p-skeleton height="150px" styleClass="w-full"
-
-@if loadError()
-  div.page-content
-    p-message severity="error"
-      [text]: 'exercise.load_error' | translate
-```
-
-### Contenido (cuando !loading() && !loadError())
-
-```
-@if !loading() && !loadError()
-  div.page-content
+  ng-template formPageShellContent
 
     // ── Campos base (nombre, dificultad, categorías, BPM, etc.) ─────
     app-exercise-form-base-fields #baseFields
@@ -167,29 +132,27 @@ div.sticky-header
               [label]: 'exercise.spiderwalk.edit_drill' | translate
               (onClick): goToEditDrill()
 
-        // Resumen del drill seleccionado
+        // Resumen del drill seleccionado — no incluye "Técnica por defecto":
+        // ADR-0050 removed SpiderwalkDrill.defaultTechnique entirely (every
+        // step's technique is now required/explicit), so this row was
+        // dropped, not just relabeled. Only 3 rows remain.
         @if selectedDrill()
           div.drill-summary
             div.drill-summary__row
               span.drill-summary__label
-                → 'exercise.spiderwalk.summary.default_technique' | translate
-              span.drill-summary__value
-                → ('library.spiderwalk_drill.technique.' + selectedDrill()!.defaultTechnique) | translate
-            div.drill-summary__row
-              span.drill-summary__label
                 → 'exercise.spiderwalk.summary.fret_range' | translate
               span.drill-summary__value
-                → selectedDrillFretRange() ? (selectedDrillFretRange()![0] + '–' + selectedDrillFretRange()![1]) : '—'
+                → fretRangeLabel()
             div.drill-summary__row
               span.drill-summary__label
                 → 'exercise.spiderwalk.summary.string_count' | translate
               span.drill-summary__value
-                → selectedDrillStringCount() + ' ' + ('library.spiderwalk_drill.strings_label' | translate)
+                → stringCountLabel()
             div.drill-summary__row
               span.drill-summary__label
                 → 'exercise.spiderwalk.summary.step_count' | translate
               span.drill-summary__value
-                → selectedDrill()!.steps.length + ' ' + ('library.spiderwalk_drill.steps_label' | translate)
+                → stepCountLabel()
 
         @if isTouched() && !selectedDrillId
           p-message severity="error"
@@ -236,15 +199,7 @@ div.sticky-header
 
 ### Page structure
 
-Columna única a ancho completo del área de contenido (como el resto de formularios de ejercicio): `display: flex; flex-direction: column; gap: 24px; padding: 24px`. Sin `max-width`.
-
-### Sticky header
-
-Misma estructura que `fretboard-sweep-exercise-form`: `position: sticky; top: var(--topnav-height, 56px); z-index: 99; background: var(--surface-card); border-bottom: 1px solid var(--surface-border); box-shadow: 0 2px 8px rgba(0,0,0,0.15)`.
-
-`.sticky-header__bar`: `display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; gap: 16px`. `h1` con `flex: 1; text-align: center`.
-
-`.validation-bar`: `padding: 0 24px 12px`.
+The shell's content area (`contentWidth="fluid"`) provides the outer padding and stacks sections with `gap: 24px` inside it.
 
 ### Sección tipo (p-card)
 
@@ -252,18 +207,15 @@ La sección de Spiderwalk Drill usa un `p-card` con `header` de texto. El conten
 
 ## Responsive
 
-| Elemento                 | Móvil (< 768px)               | Escritorio (≥ 768px)        |
-| ------------------------ | ----------------------------- | --------------------------- |
-| `.page-content`          | `padding: 16px`               | `padding: 24px`             |
-| `.sticky-header__bar h1` | `font-size: var(--text-base)` | `font-size: 1.1rem`         |
-| `.drill-summary`         | `font-size: var(--text-xs)`   | `font-size: var(--text-sm)` |
-| `.drill-actions`         | `flex-wrap: wrap`             | `flex-direction: row`       |
+| Elemento         | Móvil (< 768px)             | Escritorio (≥ 768px)        |
+| ---------------- | --------------------------- | --------------------------- |
+| Shell content    | `padding: 0 0 32px`         | `padding: 24px`             |
+| `.drill-summary` | `font-size: var(--text-xs)` | `font-size: var(--text-sm)` |
+| `.drill-actions` | `flex-wrap: wrap`           | `flex-direction: row`       |
 
 ## Loading state
 
-En edición: `loading()` muestra dos `p-skeleton` en `.page-content`. El header sticky sí se muestra con un skeleton en lugar del botón Guardar.
-
-En error de carga: `p-message severity="error"` con `'exercise.load_error'`. El usuario puede volver con el botón back del header.
+En edición: mientras `loading()` es true, `app-form-page-shell` muestra su skeleton incorporado y sustituye el botón Guardar por un skeleton propio. Si `loadError()` es true, el shell muestra `p-message severity="error"` con `'exercise.load_error'`. Ninguno de los dos lo implementa este componente — viven dentro del shell.
 
 Mientras carga la lista de drills (`drillsLoading()`): `p-skeleton height="40px"` en lugar del `p-select`.
 
@@ -273,46 +225,9 @@ Mientras carga la lista de drills (`drillsLoading()`): `p-skeleton height="40px"
 
 ## CSS classes (component-scoped)
 
+No `.sticky-header`/`.validation-bar`/`.page-content` CSS in this component — that layout lives entirely in `app-form-page-shell`. Remaining component-scoped classes:
+
 ```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-
-.sticky-header__bar h1 {
-  flex: 1;
-  text-align: center;
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.validation-bar {
-  padding: 0 24px 12px;
-}
-
-.page-content {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -362,37 +277,26 @@ Mientras carga la lista de drills (`drillsLoading()`): `p-skeleton height="40px"
 .drill-summary__value {
   color: var(--text-color);
 }
-
-@media (max-width: 767px) {
-  .page-content {
-    padding: 16px;
-  }
-
-  .sticky-header__bar h1 {
-    font-size: var(--text-base);
-  }
-}
 ```
 
 ## i18n keys
 
-| Key                                             | Spanish                       |
-| ----------------------------------------------- | ----------------------------- |
-| `exercise.spiderwalk.new_title`                 | Nuevo ejercicio — Spiderwalk  |
-| `exercise.spiderwalk.section_config`            | Configuración del drill       |
-| `exercise.spiderwalk.drill_label`               | Spiderwalk Drill              |
-| `exercise.spiderwalk.drill_placeholder`         | Selecciona un spiderwalk      |
-| `exercise.spiderwalk.new_drill`                 | Nuevo spiderwalk              |
-| `exercise.spiderwalk.edit_drill`                | Editar drill                  |
-| `exercise.spiderwalk.summary.default_technique` | Técnica por defecto           |
-| `exercise.spiderwalk.summary.fret_range`        | Trastes                       |
-| `exercise.spiderwalk.summary.string_count`      | Cuerdas                       |
-| `exercise.spiderwalk.summary.step_count`        | Steps                         |
-| `validation.spiderwalk_drill.drill_required`    | Selecciona un spiderwalk      |
-| `exercise.load_error`                           | Error al cargar el ejercicio  |
-| `exercise.save_error`                           | Error al guardar el ejercicio |
-| `action.save`                                   | Guardar                       |
-| `action.back`                                   | Volver                        |
+| Key                                          | Spanish                       |
+| -------------------------------------------- | ----------------------------- |
+| `exercise.spiderwalk.new_title`              | Nuevo ejercicio — Spiderwalk  |
+| `exercise.spiderwalk.section_config`         | Configuración del drill       |
+| `exercise.spiderwalk.drill_label`            | Spiderwalk Drill              |
+| `exercise.spiderwalk.drill_placeholder`      | Selecciona un spiderwalk      |
+| `exercise.spiderwalk.new_drill`              | Nuevo spiderwalk              |
+| `exercise.spiderwalk.edit_drill`             | Editar drill                  |
+| `exercise.spiderwalk.summary.fret_range`     | Trastes                       |
+| `exercise.spiderwalk.summary.string_count`   | Cuerdas                       |
+| `exercise.spiderwalk.summary.step_count`     | Steps                         |
+| `validation.spiderwalk_drill.drill_required` | Selecciona un spiderwalk      |
+| `exercise.load_error`                        | Error al cargar el ejercicio  |
+| `exercise.save_error`                        | Error al guardar el ejercicio |
+| `action.save`                                | Guardar                       |
+| `action.back`                                | Volver                        |
 
 ## Validation
 

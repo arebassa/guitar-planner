@@ -77,4 +77,85 @@ describe('FormPageShellComponent', () => {
     shellFixture.detectChanges()
     expect(shellFixture.debugElement.query(By.directive(Message))).not.toBeNull()
   })
+
+  describe('showSaveButton (issue #418)', () => {
+    it('does not render a Guardar button by default (backward-compat for the 4 existing consumers)', () => {
+      const shellFixture = TestBed.createComponent(FormPageShellComponent)
+      shellFixture.componentRef.setInput('titleKey', 'form.title')
+      shellFixture.detectChanges()
+
+      expect(shellFixture.nativeElement.textContent).not.toContain('Guardar')
+    })
+
+    it('renders a disabled Guardar button with a tooltip when canSave is false', () => {
+      const shellFixture = TestBed.createComponent(FormPageShellComponent)
+      shellFixture.componentRef.setInput('titleKey', 'form.title')
+      shellFixture.componentRef.setInput('showSaveButton', true)
+      shellFixture.componentRef.setInput('canSave', false)
+      shellFixture.componentRef.setInput('saveTooltip', 'Falta el nombre')
+      shellFixture.detectChanges()
+
+      const button = shellFixture.debugElement.query(
+        By.css('.form-page-shell__actions p-button button'),
+      ).nativeElement as HTMLButtonElement
+      expect(button.disabled).toBe(true)
+    })
+
+    it('emits save when the button is clicked and canSave is true', () => {
+      const shellFixture = TestBed.createComponent(FormPageShellComponent)
+      shellFixture.componentRef.setInput('titleKey', 'form.title')
+      shellFixture.componentRef.setInput('showSaveButton', true)
+      shellFixture.componentRef.setInput('canSave', true)
+      shellFixture.detectChanges()
+
+      let saved = false
+      shellFixture.componentInstance.save.subscribe(() => (saved = true))
+
+      const button = shellFixture.debugElement.query(
+        By.css('.form-page-shell__actions p-button button'),
+      ).nativeElement as HTMLButtonElement
+      expect(button.disabled).toBe(false)
+      button.click()
+
+      expect(saved).toBe(true)
+    })
+
+    it('shows a skeleton instead of the Guardar button while loading', () => {
+      const shellFixture = TestBed.createComponent(FormPageShellComponent)
+      shellFixture.componentRef.setInput('titleKey', 'form.title')
+      shellFixture.componentRef.setInput('showSaveButton', true)
+      shellFixture.componentRef.setInput('loading', true)
+      shellFixture.detectChanges()
+
+      expect(
+        shellFixture.debugElement.query(By.css('.form-page-shell__actions p-button')),
+      ).toBeNull()
+      expect(
+        shellFixture.debugElement.query(By.css('.form-page-shell__actions p-skeleton')),
+      ).not.toBeNull()
+    })
+  })
+
+  describe('validationItems (issue #418)', () => {
+    it('renders no validation bar when validationItems is empty', () => {
+      const shellFixture = TestBed.createComponent(FormPageShellComponent)
+      shellFixture.componentRef.setInput('titleKey', 'form.title')
+      shellFixture.detectChanges()
+
+      expect(shellFixture.debugElement.query(By.css('.form-page-shell__validation-bar'))).toBeNull()
+    })
+
+    it('renders the validation summary bar when validationItems is non-empty', () => {
+      const shellFixture = TestBed.createComponent(FormPageShellComponent)
+      shellFixture.componentRef.setInput('titleKey', 'form.title')
+      shellFixture.componentRef.setInput('validationItems', [
+        { key: 'validation.exercise.name_required', fieldId: 'field-name' },
+      ])
+      shellFixture.detectChanges()
+
+      expect(
+        shellFixture.debugElement.query(By.css('.form-page-shell__validation-bar')),
+      ).not.toBeNull()
+    })
+  })
 })

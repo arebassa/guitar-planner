@@ -89,55 +89,29 @@ Campos base (nombre, dificultad, categorías, BPM, etc.), carga de categorías, 
 
 ## Template
 
-### Sticky header
+### Page shell
+
+Uses the shared `app-form-page-shell` instead of a hand-rolled sticky header. The shell owns the back button, title, Guardar button (tooltip + skeleton while loading), validation bar and loading/error states. `contentWidth="fluid"` (needed for `ExerciseFormBaseFieldsComponent`'s Quill toolbar — ADR-0055; this also replaced the old `max-width: 720px` centered layout — see Layout).
 
 ```
 p-toast
 p-confirmdialog
 
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] icon="pi pi-arrow-left"
-      [ariaLabel]: 'action.back' | translate
-      (onClick): navigateBack()
+app-form-page-shell
+  [titleText]: isEditMode() ? (exercise()?.name ?? null) : null
+  titleKey="exercise.caged.new_title"
+  [loading]: loading()
+  [loadError]: loadError()
+  loadErrorKey="exercise.load_error"
+  contentWidth="fluid"
+  [showSaveButton]: true
+  [canSave]: canSave()
+  [saveTooltip]: pendingValidations()[0]?.key | translate
+  [validationItems]: pendingValidations()
+  (back): navigateBack()
+  (save): onSave()
 
-    h1
-      @if isEditMode()  → exercise()?.name
-      @else             → 'exercise.caged.new_title' | translate
-
-    @if loading()
-      p-skeleton width="80px" height="36px"
-    @else
-      span [pTooltip]: pendingValidations()[0]?.key | translate  tooltipPosition="top"
-        p-button
-          [label]: 'action.save' | translate
-          [disabled]: !canSave()
-          (onClick): onSave()
-
-  @if isTouched() && !canSave()
-    div.validation-bar
-      app-validation-summary [items]: pendingValidations()
-```
-
-### Loading / Error states
-
-```
-@if loading()
-  div.page-content
-    p-skeleton height="200px" styleClass="w-full"
-    p-skeleton height="250px" styleClass="w-full"
-
-@if loadError()
-  div.page-content
-    p-message severity="error"
-      [text]: 'exercise.load_error' | translate
-```
-
-### Contenido (cuando `!loading() && !loadError()`)
-
-```
-@if !loading() && !loadError()
-  div.page-content
+  ng-template formPageShellContent
 
     app-exercise-form-base-fields #baseFields
       [form]: form
@@ -287,11 +261,7 @@ readonly advanceModeOptions = [
 
 ### Page structure
 
-Columna única. `display: flex; flex-direction: column; gap: 24px; padding: 24px; max-width: 720px; margin: 0 auto` — mismo contenedor que `degree-changes-exercise-form`.
-
-### Sticky header
-
-Igual que `degree-changes-exercise-form`/`chord-changes-exercise-form`: `position: sticky; top: var(--topnav-height, 56px); z-index: 99; background: var(--surface-card); border-bottom: 1px solid var(--surface-border); box-shadow: 0 2px 8px rgba(0,0,0,0.15)`. `.sticky-header__bar`: flex, space-between, padding `12px 24px`, `h1` centrado con `flex: 1`.
+The shell's content area (`contentWidth="fluid"`) provides the outer padding and stacks sections with `gap: 24px` inside it. This is fluid, unbounded width — the previous `max-width: 720px` centered layout (shared with `degree-changes-exercise-form`) was removed as part of unifying all 14 exercise forms to `fluid` (ADR-0055); a fixed 720px width was too narrow for `ExerciseFormBaseFieldsComponent`'s Quill toolbar, which wraps into two rows below ~720-800px.
 
 ### Sección CAGED (p-card)
 
@@ -301,17 +271,15 @@ Igual que `degree-changes-exercise-form`/`chord-changes-exercise-form`: `positio
 
 | Elemento                            | Móvil (< 768px)                               | Escritorio (≥ 768px)                                             |
 | ----------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| `.page-content`                     | `padding: 16px`                               | `padding: 24px`, `max-width: 720px` centrado                     |
+| Shell content                       | `padding: 0 0 32px`                           | `padding: 24px`                                                  |
 | `.shape-grid`                       | `flex-wrap: wrap`, tarjetas `flex: 1 1 100%`  | `flex-wrap: wrap`, tarjetas `flex: 0 1 auto`, `min-width: 140px` |
 | `p-selectbutton` (sequence/advance) | Ancho completo, opciones apiladas si no caben | Fila única                                                       |
 
 ## Loading state
 
-En edición: `loading()` muestra dos `p-skeleton` (`200px` y `250px`) en `.page-content`; el header sticky muestra un skeleton en vez del botón Guardar.
+En edición: mientras `loading()` es true, `app-form-page-shell` muestra su skeleton incorporado y sustituye el botón Guardar por un skeleton propio. Si `loadError()` es true, el shell muestra `p-message severity="error"` con `'exercise.load_error'`. Ninguno de los dos lo implementa este componente — viven dentro del shell.
 
 Mientras se cargan las digitaciones del acorde elegido (`fingeringsLoading()`): `p-skeleton height="120px"` en vez del grid de formas.
-
-En error de carga: `p-message severity="error"` con `'exercise.load_error'`.
 
 ## Empty states
 
@@ -321,48 +289,9 @@ En error de carga: `p-message severity="error"` con `'exercise.load_error'`.
 
 ## CSS classes (component-scoped)
 
+No `.sticky-header`/`.validation-bar`/`.page-content` CSS in this component — that layout lives entirely in `app-form-page-shell`. Remaining component-scoped classes:
+
 ```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-
-.sticky-header__bar h1 {
-  flex: 1;
-  text-align: center;
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.validation-bar {
-  padding: 0 24px 12px;
-}
-
-.page-content {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-  max-width: 720px;
-  margin: 0 auto;
-}
-
 .field,
 .field-group {
   display: flex;
@@ -425,14 +354,6 @@ En error de carga: `p-message severity="error"` con `'exercise.load_error'`.
 }
 
 @media (max-width: 767px) {
-  .page-content {
-    padding: 16px;
-  }
-
-  .sticky-header__bar h1 {
-    font-size: var(--text-base);
-  }
-
   .shape-card {
     flex: 1 1 100%;
   }

@@ -28,13 +28,13 @@ import { ToggleSwitch } from 'primeng/toggleswitch'
 import { Slider } from 'primeng/slider'
 import { Message } from 'primeng/message'
 import { Toast } from 'primeng/toast'
-import { Skeleton } from 'primeng/skeleton'
 import { Tooltip } from 'primeng/tooltip'
 import { MessageService } from 'primeng/api'
+import type { ValidationItem } from '../../shared/validation-summary.component'
 import {
-  ValidationSummaryComponent,
-  ValidationItem,
-} from '../../shared/validation-summary.component'
+  FormPageShellComponent,
+  FormPageShellContentDirective,
+} from '../../shared/form-page-shell.component'
 import { DurationStepperInputComponent } from '../../shared/duration-stepper-input.component'
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { AttachmentService } from '../../../application/attachment.service'
@@ -95,49 +95,15 @@ function defaultSegment(): LooperLoopSegment {
     Slider,
     Message,
     Toast,
-    Skeleton,
     Tooltip,
-    ValidationSummaryComponent,
+    FormPageShellComponent,
+    FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
     DurationStepperInputComponent,
   ],
   providers: [MessageService],
   styles: [
     `
-      .sticky-header {
-        position: sticky;
-        top: var(--topnav-height, 56px);
-        z-index: 99;
-        background: var(--surface-card);
-        border-bottom: 1px solid var(--surface-border);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      }
-      .sticky-header__bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 24px;
-        gap: 16px;
-      }
-      .sticky-header__bar h1 {
-        flex: 1;
-        text-align: center;
-        margin: 0;
-        font-size: 1.1rem;
-        font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .validation-bar {
-        padding: 0 24px 12px;
-      }
-      .page-content {
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-        padding: 24px;
-      }
       .field {
         display: flex;
         flex-direction: column;
@@ -312,9 +278,6 @@ function defaultSegment(): LooperLoopSegment {
         text-align: right;
       }
       @media (max-width: 767px) {
-        .page-content {
-          padding: 16px;
-        }
         .segment-detail-panel__times {
           flex-direction: column;
         }
@@ -332,54 +295,21 @@ function defaultSegment(): LooperLoopSegment {
   template: `
     <p-toast />
 
-    <div class="sticky-header">
-      <div class="sticky-header__bar">
-        <p-button
-          [text]="true"
-          icon="pi pi-arrow-left"
-          [ariaLabel]="'action.back' | translate"
-          (onClick)="navigateBack()"
-        />
-        <h1>
-          @if (isEditMode()) {
-            {{ exercise()?.name }}
-          } @else {
-            {{ 'exercise.looper.new_title' | translate }}
-          }
-        </h1>
-        @if (loading()) {
-          <p-skeleton width="80px" height="36px" />
-        } @else {
-          <p-button
-            [label]="'action.save' | translate"
-            [disabled]="!canSave()"
-            (onClick)="onSave()"
-          />
-        }
-      </div>
-      @if (isTouched() && !canSave()) {
-        <div class="validation-bar">
-          <app-validation-summary [items]="pendingValidations()" />
-        </div>
-      }
-    </div>
-
-    @if (loading()) {
-      <div class="page-content">
-        <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="150px" styleClass="w-full" />
-        <p-skeleton height="150px" styleClass="w-full" />
-      </div>
-    }
-
-    @if (loadError()) {
-      <div class="page-content">
-        <p-message severity="error" [text]="'exercise.load_error' | translate" />
-      </div>
-    }
-
-    @if (!loading() && !loadError()) {
-      <div class="page-content">
+    <app-form-page-shell
+      [titleText]="isEditMode() ? (exercise()?.name ?? null) : null"
+      titleKey="exercise.looper.new_title"
+      [loading]="loading()"
+      [loadError]="loadError()"
+      loadErrorKey="exercise.load_error"
+      contentWidth="fluid"
+      [showSaveButton]="true"
+      [canSave]="canSave()"
+      [saveTooltip]="pendingValidations()[0]?.key | translate"
+      [validationItems]="pendingValidations()"
+      (back)="navigateBack()"
+      (save)="onSave()"
+    >
+      <ng-template formPageShellContent>
         <app-exercise-form-base-fields
           #baseFields
           [form]="form"
@@ -726,8 +656,8 @@ function defaultSegment(): LooperLoopSegment {
             <span class="error-text">{{ 'validation.looper.segments_required' | translate }}</span>
           }
         </p-card>
-      </div>
-    }
+      </ng-template>
+    </app-form-page-shell>
   `,
 })
 export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDestroy {

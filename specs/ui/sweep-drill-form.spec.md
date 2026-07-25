@@ -9,6 +9,7 @@
 - **Form file**: `frontend/src/app/infrastructure/library/sweep-drill-form.component.ts`
 - **Route (create)**: `/library/sweep-drills/new`
 - **Route (edit)**: `/library/sweep-drills/:id/edit`
+- **Route (view, read-only)**: same page component, `route.data.viewOnly = true` sets `readOnly` on the child form
 
 ## Purpose
 
@@ -24,6 +25,7 @@ Formulario para crear y editar un `SweepDrill` de la biblioteca. Usado desde la 
 - `drill = signal<SweepDrill | null>(null)` — null en creación; cargado en edición
 - `saving = signal(false)`
 - `loading = signal(false)`
+- `viewOnly = signal(false)` — set from `route.data.viewOnly` in `ngOnInit`
 - `sweepDrillService = inject(SweepDrillService)`
 - `router = inject(Router)`
 - `route = inject(ActivatedRoute)`
@@ -32,40 +34,39 @@ Formulario para crear y editar un `SweepDrill` de la biblioteca. Usado desde la 
 
 ### Template (página)
 
+Uses the shared `app-form-page-shell` instead of a hand-rolled sticky header. The shell owns the back button, title and loading skeleton; there is no shell-level Guardar button (`showSaveButton` left at its default `false`) because the projected `app-sweep-drill-form` renders its own Guardar/Cancelar row.
+
 ```
 p-toast
 
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] icon="pi pi-arrow-left"
-      aria-label: 'action.back' | translate
-      (onClick): navigateBack()
-    h1.page-title
-      @if drillId()  → 'library.sweep_drill.edit_title' | translate
-      @else          → 'library.sweep_drill.new_title'  | translate
-    // sin botón guardar en el header — está dentro del form child
+app-form-page-shell
+  [titleKey]: viewOnly() ? 'library.sweep_drill.view_title'
+              : drillId() ? 'library.sweep_drill.edit_title'
+              : 'library.sweep_drill.new_title'
+  [loading]: loading()
+  largeSkeletonHeight="120px"
+  (back): navigateBack()
 
-@if loading()
-  div.page-content
-    p-skeleton height="56px" styleClass="mb-4"
-    p-skeleton height="120px" styleClass="mb-4"
-    p-skeleton height="120px"
-
-@else
-  app-sweep-drill-form
-    [initialValue]: drill()
-    [saving]: saving()
-    (formSaved): onSaved($event)
-    (cancelled): navigateBack()
+  ng-template formPageShellContent
+    app-sweep-drill-form
+      [initialValue]: drill()
+      [saving]: saving()
+      [readOnly]: viewOnly()
+      (formSaved): onSaved($event)
+      (cancelled): navigateBack()
 ```
+
+Nota: esta página no pasa `loadError`/`loadErrorKey` al shell — a diferencia de `degrees-drill-form`/`spiderwalk-drill-form`, un fallo de carga aquí se comunica vía toast y navegación de vuelta (ver `ngOnInit` abajo), no vía el estado `loadError` del shell.
 
 ### Interactions (página)
 
 - **ngOnInit()**:
-  - Lee `:id` de la ruta. Si existe: `loading.set(true)`, `SweepDrillService.getById(id)` → `drill.set(result)`, `drillId.set(id)`, `loading.set(false)`. En error: toast `error` + `navigateBack()`.
+  - `viewOnly.set(!!route.snapshot.data['viewOnly'])`.
+  - Lee `:id` de la ruta. Si existe: `loading.set(true)`, `SweepDrillService.getById(id)` → `drill.set(result)`, `drillId.set(id)`, `loading.set(false)`. En error: `messageService.add({ severity: 'error', summary: t.instant('common.error'), detail: t.instant('library.sweep_drill.load_error') })` + `navigateBack()`.
   - Si no existe id: nada (modo creación).
 
 - **onSaved(value: SweepDrillFormValue)**:
+  - Si `viewOnly()` → return.
   - `saving.set(true)`.
   - Si `drillId()`: `SweepDrillService.update(drillId(), value)`. Si no: `SweepDrillService.create(value)`.
   - En éxito: `router.navigate(['/library/sweep-drills'])`.
@@ -84,6 +85,7 @@ Componente reutilizable — funciona tanto embebido en la página library como i
 ```ts
 @Input() initialValue: SweepDrill | null = null    // null = modo creación
 @Input() saving: boolean = false
+@Input() readOnly: boolean = false                  // true en la ruta de vista (:id sin /edit)
 @Output() formSaved = new EventEmitter<SweepDrillFormValue>()
 @Output() cancelled = new EventEmitter<void>()
 
@@ -376,7 +378,7 @@ La `.form-row` (fret range) usa `display: flex; gap: 16px`.
 
 ## Loading state
 
-En edición: mientras carga, la página muestra tres `p-skeleton` (ver template de la página). Si falla la carga: `p-toast severity="error"` + `navigateBack()`.
+En edición: mientras `loading()` es true, `app-form-page-shell` muestra su skeleton incorporado (tres `p-skeleton`, franja grande a `largeSkeletonHeight="120px"`) — no es responsabilidad de esta página, está implementado una sola vez dentro del shell. Si falla la carga: `p-toast severity="error"` + `navigateBack()` (no se usa el `loadError` del shell aquí, ver nota en Template).
 
 ## Empty states
 
@@ -517,45 +519,7 @@ Sin listas en el formulario. No aplica.
 }
 ```
 
-CSS de la página (`library-sweep-drill-form-page.component.ts`):
-
-```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-  flex: 1;
-}
-
-.page-content {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 24px 0 48px;
-}
-
-@media (max-width: 767px) {
-  .page-content {
-    padding: 0 0 32px;
-  }
-}
-```
+La página (`library-sweep-drill-form-page.component.ts`) no define CSS propio — el header sticky, el título y el ancho/padding del área de contenido (`contentWidth` no especificado → `narrow`, 640px) son responsabilidad exclusiva de `app-form-page-shell`.
 
 ## i18n keys
 

@@ -14,12 +14,12 @@ import { Tag } from 'primeng/tag'
 import { AutoComplete } from 'primeng/autocomplete'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Toast } from 'primeng/toast'
-import { Skeleton } from 'primeng/skeleton'
 import { ConfirmationService, MessageService } from 'primeng/api'
+import type { ValidationItem } from '../../shared/validation-summary.component'
 import {
-  ValidationSummaryComponent,
-  ValidationItem,
-} from '../../shared/validation-summary.component'
+  FormPageShellComponent,
+  FormPageShellContentDirective,
+} from '../../shared/form-page-shell.component'
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { StrummingPatternFormComponent } from '../../library/strumming-pattern-form.component'
 import { AttachmentService } from '../../../application/attachment.service'
@@ -56,45 +56,14 @@ import {
     Tag,
     ConfirmDialog,
     Toast,
-    Skeleton,
-    ValidationSummaryComponent,
+    FormPageShellComponent,
+    FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
     StrummingPatternFormComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
-      .sticky-header {
-        position: sticky;
-        top: var(--topnav-height, 56px);
-        z-index: 99;
-        background: var(--surface-card);
-        border-bottom: 1px solid var(--surface-border);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      }
-      .sticky-header__bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 24px;
-        gap: 16px;
-      }
-      .sticky-header__bar h1 {
-        flex: 1;
-        text-align: center;
-        margin: 0;
-        font-size: 1.1rem;
-        font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .page-content {
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-        padding: 24px;
-      }
       .field {
         display: flex;
         flex-direction: column;
@@ -159,9 +128,6 @@ import {
         justify-content: flex-end;
       }
       @media (max-width: 767px) {
-        .page-content {
-          padding: 16px;
-        }
         .variation-card,
         .variation-form {
           max-width: 100%;
@@ -173,58 +139,21 @@ import {
     <p-toast />
     <p-confirmdialog />
 
-    <!-- Sticky header -->
-    <div class="sticky-header">
-      <div class="sticky-header__bar">
-        <p-button
-          [text]="true"
-          icon="pi pi-arrow-left"
-          [ariaLabel]="'action.back' | translate"
-          (onClick)="navigateBack()"
-        />
-        <h1>
-          @if (isEditMode()) {
-            {{ exercise()?.name }}
-          } @else {
-            {{ 'exercise.strumming.new_title' | translate }}
-          }
-        </h1>
-        @if (loading()) {
-          <p-skeleton width="80px" height="36px" />
-        } @else {
-          <p-button
-            [label]="'action.save' | translate"
-            [disabled]="form.invalid || !isTouched()"
-            (onClick)="onSave()"
-          />
-        }
-      </div>
-      @if (isTouched() && form.invalid) {
-        <div style="padding: 0 24px 12px">
-          <app-validation-summary [items]="pendingValidations()" />
-        </div>
-      }
-    </div>
-
-    <!-- Loading -->
-    @if (loading()) {
-      <div class="page-content">
-        @for (_ of [1, 2, 3, 4, 5]; track $index) {
-          <p-skeleton height="200px" styleClass="w-full" />
-        }
-      </div>
-    }
-
-    <!-- Error -->
-    @if (loadError()) {
-      <div class="page-content">
-        <p-message severity="error" [text]="'exercise.load_error' | translate" />
-      </div>
-    }
-
-    <!-- Form -->
-    @if (!loading() && !loadError()) {
-      <div class="page-content">
+    <app-form-page-shell
+      [titleText]="isEditMode() ? (exercise()?.name ?? null) : null"
+      titleKey="exercise.strumming.new_title"
+      [loading]="loading()"
+      [loadError]="loadError()"
+      loadErrorKey="exercise.load_error"
+      contentWidth="fluid"
+      [showSaveButton]="true"
+      [canSave]="!form.invalid && isTouched()"
+      [saveTooltip]="pendingValidations()[0]?.key | translate"
+      [validationItems]="pendingValidations()"
+      (back)="navigateBack()"
+      (save)="onSave()"
+    >
+      <ng-template formPageShellContent>
         <!-- Sections 1-4 (shared) -->
         <app-exercise-form-base-fields
           #baseFields
@@ -410,8 +339,8 @@ import {
             </div>
           </p-card>
         }
-      </div>
-    }
+      </ng-template>
+    </app-form-page-shell>
   `,
 })
 export class StrummingExerciseFormComponent implements OnInit {
