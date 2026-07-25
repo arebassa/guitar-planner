@@ -593,10 +593,13 @@ export interface TestChordFull {
   name: string
 }
 
-export async function createChord(name: string): Promise<TestChordFull> {
+export async function createChord(
+  name: string,
+  difficulty: number | null = null,
+): Promise<TestChordFull> {
   return api<TestChordFull>('/library/chords', {
     method: 'POST',
-    body: { name, root: null, quality: null, difficulty: null, tags: [] },
+    body: { name, root: null, quality: null, difficulty, tags: [] },
   })
 }
 

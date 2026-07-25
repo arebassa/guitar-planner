@@ -348,12 +348,12 @@ describe('ExercisesPageComponent', () => {
 
   describe('difficultySectionLabel', () => {
     it('resolves the generic key when nothing is selected', () => {
-      expect(comp.difficultySectionLabel()).toBe('exercise.filter.difficulty')
+      expect(comp.difficultySectionLabel()).toBe('filter.difficulty')
     })
 
     it('stays generic when expanded even with an active selection', () => {
       comp.onDifficultyToggle(3)
-      expect(comp.difficultySectionLabel()).toBe('exercise.filter.difficulty')
+      expect(comp.difficultySectionLabel()).toBe('filter.difficulty')
     })
 
     it('resolves the count key with the label and count when collapsed and something is selected', () => {
@@ -362,7 +362,7 @@ describe('ExercisesPageComponent', () => {
       comp.onToggleSection('difficulty')
       expect(comp.difficultySectionLabel()).toBe('exercise.filter.section_with_count')
       expect(mockTranslate.instant).toHaveBeenCalledWith('exercise.filter.section_with_count', {
-        label: 'exercise.filter.difficulty',
+        label: 'filter.difficulty',
         count: 2,
       })
     })
