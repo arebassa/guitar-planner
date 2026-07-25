@@ -61,55 +61,29 @@ t                  = inject(TranslateService)
 
 ## Template
 
-### Sticky header
+### Page shell
+
+Uses the shared `app-form-page-shell` instead of a hand-rolled sticky header. The shell owns the back button, title, Guardar button (with tooltip + skeleton while loading), validation bar and loading/error states. `contentWidth="fluid"` (needed for `ExerciseFormBaseFieldsComponent`'s Quill toolbar — ADR-0055).
 
 ```
 p-toast
 p-confirmdialog
 
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] icon="pi pi-arrow-left"
-      [ariaLabel]: 'action.back' | translate
-      (onClick): navigateBack()
+app-form-page-shell
+  [titleText]: isEditMode() ? (exercise()?.name ?? null) : null
+  titleKey="exercise.fretboard_sweep.new_title"
+  [loading]: loading()
+  [loadError]: loadError()
+  loadErrorKey="exercise.load_error"
+  contentWidth="fluid"
+  [showSaveButton]: true
+  [canSave]: canSave()
+  [saveTooltip]: firstValidationKey() | translate
+  [validationItems]: pendingValidations()
+  (back): navigateBack()
+  (save): onSave()
 
-    h1
-      @if isEditMode()  → exercise()?.name
-      @else             → 'exercise.fretboard_sweep.new_title' | translate
-
-    @if loading()
-      p-skeleton width="80px" height="36px"
-    @else
-      span [pTooltip]: pendingValidations()[0]?.key | translate  tooltipPosition="top"
-        p-button
-          [label]: 'action.save' | translate
-          [disabled]: !canSave()
-          (onClick): onSave()
-
-  @if isTouched() && !canSave()
-    div.validation-bar
-      app-validation-summary [items]: pendingValidations()
-```
-
-### Loading / Error states
-
-```
-@if loading()
-  div.page-content
-    p-skeleton height="200px" styleClass="w-full"
-    p-skeleton height="150px" styleClass="w-full"
-
-@if loadError()
-  div.page-content
-    p-message severity="error"
-      [text]: 'exercise.load_error' | translate
-```
-
-### Contenido (cuando !loading() && !loadError())
-
-```
-@if !loading() && !loadError()
-  div.page-content
+  ng-template formPageShellContent
 
     // ── Campos base (nombre, dificultad, categorías, BPM, etc.) ─────
     app-exercise-form-base-fields #baseFields
@@ -228,15 +202,7 @@ div.sticky-header
 
 ### Page structure
 
-Columna única a ancho completo del área de contenido (como el resto de formularios de ejercicio): `display: flex; flex-direction: column; gap: 24px; padding: 24px`. Sin `max-width` — un ancho fijo estrecho parte la toolbar del editor Quill en varias filas.
-
-### Sticky header
-
-Misma estructura que `fretboard-notes-exercise-form`: `position: sticky; top: var(--topnav-height, 56px); z-index: 99; background: var(--surface-card); border-bottom: 1px solid var(--surface-border); box-shadow: 0 2px 8px rgba(0,0,0,0.15)`.
-
-`.sticky-header__bar`: `display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; gap: 16px`. `h1` con `flex: 1; text-align: center`.
-
-`.validation-bar`: `padding: 0 24px 12px`.
+The shell's content area (`contentWidth="fluid"`) provides the outer padding and stacks sections with `gap: 24px` inside it — same fluid rationale as every other exercise form (Quill toolbar constraint, ADR-0055).
 
 ### Sección tipo (p-card)
 
@@ -244,18 +210,15 @@ La sección de Sweep Drill usa un `p-card` con `header` de texto. El contenido i
 
 ## Responsive
 
-| Elemento                 | Móvil (< 768px)               | Escritorio (≥ 768px)        |
-| ------------------------ | ----------------------------- | --------------------------- |
-| `.page-content`          | `padding: 16px`               | `padding: 24px`             |
-| `.sticky-header__bar h1` | `font-size: var(--text-base)` | `font-size: 1.1rem`         |
-| `.drill-summary`         | `font-size: var(--text-xs)`   | `font-size: var(--text-sm)` |
-| `.drill-actions`         | `flex-wrap: wrap`             | `flex-direction: row`       |
+| Elemento         | Móvil (< 768px)             | Escritorio (≥ 768px)        |
+| ---------------- | --------------------------- | --------------------------- |
+| Shell content    | `padding: 0 0 32px`         | `padding: 24px`             |
+| `.drill-summary` | `font-size: var(--text-xs)` | `font-size: var(--text-sm)` |
+| `.drill-actions` | `flex-wrap: wrap`           | `flex-direction: row`       |
 
 ## Loading state
 
-En edición: `loading()` muestra dos `p-skeleton` en `.page-content`. El header sticky sí se muestra con un skeleton en lugar del botón Guardar.
-
-En error de carga: `p-message severity="error"` con `'exercise.load_error'`. El usuario puede volver con el botón back del header.
+En edición: mientras `loading()` es true, `app-form-page-shell` muestra su skeleton incorporado y sustituye el botón Guardar por un skeleton propio. Si `loadError()` es true, el shell muestra `p-message severity="error"` con `'exercise.load_error'`. Ninguno de los dos lo implementa este componente — viven dentro del shell.
 
 Mientras carga la lista de drills (`drillsLoading()`): `p-skeleton height="40px"` en lugar del `p-select`.
 
@@ -265,46 +228,9 @@ Mientras carga la lista de drills (`drillsLoading()`): `p-skeleton height="40px"
 
 ## CSS classes (component-scoped)
 
+No `.sticky-header`/`.validation-bar`/`.page-content` CSS in this component — that layout lives entirely in `app-form-page-shell`. Remaining component-scoped classes:
+
 ```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-
-.sticky-header__bar h1 {
-  flex: 1;
-  text-align: center;
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.validation-bar {
-  padding: 0 24px 12px;
-}
-
-.page-content {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -353,16 +279,6 @@ Mientras carga la lista de drills (`drillsLoading()`): `p-skeleton height="40px"
 
 .drill-summary__value {
   color: var(--text-color);
-}
-
-@media (max-width: 767px) {
-  .page-content {
-    padding: 16px;
-  }
-
-  .sticky-header__bar h1 {
-    font-size: var(--text-base);
-  }
 }
 ```
 

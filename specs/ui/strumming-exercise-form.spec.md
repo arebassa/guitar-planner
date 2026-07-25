@@ -61,23 +61,30 @@ interface GridCell {
 
 ## Template
 
-### Sticky header
+### Page shell
+
+Uses the shared `app-form-page-shell` instead of a hand-rolled sticky header. `contentWidth="fluid"` (needed for `ExerciseFormBaseFieldsComponent`'s Quill toolbar — ADR-0055).
 
 ```
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] icon="pi pi-arrow-left" (onClick): navigateBack()
-    h1.page-title
-      @if isEditMode()  → exercise().name
-      @else             → i18n: 'exercise.strumming.new_title'
-    @if loading()
-      p-skeleton width="80px" height="36px"
-    @else
-      p-button [primary] label: 'action.save' | translate
-        [disabled]: form.invalid || !isTouched()
-        (onClick): onSave()
+p-toast
+p-confirmdialog
 
-  app-validation-summary [items]: pendingValidations() [visible]: isTouched() && form.invalid
+app-form-page-shell
+  [titleText]: isEditMode() ? (exercise()?.name ?? null) : null
+  titleKey="exercise.strumming.new_title"
+  [loading]: loading()
+  [loadError]: loadError()
+  loadErrorKey="exercise.load_error"
+  contentWidth="fluid"
+  [showSaveButton]: true
+  [canSave]: !form.invalid && isTouched()
+  [saveTooltip]: pendingValidations()[0]?.key | translate
+  [validationItems]: pendingValidations()
+  (back): navigateBack()
+  (save): onSave()
+
+  ng-template formPageShellContent
+    // Sections 1-4 (shared) + Section 5 (Strumming) + Section 6 (Variaciones), see below
 ```
 
 ### Sections 1–4 — Base fields (shared)
@@ -98,22 +105,6 @@ These four sections (Identificación, Propiedades, Avanzado, Adjuntos) are rende
 - Staging file uploads in create mode; call `baseFields.getStagedFiles()` in `onSave()` to retrieve them
 
 The strumming-specific controls (`timeSignature`, `subdivision`, `bars`, `generationMode`) live in the form of the parent component and are filled by `fillTypeFields(ex)` called in the parent's `ngOnInit`.
-
-### Loading state
-
-```
-@if loading()
-  div.page-content
-    p-skeleton height="200px" styleClass="w-full"  // × 5 placeholders (4 base + 1 strumming)
-```
-
-### Error state
-
-```
-@if loadError()
-  div.page-content
-    p-message severity="error" [text]: 'exercise.load_error' | translate
-```
 
 ### Section 5 — Strumming
 
@@ -243,56 +234,28 @@ Variation payload:
 
 ### Page structure
 
-Columna única, sin max-width. Secciones apiladas con `gap: 24px`, envueltas en `div.page-content`.
-
-### Sticky header
-
-Dos filas: `sticky-header__bar` (flex, space-between, padding 12px 24px) y validation summary. Background `var(--surface-card)`, border-bottom, box-shadow.
+The shell's content area (`contentWidth="fluid"`) provides the outer padding. Sections stack with `gap: 24px` inside it.
 
 ### Grid fields
 
 `.fields-grid` de dos columnas lo gestiona `ExerciseFormBaseFieldsComponent` para las secciones base. La sección Strumming define su propio `.fields-grid` para time signature, subdivision y bars.
 
+## Loading state
+
+Mientras `loading()` es true, `app-form-page-shell` muestra su skeleton incorporado y reemplaza el botón Guardar por un `p-skeleton`. Si `loadError()` es true, el shell muestra `p-message severity="error"` con `'exercise.load_error'`. No implementado por este componente — vive dentro del shell.
+
 ## Responsive
 
-| Elemento             | Mobile (< 768px)  | Desktop (≥ 768px) |
-| -------------------- | ----------------- | ----------------- |
-| Page padding         | 16px              | 24px              |
-| Título sticky header | Truncado          | Texto completo    |
-| Pattern grid         | Scroll horizontal | Sin scroll        |
+| Elemento              | Mobile (< 768px)  | Desktop (≥ 768px) |
+| --------------------- | ----------------- | ----------------- |
+| Shell content padding | `0 0 32px`        | `24px 0 48px`     |
+| Pattern grid          | Scroll horizontal | Sin scroll        |
 
 ## CSS classes (component-scoped)
 
-```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-.sticky-header__bar h1 {
-  flex: 1;
-  text-align: center;
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-.page-content {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-}
+No `.sticky-header`/`.page-content` CSS in this component — that layout lives entirely in `app-form-page-shell`.
 
+```css
 /* .fields-grid for base sections lives in ExerciseFormBaseFieldsComponent */
 /* Local .fields-grid used only in the Strumming section card */
 .fields-grid {
@@ -387,9 +350,6 @@ Dos filas: `sticky-header__bar` (flex, space-between, padding 12px 24px) y valid
 }
 
 @media (max-width: 767px) {
-  .page-content {
-    padding: 16px;
-  }
   .fields-grid {
     grid-template-columns: 1fr;
   }

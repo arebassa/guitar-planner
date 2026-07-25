@@ -13,6 +13,8 @@ import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
+import { Tooltip } from 'primeng/tooltip'
+import { ValidationSummaryComponent, ValidationItem } from './validation-summary.component'
 
 @Directive({
   selector: 'ng-template[formPageShellContent]',
@@ -25,7 +27,16 @@ export class FormPageShellContentDirective {
 @Component({
   selector: 'app-form-page-shell',
   standalone: true,
-  imports: [NgClass, NgTemplateOutlet, TranslatePipe, Button, Message, Skeleton],
+  imports: [
+    NgClass,
+    NgTemplateOutlet,
+    TranslatePipe,
+    Button,
+    Message,
+    Skeleton,
+    Tooltip,
+    ValidationSummaryComponent,
+  ],
   encapsulation: ViewEncapsulation.None,
   styles: [
     `
@@ -54,6 +65,9 @@ export class FormPageShellContentDirective {
         display: flex;
         align-items: center;
         gap: 8px;
+      }
+      .form-page-shell__validation-bar {
+        padding: 0 24px 12px;
       }
       .form-page-shell__content {
         margin: 0 auto;
@@ -103,8 +117,26 @@ export class FormPageShellContentDirective {
           </h1>
           <div class="form-page-shell__actions">
             <ng-content select="[header-actions]" />
+            @if (showSaveButton) {
+              @if (loading) {
+                <p-skeleton width="80px" height="36px" />
+              } @else {
+                <span [pTooltip]="saveTooltip ?? ''" tooltipPosition="top">
+                  <p-button
+                    [label]="'action.save' | translate"
+                    [disabled]="!canSave"
+                    (onClick)="save.emit()"
+                  />
+                </span>
+              }
+            }
           </div>
         </div>
+        @if (validationItems.length > 0) {
+          <div class="form-page-shell__validation-bar">
+            <app-validation-summary [items]="validationItems" />
+          </div>
+        }
       </div>
 
       <div class="form-page-shell__content" [ngClass]="contentClass">
@@ -130,7 +162,14 @@ export class FormPageShellComponent {
   @Input() loadErrorKey = 'common.error'
   @Input() contentWidth: 'narrow' | 'default' | 'fluid' = 'narrow'
   @Input() largeSkeletonHeight = '120px'
+  /** Off by default so the 4 existing (non-Exercise) consumers, whose own
+   *  projected form renders its own save button, are unaffected. */
+  @Input() showSaveButton = false
+  @Input() canSave = false
+  @Input() saveTooltip: string | null = null
+  @Input() validationItems: ValidationItem[] = []
   @Output() readonly back = new EventEmitter<void>()
+  @Output() readonly save = new EventEmitter<void>()
 
   get contentClass(): string {
     return `form-page-shell__content--${this.contentWidth}`

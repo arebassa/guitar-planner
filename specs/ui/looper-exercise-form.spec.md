@@ -157,9 +157,28 @@ t = inject(TranslateService)
 
 ## Template
 
-### Sticky header
+### Page shell
 
-Identical structure/CSS to every other exercise form (`spiderwalk-exercise-form`, `guitar-pro-exercise-form`): back button, dynamic title (`exercise.looper.new_title` / `exercise()?.name`), Guardar button (skeleton while `loading()`), validation summary bar when `isTouched() && !canSave()`.
+Uses the shared `app-form-page-shell` (`frontend/src/app/infrastructure/shared/form-page-shell.component.ts`), same as every other exercise form: back button, dynamic title (`[titleText]="isEditMode() ? (exercise()?.name ?? null) : null"`, `titleKey="exercise.looper.new_title"`), Guardar button (skeleton while `loading()`), validation bar. `contentWidth="fluid"`.
+
+```
+app-form-page-shell
+  [titleText]: isEditMode() ? (exercise()?.name ?? null) : null
+  titleKey="exercise.looper.new_title"
+  [loading]: loading()
+  [loadError]: loadError()
+  loadErrorKey="exercise.load_error"
+  contentWidth="fluid"
+  [showSaveButton]: true
+  [canSave]: canSave()
+  [saveTooltip]: pendingValidations()[0]?.key | translate
+  [validationItems]: pendingValidations()
+  (back): navigateBack()
+  (save): onSave()
+
+  ng-template formPageShellContent
+    // Base fields + Media Source section + Loop Segments section, see below
+```
 
 ### Base fields
 
@@ -424,11 +443,7 @@ p-card [header]: 'exercise.looper.section_segments' | translate
 
 ### Page structure
 
-Same as every other exercise form: `display: flex; flex-direction: column; gap: 24px; padding: 24px`, no `max-width`.
-
-### Sticky header
-
-Identical CSS to `spiderwalk-exercise-form`/`guitar-pro-exercise-form` (`position: sticky; top: var(--topnav-height, 56px); z-index: 99; ...`).
+Same as every other exercise form: the shell's content area (`contentWidth="fluid"`) provides the outer padding and stacks sections with `gap: 24px` inside it.
 
 ### Section: Origen del medio (p-card)
 
@@ -462,7 +477,7 @@ Column of `.field` blocks (`display: flex; flex-direction: column; gap: 6px`), s
 
 | Element                        | Mobile (< 768px)                                        | Desktop (≥ 768px)                                          |
 | ------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------- |
-| `.page-content`                | `padding: 16px`                                         | `padding: 24px`                                            |
+| Shell content                  | `padding: 0 0 32px`                                     | `padding: 24px`                                            |
 | `.segment-chip-list` columns   | still computed dynamically, always multiple of 4, min 4 | same algorithm, naturally more columns on wider containers |
 | `.segment-detail-panel__times` | `flex-direction: column`                                | `flex-direction: row`                                      |
 | `.repeat-row`, `.rate-row`     | `flex-wrap: wrap`                                       | single row                                                 |
@@ -470,7 +485,7 @@ Column of `.field` blocks (`display: flex; flex-direction: column; gap: 6px`), s
 
 ## Loading state
 
-Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per section: base fields ×4, Media Source, Loop Segments) — same convention as `guitar-pro-exercise-form`/`spiderwalk-exercise-form`. On load failure: `p-message severity="error"` with `exercise.load_error`.
+Edit mode: while `loading()` is true, `app-form-page-shell` shows its built-in skeleton and replaces the Guardar button with its own skeleton. On `loadError()`: the shell shows `p-message severity="error"` with `exercise.load_error`. Neither is implemented by this component — both live once, inside the shell.
 
 ## Empty states
 
@@ -646,9 +661,6 @@ Edit mode: `loading()` shows `p-skeleton` blocks in `.page-content` (one per sec
   gap: 8px;
 }
 @media (max-width: 767px) {
-  .page-content {
-    padding: 16px;
-  }
   .segment-detail-panel__times {
     flex-direction: column;
   }

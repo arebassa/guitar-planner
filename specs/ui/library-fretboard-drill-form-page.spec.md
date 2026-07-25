@@ -2,491 +2,414 @@
 
 ## Metadata
 
-- **Type**: page
-- **Selector**: `app-library-fretboard-drill-form-page`
-- **File**: `frontend/src/app/infrastructure/library/library-fretboard-drill-form-page.component.ts`
+- **Type**: page (contains a reusable child component)
+- **Page selector**: `app-library-fretboard-drill-form-page`
+- **Page file**: `frontend/src/app/infrastructure/library/library-fretboard-drill-form-page.component.ts`
+- **Form selector**: `app-fretboard-drill-form`
+- **Form file**: `frontend/src/app/infrastructure/library/fretboard-drill-form.component.ts`
 - **Route (create)**: `/library/fretboard-drills/new`
 - **Route (edit)**: `/library/fretboard-drills/:id/edit`
+- **Route (view, read-only)**: `/library/fretboard-drills/:id`, `route.data.viewOnly = true` sets `readOnly` on the child form
 
 ## Purpose
 
-Formulario para crear y editar un FretboardDrill. Configura la ventana de trastes, las cuerdas activas, el pool de notas permitidas, el modo de temporizador, el modo de respuesta, el comportamiento ante respuestas incorrectas y el número de notas por sesión.
+Formulario para crear y editar un FretboardDrill. Configura la ventana de trastes, las cuerdas activas, el pool de notas permitidas, el número de notas por sesión, el modo de temporizador, el modo de respuesta y el comportamiento ante respuestas incorrectas.
 
-## State
+Este formulario sigue un patrón distinto al de `degrees-drill-form`/`sweep-drill-form`/`spiderwalk-drill-form`: el child component no tiene botones Guardar/Cancelar propios ni resumen de validación — emite continuamente el valor actual (o `null` si es inválido) vía `(formChange)`, y es la página quien mantiene ese valor y expone el botón Guardar en la cabecera del shell (`header-actions`).
 
-- `drill = signal<FretboardDrill | null>(null)` — null en creación, poblado en edición
-- `isEditMode = computed(() => this.drill() !== null)`
-- `loading = signal(false)`
-- `form: FormGroup` con controles:
-  - `name: FormControl<string>` — requerido, min 1, max 100
-  - `fretFrom: FormControl<number>` — requerido, 0–21
-  - `fretTo: FormControl<number>` — requerido, 1–22, debe ser > fretFrom
-  - `strings: FormControl<number[]>` — requerido, al menos 1 elemento (1–6)
-  - `allowedNotes: FormControl<string[]>` — requerido, al menos 1 elemento
-  - `timerMode: FormControl<'countdown' | 'metronome' | 'free'>` — requerido
-  - `timerSeconds: FormControl<number>` — requerido si timerMode = 'countdown'; 5–300
-  - `timerBpm: FormControl<number>` — requerido si timerMode = 'metronome'; 20–300
-  - `answerMode: FormControl<'pool_only' | 'all_chromatic' | 'multiple_choice'>` — requerido
-  - `choiceCount: FormControl<number>` — requerido si answerMode = 'multiple_choice'; 2–6
-  - `onWrongAnswer: FormControl<'auto_advance' | 'manual_advance' | 'block_until_correct'>` — requerido
-  - `noteCount: FormControl<number | null>` — null = infinito
-- `isTouched = signal(false)`
-- `pendingValidations = computed<ValidationItem[]>(...)`
-- `fretboardDrillService = inject(FretboardDrillService)`
-- `router = inject(Router)`
-- `activatedRoute = inject(ActivatedRoute)`
-- `messageService = inject(MessageService)`
-- `t = inject(TranslateService)`
+## State (page component `app-library-fretboard-drill-form-page`)
+
+```ts
+router = inject(Router)
+route = inject(ActivatedRoute)
+service = inject(FretboardDrillService)
+messageService = inject(MessageService)
+t = inject(TranslateService)
+
+drill = signal<FretboardDrill | null>(null) // null en creación; cargado en edición/vista
+isEditMode = computed(() => drill() !== null)
+loaded = signal(false) // true una vez ha terminado el intento de carga (éxito o error)
+formValue = signal<FretboardDrillFormValue | null>(null) // último valor emitido por el child form; null = inválido
+viewOnly = signal(false) // set from route.data.viewOnly in ngOnInit
+```
+
+## State (form component `app-fretboard-drill-form`)
+
+```ts
+@Input() drill: FretboardDrill | null = null
+@Input() readOnly = false
+@Output() formChange = new EventEmitter<FretboardDrillFormValue | null>()
+
+allNotes: ChromaticNote[] = CHROMATIC_NOTES   // ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
+stringOptions = [1, 2, 3, 4, 5, 6]
+
+selectedStrings = signal<number[]>([1, 2, 3, 4, 5, 6])
+selectedNotes = signal<ChromaticNote[]>([...CHROMATIC_NOTES])
+infinite = signal(false)                       // true = noteCount null (sesión abierta)
+timerMode = signal<'free' | 'countdown' | 'metronome'>('free')
+answerMode = signal<'pool_only' | 'all_chromatic' | 'multiple_choice'>('pool_only')
+
+form = new FormGroup({
+  name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  fretFrom: new FormControl(0, { nonNullable: true }),
+  fretTo: new FormControl(12, { nonNullable: true }),
+  noteCount: new FormControl<number | null>(null),
+  timerSeconds: new FormControl(60, { nonNullable: true }),
+  timerBpm: new FormControl(80, { nonNullable: true }),
+  choiceCount: new FormControl(4, { nonNullable: true }),
+  onWrongAnswer: new FormControl<FretboardOnWrongAnswer>('auto_advance', { nonNullable: true }),
+})
+
+isValid = computed(() =>
+  !!form.controls.name.value?.trim() &&
+  selectedStrings().length > 0 &&
+  selectedNotes().length > 0 &&
+  form.controls.fretTo.value > form.controls.fretFrom.value
+)
+
+timerModeOptions = [
+  { label: 'Libre', value: 'free' },
+  { label: 'Cuenta atrás', value: 'countdown' },
+  { label: 'Metrónomo', value: 'metronome' },
+]
+answerModeOptions = [
+  { label: 'Solo las del ejercicio', value: 'pool_only' },
+  { label: 'Las 12 notas', value: 'all_chromatic' },
+  { label: 'Opción múltiple', value: 'multiple_choice' },
+]
+onWrongAnswerOptions = [
+  { label: 'Avance automático', value: 'auto_advance' },
+  { label: 'Avance manual', value: 'manual_advance' },
+  { label: 'Bloquear', value: 'block_until_correct' },
+]
+```
+
+Nota deliberada sobre estas tres listas de opciones: a diferencia del resto de la app, sus `label` son literales en español fijados en el componente, no claves i18n traducidas vía `| translate`. Esto es fiel al código actual — no inventar una traducción que no existe.
 
 ## Constants
 
 ```typescript
-const CHROMATIC_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const
-const STRINGS = [1, 2, 3, 4, 5, 6] as const
-const STRING_NAMES: Record<number, string> = { 1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E' }
+import { CHROMATIC_NOTES, NATURAL_NOTES, ENHARMONIC_LABEL } from '../../domain/fretboard-drill'
 ```
+
+`noteLabel(note)` usa `ENHARMONIC_LABEL[note] ?? note` para mostrar el nombre visible de cada nota (p. ej. enarmónicos).
 
 ## Template
 
-### Sticky header
+### Page shell (page component)
+
+Uses the shared `app-form-page-shell` instead of a hand-rolled sticky header. `contentWidth="fluid"`. `loading` is bound to `!loaded()` (the shell shows its built-in skeleton until the load attempt — success or failure — completes). No `loadError`/`loadErrorKey` input is passed — a load failure is reported via toast (see Interactions), not the shell's error state. There is no `showSaveButton`/`canSave`/`validationItems` usage either: the Guardar button is projected manually into `header-actions`, and there is no `<app-validation-summary>` anywhere on this page.
 
 ```
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] icon="pi pi-arrow-left"
-      [ariaLabel]: 'action.back' | translate
-      (onClick): navigateBack()
-    h1.page-title
-      @if isEditMode() → 'library.fretboard_drill.edit_title' | translate
-      @else            → 'library.fretboard_drill.new_title' | translate
-    p-button severity="primary"
+p-toast
+
+app-form-page-shell
+  [titleKey]: viewOnly() ? 'library.fretboard_drill.view_title' : 'library.fretboard_drill.new'
+  [titleText]: isEditMode() ? (drill()?.name ?? '') : null
+  [loading]: !loaded()
+  contentWidth="fluid"
+  (back): navigateBack()
+
+  @if (!viewOnly()) {
+    p-button header-actions
       [label]: 'action.save' | translate
-      [disabled]: form.invalid || !isTouched()
+      [disabled]: !formValue()
       (onClick): onSave()
-  @if isTouched() && form.invalid
-    app-validation-summary [items]="pendingValidations()"
+  }
+
+  ng-template formPageShellContent
+    p-card
+      app-fretboard-drill-form
+        [drill]: drill()
+        [readOnly]: viewOnly()
+        (formChange): onFormChange($event)
 ```
 
-### Sección 1 — Identificación [formGroup]="form"
+### Form component (`app-fretboard-drill-form`) — single flat template, no section cards
 
 ```
-p-card
-  header: → 'library.fretboard_drill.section.identity' | translate
-  div.page-content
+div [formGroup]="form"
 
-    // Nombre
-    p-floatlabel
-      input pInputText id="field-name" [formControl]="form.controls.name"
-        (input): isTouched.set(true)
-      label for="field-name" → 'library.fretboard_drill.field.name' | translate
+  // Nombre
+  div.form-field
+    label.form-label for="drill-name" → 'library.fretboard_drill.field.name' | translate
+    input pInputText id="drill-name" formControlName="name" style="width:100%"
+
+  // Ventana de trastes
+  div.form-row
+    div.form-field
+      label.form-label → 'library.fretboard_drill.field.fret_from' | translate
+      p-inputnumber formControlName="fretFrom" [min]="0" [max]="21" [showButtons] buttonLayout="horizontal"
+        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus"
+    div.form-field
+      label.form-label → 'library.fretboard_drill.field.fret_to' | translate
+      p-inputnumber formControlName="fretTo" [min]="1" [max]="22" [showButtons] buttonLayout="horizontal"
+        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus"
+
+  // Cuerdas — chips 1..6, etiquetadas e/B/G/D/A/E encima
+  div.form-field
+    label.form-label → 'library.fretboard_drill.field.strings' | translate
+    div.string-labels
+      span → 'e'  span → 'B'  span → 'G'  span → 'D'  span → 'A'  span → 'E'
+    div.toggle-group
+      @for (s of stringOptions; track s)
+        span.toggle-chip.string-label
+          [class.active]: selectedStrings().includes(s)
+          (click): toggleString(s)
+          → s   // '1', '2', ... '6' — el número de cuerda, no el nombre de nota
+
+  // Notas permitidas — chips por cada nota cromática
+  div.form-field
+    label.form-label → 'library.fretboard_drill.field.allowed_notes' | translate
+    div.toggle-group
+      @for (note of allNotes; track note)
+        span.toggle-chip
+          [class.active]: selectedNotes().includes(note)
+          (click): toggleNote(note)
+          → noteLabel(note)
+    div.shortcut-row
+      p-button size="small" severity="secondary" [outlined] [disabled]="readOnly"
+        [label]: 'library.fretboard_drill.field.natural_only' | translate
+        (onClick): setNaturalNotes()
+      p-button size="small" severity="secondary" [outlined] [disabled]="readOnly"
+        [label]: 'library.fretboard_drill.field.all_notes' | translate
+        (onClick): setAllNotes()
+
+  // Número de notas por sesión
+  div.form-field
+    label.form-label → 'library.fretboard_drill.field.note_count' | translate
+    div.inline-row
+      p-inputnumber formControlName="noteCount" [min]="1" [showButtons] buttonLayout="horizontal"
+        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus"
+        [disabled]: infinite() || readOnly
+      p-toggleswitch [ngModel]="infinite()" [ngModelOptions]="{standalone:true}" [disabled]="readOnly"
+        (onChange): setInfinite($event.checked)
+        inputId="infinite-toggle"
+      label for="infinite-toggle" style="font-size:0.875rem;cursor:pointer"
+        → 'library.fretboard_drill.field.infinite' | translate
+
+  // Modo de temporizador
+  div.form-field
+    label.form-label → 'library.fretboard_drill.field.timer_mode' | translate
+    p-selectbutton [options]="timerModeOptions" optionLabel="label" optionValue="value"
+      [ngModel]="timerMode()" [ngModelOptions]="{standalone:true}" [disabled]="readOnly"
+      (onChange): setTimerMode($event.value)
+    @if (timerMode() === 'countdown')
+      div.form-field.conditional-input
+        label.form-label → 'library.fretboard_drill.field.countdown_seconds' | translate
+        p-inputnumber formControlName="timerSeconds" [min]="5" [max]="3600" [showButtons] buttonLayout="horizontal"
+          incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus"
+    @if (timerMode() === 'metronome')
+      div.form-field.conditional-input
+        label.form-label → 'library.fretboard_drill.field.metronome_bpm' | translate
+        p-inputnumber formControlName="timerBpm" [min]="20" [max]="400" [showButtons] buttonLayout="horizontal"
+          incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus"
+
+  // Modo de respuesta
+  div.form-field
+    label.form-label → 'library.fretboard_drill.field.answer_mode' | translate
+    p-selectbutton [options]="answerModeOptions" optionLabel="label" optionValue="value"
+      [ngModel]="answerMode()" [ngModelOptions]="{standalone:true}" [disabled]="readOnly"
+      (onChange): setAnswerMode($event.value)
+    @if (answerMode() === 'multiple_choice')
+      div.form-field.conditional-input
+        label.form-label → 'library.fretboard_drill.field.choice_count' | translate
+        p-inputnumber formControlName="choiceCount" [min]="2" [max]="12" [showButtons] buttonLayout="horizontal"
+          incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus"
+
+  // Comportamiento ante error
+  div.form-field
+    label.form-label → 'library.fretboard_drill.field.on_wrong_answer' | translate
+    p-selectbutton [options]="onWrongAnswerOptions" optionLabel="label" optionValue="value"
+      [ngModel]="form.value.onWrongAnswer" [ngModelOptions]="{standalone:true}" [disabled]="readOnly"
+      (onChange): form.controls.onWrongAnswer.setValue($event.value)
 ```
 
-### Sección 2 — Mástil [formGroup]="form"
-
-```
-p-card
-  header: → 'library.fretboard_drill.section.fretboard' | translate
-  div.page-content
-
-    // Ventana de trastes — dos inputs en fila
-    div.fret-range-row
-      div.field
-        label.field-label for="field-fret-from"
-          → 'library.fretboard_drill.field.fret_from' | translate
-        p-inputnumber id="field-fret-from"
-          [formControl]="form.controls.fretFrom"
-          [min]="0" [max]="21" [showButtons]="true"
-          (onInput): isTouched.set(true)
-      span.fret-range-sep → '–'
-      div.field
-        label.field-label for="field-fret-to"
-          → 'library.fretboard_drill.field.fret_to' | translate
-        p-inputnumber id="field-fret-to"
-          [formControl]="form.controls.fretTo"
-          [min]="1" [max]="22" [showButtons]="true"
-          (onInput): isTouched.set(true)
-
-    // Cuerdas — toggle buttons (1=e aguda … 6=E grave)
-    div.field
-      label.field-label → 'library.fretboard_drill.field.strings' | translate
-      div.string-toggles
-        @for s of [1,2,3,4,5,6]; track s
-          button.string-btn type="button"
-            [class.string-btn--active]="form.controls.strings.value.includes(s)"
-            (click): toggleString(s)
-            → STRING_NAMES[s]
-
-    // Notas permitidas — grid cromático de 12 toggles
-    div.field
-      label.field-label → 'library.fretboard_drill.field.allowed_notes' | translate
-      div.note-toggle-row
-        @for note of chromaticNotes; track note
-          button.note-btn type="button"
-            [class.note-btn--active]="form.controls.allowedNotes.value.includes(note)"
-            (click): toggleNote(note)
-            → note
-      // Atajos: Todas / Naturales / Limpiar
-      div.note-shortcuts
-        p-button [text] severity="secondary" size="small"
-          [label]: 'library.fretboard_drill.notes.all' | translate
-          (onClick): selectAllNotes()
-        p-button [text] severity="secondary" size="small"
-          [label]: 'library.fretboard_drill.notes.naturals' | translate
-          (onClick): selectNaturalNotes()
-        p-button [text] severity="secondary" size="small"
-          [label]: 'library.fretboard_drill.notes.clear' | translate
-          (onClick): clearNotes()
-```
-
-### Sección 3 — Temporizador [formGroup]="form"
-
-```
-p-card
-  header: → 'library.fretboard_drill.section.timer' | translate
-  div.page-content
-
-    // Selector de modo
-    div.field
-      label.field-label → 'library.fretboard_drill.field.timer_mode' | translate
-      p-selectbutton
-        [options]="timerModeOptions"
-        [formControl]="form.controls.timerMode"
-        optionLabel="label" optionValue="value"
-        (onChange): isTouched.set(true)
-
-    // Parámetro condicional: countdown → segundos
-    @if form.controls.timerMode.value === 'countdown'
-      div.field
-        p-floatlabel
-          p-inputnumber id="field-timer-seconds"
-            [formControl]="form.controls.timerSeconds"
-            [min]="5" [max]="300"
-            suffix=" s"
-            (onInput): isTouched.set(true)
-          label for="field-timer-seconds"
-            → 'library.fretboard_drill.field.timer_seconds' | translate
-
-    // Parámetro condicional: metronome → bpm
-    @if form.controls.timerMode.value === 'metronome'
-      div.field
-        p-floatlabel
-          p-inputnumber id="field-timer-bpm"
-            [formControl]="form.controls.timerBpm"
-            [min]="20" [max]="300"
-            [showButtons]="true" [step]="5"
-            suffix=" bpm"
-            (onInput): isTouched.set(true)
-          label for="field-timer-bpm"
-            → 'library.fretboard_drill.field.timer_bpm' | translate
-```
-
-### Sección 4 — Respuestas [formGroup]="form"
-
-```
-p-card
-  header: → 'library.fretboard_drill.section.answers' | translate
-  div.page-content
-
-    // Modo de respuesta
-    div.field
-      label.field-label → 'library.fretboard_drill.field.answer_mode' | translate
-      p-selectbutton
-        [options]="answerModeOptions"
-        [formControl]="form.controls.answerMode"
-        optionLabel="label" optionValue="value"
-        (onChange): isTouched.set(true)
-
-    // Parámetro condicional: multiple_choice → choiceCount
-    @if form.controls.answerMode.value === 'multiple_choice'
-      div.field
-        p-floatlabel
-          p-inputnumber id="field-choice-count"
-            [formControl]="form.controls.choiceCount"
-            [min]="2" [max]="6" [showButtons]="true"
-            (onInput): isTouched.set(true)
-          label for="field-choice-count"
-            → 'library.fretboard_drill.field.choice_count' | translate
-
-    // Comportamiento ante error
-    div.field
-      label.field-label → 'library.fretboard_drill.field.on_wrong_answer' | translate
-      p-selectbutton
-        [options]="wrongAnswerOptions"
-        [formControl]="form.controls.onWrongAnswer"
-        optionLabel="label" optionValue="value"
-        (onChange): isTouched.set(true)
-
-    // Número de notas por sesión (null = infinito)
-    div.field
-      label.field-label → 'library.fretboard_drill.field.note_count' | translate
-      div.note-count-row
-        p-togglebutton
-          [formControl]="infiniteNoteCountControl"
-          [onLabel]="'library.fretboard_drill.note_count.infinite' | translate"
-          [offLabel]="'library.fretboard_drill.note_count.finite' | translate"
-          (onChange): onNoteCountToggle($event)
-        @if !infiniteNoteCountControl.value
-          p-inputnumber
-            [formControl]="form.controls.noteCount"
-            [min]="1" [max]="200"
-            (onInput): isTouched.set(true)
-```
+No hay botones Guardar/Cancelar ni resumen de validación dentro de este componente — viven en la página (ver arriba).
 
 ## Interactions
 
-- **ngOnInit**:
-  - Inicializa el formulario con valores por defecto (fretFrom: 0, fretTo: 12, strings: [1,2,3,4,5,6], allowedNotes: CHROMATIC_NOTES, timerMode: 'free', answerMode: 'pool_only', onWrongAnswer: 'auto_advance', noteCount: null).
-  - En modo edición: `FretboardDrillService.getById(id)` → `drill.set(result)` → `patchForm(result)`.
+### Page component
 
-- **patchForm(drill)**: llena todos los controles a partir del drill. No llama `isTouched.set(true)`.
+- **ngOnInit()**:
+  - `viewOnly.set(!!route.snapshot.data['viewOnly'])`.
+  - Lee `:id` de la ruta. Si existe: `try { drill.set(await service.getById(id)) } catch { messageService.add({ severity: 'error', summary: t.instant('common.error'), detail: t.instant('library.fretboard_drill.load_error') }) }`.
+  - `loaded.set(true)` (siempre, éxito o error).
 
-- **toggleString(s)**: añade o elimina `s` del array de cuerdas seleccionadas; actualiza `form.controls.strings`.
+- **onFormChange(value: FretboardDrillFormValue | null)**: `formValue.set(value)`.
 
-- **toggleNote(note)**: añade o elimina la nota del array `allowedNotes`.
-
-- **selectAllNotes()**: `form.controls.allowedNotes.setValue([...CHROMATIC_NOTES])` + `isTouched.set(true)`.
-
-- **selectNaturalNotes()**: `form.controls.allowedNotes.setValue(['C','D','E','F','G','A','B'])` + `isTouched.set(true)`.
-
-- **clearNotes()**: `form.controls.allowedNotes.setValue([])` + `isTouched.set(true)`.
-
-- **infiniteNoteCountControl**: `FormControl<boolean>` standalone; inicializado a `true` si `drill.noteCount === null` (o en creación). Cuando se activa: `form.controls.noteCount.setValue(null)`. Cuando se desactiva: `form.controls.noteCount.setValue(20)`.
-
-- **timerModeOptions**: `[{ label: t.instant('library.fretboard_drill.timer.countdown'), value: 'countdown' }, ...]`.
-
-- **answerModeOptions**: idem para `pool_only / all_chromatic / multiple_choice`.
-
-- **wrongAnswerOptions**: idem para `auto_advance / manual_advance / block_until_correct`.
+- **onSave()**:
+  - Si `viewOnly()` → return.
+  - `const value = formValue(); if (!value) return`.
+  - Modo edición (`drill()` no nulo): `service.update(drill()!.id, value)`. Modo creación: `service.create(value)`.
+  - En éxito: `router.navigate(['/library/fretboard-drills'])`.
+  - En error: `messageService.add({ severity: 'error', summary: t.instant('common.error'), detail: t.instant('library.fretboard_drill.save_error') })`.
 
 - **navigateBack()**: `router.navigate(['/library/fretboard-drills'])`.
 
-- **onSave()**:
-  - Si `form.invalid` → no hace nada.
-  - Construye payload con la estructura del FretboardDrill (incluyendo `timer` y `answerMode` como objetos anidados según el modo seleccionado).
-  - Modo creación: `FretboardDrillService.create(payload)` → `navigateBack()`.
-  - Modo edición: `FretboardDrillService.update(id, payload)` → `navigateBack()`.
-  - En error: `p-toast severity="error"` con `i18n: 'library.fretboard_drill.save_error'`.
+### Form component
+
+- **ngOnInit()**: si `drill` no es null, `populateFrom(drill)`. Si `readOnly`, `form.disable({ emitEvent: false })`. Se suscribe a `form.valueChanges` → `emitChange()`.
+
+- **ngOnChanges(changes)**: si cambia el `@Input() drill` y no es null, vuelve a llamar `populateFrom(drill)` y, si `readOnly`, deshabilita el form de nuevo.
+
+- **populateFrom(drill)**: rellena `form` (name/fretFrom/fretTo/noteCount/timerSeconds o timerBpm/choiceCount/onWrongAnswer) y las señales (`selectedStrings`, `selectedNotes`, `infinite`, `timerMode`, `answerMode`) a partir del drill cargado.
+
+- **toggleString(s)** / **toggleNote(note)**: si `readOnly` → return. Añade o quita del array correspondiente; llama `emitChange()`.
+
+- **setNaturalNotes()**: `selectedNotes.set([...NATURAL_NOTES])`; `emitChange()`. **setAllNotes()**: `selectedNotes.set([...CHROMATIC_NOTES])`; `emitChange()`. Ambas no-op si `readOnly`.
+
+- **setInfinite(val)**: si `readOnly` → return. `infinite.set(val)`; si `val` → `form.controls.noteCount.setValue(null)`; `emitChange()`.
+
+- **setTimerMode(mode)** / **setAnswerMode(mode)**: si `readOnly` → return. Actualiza la señal correspondiente; `emitChange()`.
+
+- **getValue(): FretboardDrillFormValue | null**: si `!isValid()` → `null`. Si no, construye el `FretboardDrillFormValue` completo, incluyendo `timer` (objeto `{mode:'countdown', seconds}` / `{mode:'metronome', bpm}` / `{mode:'free'}` según `timerMode()`) y `answerMode` (objeto `{mode:'multiple_choice', choiceCount}` / `{mode:'all_chromatic'}` / `{mode:'pool_only'}` según la señal `answerMode()`), y `noteCount: infinite() ? null : form.value.noteCount`.
+
+- **emitChange()**: `formChange.emit(this.getValue())` — se llama tras cada cambio relevante (form.valueChanges, toggles, shortcuts, modo de timer/respuesta/infinito).
 
 ## Layout
 
-Columna única. `max-width: 640px; margin: 0 auto; padding: 24px; gap: 24px;`
+`p-card` sin `header`, envolviendo el formulario — el shell (`contentWidth="fluid"`) le da el ancho; el `p-card` no impone su propio `max-width`.
 
-- Ventana de trastes: `display: flex; align-items: flex-end; gap: 8px;` — los dos inputs y el separador en fila.
-- String toggles: `display: flex; gap: 8px;` — 6 botones en fila.
-- Note toggle row: `display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px;` — 12 botones en fila.
-- Note shortcuts: `display: flex; gap: 8px; margin-top: 8px;`.
-- Note count row: `display: flex; align-items: center; gap: 12px;`.
+- Ventana de trastes: `display: flex; gap: 16px; align-items: flex-start;` (`.form-row`).
+- Toggle groups (cuerdas y notas): `display: flex; flex-wrap: wrap; gap: 6px;`.
+- Note count row: `display: flex; align-items: center; gap: 10px;` (`.inline-row`).
 
 ## Responsive
 
-| Elemento         | Móvil (< 768px)                         | Escritorio (≥ 768px)                              |
-| ---------------- | --------------------------------------- | ------------------------------------------------- |
-| `.page-content`  | `padding: 16px; max-width: 100%`        | `padding: 24px; max-width: 640px; margin: 0 auto` |
-| Note toggle grid | `grid-template-columns: repeat(6, 1fr)` | `repeat(12, 1fr)`                                 |
-| `p-selectbutton` | apila verticalmente si hay > 2 opciones | en fila                                           |
+| Elemento         | Móvil (< 768px)                                                                                        | Escritorio (≥ 768px)  |
+| ---------------- | ------------------------------------------------------------------------------------------------------ | --------------------- |
+| Shell content    | `padding: 0 0 32px` (fluid, ver shell)                                                                 | `padding: 24px`       |
+| `.form-row`      | hereda flex-wrap natural de PrimeNG; no hay regla explícita para apilar en columna                     | `flex-direction: row` |
+| `p-selectbutton` | se ajusta al ancho disponible por defecto de PrimeNG; no hay CSS de ancho explícito en este componente | ídem                  |
+
+No hay media queries propias en `fretboard-drill-form.component.ts` — el único comportamiento responsive de esta página viene del shell.
 
 ## Loading state
 
-En modo edición con `loading()` true: un `p-skeleton height="44px"` por campo visible. Error → `p-toast` + `navigateBack()`.
+Página: `[loading]="!loaded()"` en el shell — mientras es `true`, se muestra el skeleton incorporado del shell (altura grande por defecto, `largeSkeletonHeight` no especificado → `120px`). Un fallo de carga no activa el estado `loadError` del shell — se reporta vía toast (`library.fretboard_drill.load_error`) y la página igual termina en `loaded()=true` con `drill()` en `null`.
 
 ## Empty states
 
-Sin listas en el formulario.
+Sin listas en el formulario. No aplica.
 
-## CSS classes
+## CSS classes (component-scoped — `fretboard-drill-form.component.ts`)
 
 ```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-.page-title {
-  flex: 1;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--text-color);
-  margin: 0;
-  text-align: center;
-}
-.page-content {
+.form-field {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 24px;
-  max-width: 640px;
-  margin: 0 auto;
+  gap: 4px;
+  margin-bottom: 16px;
 }
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.field-label {
-  font-size: var(--text-sm);
+.form-label {
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-color-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
-.fret-range-row {
+.form-row {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
+  gap: 16px;
+  align-items: flex-start;
 }
-.fret-range-sep {
-  padding-bottom: 10px;
-  color: var(--text-color-secondary);
-  font-weight: 600;
+.form-row .form-field {
+  flex: 1;
 }
-.string-toggles {
+.toggle-group {
   display: flex;
-  gap: 8px;
-}
-.string-btn {
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--surface-border);
-  border-radius: 4px;
-  background: var(--surface-ground);
-  color: var(--text-color);
-  font-size: 0.85rem;
-  font-weight: 700;
-  font-family: 'Courier New', monospace;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
-}
-.string-btn:hover:not(.string-btn--active) {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-.string-btn--active {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 20%, transparent);
-  color: var(--primary-color);
-}
-.note-toggle-row {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 4px;
-}
-.note-btn {
-  height: 36px;
-  padding: 0 2px;
-  border: 1px solid var(--surface-border);
-  border-radius: 4px;
-  background: var(--surface-ground);
-  color: var(--text-color);
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-family: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
-  text-align: center;
-}
-.note-btn:hover:not(.note-btn--active) {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-.note-btn--active {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 20%, transparent);
-  color: var(--primary-color);
-}
-.note-shortcuts {
-  display: flex;
-  gap: 8px;
-  margin-top: 4px;
   flex-wrap: wrap;
+  gap: 6px;
 }
-.note-count-row {
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-card);
+  color: var(--text-color);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+  user-select: none;
+}
+.toggle-chip.active {
+  background: var(--primary-color);
+  color: var(--primary-color-text);
+  border-color: var(--primary-color);
+}
+.string-label {
+  width: 36px;
+  height: 36px;
+}
+.string-labels {
+  display: flex;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-color-secondary);
+  padding-bottom: 2px;
+}
+.shortcut-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.conditional-input {
+  margin-top: 10px;
+}
+.inline-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-@media (max-width: 767px) {
-  .sticky-header__bar {
-    padding: 12px 16px;
-  }
-  .page-content {
-    padding: 16px;
-    max-width: 100%;
-  }
-  .note-toggle-row {
-    grid-template-columns: repeat(6, 1fr);
-  }
-  .string-btn {
-    width: 36px;
-    height: 36px;
-  }
+  gap: 10px;
 }
 ```
 
+La página (`library-fretboard-drill-form-page.component.ts`) no define CSS propio — todo el layout de cabecera/ancho viene de `app-form-page-shell`.
+
 ## i18n keys
 
-| Key                                                 | Spanish                                 |
-| --------------------------------------------------- | --------------------------------------- |
-| `library.fretboard_drill.new_title`                 | Nuevo ejercicio de mástil               |
-| `library.fretboard_drill.edit_title`                | Editar ejercicio de mástil              |
-| `library.fretboard_drill.section.identity`          | Identificación                          |
-| `library.fretboard_drill.section.fretboard`         | Configuración del mástil                |
-| `library.fretboard_drill.section.timer`             | Temporizador                            |
-| `library.fretboard_drill.section.answers`           | Respuestas                              |
-| `library.fretboard_drill.field.name`                | Nombre                                  |
-| `library.fretboard_drill.field.fret_from`           | Desde traste                            |
-| `library.fretboard_drill.field.fret_to`             | Hasta traste                            |
-| `library.fretboard_drill.field.strings`             | Cuerdas                                 |
-| `library.fretboard_drill.field.allowed_notes`       | Notas permitidas                        |
-| `library.fretboard_drill.notes.all`                 | Todas                                   |
-| `library.fretboard_drill.notes.naturals`            | Naturales                               |
-| `library.fretboard_drill.notes.clear`               | Limpiar                                 |
-| `library.fretboard_drill.field.timer_mode`          | Modo de temporizador                    |
-| `library.fretboard_drill.field.timer_seconds`       | Segundos por nota                       |
-| `library.fretboard_drill.field.timer_bpm`           | BPM del metrónomo                       |
-| `library.fretboard_drill.field.answer_mode`         | Modo de respuesta                       |
-| `library.fretboard_drill.field.choice_count`        | Número de opciones                      |
-| `library.fretboard_drill.field.on_wrong_answer`     | Al responder mal                        |
-| `library.fretboard_drill.field.note_count`          | Notas por sesión                        |
-| `library.fretboard_drill.note_count.infinite`       | Infinitas                               |
-| `library.fretboard_drill.note_count.finite`         | Número fijo                             |
-| `library.fretboard_drill.timer.countdown`           | Cuenta atrás                            |
-| `library.fretboard_drill.timer.metronome`           | Metrónomo                               |
-| `library.fretboard_drill.timer.free`                | Libre                                   |
-| `library.fretboard_drill.answer.pool_only`          | Solo pool activo                        |
-| `library.fretboard_drill.answer.all_chromatic`      | Todas las notas                         |
-| `library.fretboard_drill.answer.multiple_choice`    | Opción múltiple                         |
-| `library.fretboard_drill.wrong.auto_advance`        | Avance automático                       |
-| `library.fretboard_drill.wrong.manual_advance`      | Avance manual                           |
-| `library.fretboard_drill.wrong.block_until_correct` | Bloquear hasta acertar                  |
-| `library.fretboard_drill.save_error`                | Error al guardar el ejercicio de mástil |
-| `action.save`                                       | Guardar                                 |
-| `action.back`                                       | Volver                                  |
+| Key                                               | Spanish                                  |
+| ------------------------------------------------- | ---------------------------------------- |
+| `library.fretboard_drill.new`                     | Nuevo ejercicio de mástil                |
+| `library.fretboard_drill.view_title`              | Ver ejercicio de mástil                  |
+| `library.fretboard_drill.load_error`              | Error al cargar los ejercicios de mástil |
+| `library.fretboard_drill.save_error`              | Error al guardar el ejercicio de mástil  |
+| `library.fretboard_drill.field.name`              | Nombre                                   |
+| `library.fretboard_drill.field.fret_from`         | Traste inicial                           |
+| `library.fretboard_drill.field.fret_to`           | Traste final                             |
+| `library.fretboard_drill.field.strings`           | Cuerdas                                  |
+| `library.fretboard_drill.field.allowed_notes`     | Notas permitidas                         |
+| `library.fretboard_drill.field.natural_only`      | Solo naturales                           |
+| `library.fretboard_drill.field.all_notes`         | Todas las notas                          |
+| `library.fretboard_drill.field.note_count`        | Número de notas                          |
+| `library.fretboard_drill.field.infinite`          | Infinito                                 |
+| `library.fretboard_drill.field.timer_mode`        | Modo temporizador                        |
+| `library.fretboard_drill.field.countdown_seconds` | Segundos                                 |
+| `library.fretboard_drill.field.metronome_bpm`     | BPM                                      |
+| `library.fretboard_drill.field.answer_mode`       | Presentación de respuestas               |
+| `library.fretboard_drill.field.choice_count`      | Número de opciones                       |
+| `library.fretboard_drill.field.on_wrong_answer`   | En respuesta incorrecta                  |
+| `action.save`                                     | Guardar                                  |
+| `action.back`                                     | Volver                                   |
+
+Los `label` de `timerModeOptions`/`answerModeOptions`/`onWrongAnswerOptions` (p. ej. "Libre", "Cuenta atrás", "Metrónomo", "Solo las del ejercicio", "Avance automático"...) son literales en español fijados en el componente — no son claves i18n. No inventar claves para ellos.
 
 ## Validation
 
-| Key                                                 | fieldId               | Condición                                                  |
-| --------------------------------------------------- | --------------------- | ---------------------------------------------------------- |
-| `validation.fretboard_drill.name_required`          | `field-name`          | `form.controls.name.value` vacío                           |
-| `validation.fretboard_drill.fret_range_invalid`     | `field-fret-to`       | `fretTo <= fretFrom`                                       |
-| `validation.fretboard_drill.strings_required`       | —                     | `form.controls.strings.value.length === 0`                 |
-| `validation.fretboard_drill.notes_required`         | —                     | `form.controls.allowedNotes.value.length === 0`            |
-| `validation.fretboard_drill.timer_seconds_required` | `field-timer-seconds` | `timerMode === 'countdown'` y `timerSeconds` es null       |
-| `validation.fretboard_drill.timer_bpm_required`     | `field-timer-bpm`     | `timerMode === 'metronome'` y `timerBpm` es null           |
-| `validation.fretboard_drill.choice_count_required`  | `field-choice-count`  | `answerMode === 'multiple_choice'` y `choiceCount` es null |
+No existe `ValidationItem[]`/`<app-validation-summary>` en esta página ni en el form component. La única señal de validez es `isValid()` (ver State del form component), que gatea si `getValue()` devuelve un valor no-nulo; la página deshabilita el botón Guardar con `[disabled]="!formValue()"` — no hay mensajes de error específicos por campo ni tooltip explicando por qué está deshabilitado.
+
+Condición exacta de `isValid()`:
+
+```ts
+!!form.controls.name.value?.trim() &&
+  selectedStrings().length > 0 &&
+  selectedNotes().length > 0 &&
+  form.controls.fretTo.value > form.controls.fretFrom.value
+```

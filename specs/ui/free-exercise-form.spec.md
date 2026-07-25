@@ -29,30 +29,30 @@ Category loading, difficulty/priority options, and form filling on edit are hand
 
 ## Template
 
-### Sticky header
+### Page shell
+
+Uses the shared `app-form-page-shell` (`frontend/src/app/infrastructure/shared/form-page-shell.component.ts`) instead of a hand-rolled sticky header. The shell owns the back button, title, save button, loading skeleton and error message; `contentWidth="fluid"` (required for `ExerciseFormBaseFieldsComponent`'s embedded Quill rich-text toolbar, which wraps into two rows below ~720-800px — see ADR-0055).
 
 ```
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] [icon: pi-arrow-left]
-      aria-label: 'action.back' | translate
-      (onClick): navigateBack()
+p-toast
+p-confirmdialog
 
-    h1.page-title
-      @if isEditMode()  → exercise().name
-      @else             → i18n: 'exercise.free.new_title'
+app-form-page-shell
+  [titleText]: isEditMode() ? (exercise()?.name ?? null) : null
+  titleKey="exercise.free.new_title"
+  [loading]: loading()
+  [loadError]: loadError()
+  loadErrorKey="exercise.load_error"
+  contentWidth="fluid"
+  [showSaveButton]: true
+  [canSave]: !form.invalid && isTouched()
+  [saveTooltip]: pendingValidations()[0]?.key | translate
+  [validationItems]: pendingValidations()
+  (back): navigateBack()
+  (save): onSave()
 
-    @if loading()
-      p-skeleton width="80px" height="36px"
-    @else
-      p-button [primary]
-        label: i18n: 'action.save'
-        [disabled]: form.invalid || !isTouched()
-        (onClick): onSave()
-
-  app-validation-summary
-    [items]: pendingValidations()
-    visible: isTouched() && form.invalid
+  ng-template formPageShellContent
+    // Sections 1-4 (shared) + Section 5 (Variaciones), see below
 ```
 
 ### Sections 1–4 — Base fields (shared)
@@ -73,22 +73,6 @@ These four sections (Identificación, Propiedades, Avanzado, Adjuntos) are rende
 - Staging file uploads in create mode; call `baseFields.getStagedFiles()` in `onSave()` to retrieve them
 
 See `frontend/src/app/infrastructure/exercises/forms/exercise-form-base-fields.component.ts` for the full spec of these sections.
-
-### Loading state
-
-```
-@if loading()
-  div.page-content
-    p-skeleton height="200px" styleClass="w-full"  // × 4 placeholders
-```
-
-### Error state
-
-```
-@if loadError()
-  div.page-content
-    p-message severity="error" [text]: 'exercise.load_error' | translate
-```
 
 ### Section 5 — Variaciones (edit mode only)
 
@@ -165,16 +149,7 @@ p-card
 
 ### Page structure
 
-Columna única, sin max-width. Secciones apiladas verticalmente con `gap: 24px`. Contenido envuelto en `div.page-content`.
-
-### Sticky header
-
-Dos filas:
-
-- Fila 1 (`.sticky-header__bar`): `display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; gap: 16px`. El título ocupa el espacio restante (`flex: 1; text-align: center`).
-- Fila 2 (validation summary): `padding: 0 24px 12px`. Oculta cuando `items` está vacío.
-
-Background: `var(--surface-card)`. Border-bottom: `1px solid var(--surface-border)`. Box-shadow: `0 2px 8px rgba(0,0,0,0.15)`.
+The shell's content area (`contentWidth="fluid"`) provides the outer padding — `24px 0 48px` desktop, `0 0 32px` mobile (see `form-page-shell.component.ts`). Sections stack vertically with `gap: 24px` inside it.
 
 ### Section cards
 
@@ -184,20 +159,15 @@ El layout de dos columnas (`.fields-grid`) dentro de las secciones base lo gesti
 
 ## Responsive
 
-| Elemento              | Mobile (< 768px)      | Desktop (≥ 768px) |
-| --------------------- | --------------------- | ----------------- |
-| Page padding          | 16px                  | 24px              |
-| Título sticky header  | Truncado con ellipsis | Texto completo    |
-| Tarjetas de variación | Full-width            | max-width: 480px  |
-| Formulario variación  | Full-width            | max-width: 480px  |
+| Elemento              | Mobile (< 768px) | Desktop (≥ 768px) |
+| --------------------- | ---------------- | ----------------- |
+| Shell content padding | `0 0 32px`       | `24px 0 48px`     |
+| Tarjetas de variación | Full-width       | max-width: 480px  |
+| Formulario variación  | Full-width       | max-width: 480px  |
 
 ## Loading state
 
-En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la carga:
-
-- Mostrar cuatro `p-skeleton` `height: 200px` full-width (uno por sección base).
-- Sustituir el botón Guardar del sticky header por un skeleton.
-- En error de carga: `p-message severity="error"` con `i18n: 'exercise.load_error'`.
+En modo edición, el componente carga el ejercicio en `ngOnInit`. Mientras `loading()` es true, `app-form-page-shell` muestra su skeleton incorporado (tres `p-skeleton` bloques, no cuatro — uno por franja fija del shell, no uno por sección base) y sustituye el botón Guardar por un skeleton propio (`p-skeleton width="80px" height="36px"`). Si `loadError()` es true, el shell muestra `p-message severity="error"` con `'exercise.load_error'`. Ninguno de los dos estados lo implementa este componente — viven una sola vez dentro del shell.
 
 ## Empty states
 
@@ -206,44 +176,9 @@ En modo edición, el componente carga el ejercicio en `ngOnInit`. Durante la car
 
 ## CSS classes (component-scoped)
 
+No `.sticky-header`/`.page-content` CSS in this component — that layout lives entirely in `app-form-page-shell`. Remaining component-scoped classes:
+
 ```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-
-.sticky-header__bar h1 {
-  flex: 1;
-  text-align: center;
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.page-content {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-}
-
-/* .fields-grid lives in ExerciseFormBaseFieldsComponent, not here */
-
 .variation-card {
   max-width: 480px;
 }

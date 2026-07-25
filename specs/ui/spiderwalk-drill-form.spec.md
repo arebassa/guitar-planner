@@ -135,18 +135,31 @@ const STEP_FIELD_BOUNDS: Record<'finger' | 'fret' | 'string', readonly [number, 
 
 ## Template
 
-### Sticky header (page component) — unchanged
+### Page shell (page component)
+
+Uses the shared `app-form-page-shell` instead of a hand-rolled sticky header — the shell owns the back button, title, loading skeleton (`largeSkeletonHeight="320px"`) and load-error message. `contentWidth="fluid"` (needed for the full-width AlphaTab preview inside Section 2). `showSaveButton` is left at its default `false`: the projected `app-spiderwalk-drill-form` renders its own Guardar/Cancelar row.
 
 ```
 p-toast
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] icon="pi pi-arrow-left"
-      [ariaLabel]: 'action.back' | translate
-      (onClick): navigateBack()
-    h1.page-title
-      @if drillId()  → 'library.spiderwalk_drill.edit_title' | translate
-      @else          → 'library.spiderwalk_drill.new_title'  | translate
+
+app-form-page-shell
+  [titleKey]: viewOnly() ? 'library.spiderwalk_drill.view_title'
+              : drillId() ? 'library.spiderwalk_drill.edit_title'
+              : 'library.spiderwalk_drill.new_title'
+  [loading]: loading()
+  [loadError]: loadError()
+  loadErrorKey="library.spiderwalk_drill.load_error"
+  contentWidth="fluid"
+  largeSkeletonHeight="320px"
+  (back): navigateBack()
+
+  ng-template formPageShellContent
+    app-spiderwalk-drill-form
+      [initialValue]: drill()
+      [saving]: saving()
+      [readOnly]: viewOnly()
+      (formSaved): onSaved($event)
+      (cancelled): navigateBack()
 ```
 
 ### Section 1 — Nombre [base] — unchanged
@@ -392,7 +405,7 @@ Full width, directly below the chip list, `margin-top: 16px`. Internally: header
 
 ## Loading state
 
-Unchanged from current implementation: page shows 3 `p-skeleton` blocks while loading in edit mode; `p-message severity="error"` + `'library.spiderwalk_drill.load_error'` on load failure. AlphaTab preview shows `p-progressspinner` overlay while `previewLoading()`.
+While `loading()` is true in edit mode, `app-form-page-shell` shows its built-in skeleton (3 `p-skeleton` blocks, large one at `largeSkeletonHeight="320px"`); on `loadError()` the shell shows `p-message severity="error"` + `'library.spiderwalk_drill.load_error'`. Neither is implemented by this page — both live once, inside the shell. AlphaTab preview shows `p-progressspinner` overlay while `previewLoading()`.
 
 ## Empty states
 

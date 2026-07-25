@@ -19,13 +19,13 @@ import { Message } from 'primeng/message'
 import { Tag } from 'primeng/tag'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Toast } from 'primeng/toast'
-import { Skeleton } from 'primeng/skeleton'
 import { AutoComplete } from 'primeng/autocomplete'
 import { ConfirmationService, MessageService } from 'primeng/api'
+import type { ValidationItem } from '../../shared/validation-summary.component'
 import {
-  ValidationSummaryComponent,
-  ValidationItem,
-} from '../../shared/validation-summary.component'
+  FormPageShellComponent,
+  FormPageShellContentDirective,
+} from '../../shared/form-page-shell.component'
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { ChordProgressionFormComponent } from '../../library/chord-progression-form.component'
 import { ChordFingeringCardComponent } from '../../library/chord-fingering-card.component'
@@ -66,9 +66,9 @@ import {
     Tag,
     ConfirmDialog,
     Toast,
-    Skeleton,
     AutoComplete,
-    ValidationSummaryComponent,
+    FormPageShellComponent,
+    FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
     ChordProgressionFormComponent,
     ChordFingeringCardComponent,
@@ -76,37 +76,6 @@ import {
   ],
   styles: [
     `
-      .sticky-header {
-        position: sticky;
-        top: var(--topnav-height, 56px);
-        z-index: 99;
-        background: var(--surface-card);
-        border-bottom: 1px solid var(--surface-border);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      }
-      .sticky-header__bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 24px;
-        gap: 16px;
-      }
-      .sticky-header__bar h1 {
-        flex: 1;
-        text-align: center;
-        margin: 0;
-        font-size: 1.1rem;
-        font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .page-content {
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-        padding: 24px;
-      }
       .fields-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -172,9 +141,6 @@ import {
         gap: 8px;
       }
       @media (max-width: 767px) {
-        .page-content {
-          padding: 16px;
-        }
         .fields-grid {
           grid-template-columns: 1fr;
         }
@@ -189,60 +155,21 @@ import {
     <p-toast />
     <p-confirmdialog />
 
-    <!-- Sticky header -->
-    <div class="sticky-header">
-      <div class="sticky-header__bar">
-        <p-button
-          [text]="true"
-          icon="pi pi-arrow-left"
-          [ariaLabel]="'action.back' | translate"
-          (onClick)="navigateBack()"
-        />
-        <h1>
-          @if (isEditMode()) {
-            {{ exercise()?.name }}
-          } @else {
-            {{ 'exercise.chord_changes.new_title' | translate }}
-          }
-        </h1>
-        @if (loading()) {
-          <p-skeleton width="80px" height="36px" />
-        } @else {
-          <p-button
-            [label]="'action.save' | translate"
-            [disabled]="form.invalid || !isTouched()"
-            (onClick)="onSave()"
-          />
-        }
-      </div>
-      @if (isTouched() && form.invalid) {
-        <div style="padding: 0 24px 12px">
-          <app-validation-summary [items]="pendingValidations()" />
-        </div>
-      }
-    </div>
-
-    <!-- Loading -->
-    @if (loading()) {
-      <div class="page-content">
-        <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
-        <p-skeleton height="200px" styleClass="w-full" />
-      </div>
-    }
-
-    <!-- Error -->
-    @if (loadError()) {
-      <div class="page-content">
-        <p-message severity="error" [text]="'exercise.load_error' | translate" />
-      </div>
-    }
-
-    <!-- Form -->
-    @if (!loading() && !loadError()) {
-      <div class="page-content">
+    <app-form-page-shell
+      [titleText]="isEditMode() ? (exercise()?.name ?? null) : null"
+      titleKey="exercise.chord_changes.new_title"
+      [loading]="loading()"
+      [loadError]="loadError()"
+      loadErrorKey="exercise.load_error"
+      contentWidth="fluid"
+      [showSaveButton]="true"
+      [canSave]="!form.invalid && isTouched()"
+      [saveTooltip]="pendingValidations()[0]?.key | translate"
+      [validationItems]="pendingValidations()"
+      (back)="navigateBack()"
+      (save)="onSave()"
+    >
+      <ng-template formPageShellContent>
         <!-- Sections 1-4 (shared) -->
         <app-exercise-form-base-fields
           #baseFields
@@ -527,8 +454,8 @@ import {
             </div>
           </p-card>
         }
-      </div>
-    }
+      </ng-template>
+    </app-form-page-shell>
   `,
 })
 export class ChordChangesExerciseFormComponent implements OnInit {
@@ -865,7 +792,9 @@ export class ChordChangesExerciseFormComponent implements OnInit {
 
   archiveVariation(v: Variation): void {
     this.confirmationService.confirm({
-      message: this.t.instant('variation.archive_confirm'),
+      header: this.t.instant('variation.archive_confirm_header'),
+      message: this.t.instant('variation.archive_confirm_message', { name: v.name }),
+      icon: 'pi pi-exclamation-triangle',
       accept: async () => {
         try {
           await this.variationService.archive(this.exercise()!.id, v.id)

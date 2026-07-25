@@ -9,6 +9,7 @@
 - **Form file**: `frontend/src/app/infrastructure/library/degrees-drill-form.component.ts`
 - **Route (create)**: `/library/degrees-drills/new`
 - **Route (edit)**: `/library/degrees-drills/:id/edit`
+- **Route (view, read-only)**: same page component, `route.data.viewOnly = true` sets `readOnly` on the child form
 
 ## Purpose
 
@@ -26,6 +27,7 @@ drill = signal<DegreesDrill | null>(null)
 saving = signal(false)
 loading = signal(false)
 loadError = signal(false)
+viewOnly = signal(false) // set from route.data.viewOnly in ngOnInit
 degreesDrillService = inject(DegreesDrillService)
 router = inject(Router)
 route = inject(ActivatedRoute)
@@ -35,45 +37,39 @@ t = inject(TranslateService)
 
 ### Template (página)
 
+Uses the shared `app-form-page-shell` (`frontend/src/app/infrastructure/shared/form-page-shell.component.ts`) instead of a hand-rolled sticky header. The shell owns the back button, title, loading skeleton and load-error message; the page only projects the child form. There is no shell-level Guardar button here — `showSaveButton` is left at its default `false` because the projected `app-degrees-drill-form` renders its own Guardar/Cancelar row.
+
 ```
 p-toast
 
-div.sticky-header
-  div.sticky-header__bar
-    p-button [text] icon="pi pi-arrow-left"
-      [ariaLabel]: 'action.back' | translate
-      (onClick): navigateBack()
-    h1.page-title
-      @if drillId()  → 'library.degrees_drill.edit_title' | translate
-      @else          → 'library.degrees_drill.new_title'  | translate
-    // sin botón guardar en el header — está dentro del form child
+app-form-page-shell
+  [titleKey]: viewOnly() ? 'library.degrees_drill.view_title'
+              : drillId() ? 'library.degrees_drill.edit_title'
+              : 'library.degrees_drill.new_title'
+  [loading]: loading()
+  [loadError]: loadError()
+  loadErrorKey="library.degrees_drill.load_error"
+  largeSkeletonHeight="160px"
+  (back): navigateBack()
 
-@if loading()
-  div.page-content
-    p-skeleton height="56px" styleClass="mb-4"
-    p-skeleton height="160px" styleClass="mb-4"
-    p-skeleton height="120px"
-
-@else if loadError()
-  div.page-content
-    p-message severity="error"
-      [text]: 'library.degrees_drill.load_error' | translate
-
-@else
-  app-degrees-drill-form
-    [initialValue]: drill()
-    [saving]: saving()
-    (formSaved): onSaved($event)
-    (cancelled): navigateBack()
+  ng-template formPageShellContent
+    app-degrees-drill-form
+      [initialValue]: drill()
+      [saving]: saving()
+      [readOnly]: viewOnly()
+      (formSaved): onSaved($event)
+      (cancelled): navigateBack()
 ```
 
 ### Interactions (página)
 
 - **ngOnInit()**:
+  - `viewOnly.set(!!route.snapshot.data['viewOnly'])`.
   - Lee `:id` de la ruta. Si existe: `loading.set(true)`, `DegreesDrillService.getById(id)` → `drill.set(result)`, `drillId.set(id)`, `loading.set(false)`. En error: `loadError.set(true)`, `loading.set(false)`.
   - Si no existe id: nada (modo creación).
 
 - **onSaved(value: DegreesDrillFormValue)**:
+  - Si `viewOnly()` → return (no-op; read-only route never calls save, but the child form's own `readOnly` gating means this is a defensive no-op, not the primary guard).
   - `saving.set(true)`.
   - Si `drillId()`: `DegreesDrillService.update(drillId(), value)`. Si no: `DegreesDrillService.create(value)`.
   - En éxito: `router.navigate(['/library/degrees-drills'])`.
@@ -92,6 +88,7 @@ Componente reutilizable — funciona tanto embebido en la página library como i
 ```ts
 @Input() initialValue: DegreesDrill | null = null    // null = modo creación
 @Input() saving: boolean = false
+@Input() readOnly: boolean = false                    // true en la ruta de vista (:id sin /edit)
 @Output() formSaved = new EventEmitter<DegreesDrillFormValue>()
 @Output() cancelled = new EventEmitter<void>()
 
@@ -437,9 +434,9 @@ Flex row, `justify-content: space-between; align-items: center; padding: 12px 24
 
 ## Loading state
 
-En edición: mientras carga el drill, la página muestra tres `p-skeleton`. Si falla la carga: `p-message severity="error"` con `'library.degrees_drill.load_error'`.
+En edición: mientras `loading()` es true, `app-form-page-shell` muestra su skeleton incorporado (tres `p-skeleton`, con la franja grande a `largeSkeletonHeight="160px"`). Si `loadError()` es true, el shell muestra `p-message severity="error"` con `'library.degrees_drill.load_error'`. Ninguno de los dos estados es responsabilidad de esta página — están implementados una sola vez dentro del shell (ver `specs/ui/_template-page-form.spec.md`).
 
-Mientras carga la lista de escalas (`scalesLoading()`): `p-skeleton height="40px"` en lugar del `p-select` de escala.
+Mientras carga la lista de escalas (`scalesLoading()`, dentro del form component): `p-skeleton height="40px"` en lugar del `p-select` de escala.
 
 ## Empty states
 
@@ -563,45 +560,7 @@ Mientras carga la lista de escalas (`scalesLoading()`): `p-skeleton height="40px
 }
 ```
 
-CSS de la página (`library-degrees-drill-form-page.component.ts`):
-
-```css
-.sticky-header {
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  z-index: 99;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.sticky-header__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  gap: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-  flex: 1;
-}
-
-.page-content {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 0 48px;
-}
-
-@media (max-width: 767px) {
-  .page-content {
-    padding: 0 0 32px;
-  }
-}
-```
+La página (`library-degrees-drill-form-page.component.ts`) no define CSS propio — el header sticky, el título y el ancho/padding del área de contenido (`contentWidth` no especificado → `narrow`, 640px) son responsabilidad exclusiva de `app-form-page-shell` (ver `frontend/src/app/infrastructure/shared/form-page-shell.component.ts`).
 
 ## i18n keys
 

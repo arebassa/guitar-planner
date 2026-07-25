@@ -1,0 +1,9 @@
+# Exercise creation forms share FormPageShellComponent, unified to fluid width
+
+The 14 typed Exercise creation/edit form components now wrap their fields with the existing `FormPageShellComponent` (previously used only by the 4 library drill-form pages) instead of each duplicating its own `sticky-header`/`page-content` markup. The shell gains `showSaveButton`, `canSave`, `saveTooltip`, `validationItems` inputs and a `(save)` output so it can render the header Guardar button + tooltip + validation bar that all 14 forms already needed — `showSaveButton` defaults to `false` so the 4 existing drill-form consumers are unaffected.
+
+Every exercise form uses the shell's `fluid` (unbounded) width, not `narrow` (640px) or a per-type `default` (960px) / custom width, because `ExerciseFormBaseFieldsComponent` — shared by all 14 forms — embeds up to two full Quill rich-text toolbars (8 button groups each), and measured in a real browser, that toolbar needs ~720px of available width to render on one line; anything narrower wraps into two rows and looks broken. Since all 14 forms carry that same shared section, no type gets to opt into a narrower width without breaking Quill's toolbar — so every type uses `fluid` uniformly rather than mixing widths per type.
+
+Each of the 14 exercise-type form components stays a single self-contained class (fetch + state + save + template) — no split into a thin routing "page" component plus a separate "form" component (the pattern the 4 library drill-form pages use), since that split exists there to support reusing the same form across three routes for one reusable library entity (new/view-only/edit) — a use case that doesn't apply to Exercises.
+
+**Consequences:** any future exercise-type form must use the shell and `fluid` width by default; a form wanting a narrower width would first need to confirm it doesn't render `ExerciseFormBaseFieldsComponent`'s rich-text fields, or accept that the Quill toolbar wraps.
