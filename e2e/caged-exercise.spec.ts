@@ -69,6 +69,16 @@ test('creating a caged exercise only allows CAGED shapes the chord already has t
     await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled()
 
     await shapeCards.nth(0).locator('.shape-card__header').click()
+
+    // Regression: .shape-card had min-width but no max-width, so with only
+    // one shape selected (nothing else in its flex-wrap row to share space
+    // with) the diagram stretched to ~300px instead of the ~72-180px used
+    // by every other app-chord-diagram consumer in the app.
+    const diagramBox = await shapeCards.nth(0).locator('app-chord-diagram').boundingBox()
+    expect(diagramBox).not.toBeNull()
+    expect(diagramBox!.width).toBeLessThanOrEqual(180)
+    expect(diagramBox!.width).toBeGreaterThan(80)
+
     await expect(page.getByRole('button', { name: 'Guardar' })).toBeEnabled()
 
     await page.getByRole('button', { name: 'Guardar' }).click()

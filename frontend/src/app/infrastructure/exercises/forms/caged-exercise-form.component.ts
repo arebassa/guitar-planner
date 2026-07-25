@@ -101,6 +101,7 @@ type AdvanceMode = 'bpm' | 'manual'
         border-radius: 8px;
         background: var(--surface-card);
         min-width: 140px;
+        max-width: 180px;
         flex: 0 1 auto;
       }
       .shape-card--disabled {
@@ -123,6 +124,7 @@ type AdvanceMode = 'bpm' | 'manual'
       @media (max-width: 767px) {
         .shape-card {
           flex: 1 1 100%;
+          max-width: none;
         }
       }
     `,
