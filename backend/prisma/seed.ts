@@ -1,6 +1,15 @@
 import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { createRequire } from 'node:module'
+import {
+  CAGED_MAJOR_TEMPLATES,
+  CAGED_MINOR_TEMPLATES,
+  CAGED_SHAPE_LETTERS,
+  ROOT_SEMITONES,
+  cagedShapeLabel,
+  transposeCagedShape,
+  type CagedStringState,
+} from './caged-shapes.js'
 
 const require = createRequire(import.meta.url)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -1000,6 +1009,7 @@ const COMMON_CHORD_NAMES = [
   'Bmaj7',
   'B',
   'B7',
+  'Cm',
   'C',
   'C7',
   'C9',
@@ -1020,6 +1030,7 @@ const COMMON_CHORD_NAMES = [
   'E',
   'E7',
   'E9',
+  'Fm',
   'F',
   'F7',
   'Fmaj7',
@@ -1797,8 +1808,15 @@ async function main() {
   }
   console.log(`✓ ${chordDefs.length} seed chords + ${nullChords.length} user chords backfilled`)
 
-  // CAGED shapes on G major (always idempotent — has own guard; must run after seed chords)
+  // CAGED shapes on the common major/minor chords (always idempotent — has
+  // own per-chord/per-shape guard; must run after seed chords)
   await seedCagedShapes()
+
+  // Generic chord fingerings from chords-db (always idempotent — has own
+  // per-chord guard; must run after seed chords, outside the alreadySeeded
+  // guard below so it also backfills onto an already-seeded instance — see
+  // ADR-0056, this used to be gated behind alreadySeeded and never ran there)
+  await seedFingerings()
 
   // Strumming patterns (always idempotent — has own guard)
   await seedStrummingPatterns()
@@ -1814,6 +1832,9 @@ async function main() {
   if (alreadySeeded) {
     await backfillSeedExerciseExecutionFields()
     await seedCagedExercise()
+    // Re-pin now that seedFingerings() (above) may have just backfilled real
+    // fingerings for chords that previously had none (ADR-0056).
+    await pinChordChangesFingerings()
     await ensureOneOfEachTemplateUsesFixedDurations()
     console.log('✓ Domain data already seeded — skipping')
     return
@@ -2346,13 +2367,21 @@ async function main() {
   }
   console.log(`✓ ${bookDefs.length} books`)
 
-  await seedFingerings()
+  // seedFingerings() already ran earlier (before the alreadySeeded guard, so
+  // it also backfills onto an already-seeded instance). Pinning happens here
+  // because it needs the chord_changes exercises just created above.
   await pinChordChangesFingerings()
 }
 
 // Pin a real ChordFingering to each chord in chord_changes exercises so the
 // screen renderer and execution show fretboard diagrams. Runs as a post-pass
 // because chord fingerings are seeded after the exercises (seedFingerings).
+// Also repairs dangling references (fingeringId set but pointing at a row
+// that no longer exists, e.g. from an earlier `prisma migrate reset` that
+// regenerated ids) — not just null ones. Found while fixing ADR-0056's
+// fingering guard: every chord_changes ref on this dev instance was already
+// non-null but dangling, so the original null-only check was silently a
+// permanent no-op.
 async function pinChordChangesFingerings(): Promise<void> {
   const exercises = await prisma.exercise.findMany({ where: { type: 'chord_changes' } })
   let updated = 0
@@ -2363,8 +2392,21 @@ async function pinChordChangesFingerings(): Promise<void> {
     if (!payload?.chords?.length) continue
     let changed = false
     for (const ref of payload.chords) {
-      if (ref.fingeringId) continue
-      const fingering = await prisma.chordFingering.findFirst({ where: { chordId: ref.chordId } })
+      if (ref.fingeringId) {
+        const stillExists = await prisma.chordFingering.findUnique({
+          where: { id: ref.fingeringId },
+        })
+        if (stillExists) continue
+      }
+      // Prefer a generic (non-CAGED) fingering as the default chord_changes
+      // display — CAGED shapes are specific, sometimes advanced voicings
+      // (e.g. a barre at fret 10), not the best default for a chord-changes
+      // drill. Falls back to any fingering if a chord somehow has only
+      // CAGED-tagged ones.
+      const fingering =
+        (await prisma.chordFingering.findFirst({
+          where: { chordId: ref.chordId, cagedShape: null },
+        })) ?? (await prisma.chordFingering.findFirst({ where: { chordId: ref.chordId } }))
       if (fingering) {
         ref.fingeringId = fingering.id
         changed = true
@@ -2434,123 +2476,92 @@ function buildFingeringData(pos: ChordsDbPosition) {
   return { version: 1 as const, startFret: pos.baseFret, strings, barre }
 }
 
-// The 5 CAGED shapes (C, A, G, E, D) applied to G major — chosen because G
-// itself is the "home" shape (no barre needed), while the other 4 shapes are
-// moved up the neck to also produce a G chord, giving a real, playable
-// example of every letter for a single target chord (ADR-0054's "tag all 5
-// CAGED shapes for the common major/minor chords" follow-up). Fret data
-// derived from the standard CAGED formula (each shape's natural open
-// fingering, offset by the semitone distance from that shape's own root to
-// G) — not arbitrary. `strings` is ordered index 0=high e … index 5=low E,
-// matching chord-fingering-editor.component.ts's model.
-const CAGED_G_SHAPES: Array<{
-  cagedShape: 'C' | 'A' | 'G' | 'E' | 'D'
-  label: string
-  startFret: number
-  strings: Array<{ type: 'fret'; fret: number } | { type: 'open' } | { type: 'muted' }>
-  barre: { fret: number; fromString: number; toString: number } | null
-}> = [
-  {
-    cagedShape: 'G',
-    label: 'Forma G (posición abierta)',
-    startFret: 1,
-    strings: [
-      { type: 'fret', fret: 3 }, // e
-      { type: 'open' }, // B
-      { type: 'open' }, // G
-      { type: 'open' }, // D
-      { type: 'fret', fret: 2 }, // A
-      { type: 'fret', fret: 3 }, // low E
-    ],
-    barre: null,
-  },
-  {
-    cagedShape: 'E',
-    label: 'Forma E (cejilla 3er traste)',
-    startFret: 3,
-    strings: [
-      { type: 'fret', fret: 3 }, // e
-      { type: 'fret', fret: 3 }, // B
-      { type: 'fret', fret: 4 }, // G
-      { type: 'fret', fret: 5 }, // D
-      { type: 'fret', fret: 5 }, // A
-      { type: 'fret', fret: 3 }, // low E
-    ],
-    barre: { fret: 3, fromString: 6, toString: 1 },
-  },
-  {
-    cagedShape: 'D',
-    label: 'Forma D (5º traste)',
-    startFret: 5,
-    strings: [
-      { type: 'fret', fret: 7 }, // e
-      { type: 'fret', fret: 8 }, // B
-      { type: 'fret', fret: 7 }, // G
-      { type: 'fret', fret: 5 }, // D
-      { type: 'muted' }, // A
-      { type: 'muted' }, // low E
-    ],
-    barre: null,
-  },
-  {
-    cagedShape: 'C',
-    label: 'Forma C (7º traste)',
-    startFret: 7,
-    strings: [
-      { type: 'fret', fret: 7 }, // e
-      { type: 'fret', fret: 8 }, // B
-      { type: 'fret', fret: 7 }, // G
-      { type: 'fret', fret: 9 }, // D
-      { type: 'fret', fret: 10 }, // A
-      { type: 'muted' }, // low E
-    ],
-    barre: null,
-  },
-  {
-    cagedShape: 'A',
-    label: 'Forma A (cejilla 10º traste)',
-    startFret: 9,
-    strings: [
-      { type: 'fret', fret: 10 }, // e
-      { type: 'fret', fret: 12 }, // B
-      { type: 'fret', fret: 12 }, // G
-      { type: 'fret', fret: 12 }, // D
-      { type: 'fret', fret: 10 }, // A
-      { type: 'muted' }, // low E
-    ],
-    barre: { fret: 10, fromString: 5, toString: 1 },
-  },
-]
+// ─── CAGED shape generation (ADR-0056) ──────────────────────────────────────────
+//
+// Templates and the transposition formula live in ./caged-shapes.ts (a pure,
+// side-effect-free module) rather than here, so they can be unit tested
+// directly — importing seed.ts itself runs the whole seeding script.
 
-async function seedCagedShapes(): Promise<void> {
-  const existing = await prisma.chordFingering.count({ where: { cagedShape: { not: null } } })
-  if (existing > 0) {
-    console.log('✓ CAGED shapes already seeded — skipping')
-    return
-  }
-
-  const gChord = await prisma.chord.findUnique({ where: { id: 'g' } })
-  if (!gChord) {
-    console.log('⚠ Chord "g" not found — skipping CAGED shape seeding')
-    return
-  }
-
-  for (const shape of CAGED_G_SHAPES) {
-    await prisma.chordFingering.create({
-      data: {
-        chordId: gChord.id,
-        label: shape.label,
-        cagedShape: shape.cagedShape,
-        fingeringData: {
-          version: 1,
-          startFret: shape.startFret,
-          strings: shape.strings,
-          barre: shape.barre,
-        } as object,
-      },
+// One-time backfill for chord "G"'s original 5 hand-authored CAGED shapes,
+// seeded before this generalized formula existed: 2 of the 5 (G-shape,
+// A-shape) used an inconsistent startFret with one extra row of padding
+// above the lowest fretted position, unlike the other 3. Corrects
+// fingeringData.startFret in place (never touches fret/barre positions or
+// row ids, so nothing that already references a fingering by id — e.g. a
+// pinned chord_changes exercise — breaks). Idempotent: no-op once already
+// correct.
+async function fixCagedShapeStartFretPadding(): Promise<void> {
+  const rows = await prisma.chordFingering.findMany({ where: { cagedShape: { not: null } } })
+  let fixed = 0
+  for (const row of rows) {
+    const data = row.fingeringData as unknown as {
+      version: 1
+      startFret: number
+      strings: CagedStringState[]
+      barre: { fret: number; fromString: number; toString: number } | null
+    }
+    const frettedFrets = data.strings
+      .filter((s): s is { type: 'fret'; fret: number } => s.type === 'fret')
+      .map((s) => s.fret)
+    if (frettedFrets.length === 0) continue
+    const correctStartFret = Math.max(1, Math.min(...frettedFrets))
+    if (data.startFret === correctStartFret) continue
+    await prisma.chordFingering.update({
+      where: { id: row.id },
+      data: { fingeringData: { ...data, startFret: correctStartFret } as object },
     })
+    fixed++
   }
-  console.log(`✓ ${CAGED_G_SHAPES.length} CAGED shapes tagged on chord "G"`)
+  if (fixed > 0) console.log(`✓ fixed startFret padding on ${fixed} existing CAGED shapes`)
+}
+
+// Idempotent per (chord, shape): only creates whatever's missing, so it
+// safely backfills onto an already-partially-seeded instance (e.g. one that
+// only has chord G's original 5 shapes) via a non-destructive
+// `npx prisma db seed` run, without requiring `prisma migrate reset`.
+async function seedCagedShapes(): Promise<void> {
+  await fixCagedShapeStartFretPadding()
+
+  const roots = Object.keys(ROOT_SEMITONES)
+  let created = 0
+  for (const root of roots) {
+    for (const quality of ['major', 'minor'] as const) {
+      const chordName = quality === 'major' ? root : `${root}m`
+      const chord = await prisma.chord.findFirst({ where: { name: chordName } })
+      if (!chord) {
+        console.log(`⚠ Chord "${chordName}" not found — skipping CAGED shape seeding`)
+        continue
+      }
+      const templates = quality === 'major' ? CAGED_MAJOR_TEMPLATES : CAGED_MINOR_TEMPLATES
+      const targetRootSemitone = ROOT_SEMITONES[root]
+
+      for (const shapeLetter of CAGED_SHAPE_LETTERS) {
+        const alreadyTagged = await prisma.chordFingering.findFirst({
+          where: { chordId: chord.id, cagedShape: shapeLetter },
+        })
+        if (alreadyTagged) continue
+
+        const { strings, barre, startFret, offset } = transposeCagedShape(
+          templates[shapeLetter],
+          targetRootSemitone,
+        )
+        await prisma.chordFingering.create({
+          data: {
+            chordId: chord.id,
+            label: cagedShapeLabel(
+              shapeLetter,
+              offset,
+              templates[shapeLetter].barreStrings !== null,
+            ),
+            cagedShape: shapeLetter,
+            fingeringData: { version: 1, startFret, strings, barre } as object,
+          },
+        })
+        created++
+      }
+    }
+  }
+  console.log(`✓ ${created} CAGED shapes tagged across ${roots.length * 2} major/minor chords`)
 }
 
 // Idempotent (skips if a `caged` exercise already exists) and callable from
@@ -2597,13 +2608,15 @@ async function seedCagedExercise(): Promise<void> {
   console.log('✓ 1 caged exercise')
 }
 
+// Idempotency guard is per chord (does THIS chord already have generic,
+// non-CAGED fingerings?), not a single table-wide count — a table-wide count
+// broke this function entirely once seedCagedShapes() started creating rows
+// first, since any row at all (even just chord G's 5 CAGED-tagged ones) made
+// the whole function skip itself forever, for every chord (ADR-0056). CAGED
+// fingerings (cagedShape !== null) are deliberately excluded from the check
+// and don't block a chord from also getting its generic positions — the two
+// are additive, not alternatives (ADR-0054).
 async function seedFingerings(): Promise<void> {
-  const existing = await prisma.chordFingering.count()
-  if (existing > 0) {
-    console.log('✓ Chord fingerings already seeded — skipping')
-    return
-  }
-
   const allEntries: ChordsDbEntry[] = Object.values(
     (chordsDb as { chords: Record<string, ChordsDbEntry[]> }).chords,
   ).flat()
@@ -2614,6 +2627,10 @@ async function seedFingerings(): Promise<void> {
     if (!chordName) continue
     const chord = await prisma.chord.findFirst({ where: { name: chordName } })
     if (!chord) continue
+    const existing = await prisma.chordFingering.count({
+      where: { chordId: chord.id, cagedShape: null },
+    })
+    if (existing > 0) continue
     for (let i = 0; i < Math.min(entry.positions.length, 3); i++) {
       const pos = entry.positions[i]
       await prisma.chordFingering.create({
