@@ -244,6 +244,45 @@ describe('CagedExerciseFormComponent', () => {
     expect(getComputedStyle(shapeCard).maxWidth).toBe('180px')
   })
 
+  // Regression guard: PrimeNG v21's p-orderlist queries its item template via
+  // a content query matching a template reference variable literally named
+  // #item (`{ propertyName: "itemTemplate", predicate: ["item"] }` in
+  // node_modules/primeng/fesm2022/primeng-orderlist.mjs) — a bare
+  // `<ng-template let-letter>` with no #item reference is never found, so
+  // itemTemplate stays undefined and the orderlist renders no items at all.
+  // Same root-cause class as the [object Object] bug above, different
+  // PrimeNG component.
+  it('renders the selected shapes as reorderable items when sequenceType is custom', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        { provide: CategoryService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+      ],
+    })
+
+    const fixture = TestBed.createComponent(CagedExerciseFormComponent)
+    fixture.detectChanges()
+    await fixture.whenStable()
+
+    fixture.componentInstance.onChordSelected({ value: CHORD_A })
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    fixture.componentInstance.onShapeToggle('C')
+    fixture.componentInstance.onShapeToggle('A')
+    fixture.componentInstance.onSequenceTypeChange('custom')
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    const items: NodeListOf<HTMLElement> =
+      fixture.nativeElement.querySelectorAll('.p-listbox-option')
+    expect(items.length).toBe(2)
+    const letters = Array.from(items).map((el) => el.textContent?.trim())
+    expect(letters).toEqual(['C', 'A'])
+  })
+
   // Regression guard: canSave() combines form.valid (a plain, non-signal
   // property read) with selectedChord()/selectedShapes() signal reads via
   // `&&`. Reading canSave() once while form.valid is still false (as the
