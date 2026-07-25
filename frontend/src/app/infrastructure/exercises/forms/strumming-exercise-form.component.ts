@@ -522,7 +522,9 @@ export class StrummingExerciseFormComponent implements OnInit {
 
   archiveVariation(v: Variation): void {
     this.confirmationService.confirm({
-      message: this.t.instant('variation.archive_confirm'),
+      header: this.t.instant('variation.archive_confirm_header'),
+      message: this.t.instant('variation.archive_confirm_message', { name: v.name }),
+      icon: 'pi pi-exclamation-triangle',
       accept: async () => {
         try {
           await this.variationService.archive(this.exercise()!.id, v.id)

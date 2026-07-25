@@ -734,6 +734,7 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
   archiveVariation(v: Variation): void {
     this.confirmationService.confirm({
       message: this.t.instant('exercise.variation_archive_confirm', { name: v.name }),
+      icon: 'pi pi-exclamation-triangle',
       accept: async () => {
         try {
           await this.variationService.archive(this.exercise()!.id, v.id)
