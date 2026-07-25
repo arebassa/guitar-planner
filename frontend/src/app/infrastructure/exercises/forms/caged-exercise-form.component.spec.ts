@@ -283,6 +283,49 @@ describe('CagedExerciseFormComponent', () => {
     expect(letters).toEqual(['C', 'A'])
   })
 
+  // Regression guard: sequenceTypeOptions/advanceModeOptions used to resolve
+  // their labels once via t.instant() in a class-field initializer — a
+  // synchronous read that runs at construction time. provideTranslateService
+  // defaults to TranslateNoOpLoader (no translations ever load in this test
+  // harness at all, by design — there's no HTTP server to fetch es.json
+  // from), so this can't assert the real Spanish text ever appears. What it
+  // CAN assert, and what actually distinguishes the bug from the fix: does
+  // the button's text update when a translation becomes available *after*
+  // construction (setTranslation(), simulating the async-loaded file
+  // arriving late, exactly what happens on a real cold page load)? The old
+  // t.instant() read is a frozen one-time array value that setTranslation()
+  // can never reach; the new `| translate` pipe reactively re-renders on
+  // every translation-store change, same as every other label in this file.
+  it('updates the sequence-type button text once a translation becomes available after construction', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        { provide: CategoryService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+      ],
+    })
+
+    const fixture = TestBed.createComponent(CagedExerciseFormComponent)
+    fixture.detectChanges()
+
+    fixture.componentInstance.onChordSelected({ value: CHORD_A })
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    const translate = TestBed.inject(TranslateService)
+    translate.setTranslation(
+      'es',
+      { exercise: { caged: { sequence_custom: 'Orden personalizado' } } },
+      true,
+    )
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    const sequenceTypeButtons = fixture.nativeElement.querySelector('#field-sequence-type')
+    expect(sequenceTypeButtons.textContent).toContain('Orden personalizado')
+  })
+
   // Regression guard: canSave() combines form.valid (a plain, non-signal
   // property read) with selectedChord()/selectedShapes() signal reads via
   // `&&`. Reading canSave() once while form.valid is still false (as the

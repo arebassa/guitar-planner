@@ -120,10 +120,10 @@ test('custom sequence order shows the selected shapes as reorderable items', asy
     await shapeCards.nth(1).locator('.shape-card__header').click() // A
 
     // Matches either the translated label or the raw i18n key: sequenceTypeOptions'
-    // labels are resolved once via t.instant() in a class-field initializer,
-    // before the async-loaded translation file can possibly have arrived on a
-    // cold page load — a separate, pre-existing bug (shows raw i18n keys)
-    // unrelated to this test, decoupled from here rather than relied upon.
+    // labels used to resolve via t.instant() in a class-field initializer,
+    // before the async-loaded translation file could possibly have arrived on
+    // a cold page load — fixed separately (see the i18n test below);
+    // decoupled from here rather than relied upon.
     await page
       .getByRole('button', { name: /^(Orden personalizado|exercise\.caged\.sequence_custom)$/ })
       .click()
@@ -136,6 +136,50 @@ test('custom sequence order shows the selected shapes as reorderable items', asy
     await expect(items).toHaveCount(2)
     await expect(items.nth(0)).toHaveText('C')
     await expect(items.nth(1)).toHaveText('A')
+  } finally {
+    const exercises = await fetch(
+      `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+    ).then((r) => r.json() as Promise<{ id: string }[]>)
+    for (const ex of exercises) await archiveExercise(ex.id)
+    await archiveCategory(category.id)
+    await deleteChord(chord.id)
+  }
+})
+
+test('sequence-type and advance-mode buttons show translated text on a fresh page load, not raw i18n keys', async ({
+  page,
+}) => {
+  const suffix = Date.now()
+  const categoryName = `E2E caged i18n category ${suffix}`
+  const chordName = `E2E caged i18n chord ${suffix}`
+
+  const category = await createCategory(categoryName)
+  const chord = await createChord(chordName)
+  await createCagedFingering(chord.id, 'C')
+
+  try {
+    // A genuinely fresh navigation — this is the exact scenario the bug
+    // needs: sequenceTypeOptions/advanceModeOptions used to resolve their
+    // labels once via t.instant() in a class-field initializer, a
+    // synchronous read that runs at component construction time, before the
+    // async-loaded translation file could possibly have arrived. jsdom-based
+    // unit tests can't reproduce this — there's no real async HTTP load to
+    // race against.
+    await page.goto('/exercises/new/caged')
+    await fillBaseFields(page, `E2E caged i18n ${suffix}`, categoryName)
+
+    const chordInput = page.locator('#field-chord input[role="combobox"]')
+    await chordInput.click()
+    await chordInput.fill(chordName)
+    const escaped = chordName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    await page.locator('.p-autocomplete-option', { hasText: new RegExp(`^${escaped}$`) }).click()
+
+    const sequenceTypeGroup = page.locator('#field-sequence-type')
+    const advanceModeGroup = page.locator('#field-advance-mode')
+    await expect(sequenceTypeGroup.getByText('Orden CAGED')).toBeVisible()
+    await expect(sequenceTypeGroup.getByText('Orden personalizado')).toBeVisible()
+    await expect(sequenceTypeGroup.getByText('Aleatorio', { exact: true })).toBeVisible()
+    await expect(advanceModeGroup).not.toContainText('exercise.caged')
   } finally {
     const exercises = await fetch(
       `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
