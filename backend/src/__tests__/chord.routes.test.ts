@@ -266,4 +266,61 @@ describe('Chord routes (integration)', () => {
     })
     expect(deleteMissing.statusCode).toBe(404)
   })
+
+  it('tags fingerings with a CAGED shape and enforces one-per-letter uniqueness', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+
+    const createC = await app.inject({
+      method: 'POST',
+      url: `/library/chords/${chord.id}/fingerings`,
+      payload: { label: 'C shape', fingeringData: FINGERING_DATA, cagedShape: 'C' },
+    })
+    expect(createC.statusCode).toBe(201)
+    expect(createC.json().cagedShape).toBe('C')
+
+    const duplicateShape = await app.inject({
+      method: 'POST',
+      url: `/library/chords/${chord.id}/fingerings`,
+      payload: { label: 'Another C shape', fingeringData: FINGERING_DATA, cagedShape: 'C' },
+    })
+    expect(duplicateShape.statusCode).toBe(409)
+
+    const invalidShape = await app.inject({
+      method: 'POST',
+      url: `/library/chords/${chord.id}/fingerings`,
+      payload: { label: 'Bad shape', fingeringData: FINGERING_DATA, cagedShape: 'Z' },
+    })
+    expect(invalidShape.statusCode).toBe(422)
+
+    const createA = await app.inject({
+      method: 'POST',
+      url: `/library/chords/${chord.id}/fingerings`,
+      payload: { label: 'A shape', fingeringData: FINGERING_DATA },
+    })
+    expect(createA.statusCode).toBe(201)
+    expect(createA.json().cagedShape).toBeNull()
+
+    const updateToA = await app.inject({
+      method: 'PATCH',
+      url: `/library/chords/${chord.id}/fingerings/${createA.json().id}`,
+      payload: { cagedShape: 'A' },
+    })
+    expect(updateToA.statusCode).toBe(200)
+    expect(updateToA.json().cagedShape).toBe('A')
+
+    const updateToConflictingC = await app.inject({
+      method: 'PATCH',
+      url: `/library/chords/${chord.id}/fingerings/${createA.json().id}`,
+      payload: { cagedShape: 'C' },
+    })
+    expect(updateToConflictingC.statusCode).toBe(409)
+
+    const reaffirmOwnShape = await app.inject({
+      method: 'PATCH',
+      url: `/library/chords/${chord.id}/fingerings/${createA.json().id}`,
+      payload: { cagedShape: 'A' },
+    })
+    expect(reaffirmOwnShape.statusCode).toBe(200)
+  })
 })

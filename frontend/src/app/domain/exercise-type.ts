@@ -15,6 +15,7 @@ export const EXERCISE_TYPES = [
   'guitar_pro',
   'spiderwalk',
   'looper',
+  'caged',
 ] as const
 
 export type ExerciseType = (typeof EXERCISE_TYPES)[number]

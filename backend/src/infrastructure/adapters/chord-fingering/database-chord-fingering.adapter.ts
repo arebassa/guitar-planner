@@ -8,6 +8,7 @@ import type {
 import type {
   ChordFingering,
   ChordFingeringData,
+  CagedShapeLetter,
 } from '../../../domain/model/chord-fingering.entity.js'
 
 type PrismaFingeringRow = {
@@ -15,6 +16,7 @@ type PrismaFingeringRow = {
   chordId: string
   label: string
   fingeringData: unknown
+  cagedShape: string | null
   createdAt: Date
   updatedAt: Date
 }
@@ -35,6 +37,14 @@ export class DatabaseChordFingeringAdapter implements ChordFingeringRepository {
     return row ? this.toEntity(row) : null
   }
 
+  async findByChordIdAndShape(
+    chordId: string,
+    cagedShape: CagedShapeLetter,
+  ): Promise<ChordFingering | null> {
+    const row = await this.prisma.chordFingering.findFirst({ where: { chordId, cagedShape } })
+    return row ? this.toEntity(row) : null
+  }
+
   async create(data: CreateChordFingeringInput): Promise<ChordFingering> {
     const row = await this.prisma.chordFingering.create({
       data: {
@@ -42,6 +52,7 @@ export class DatabaseChordFingeringAdapter implements ChordFingeringRepository {
         chordId: data.chordId,
         label: data.label,
         fingeringData: data.fingeringData as object,
+        cagedShape: data.cagedShape ?? null,
       },
     })
     return this.toEntity(row)
@@ -53,6 +64,7 @@ export class DatabaseChordFingeringAdapter implements ChordFingeringRepository {
       data: {
         ...(data.label !== undefined && { label: data.label }),
         ...(data.fingeringData !== undefined && { fingeringData: data.fingeringData as object }),
+        ...(data.cagedShape !== undefined && { cagedShape: data.cagedShape }),
       },
     })
     return this.toEntity(row)
@@ -68,6 +80,7 @@ export class DatabaseChordFingeringAdapter implements ChordFingeringRepository {
       chordId: row.chordId,
       label: row.label,
       fingeringData: row.fingeringData as ChordFingeringData,
+      cagedShape: row.cagedShape as CagedShapeLetter | null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }

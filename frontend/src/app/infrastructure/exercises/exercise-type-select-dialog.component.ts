@@ -88,6 +88,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_looper',
     descKey: 'exercise.type_desc_looper',
   },
+  {
+    type: 'caged',
+    icon: 'pi pi-th-large',
+    labelKey: 'exercise.type_caged',
+    descKey: 'exercise.type_desc_caged',
+  },
 ]
 
 @Component({

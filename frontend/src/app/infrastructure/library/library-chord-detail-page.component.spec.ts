@@ -28,6 +28,7 @@ const FINGERING: ChordFingering = {
     strings: Array.from({ length: 6 }, () => ({ type: 'open' as const })),
     barre: null,
   },
+  cagedShape: null,
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: '2024-01-01T00:00:00Z',
 }
@@ -135,6 +136,30 @@ describe('LibraryChordDetailPageComponent', () => {
       await comp.saveNew()
       expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
     })
+
+    it('passes the selected cagedShape through to the service', async () => {
+      comp.editorForm.controls.label.setValue('Test')
+      comp.editorForm.controls.cagedShape.setValue('C')
+      await comp.saveNew()
+      expect(mockFingeringSvc.create).toHaveBeenCalledWith(
+        'chord-1',
+        expect.objectContaining({ cagedShape: 'C' }),
+      )
+    })
+
+    it('shows a CAGED-shape-conflict toast on a 409 error', async () => {
+      mockFingeringSvc.create.mockRejectedValue(
+        Object.assign(new Error('conflict'), { status: 409 }),
+      )
+      comp.editorForm.controls.label.setValue('Test')
+      await comp.saveNew()
+      expect(mockMsgSvc.add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          severity: 'error',
+          detail: 'library.chord.fingering.caged_shape_conflict',
+        }),
+      )
+    })
   })
 
   describe('saveEdit', () => {
@@ -164,6 +189,21 @@ describe('LibraryChordDetailPageComponent', () => {
       comp.editorForm.controls.label.setValue('Updated Am')
       await comp.saveEdit('f1')
       expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+
+  describe('startEdit', () => {
+    it('populates the form with the fingering cagedShape', () => {
+      comp.startEdit({ ...FINGERING, cagedShape: 'E' })
+      expect(comp.editorForm.controls.cagedShape.value).toBe('E')
+    })
+  })
+
+  describe('startCreate', () => {
+    it('resets cagedShape to null', () => {
+      comp.editorForm.controls.cagedShape.setValue('G')
+      comp.startCreate()
+      expect(comp.editorForm.controls.cagedShape.value).toBeNull()
     })
   })
 
