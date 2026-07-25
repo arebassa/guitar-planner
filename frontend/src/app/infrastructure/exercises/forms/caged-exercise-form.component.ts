@@ -251,11 +251,12 @@ type AdvanceMode = 'bpm' | 'manual'
                 <p-selectbutton
                   id="field-sequence-type"
                   [options]="sequenceTypeOptions"
+                  optionLabel="labelKey"
                   [ngModel]="sequenceType()"
                   [ngModelOptions]="{ standalone: true }"
                   (onChange)="onSequenceTypeChange($event.value)"
                 >
-                  <ng-template #item let-opt>{{ opt.label }}</ng-template>
+                  <ng-template #item let-opt>{{ opt.labelKey | translate }}</ng-template>
                 </p-selectbutton>
               </div>
 
@@ -276,11 +277,12 @@ type AdvanceMode = 'bpm' | 'manual'
                 <p-selectbutton
                   id="field-advance-mode"
                   [options]="advanceModeOptions"
+                  optionLabel="labelKey"
                   [ngModel]="advanceMode()"
                   [ngModelOptions]="{ standalone: true }"
                   (onChange)="advanceMode.set($event.value); isTouched.set(true)"
                 >
-                  <ng-template #item let-opt>{{ opt.label }}</ng-template>
+                  <ng-template #item let-opt>{{ opt.labelKey | translate }}</ng-template>
                 </p-selectbutton>
               </div>
 
@@ -391,15 +393,20 @@ export class CagedExerciseFormComponent implements OnInit {
     return items.length > 0 ? items[0].key : ''
   })
 
+  // labelKey, not a pre-resolved label: resolving via t.instant() here (a
+  // class-field initializer, evaluated once at construction) would race the
+  // async-loaded translation file on a cold page load and could permanently
+  // show the raw key. Resolved reactively in the template via `| translate`
+  // instead, same as every other label in this component.
   readonly sequenceTypeOptions = [
-    { label: this.t.instant('exercise.caged.sequence_fixed'), value: 'fixed' },
-    { label: this.t.instant('exercise.caged.sequence_custom'), value: 'custom' },
-    { label: this.t.instant('exercise.caged.sequence_random'), value: 'random' },
+    { labelKey: 'exercise.caged.sequence_fixed', value: 'fixed' },
+    { labelKey: 'exercise.caged.sequence_custom', value: 'custom' },
+    { labelKey: 'exercise.caged.sequence_random', value: 'random' },
   ]
 
   readonly advanceModeOptions = [
-    { label: this.t.instant('exercise.caged.advance_bpm'), value: 'bpm' },
-    { label: this.t.instant('exercise.caged.advance_manual'), value: 'manual' },
+    { labelKey: 'exercise.caged.advance_bpm', value: 'bpm' },
+    { labelKey: 'exercise.caged.advance_manual', value: 'manual' },
   ]
 
   async ngOnInit(): Promise<void> {

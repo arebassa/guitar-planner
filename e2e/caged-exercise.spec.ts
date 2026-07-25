@@ -95,6 +95,50 @@ test('creating a caged exercise only allows CAGED shapes the chord already has t
   }
 })
 
+test('sequence-type and advance-mode buttons show translated text on a fresh page load, not raw i18n keys', async ({
+  page,
+}) => {
+  const suffix = Date.now()
+  const categoryName = `E2E caged i18n category ${suffix}`
+  const chordName = `E2E caged i18n chord ${suffix}`
+
+  const category = await createCategory(categoryName)
+  const chord = await createChord(chordName)
+  await createCagedFingering(chord.id, 'C')
+
+  try {
+    // A genuinely fresh navigation — this is the exact scenario the bug
+    // needs: sequenceTypeOptions/advanceModeOptions used to resolve their
+    // labels once via t.instant() in a class-field initializer, a
+    // synchronous read that runs at component construction time, before the
+    // async-loaded translation file could possibly have arrived. jsdom-based
+    // unit tests can't reproduce this — there's no real async HTTP load to
+    // race against.
+    await page.goto('/exercises/new/caged')
+    await fillBaseFields(page, `E2E caged i18n ${suffix}`, categoryName)
+
+    const chordInput = page.locator('#field-chord input[role="combobox"]')
+    await chordInput.click()
+    await chordInput.fill(chordName)
+    const escaped = chordName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    await page.locator('.p-autocomplete-option', { hasText: new RegExp(`^${escaped}$`) }).click()
+
+    const sequenceTypeGroup = page.locator('#field-sequence-type')
+    const advanceModeGroup = page.locator('#field-advance-mode')
+    await expect(sequenceTypeGroup.getByText('Orden CAGED')).toBeVisible()
+    await expect(sequenceTypeGroup.getByText('Orden personalizado')).toBeVisible()
+    await expect(sequenceTypeGroup.getByText('Aleatorio', { exact: true })).toBeVisible()
+    await expect(advanceModeGroup).not.toContainText('exercise.caged')
+  } finally {
+    const exercises = await fetch(
+      `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+    ).then((r) => r.json() as Promise<{ id: string }[]>)
+    for (const ex of exercises) await archiveExercise(ex.id)
+    await archiveCategory(category.id)
+    await deleteChord(chord.id)
+  }
+})
+
 test('the sidebar type filter includes CAGED and filters the list down to it', async ({ page }) => {
   const suffix = Date.now()
   const category = await createCategory(`E2E caged filter category ${suffix}`)
