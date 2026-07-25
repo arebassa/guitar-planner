@@ -29,4 +29,8 @@ export class VariationService {
       this.http.post<Variation>(`/exercises/${exerciseId}/variations/${varId}/archive`, {}),
     )
   }
+
+  delete(exerciseId: string, varId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/exercises/${exerciseId}/variations/${varId}`))
+  }
 }

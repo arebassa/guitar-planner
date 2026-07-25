@@ -54,6 +54,25 @@ export class DatabaseCategoryAdapter implements CategoryRepository {
     return this.toEntity(row)
   }
 
+  async delete(id: string): Promise<void> {
+    await this.prisma.category.delete({ where: { id } })
+  }
+
+  async hasTaggedExercises(id: string): Promise<boolean> {
+    const count = await this.prisma.exerciseCategory.count({ where: { categoryId: id } })
+    return count > 0
+  }
+
+  async hasChildCategories(id: string): Promise<boolean> {
+    const count = await this.prisma.category.count({ where: { parentId: id } })
+    return count > 0
+  }
+
+  async hasBlocks(id: string): Promise<boolean> {
+    const count = await this.prisma.block.count({ where: { categoryId: id } })
+    return count > 0
+  }
+
   private toEntity(
     row: {
       id: string

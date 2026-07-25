@@ -26,4 +26,8 @@ export class CategoryService {
   archive(id: string): Promise<Category> {
     return firstValueFrom(this.http.post<Category>(`/categories/${id}/archive`, {}))
   }
+
+  delete(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/categories/${id}`))
+  }
 }

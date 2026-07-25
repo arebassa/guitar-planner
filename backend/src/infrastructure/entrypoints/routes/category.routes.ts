@@ -2,12 +2,14 @@ import type { FastifyInstance } from 'fastify'
 import type { CreateCategory } from '../../../application/usecases/CreateCategory.js'
 import type { UpdateCategory } from '../../../application/usecases/UpdateCategory.js'
 import type { ArchiveCategory } from '../../../application/usecases/ArchiveCategory.js'
+import type { DeleteCategory } from '../../../application/usecases/DeleteCategory.js'
 import type { GetCategories } from '../../../application/usecases/GetCategories.js'
 
 export interface CategoryUseCases {
   create: CreateCategory
   update: UpdateCategory
   archive: ArchiveCategory
+  delete: DeleteCategory
   getAll: GetCategories
 }
 
@@ -56,6 +58,19 @@ export function registerCategoryRoutes(app: FastifyInstance, useCases: CategoryU
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       return reply.status(404).send({ error: msg })
+    }
+  })
+
+  app.delete<{ Params: { id: string } }>('/categories/:id', async (request, reply) => {
+    const { id } = request.params
+    try {
+      await useCases.delete.execute(id)
+      return reply.status(204).send()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 404
+      const codes = (err as { codes?: string[] }).codes
+      return reply.status(status).send(codes ? { error: msg, codes } : { error: msg })
     }
   })
 }

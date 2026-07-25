@@ -7,7 +7,7 @@
 - **File**: `frontend/src/app/infrastructure/exercises/exercises-page.component.ts`
 - **Route**: `/exercises`
 - **Sub-components modified**:
-  - `ExerciseListComponent` — `exercises/exercise-list.component.ts` (reescrito a estilo tarjeta)
+  - `ExerciseListComponent` — `exercises/exercise-list.component.ts` (reescrito a estilo tarjeta; ADR-0053 añade el botón "Eliminar")
   - `CategoryFilterNodeComponent` (NUEVO) — `exercises/category-filter-node.component.ts`
   - `FilterSectionHeaderComponent` (NUEVO) — `exercises/filter-section-header.component.ts`
 
@@ -36,6 +36,7 @@ Página de biblioteca de ejercicios con panel lateral de filtros (categoría, di
 - `categoryService = inject(CategoryService)`
 - `router = inject(Router)`
 - `messageService = inject(MessageService)`
+- `confirmationService = inject(ConfirmationService)`
 - `translateService = inject(TranslateService)`
 - `showTypeDialog: boolean` — variable local (no signal) para el dialog de tipo
 
@@ -355,8 +356,9 @@ div.exercises-layout
         [exercises]: filteredExercises()
         (selected): selectedExercise.set($event)
         (editRequested): onEdit($event)
-        (archived): onArchive($event)
+        (archived): confirmArchive($event)
         (duplicated): onDuplicate($event)
+        (deleted): confirmDelete($event)
 ```
 
 ## Template — CategoryFilterNodeComponent
@@ -435,9 +437,14 @@ div.card-list
             p-button [text]="true" severity="danger" icon="pi pi-inbox"
               [ariaLabel]: 'exercise.archive' | translate
               (onClick): archived.emit(ex.id)
+          p-button [text]="true" severity="danger" icon="pi pi-trash"
+            [ariaLabel]: 'exercise.delete_btn' | translate
+            (onClick): deleted.emit(ex.id)
 ```
 
-`ExerciseListComponent` mantiene su interfaz actual (`@Input() exercises`, `@Output() selected/editRequested/archived/duplicated`) — solo cambia la plantilla y estilos.
+`ExerciseListComponent` (`@Input() exercises: Exercise[]`, `@Output() selected/editRequested = new EventEmitter<Exercise>()`, `@Output() archived/duplicated = new EventEmitter<string>()` — classic decorator style, matches the real file). Adds one new output:
+
+- `@Output() deleted = new EventEmitter<string>()` — emite `ex.id`. El botón "Eliminar" (`pi-trash`, danger) se muestra **siempre**, a diferencia de "Archivar" (`pi-inbox`, oculto cuando `ex.archived`) — el borrado no depende de si el ejercicio está archivado, solo de si tiene historial (comprobado por el backend al intentar borrar, ver Interactions). Va al final de la fila de acciones, después de "Archivar".
 
 ## Interactions — ExercisesPageComponent
 
@@ -446,8 +453,9 @@ div.card-list
 - **loadCategories()**: `categoryTree.set(await categoryService.getAll())`
 - **onTypeSelected(type)**: `router.navigate(['/exercises', 'new', type])`
 - **onEdit(ex)**: `router.navigate(['/exercises', ex.id, 'edit'])`
-- **onArchive(id)**: `await exerciseService.archive(id)` → `allExercises.set(await exerciseService.getAll({}))`
+- **confirmArchive(id)**: busca el ejercicio en `allExercises()` por `id` (si no existe, no hace nada). `confirmationService.confirm({ header: t.instant('exercise.archive_confirm_header'), message: t.instant('exercise.archive_confirm_message', { name: exercise.name }), icon: 'pi pi-exclamation-triangle', accept: ... })`. En `accept`: `await exerciseService.archive(id)` → `messageService.add({ severity: 'success', summary: t.instant('exercise.archived_ok') })` → `await load()`. En `catch`: `messageService.add({ severity: 'error', summary: t.instant('exercise.archive_error') })`. Mismo patrón exacto que `categories-page.component.ts`'s `onArchive` (issue anterior a esta spec no tenía confirmación ni toasts — se corrige aquí de paso).
 - **onDuplicate(id)**: `await exerciseService.duplicate(id)` → `allExercises.set(await exerciseService.getAll({}))`
+- **confirmDelete(id)**: busca el ejercicio en `allExercises()` por `id` (si no existe, no hace nada). `confirmationService.confirm({ header: t.instant('exercise.delete_confirm_header'), message: t.instant('exercise.delete_confirm_message', { name: exercise.name }), icon: 'pi pi-exclamation-triangle', accept: ... })`. En `accept`: `await exerciseService.delete(id)` → `messageService.add({ severity: 'success', summary: t.instant('exercise.deleted_ok') })` → `await load()`. En `catch (err)`: si `err instanceof HttpErrorResponse && err.status === 409` (el backend rechaza el borrado porque el ejercicio tiene historial de práctica — ADR-0053), `messageService.add({ severity: 'error', summary: t.instant('exercise.delete_blocked') })`; en cualquier otro error, `messageService.add({ severity: 'error', summary: t.instant('exercise.delete_error') })`. Requiere importar `HttpErrorResponse` de `@angular/common/http`.
 - **onCategoryToggleExpand(id)**: crea `new Set(categoryExpanded())`; si contiene id lo elimina, si no lo añade; `categoryExpanded.set(newSet)`
 - **onToggleSection(key)**: crea `new Set(collapsedSections())`; si contiene `key` lo elimina, si no lo añade; `collapsedSections.set(newSet)` → `localStorage.setItem('exercises.collapsedFilterSections', JSON.stringify([...newSet]))`. Compartido por las 5 secciones (`'categories'`, `'difficulty'`, `'type'`, `'priority'`, `'intensity'`) — vinculado al `(toggled)` de cada `app-filter-section-header`. No afecta a ninguna selección (`selectedCategoryId`, `selectedDifficulties`, etc.) ni a `categoryExpanded` — los filtros activos y el estado de expansión de los nodos del árbol se conservan mientras su sección está plegada.
 - **onDifficultyToggle(d)**: crea `new Set(selectedDifficulties())`; si contiene d lo elimina, si no lo añade; `selectedDifficulties.set(newSet)`. Vinculado al `(click)` del chip de dificultad.
@@ -464,6 +472,18 @@ div.card-list
 ## Interactions — FilterSectionHeaderComponent
 
 Sin métodos propios — el `(click)` y `(keydown.enter)` del template emiten `toggled` directamente, sin lógica intermedia.
+
+## ExerciseService addition
+
+`ExerciseService.delete(id: string): Promise<void>` — nuevo método, mismo estilo que `archive()`/`duplicate()`:
+
+```typescript
+delete(id: string): Promise<void> {
+  return firstValueFrom(this.http.delete<void>(`/exercises/${id}`))
+}
+```
+
+Backend: `DELETE /exercises/:id` (mirror de la ruta REST real ya usada por otras entidades con borrado duro, ej. `DELETE /library/books/:id`). El use case `DeleteExercise` sigue exactamente el patrón de `ArchiveExercise` (`ArchiveExercise.ts`): busca el ejercicio, comprueba si tiene historial (nuevo método de puerto, ej. `ExerciseRepository.hasAnyPracticeHistory(id)` — cualquier `PlannedExercise` con ese `exerciseId`, en cualquier estado, no solo pendiente) y si lo tiene lanza `Object.assign(new Error(...), { status: 409 })`; si no, borra la fila. La ruta responde `{ error: msg }` en el body de error (convención ya usada en todas las rutas del backend), con status `409` específicamente para el caso "tiene historial" — es ese status código el que el frontend usa para distinguir el toast específico del genérico, sin necesidad de parsear el mensaje. Ver ADR-0053.
 
 ## Layout
 
@@ -847,21 +867,31 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
 
 ## i18n keys
 
-| Key                                         | Spanish                              |
-| ------------------------------------------- | ------------------------------------ |
-| `exercise.subtitle`                         | Gestiona tu biblioteca de ejercicios |
-| `exercise.search_placeholder`               | Buscar ejercicio...                  |
-| `exercise.empty_filtered`                   | No hay ejercicios con estos filtros. |
-| `exercise.list_load_error`                  | Error al cargar los ejercicios       |
-| `exercise.filter.clear`                     | Limpiar filtros                      |
-| `exercise.filter.categories`                | Categorías                           |
-| `exercise.filter.categories_with_selection` | Categorías: {{name}}                 |
-| `exercise.filter.section_with_count`        | {{label}} ({{count}})                |
-| `exercise.filter.difficulty`                | Dificultad                           |
-| `exercise.filter.type`                      | Tipo                                 |
-| `exercise.filter.priority`                  | Prioridad                            |
-| `exercise.filter.intensity`                 | Intensidad física                    |
-| `exercise.filter.warmup_only`               | Solo calentamiento                   |
+| Key                                         | Spanish                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------- |
+| `exercise.subtitle`                         | Gestiona tu biblioteca de ejercicios                                      |
+| `exercise.search_placeholder`               | Buscar ejercicio...                                                       |
+| `exercise.empty_filtered`                   | No hay ejercicios con estos filtros.                                      |
+| `exercise.list_load_error`                  | Error al cargar los ejercicios                                            |
+| `exercise.filter.clear`                     | Limpiar filtros                                                           |
+| `exercise.filter.categories`                | Categorías                                                                |
+| `exercise.filter.categories_with_selection` | Categorías: {{name}}                                                      |
+| `exercise.filter.section_with_count`        | {{label}} ({{count}})                                                     |
+| `exercise.filter.difficulty`                | Dificultad                                                                |
+| `exercise.filter.type`                      | Tipo                                                                      |
+| `exercise.filter.priority`                  | Prioridad                                                                 |
+| `exercise.filter.intensity`                 | Intensidad física                                                         |
+| `exercise.filter.warmup_only`               | Solo calentamiento                                                        |
+| `exercise.delete_btn`                       | Eliminar                                                                  |
+| `exercise.archive_confirm_header`           | Archivar ejercicio                                                        |
+| `exercise.archive_confirm_message`          | ¿Archivar «{{name}}»?                                                     |
+| `exercise.archived_ok`                      | Ejercicio archivado                                                       |
+| `exercise.archive_error`                    | Error al archivar el ejercicio                                            |
+| `exercise.delete_confirm_header`            | Eliminar ejercicio                                                        |
+| `exercise.delete_confirm_message`           | ¿Eliminar «{{name}}»? Esta acción no se puede deshacer.                   |
+| `exercise.deleted_ok`                       | Ejercicio eliminado                                                       |
+| `exercise.delete_error`                     | Error al eliminar el ejercicio                                            |
+| `exercise.delete_blocked`                   | No se puede eliminar: tiene historial de práctica. Archívalo en su lugar. |
 
 Claves ya existentes reutilizadas (no añadir): `exercise.title`, `exercise.add`, `exercise.show_archived`, `exercise.only_favorites`, `exercise.empty`, `exercise.type_*`, `exercise.priority_*`, `exercise.detail`, `exercise.edit_btn`, `exercise.duplicate`, `exercise.archive`.
 

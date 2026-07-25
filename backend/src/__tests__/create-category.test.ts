@@ -22,6 +22,10 @@ function makeRepo(overrides: Partial<CategoryRepository> = {}): CategoryReposito
     ),
     update: vi.fn(),
     archive: vi.fn(),
+    delete: vi.fn(),
+    hasTaggedExercises: vi.fn(async () => false),
+    hasChildCategories: vi.fn(async () => false),
+    hasBlocks: vi.fn(async () => false),
     ...overrides,
   }
 }

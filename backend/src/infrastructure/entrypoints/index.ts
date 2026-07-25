@@ -16,21 +16,25 @@ import { DatabasePracticeAdapter } from '../adapters/practice/database-practice.
 import { CreateCategory } from '../../application/usecases/CreateCategory.js'
 import { UpdateCategory } from '../../application/usecases/UpdateCategory.js'
 import { ArchiveCategory } from '../../application/usecases/ArchiveCategory.js'
+import { DeleteCategory } from '../../application/usecases/DeleteCategory.js'
 import { GetCategories } from '../../application/usecases/GetCategories.js'
 import { CreateExercise } from '../../application/usecases/CreateExercise.js'
 import { UpdateExercise } from '../../application/usecases/UpdateExercise.js'
 import { ArchiveExercise } from '../../application/usecases/ArchiveExercise.js'
+import { DeleteExercise } from '../../application/usecases/DeleteExercise.js'
 import { GetExercises } from '../../application/usecases/GetExercises.js'
 import { GetExercise } from '../../application/usecases/GetExercise.js'
 import { DuplicateExercise } from '../../application/usecases/DuplicateExercise.js'
 import { CreateVariation } from '../../application/usecases/CreateVariation.js'
 import { UpdateVariation } from '../../application/usecases/UpdateVariation.js'
 import { ArchiveVariation } from '../../application/usecases/ArchiveVariation.js'
+import { DeleteVariation } from '../../application/usecases/DeleteVariation.js'
 import { GetVariations } from '../../application/usecases/GetVariations.js'
 import { GetVariation } from '../../application/usecases/GetVariation.js'
 import { CreateTemplate } from '../../application/usecases/CreateTemplate.js'
 import { UpdateTemplate } from '../../application/usecases/UpdateTemplate.js'
 import { ArchiveTemplate } from '../../application/usecases/ArchiveTemplate.js'
+import { DeleteTemplate } from '../../application/usecases/DeleteTemplate.js'
 import { DuplicateTemplate } from '../../application/usecases/DuplicateTemplate.js'
 import { GetTemplates } from '../../application/usecases/GetTemplates.js'
 import { GetTemplate } from '../../application/usecases/GetTemplate.js'
@@ -269,12 +273,14 @@ registerCategoryRoutes(app, {
   create: new CreateCategory(categoryRepo),
   update: new UpdateCategory(categoryRepo),
   archive: new ArchiveCategory(categoryRepo),
+  delete: new DeleteCategory(categoryRepo),
   getAll: new GetCategories(categoryRepo),
 })
 registerExerciseRoutes(app, {
   create: new CreateExercise(exerciseRepo, catalog, exerciseTypeRegistry, criterionRegistry),
   update: new UpdateExercise(exerciseRepo, catalog, criterionRegistry),
   archive: new ArchiveExercise(exerciseRepo),
+  delete: new DeleteExercise(exerciseRepo),
   getAll: new GetExercises(exerciseRepo),
   getOne: new GetExercise(exerciseRepo),
   duplicate: new DuplicateExercise(exerciseRepo),
@@ -286,6 +292,7 @@ registerVariationRoutes(app, {
   create: new CreateVariation(variationRepo, exerciseRepo),
   update: new UpdateVariation(variationRepo),
   archive: new ArchiveVariation(variationRepo),
+  delete: new DeleteVariation(variationRepo),
   getAll: new GetVariations(variationRepo, exerciseRepo),
   getOne: new GetVariation(variationRepo, exerciseRepo),
 })
@@ -293,6 +300,7 @@ registerTemplateRoutes(app, {
   create: new CreateTemplate(templateRepo),
   update: new UpdateTemplate(templateRepo),
   archive: new ArchiveTemplate(templateRepo),
+  delete: new DeleteTemplate(templateRepo),
   duplicate: new DuplicateTemplate(templateRepo),
   getAll: new GetTemplates(templateRepo),
   getOne: new GetTemplate(templateRepo),

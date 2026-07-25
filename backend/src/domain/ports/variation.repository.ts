@@ -34,5 +34,7 @@ export interface VariationRepository {
   create(data: CreateVariationData): Promise<Variation>
   update(id: string, data: UpdateVariationData): Promise<Variation>
   archive(id: string): Promise<Variation>
+  delete(id: string): Promise<void>
   hasPendingPractices(id: string): Promise<boolean>
+  hasAnyPracticeHistory(id: string): Promise<boolean>
 }

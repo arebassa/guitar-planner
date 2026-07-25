@@ -49,7 +49,9 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
     update: vi.fn(),
     archive: vi.fn(),
     duplicate: vi.fn(),
+    delete: vi.fn(),
     hasPendingPractices: vi.fn(async () => false),
+    hasAnyPracticeHistory: vi.fn(async () => false),
     hasActiveChordProgressionReferencingPattern: vi.fn(async () => false),
     ...overrides,
   }

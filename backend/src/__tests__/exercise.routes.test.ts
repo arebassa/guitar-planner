@@ -8,6 +8,7 @@ import { DatabaseCatalogAdapter } from '../infrastructure/adapters/catalog/datab
 import { CreateExercise } from '../application/usecases/CreateExercise.js'
 import { UpdateExercise } from '../application/usecases/UpdateExercise.js'
 import { ArchiveExercise } from '../application/usecases/ArchiveExercise.js'
+import { DeleteExercise } from '../application/usecases/DeleteExercise.js'
 import { GetExercises } from '../application/usecases/GetExercises.js'
 import { GetExercise } from '../application/usecases/GetExercise.js'
 import { DuplicateExercise } from '../application/usecases/DuplicateExercise.js'
@@ -111,6 +112,7 @@ describe('Exercise routes (integration)', () => {
   })
 
   afterAll(async () => {
+    await p.practice.deleteMany() // cascades to plannedExercise — must run before exercise cleanup
     await p.exerciseCategory.deleteMany()
     await p.exercise.deleteMany()
     await p.category.deleteMany()
@@ -131,6 +133,7 @@ describe('Exercise routes (integration)', () => {
       create: new CreateExercise(repo, catalog, registry),
       update: new UpdateExercise(repo, catalog),
       archive: new ArchiveExercise(repo),
+      delete: new DeleteExercise(repo),
       getAll: new GetExercises(repo),
       getOne: new GetExercise(repo),
       duplicate: new DuplicateExercise(repo),
@@ -235,6 +238,54 @@ describe('Exercise routes (integration)', () => {
     const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/exercises?archived=true' })
     expect(res.json().some((e: { archived: boolean }) => e.archived)).toBe(true)
+  })
+
+  it('DELETE /exercises/:id deletes an exercise with no practice history', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/exercises',
+      payload: { name: 'To Delete', difficulty: 1, categoryIds: [categoryId] },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({ method: 'DELETE', url: `/exercises/${id}` })
+    expect(res.statusCode).toBe(204)
+
+    const getRes = await app.inject({ method: 'GET', url: `/exercises/${id}` })
+    expect(getRes.statusCode).toBe(404)
+  })
+
+  it('DELETE /exercises/:id returns 409 when the exercise has practice history', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/exercises',
+      payload: { name: 'With History', difficulty: 1, categoryIds: [categoryId] },
+    })
+    const { id } = created.json()
+
+    const practice = await p.practice.create({
+      data: { state: 'completed', type: 'normal', totalDurationMinutes: 30 },
+    })
+    await p.plannedExercise.create({
+      data: {
+        practiceId: practice.id,
+        exerciseId: id,
+        state: 'performed',
+        inclusionReasonKey: 'variety',
+        order: 0,
+        plannedDurationSeconds: 300,
+        snapshotExerciseName: 'With History',
+        snapshotDifficulty: 1,
+      },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/exercises/${id}` })
+    expect(res.statusCode).toBe(409)
+
+    const getRes = await app.inject({ method: 'GET', url: `/exercises/${id}` })
+    expect(getRes.statusCode).toBe(200)
   })
 
   it('POST /exercises/:id/duplicate creates an independent copy', async () => {

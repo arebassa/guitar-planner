@@ -7,6 +7,7 @@ import { DatabaseTemplateAdapter } from '../infrastructure/adapters/template/dat
 import { CreateTemplate } from '../application/usecases/CreateTemplate.js'
 import { UpdateTemplate } from '../application/usecases/UpdateTemplate.js'
 import { ArchiveTemplate } from '../application/usecases/ArchiveTemplate.js'
+import { DeleteTemplate } from '../application/usecases/DeleteTemplate.js'
 import { DuplicateTemplate } from '../application/usecases/DuplicateTemplate.js'
 import { GetTemplates } from '../application/usecases/GetTemplates.js'
 import { GetTemplate } from '../application/usecases/GetTemplate.js'
@@ -32,6 +33,7 @@ describe('Template routes (integration)', () => {
   let categoryId: string
 
   beforeAll(async () => {
+    await p.practice.deleteMany()
     await p.block.deleteMany()
     await p.practiceTemplate.deleteMany()
     await p.exerciseCategory.deleteMany()
@@ -42,6 +44,7 @@ describe('Template routes (integration)', () => {
   })
 
   afterAll(async () => {
+    await p.practice.deleteMany()
     await p.block.deleteMany()
     await p.practiceTemplate.deleteMany()
     await p.exerciseCategory.deleteMany()
@@ -57,6 +60,7 @@ describe('Template routes (integration)', () => {
       create: new CreateTemplate(repo),
       update: new UpdateTemplate(repo),
       archive: new ArchiveTemplate(repo),
+      delete: new DeleteTemplate(repo),
       duplicate: new DuplicateTemplate(repo),
       getAll: new GetTemplates(repo),
       getOne: new GetTemplate(repo),
@@ -205,6 +209,49 @@ describe('Template routes (integration)', () => {
     const res = await app.inject({ method: 'POST', url: `/templates/${id}/archive` })
     expect(res.statusCode).toBe(200)
     expect(res.json().archived).toBe(true)
+  })
+
+  it('DELETE /templates/:id deletes a template with no generated practices', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Para borrar',
+        totalDurationMinutes: 30,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 1, maxExercises: 3, order: 1 }],
+      },
+    })
+    const { id } = created.json()
+
+    const res = await app.inject({ method: 'DELETE', url: `/templates/${id}` })
+    expect(res.statusCode).toBe(204)
+
+    const getRes = await app.inject({ method: 'GET', url: `/templates/${id}` })
+    expect(getRes.statusCode).toBe(404)
+  })
+
+  it('DELETE /templates/:id returns 409 when the template has a generated practice', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Con historial',
+        totalDurationMinutes: 30,
+        blocks: [{ categoryId, durationPercent: 100, minExercises: 1, maxExercises: 3, order: 1 }],
+      },
+    })
+    const { id } = created.json()
+    await p.practice.create({
+      data: { templateId: id, state: 'completed', type: 'normal', totalDurationMinutes: 30 },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/templates/${id}` })
+    expect(res.statusCode).toBe(409)
+
+    const getRes = await app.inject({ method: 'GET', url: `/templates/${id}` })
+    expect(getRes.statusCode).toBe(200)
   })
 
   it('GET /templates excludes archived by default, includes with ?archived=true', async () => {

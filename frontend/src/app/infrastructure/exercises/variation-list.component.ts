@@ -56,6 +56,13 @@ import type { Variation } from '../../domain/variation'
                     (onClick)="archived.emit(v.id)"
                   />
                 }
+                <p-button
+                  [label]="'variation.delete_btn' | translate"
+                  size="small"
+                  severity="danger"
+                  [outlined]="true"
+                  (onClick)="deleted.emit(v.id)"
+                />
               </div>
             </td>
           </tr>
@@ -68,4 +75,5 @@ export class VariationListComponent {
   @Input() variations: Variation[] = []
   @Output() editRequested = new EventEmitter<Variation>()
   @Output() archived = new EventEmitter<string>()
+  @Output() deleted = new EventEmitter<string>()
 }

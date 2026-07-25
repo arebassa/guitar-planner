@@ -48,6 +48,8 @@ export interface TemplateRepository {
   create(data: CreateTemplateData): Promise<PracticeTemplate>
   update(id: string, data: UpdateTemplateData): Promise<PracticeTemplate>
   archive(id: string): Promise<PracticeTemplate>
+  delete(id: string): Promise<void>
+  hasAnyPractice(id: string): Promise<boolean>
   isDefaultOptimalTemplate(id: string): Promise<boolean>
   countEligibleExercises(categoryId: string, includeSubcategories: boolean): Promise<number>
   getPinnedExerciseStatus(exerciseId: string): Promise<PinnedExerciseStatus | null>

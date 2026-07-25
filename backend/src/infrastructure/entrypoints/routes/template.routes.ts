@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import type { CreateTemplate } from '../../../application/usecases/CreateTemplate.js'
 import type { UpdateTemplate } from '../../../application/usecases/UpdateTemplate.js'
 import type { ArchiveTemplate } from '../../../application/usecases/ArchiveTemplate.js'
+import type { DeleteTemplate } from '../../../application/usecases/DeleteTemplate.js'
 import type { DuplicateTemplate } from '../../../application/usecases/DuplicateTemplate.js'
 import type { GetTemplates } from '../../../application/usecases/GetTemplates.js'
 import type { GetTemplate } from '../../../application/usecases/GetTemplate.js'
@@ -12,6 +13,7 @@ export interface TemplateUseCases {
   create: CreateTemplate
   update: UpdateTemplate
   archive: ArchiveTemplate
+  delete: DeleteTemplate
   duplicate: DuplicateTemplate
   getAll: GetTemplates
   getOne: GetTemplate
@@ -78,6 +80,17 @@ export function registerTemplateRoutes(app: FastifyInstance, useCases: TemplateU
   app.post<{ Params: { id: string } }>('/templates/:id/archive', async (request, reply) => {
     try {
       return await useCases.archive.execute(request.params.id)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 404
+      return reply.status(status).send({ error: msg })
+    }
+  })
+
+  app.delete<{ Params: { id: string } }>('/templates/:id', async (request, reply) => {
+    try {
+      await useCases.delete.execute(request.params.id)
+      return reply.status(204).send()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 404

@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { FormsModule } from '@angular/forms'
 import { Button } from 'primeng/button'
@@ -7,9 +8,10 @@ import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
+import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Tooltip } from 'primeng/tooltip'
 import { ToggleSwitch } from 'primeng/toggleswitch'
-import { MessageService } from 'primeng/api'
+import { ConfirmationService, MessageService } from 'primeng/api'
 import { ExerciseService } from '../../application/exercise.service'
 import { CategoryService } from '../../application/category.service'
 import { ExerciseListComponent } from './exercise-list.component'
@@ -33,6 +35,7 @@ const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
     Message,
     Skeleton,
     Toast,
+    ConfirmDialog,
     Tooltip,
     ToggleSwitch,
     ExerciseListComponent,
@@ -41,7 +44,7 @@ const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
     CategoryFilterNodeComponent,
     FilterSectionHeaderComponent,
   ],
-  providers: [MessageService],
+  providers: [ConfirmationService, MessageService],
   styles: [
     `
       .exercises-layout {
@@ -226,6 +229,7 @@ const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
     />
 
     <p-toast />
+    <p-confirmdialog />
 
     <div class="exercises-layout">
       <aside class="filter-panel">
@@ -421,8 +425,9 @@ const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
             [exercises]="filteredExercises()"
             (selected)="selectedExercise.set($event)"
             (editRequested)="onEdit($event)"
-            (archived)="onArchive($event)"
+            (archived)="confirmArchive($event)"
             (duplicated)="onDuplicate($event)"
+            (deleted)="confirmDelete($event)"
           />
         }
       </div>
@@ -434,6 +439,7 @@ export class ExercisesPageComponent implements OnInit {
   private readonly exerciseService = inject(ExerciseService)
   private readonly categoryService = inject(CategoryService)
   private readonly messageService = inject(MessageService)
+  private readonly confirmationService = inject(ConfirmationService)
   private readonly t = inject(TranslateService)
 
   readonly allExercises = signal<Exercise[]>([])
@@ -597,9 +603,57 @@ export class ExercisesPageComponent implements OnInit {
     void this.router.navigate(['/exercises', ex.id, 'edit'])
   }
 
-  async onArchive(id: string): Promise<void> {
-    await this.exerciseService.archive(id)
-    await this.load()
+  confirmArchive(id: string): void {
+    const exercise = this.allExercises().find((e) => e.id === id)
+    if (!exercise) return
+    this.confirmationService.confirm({
+      header: this.t.instant('exercise.archive_confirm_header'),
+      message: this.t.instant('exercise.archive_confirm_message', { name: exercise.name }),
+      icon: 'pi pi-exclamation-triangle',
+      accept: async () => {
+        try {
+          await this.exerciseService.archive(id)
+          this.messageService.add({
+            severity: 'success',
+            summary: this.t.instant('exercise.archived_ok'),
+          })
+          await this.load()
+        } catch {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.t.instant('exercise.archive_error'),
+          })
+        }
+      },
+    })
+  }
+
+  confirmDelete(id: string): void {
+    const exercise = this.allExercises().find((e) => e.id === id)
+    if (!exercise) return
+    this.confirmationService.confirm({
+      header: this.t.instant('exercise.delete_confirm_header'),
+      message: this.t.instant('exercise.delete_confirm_message', { name: exercise.name }),
+      icon: 'pi pi-exclamation-triangle',
+      accept: async () => {
+        try {
+          await this.exerciseService.delete(id)
+          this.messageService.add({
+            severity: 'success',
+            summary: this.t.instant('exercise.deleted_ok'),
+          })
+          await this.load()
+        } catch (err) {
+          const blocked = err instanceof HttpErrorResponse && err.status === 409
+          this.messageService.add({
+            severity: 'error',
+            summary: blocked
+              ? this.t.instant('exercise.delete_blocked')
+              : this.t.instant('exercise.delete_error'),
+          })
+        }
+      },
+    })
   }
 
   async onDuplicate(id: string): Promise<void> {

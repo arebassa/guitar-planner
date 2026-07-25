@@ -88,6 +88,10 @@ export class DatabaseVariationAdapter implements VariationRepository {
     return this.toEntity(row)
   }
 
+  async delete(id: string): Promise<void> {
+    await this.prisma.variation.delete({ where: { id } })
+  }
+
   async hasPendingPractices(id: string): Promise<boolean> {
     const count = await this.prisma.plannedExercise.count({
       where: {
@@ -96,6 +100,11 @@ export class DatabaseVariationAdapter implements VariationRepository {
         practice: { state: { in: ['pending', 'in_progress', 'paused'] } },
       },
     })
+    return count > 0
+  }
+
+  async hasAnyPracticeHistory(id: string): Promise<boolean> {
+    const count = await this.prisma.plannedExercise.count({ where: { variationId: id } })
     return count > 0
   }
 
