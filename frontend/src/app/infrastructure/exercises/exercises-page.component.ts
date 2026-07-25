@@ -19,6 +19,7 @@ import { ExerciseDetailComponent } from './exercise-detail.component'
 import { ExerciseTypeSelectDialogComponent } from './exercise-type-select-dialog.component'
 import { CategoryFilterNodeComponent } from './category-filter-node.component'
 import { FilterSectionHeaderComponent } from './filter-section-header.component'
+import { DifficultyFilterComponent } from '../shared/difficulty-filter.component'
 import type { Exercise, ManualPriority } from '../../domain/exercise'
 import type { CategoryTreeNode } from '../../domain/category'
 
@@ -43,6 +44,7 @@ const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
     ExerciseTypeSelectDialogComponent,
     CategoryFilterNodeComponent,
     FilterSectionHeaderComponent,
+    DifficultyFilterComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -268,18 +270,10 @@ const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
             (toggled)="onToggleSection('difficulty')"
           />
           @if (!collapsedSections().has('difficulty')) {
-            <div class="filter-chips">
-              @for (d of difficultyValues; track d) {
-                <button
-                  type="button"
-                  class="filter-chip"
-                  [class.filter-chip--active]="selectedDifficulties().has(d)"
-                  (click)="onDifficultyToggle(d)"
-                >
-                  {{ '★'.repeat(d) }}
-                </button>
-              }
-            </div>
+            <app-difficulty-filter
+              [selectedDifficulties]="selectedDifficulties()"
+              (difficultyToggled)="onDifficultyToggle($event)"
+            />
           }
         </div>
 
@@ -490,8 +484,6 @@ export class ExercisesPageComponent implements OnInit {
     { value: 'high', labelKey: 'exercise.priority_high', chipLabel: 'Alta' },
   ]
 
-  readonly difficultyValues = [1, 2, 3, 4, 5]
-
   readonly intensityValues = [0, 1, 2, 3, 4, 5]
 
   readonly selectedCategoryIds = computed<Set<string>>(() => {
@@ -531,11 +523,7 @@ export class ExercisesPageComponent implements OnInit {
   })
 
   readonly difficultySectionLabel = computed<string>(() =>
-    this.countSectionLabel(
-      'difficulty',
-      'exercise.filter.difficulty',
-      this.selectedDifficulties().size,
-    ),
+    this.countSectionLabel('difficulty', 'filter.difficulty', this.selectedDifficulties().size),
   )
 
   readonly typeSectionLabel = computed<string>(() =>

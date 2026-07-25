@@ -11,6 +11,7 @@ import { Button } from 'primeng/button'
 import { MessageService } from 'primeng/api'
 import { ExerciseService } from '../../application/exercise.service'
 import { CategoryService } from '../../application/category.service'
+import { DifficultyFilterComponent } from './difficulty-filter.component'
 import { EXERCISE_TYPES } from '../../domain/exercise-type'
 import type { CategoryTreeNode } from '../../domain/category'
 
@@ -50,6 +51,7 @@ interface FlatCategory {
     ProgressSpinner,
     Toast,
     Button,
+    DifficultyFilterComponent,
   ],
   providers: [MessageService],
   styles: [
@@ -100,31 +102,6 @@ interface FlatCategory {
         display: flex;
         flex-direction: column;
         gap: 4px;
-      }
-      .difficulty-chips {
-        display: flex;
-        gap: 4px;
-      }
-      .diff-chip {
-        width: 28px;
-        height: 28px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 4px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        border: 1px solid var(--surface-border);
-        color: var(--text-color-secondary);
-        transition:
-          border-color 0.15s,
-          color 0.15s;
-      }
-      .diff-chip.active {
-        border-color: var(--primary-color);
-        color: var(--primary-color);
-        background: color-mix(in srgb, var(--primary-color) 10%, transparent);
       }
       .clear-filters {
         background: none;
@@ -304,17 +281,11 @@ interface FlatCategory {
           </section>
 
           <section class="filter-section">
-            <h4 class="filter-label">{{ 'exercise_picker.filter.difficulty' | translate }}</h4>
-            <div class="difficulty-chips">
-              @for (d of difficulties; track d) {
-                <span
-                  class="diff-chip"
-                  [class.active]="selectedDifficulties().includes(d)"
-                  (click)="onToggleDifficulty(d)"
-                  >{{ d }}</span
-                >
-              }
-            </div>
+            <h4 class="filter-label">{{ 'filter.difficulty' | translate }}</h4>
+            <app-difficulty-filter
+              [selectedDifficulties]="selectedDifficulties()"
+              (difficultyToggled)="onToggleDifficulty($event)"
+            />
           </section>
 
           @if (hasActiveFilters()) {
@@ -397,7 +368,6 @@ export class ExercisePickerDialogComponent {
   private readonly t = inject(TranslateService)
 
   readonly exerciseTypes = EXERCISE_TYPES as readonly string[]
-  readonly difficulties = [1, 2, 3, 4, 5]
 
   private readonly exercises = signal<PickerExercise[]>([])
   private readonly categoryTree = signal<CategoryTreeNode[]>([])
@@ -409,7 +379,7 @@ export class ExercisePickerDialogComponent {
 
   readonly selectedCategories = signal<string[]>([])
   readonly selectedTypes = signal<string[]>([])
-  readonly selectedDifficulties = signal<number[]>([])
+  readonly selectedDifficulties = signal<Set<number>>(new Set())
   readonly filtersVisible = signal(false)
 
   readonly flatCategories = computed<FlatCategory[]>(() => this.flatten(this.categoryTree(), 0))
@@ -418,7 +388,7 @@ export class ExercisePickerDialogComponent {
     () =>
       this.selectedCategories().length > 0 ||
       this.selectedTypes().length > 0 ||
-      this.selectedDifficulties().length > 0 ||
+      this.selectedDifficulties().size > 0 ||
       this.searchQuery().trim().length > 0,
   )
 
@@ -431,7 +401,7 @@ export class ExercisePickerDialogComponent {
       if (q && !ex.name.toLowerCase().includes(q)) return false
       if (cats.length > 0 && !ex.categoryIds.some((id) => cats.includes(id))) return false
       if (types.length > 0 && !types.includes(ex.type)) return false
-      if (diffs.length > 0 && !diffs.includes(ex.difficulty)) return false
+      if (diffs.size > 0 && !diffs.has(ex.difficulty)) return false
       return true
     })
   })
@@ -480,15 +450,15 @@ export class ExercisePickerDialogComponent {
   }
 
   onToggleDifficulty(d: number): void {
-    this.selectedDifficulties.update((arr) =>
-      arr.includes(d) ? arr.filter((x) => x !== d) : [...arr, d],
-    )
+    const next = new Set(this.selectedDifficulties())
+    next.has(d) ? next.delete(d) : next.add(d)
+    this.selectedDifficulties.set(next)
   }
 
   clearFilters(): void {
     this.selectedCategories.set([])
     this.selectedTypes.set([])
-    this.selectedDifficulties.set([])
+    this.selectedDifficulties.set(new Set())
     this.searchInput.set('')
     this.searchQuery.set('')
   }

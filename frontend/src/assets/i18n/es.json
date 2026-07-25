@@ -7,6 +7,9 @@
     "coming_soon": "Próximamente...",
     "error": "Error"
   },
+  "filter": {
+    "difficulty": "Dificultad"
+  },
   "nav": {
     "dashboard": "Inicio",
     "practice": "Practicar",
@@ -111,7 +114,6 @@
       "categories": "Categorías",
       "categories_with_selection": "Categorías: {{name}}",
       "section_with_count": "{{label}} ({{count}})",
-      "difficulty": "Dificultad",
       "type": "Tipo",
       "priority": "Prioridad",
       "intensity": "Intensidad física",
@@ -1005,7 +1007,6 @@
         "quality_basic": "Básicas",
         "quality_extended": "Extendidas",
         "quality_altered": "Alteradas",
-        "difficulty": "Dificultad",
         "tags": "Tags"
       },
       "quality": {
@@ -1688,8 +1689,7 @@
     "load_error": "Error al cargar los ejercicios",
     "filter": {
       "category": "Categoría",
-      "type": "Tipo",
-      "difficulty": "Dificultad"
+      "type": "Tipo"
     }
   },
   "validation": {

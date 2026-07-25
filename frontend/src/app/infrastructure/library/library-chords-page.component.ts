@@ -5,10 +5,10 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { Checkbox } from 'primeng/checkbox'
 import { Tag } from 'primeng/tag'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { DifficultyFilterComponent } from '../shared/difficulty-filter.component'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
 
@@ -46,9 +46,9 @@ const QUALITY_GROUPS = [
     Button,
     Toast,
     ConfirmDialog,
-    Checkbox,
     Tag,
     LibraryIndexShellComponent,
+    DifficultyFilterComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -492,20 +492,11 @@ const QUALITY_GROUPS = [
 
         <!-- Difficulty filter -->
         <div class="filter-section">
-          <span class="filter-section-title">{{
-            'library.chord.filter.difficulty' | translate
-          }}</span>
-          @for (d of [1, 2, 3, 4, 5]; track d) {
-            <label class="filter-check-row" [for]="'diff-' + d">
-              <p-checkbox
-                [binary]="true"
-                [ngModel]="selectedDifficulties().has(d)"
-                (ngModelChange)="toggleDifficulty(d)"
-                [inputId]="'diff-' + d"
-              />
-              <span>{{ stars(d) }}</span>
-            </label>
-          }
+          <span class="filter-section-title">{{ 'filter.difficulty' | translate }}</span>
+          <app-difficulty-filter
+            [selectedDifficulties]="selectedDifficulties()"
+            (difficultyToggled)="toggleDifficulty($event)"
+          />
         </div>
 
         <!-- Tags filter -->

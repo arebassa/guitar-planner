@@ -104,8 +104,8 @@ test('the Dificultad filter section collapses, shows a count when active, and st
   // Difficulty chips are static (values 1-5, not data-dependent) — no exercise/category
   // fixtures needed, this test only exercises the sidebar section itself.
   const header = page.getByRole('button', { name: 'Dificultad', exact: false })
-  const chip2 = page.getByRole('button', { name: '★★', exact: true })
-  const chip4 = page.getByRole('button', { name: '★★★★', exact: true })
+  const chip2 = page.getByRole('button', { name: '2 estrellas', exact: true })
+  const chip4 = page.getByRole('button', { name: '4 estrellas', exact: true })
 
   await page.goto('/exercises')
 
