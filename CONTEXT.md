@@ -97,7 +97,7 @@ A condition defined on an Exercise or Variation that the user validates manually
 _Avoid_: Goal, target, pass condition.
 
 **Difficulty**:
-A numeric value 1–5 representing the technical and cognitive demand level of an Exercise or Variation — how hard it is to play correctly. Mandatory on Exercise. A Variation without its own Difficulty inherits from the Exercise.
+A numeric value 1–5 representing how hard something is to play correctly — a generic attribute shared by any entity that declares it, not exclusive to Exercise. Mandatory on Exercise (technical and cognitive demand level); a Variation without its own Difficulty inherits from the Exercise. Also present on Chord (difficulty of the voicing/fingering) — same concept and scale applied to a different entity, not a distinct attribute that happens to share a name and range.
 Scale: 1 = very easy / beginner, 2 = easy, 3 = intermediate, 4 = difficult, 5 = very difficult / advanced.
 _Avoid_: Level, rating (reserved for user performance rating).
 
@@ -295,6 +295,7 @@ _Avoid_: Chord voicing (use as informal synonym only), chord diagram (the diagra
 
 **CAGED Shape** (within `ChordFingering`):
 An optional tag (`cagedShape: 'C' | 'A' | 'G' | 'E' | 'D' | null`) on a ChordFingering identifying it as one of that Chord's 5 CAGED-system shapes, rather than an arbitrary fingering. A Chord may have up to 5 CAGED Shape–tagged ChordFingerings (one per letter); untagged ChordFingerings are unaffected and keep working exactly as before. Managed from the same fret grid editor at `/library/chords` — no separate entity or editor. Referenced by the `caged` ExerciseType, whose exercise form only offers shapes the selected Chord already has tagged. See ADR-0054.
+Initial Content tags all 5 shapes on every plain major and minor Chord (root A–G, no 7th/9th/sus/maj7 qualities), derived algorithmically from 5 shape templates (one set for major, one for minor) rather than hand-authored per chord. For minor chords, the C-shape and G-shape variants are a mathematical derivation (flattened third applied to the major template) — not standard pedagogy, since there's no commonly-taught open "Cm-shape" or "Gm-shape" the way there is for Em/Am/Dm. Included anyway for full 5-letter coverage consistent with the majors, at the cost of two of the five minor shapes being less pedagogically standard than the other three.
 _Avoid_: Shape label, position tag.
 
 **Book**:

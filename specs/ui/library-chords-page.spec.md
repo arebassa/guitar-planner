@@ -111,7 +111,7 @@ div.page-layout
 
     // Difficulty filter — star chips
     div.filter-section
-      span.filter-section-title → 'library.chord.filter.difficulty' | translate
+      span.filter-section-title → 'filter.difficulty' | translate
       app-difficulty-filter
         [selectedDifficulties]: selectedDifficulties()
         (difficultyToggled): toggleDifficulty($event)
@@ -564,27 +564,27 @@ div.page-layout
 
 ## i18n keys
 
-| Key                                     | Spanish                                       |
-| --------------------------------------- | --------------------------------------------- |
-| `library.chord.title`                   | Acordes                                       |
-| `library.chord.subtitle`                | Gestiona tu biblioteca de acordes             |
-| `library.chord.new`                     | Nuevo acorde                                  |
-| `library.chord.empty`                   | No hay acordes. Crea el primero.              |
-| `library.chord.empty_filtered`          | No hay acordes que coincidan con los filtros. |
-| `library.chord.search_placeholder`      | Buscar acorde...                              |
-| `library.chord.load_error`              | Error al cargar los acordes                   |
-| `library.chord.delete_error`            | Error al eliminar el acorde                   |
-| `library.chord.delete_confirm`          | ¿Eliminar el acorde «{{name}}»?               |
-| `library.chord.duplicate_prefix`        | Copia de                                      |
-| `library.chord.duplicate_error`         | Error al duplicar el acorde                   |
-| `library.chord.view_grid`               | Ver en cuadrícula                             |
-| `library.chord.view_table`              | Ver en tabla                                  |
-| `library.chord.filter.clear`            | Limpiar filtros                               |
-| `library.chord.filter.root`             | Raíz                                          |
-| `library.chord.filter.quality`          | Calidad                                       |
-| `library.chord.filter.quality_basic`    | Básicas                                       |
-| `library.chord.filter.quality_extended` | Extendidas                                    |
-| `library.chord.filter.quality_altered`  | Alteradas                                     |
-| `library.chord.filter.difficulty`       | Dificultad                                    |
-| `library.chord.filter.tags`             | Tags                                          |
-| `library.chord.quality.major`           | mayor                                         |
+| Key                                     | Spanish                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `library.chord.title`                   | Acordes                                                                 |
+| `library.chord.subtitle`                | Gestiona tu biblioteca de acordes                                       |
+| `library.chord.new`                     | Nuevo acorde                                                            |
+| `library.chord.empty`                   | No hay acordes. Crea el primero.                                        |
+| `library.chord.empty_filtered`          | No hay acordes que coincidan con los filtros.                           |
+| `library.chord.search_placeholder`      | Buscar acorde...                                                        |
+| `library.chord.load_error`              | Error al cargar los acordes                                             |
+| `library.chord.delete_error`            | Error al eliminar el acorde                                             |
+| `library.chord.delete_confirm`          | ¿Eliminar el acorde «{{name}}»?                                         |
+| `library.chord.duplicate_prefix`        | Copia de                                                                |
+| `library.chord.duplicate_error`         | Error al duplicar el acorde                                             |
+| `library.chord.view_grid`               | Ver en cuadrícula                                                       |
+| `library.chord.view_table`              | Ver en tabla                                                            |
+| `library.chord.filter.clear`            | Limpiar filtros                                                         |
+| `library.chord.filter.root`             | Raíz                                                                    |
+| `library.chord.filter.quality`          | Calidad                                                                 |
+| `library.chord.filter.quality_basic`    | Básicas                                                                 |
+| `library.chord.filter.quality_extended` | Extendidas                                                              |
+| `library.chord.filter.quality_altered`  | Alteradas                                                               |
+| `filter.difficulty`                     | Dificultad (clave compartida, ver `specs/ui/difficulty-filter.spec.md`) |
+| `library.chord.filter.tags`             | Tags                                                                    |
+| `library.chord.quality.major`           | mayor                                                                   |

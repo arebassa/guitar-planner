@@ -10,6 +10,7 @@
   - `ExerciseListComponent` — `exercises/exercise-list.component.ts` (reescrito a estilo tarjeta; ADR-0053 añade el botón "Eliminar")
   - `CategoryFilterNodeComponent` (NUEVO) — `exercises/category-filter-node.component.ts`
   - `FilterSectionHeaderComponent` (NUEVO) — `exercises/filter-section-header.component.ts`
+  - `DifficultyFilterComponent` — `shared/difficulty-filter.component.ts` (extraído de esta página; ver `specs/ui/difficulty-filter.spec.md`)
 
 ## Purpose
 
@@ -128,7 +129,7 @@ readonly categoriesSectionLabel = computed<string>(() => {
 })
 
 readonly difficultySectionLabel = computed<string>(() =>
-  this.countSectionLabel('difficulty', 'exercise.filter.difficulty', this.selectedDifficulties().size),
+  this.countSectionLabel('difficulty', 'filter.difficulty', this.selectedDifficulties().size),
 )
 
 readonly typeSectionLabel = computed<string>(() =>
@@ -180,8 +181,6 @@ readonly priorityOptions: { value: string | null; labelKey: string; chipLabel: s
   { value: 'normal', labelKey: 'exercise.priority_normal', chipLabel: 'Normal' },
   { value: 'high',   labelKey: 'exercise.priority_high',   chipLabel: 'Alta' },
 ]
-
-readonly difficultyValues = [1, 2, 3, 4, 5]
 
 readonly intensityValues = [0, 1, 2, 3, 4, 5]
 ```
@@ -245,12 +244,9 @@ div.exercises-layout
         [collapsed]: collapsedSections().has('difficulty')
         (toggled): onToggleSection('difficulty')
       @if !collapsedSections().has('difficulty')
-        div.filter-chips
-          @for d of difficultyValues; track d
-            button.filter-chip type="button"
-              [class.filter-chip--active]: selectedDifficulties().has(d)
-              (click): onDifficultyToggle(d)
-              {{ '★'.repeat(d) }}
+        app-difficulty-filter
+          [selectedDifficulties]: selectedDifficulties()
+          (difficultyToggled): onDifficultyToggle($event)
 
     div.filter-section
       app-filter-section-header
@@ -458,7 +454,7 @@ div.card-list
 - **confirmDelete(id)**: busca el ejercicio en `allExercises()` por `id` (si no existe, no hace nada). `confirmationService.confirm({ header: t.instant('exercise.delete_confirm_header'), message: t.instant('exercise.delete_confirm_message', { name: exercise.name }), icon: 'pi pi-exclamation-triangle', accept: ... })`. En `accept`: `await exerciseService.delete(id)` → `messageService.add({ severity: 'success', summary: t.instant('exercise.deleted_ok') })` → `await load()`. En `catch (err)`: si `err instanceof HttpErrorResponse && err.status === 409` (el backend rechaza el borrado porque el ejercicio tiene historial de práctica — ADR-0053), `messageService.add({ severity: 'error', summary: t.instant('exercise.delete_blocked') })`; en cualquier otro error, `messageService.add({ severity: 'error', summary: t.instant('exercise.delete_error') })`. Requiere importar `HttpErrorResponse` de `@angular/common/http`.
 - **onCategoryToggleExpand(id)**: crea `new Set(categoryExpanded())`; si contiene id lo elimina, si no lo añade; `categoryExpanded.set(newSet)`
 - **onToggleSection(key)**: crea `new Set(collapsedSections())`; si contiene `key` lo elimina, si no lo añade; `collapsedSections.set(newSet)` → `localStorage.setItem('exercises.collapsedFilterSections', JSON.stringify([...newSet]))`. Compartido por las 5 secciones (`'categories'`, `'difficulty'`, `'type'`, `'priority'`, `'intensity'`) — vinculado al `(toggled)` de cada `app-filter-section-header`. No afecta a ninguna selección (`selectedCategoryId`, `selectedDifficulties`, etc.) ni a `categoryExpanded` — los filtros activos y el estado de expansión de los nodos del árbol se conservan mientras su sección está plegada.
-- **onDifficultyToggle(d)**: crea `new Set(selectedDifficulties())`; si contiene d lo elimina, si no lo añade; `selectedDifficulties.set(newSet)`. Vinculado al `(click)` del chip de dificultad.
+- **onDifficultyToggle(d)**: crea `new Set(selectedDifficulties())`; si contiene d lo elimina, si no lo añade; `selectedDifficulties.set(newSet)`. Vinculado al `(difficultyToggled)` de `app-difficulty-filter` (ver `specs/ui/difficulty-filter.spec.md`).
 - **onTypeToggle(t)**: mismo patrón con `selectedTypes`. Vinculado al `(click)` del chip de tipo.
 - **onPriorityToggle(p)**: mismo patrón con `selectedPriorities`. Vinculado al `(click)` del chip de prioridad.
 - **onIntensityToggle(v)**: mismo patrón con `selectedIntensities`. Vinculado al `(click)` del chip de intensidad.
@@ -877,7 +873,7 @@ Error de carga: `p-toast severity="error"` con `summary: 'exercise.list_load_err
 | `exercise.filter.categories`                | Categorías                                                                |
 | `exercise.filter.categories_with_selection` | Categorías: {{name}}                                                      |
 | `exercise.filter.section_with_count`        | {{label}} ({{count}})                                                     |
-| `exercise.filter.difficulty`                | Dificultad                                                                |
+| `filter.difficulty`                         | Dificultad (clave compartida, ver `specs/ui/difficulty-filter.spec.md`)   |
 | `exercise.filter.type`                      | Tipo                                                                      |
 | `exercise.filter.priority`                  | Prioridad                                                                 |
 | `exercise.filter.intensity`                 | Intensidad física                                                         |
