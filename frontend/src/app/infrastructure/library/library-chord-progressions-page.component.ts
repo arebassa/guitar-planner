@@ -3,13 +3,14 @@ import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Tag } from 'primeng/tag'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
 import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
+import { LibraryRowCardComponent } from '../shared/library-row-card.component'
+import type { CardAction, MetaChip } from '../shared/library-card.model'
 import { ChordProgressionService } from '../../application/chord-progression.service'
 import { ChordService } from '../../application/chord.service'
 import type { ChordProgression } from '../../domain/chord-progression'
@@ -30,12 +31,12 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
     FormsModule,
     TranslatePipe,
     Button,
-    Tag,
     Toast,
     ConfirmDialog,
     LibraryIndexShellComponent,
     FilterSectionComponent,
     LibraryGridCardComponent,
+    LibraryRowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -145,37 +146,6 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
         flex-direction: column;
         gap: 8px;
       }
-      .progression-card {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        padding: 12px 16px;
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        background: var(--surface-card);
-      }
-      .progression-card__info {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .progression-name {
-        font-weight: 600;
-      }
-      .progression-chords {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-      .progression-key {
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-      }
-      .progression-card__actions {
-        display: flex;
-        gap: 4px;
-        flex-shrink: 0;
-      }
       .progression-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -197,9 +167,6 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
         .page-header {
           flex-direction: column;
           gap: 12px;
-        }
-        .progression-chords {
-          display: none;
         }
       }
     `,
@@ -252,48 +219,12 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
         @if (viewMode() === 'list') {
           <div class="progression-list">
             @for (prog of filteredProgressions(); track prog.id) {
-              <div class="progression-card">
-                <div class="progression-card__info">
-                  <span class="progression-name">{{ prog.name }}</span>
-                  <div class="progression-chords">
-                    @for (ref of prog.chords; track ref.chordId) {
-                      <p-tag [value]="chordNameById(ref.chordId)" severity="secondary" />
-                    }
-                  </div>
-                  @if (prog.key) {
-                    <span class="progression-key">{{ prog.key }}</span>
-                  }
-                </div>
-                <div class="progression-card__actions">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="router.navigate(['/library/chord-progressions', prog.id])"
-                  />
-                  <p-button
-                    [text]="true"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="router.navigate(['/library/chord-progressions', prog.id, 'edit'])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-copy"
-                    [ariaLabel]="'action.duplicate' | translate"
-                    (onClick)="duplicateProgression(prog)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(prog)"
-                  />
-                </div>
-              </div>
+              <app-library-row-card
+                [title]="prog.name"
+                [metaChips]="progressionMetaChips(prog)"
+                [actions]="progressionActions(prog)"
+                (rowClick)="router.navigate(['/library/chord-progressions', prog.id])"
+              />
             }
           </div>
         } @else {
@@ -397,6 +328,41 @@ export class LibraryChordProgressionsPageComponent implements OnInit {
 
   chordNameById(id: string): string {
     return this.chordNameCache.get(id) ?? id
+  }
+
+  progressionMetaChips(prog: ChordProgression): MetaChip[] {
+    const chips: MetaChip[] = prog.chords.map((ref) => ({
+      label: this.chordNameById(ref.chordId),
+      severity: 'secondary' as const,
+    }))
+    if (prog.key) chips.push({ label: prog.key })
+    return chips
+  }
+
+  progressionActions(prog: ChordProgression): CardAction[] {
+    return [
+      {
+        icon: 'pi pi-eye',
+        ariaLabel: this.t.instant('action.view'),
+        onClick: () => void this.router.navigate(['/library/chord-progressions', prog.id]),
+      },
+      {
+        icon: 'pi pi-pencil',
+        ariaLabel: this.t.instant('action.edit'),
+        onClick: () => void this.router.navigate(['/library/chord-progressions', prog.id, 'edit']),
+      },
+      {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('action.duplicate'),
+        onClick: () => void this.duplicateProgression(prog),
+      },
+      {
+        icon: 'pi pi-trash',
+        ariaLabel: this.t.instant('action.delete'),
+        severity: 'danger',
+        onClick: () => this.confirmDelete(prog),
+      },
+    ]
   }
 
   async duplicateProgression(prog: ChordProgression): Promise<void> {

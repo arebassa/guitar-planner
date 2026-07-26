@@ -9,6 +9,8 @@ import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { Tooltip } from 'primeng/tooltip'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { LibraryRowCardComponent } from '../shared/library-row-card.component'
+import type { CardAction, MetaChip } from '../shared/library-card.model'
 import { ScaleTypeService } from '../../application/scale-type.service'
 import type { ScaleTypeWithCount } from '../../domain/scale'
 import { INTERVAL_LABELS } from '../../domain/scale'
@@ -24,6 +26,7 @@ import { INTERVAL_LABELS } from '../../domain/scale'
     ConfirmDialog,
     Tooltip,
     LibraryIndexShellComponent,
+    LibraryRowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -70,54 +73,6 @@ import { INTERVAL_LABELS } from '../../domain/scale'
         display: flex;
         flex-direction: column;
         gap: 8px;
-      }
-      .type-row {
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius);
-        background: var(--surface-card);
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 16px;
-      }
-      .type-row__name {
-        min-width: 160px;
-        font-weight: 600;
-        font-size: var(--text-base);
-        color: var(--text-color);
-        flex-shrink: 0;
-      }
-      .type-row__intervals {
-        flex: 1;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-      .interval-chip {
-        padding: 1px 7px;
-        border-radius: 4px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-        color: var(--primary-color);
-        border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
-      }
-      .interval-chip--root {
-        background: var(--primary-color);
-        color: #0f172a;
-        border-color: var(--primary-color);
-      }
-      .type-row__count {
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-        flex-shrink: 0;
-        min-width: 80px;
-        text-align: right;
-      }
-      .type-row__actions {
-        display: flex;
-        gap: 2px;
-        flex-shrink: 0;
       }
       .header-actions {
         display: flex;
@@ -168,9 +123,6 @@ import { INTERVAL_LABELS } from '../../domain/scale'
         opacity: 1;
       }
       @media (max-width: 767px) {
-        .type-row__intervals {
-          display: none;
-        }
         .main-area {
           padding: 16px;
         }
@@ -208,42 +160,12 @@ import { INTERVAL_LABELS } from '../../domain/scale'
         @if (viewMode() === 'list') {
           <div class="type-list">
             @for (st of scaleTypes(); track st.id) {
-              <div class="type-row">
-                <span class="type-row__name">{{ st.name }}</span>
-                <div class="type-row__intervals">
-                  @for (label of intervalLabels(st.intervals); track $index) {
-                    <span class="interval-chip" [class.interval-chip--root]="label === '1'">{{
-                      label
-                    }}</span>
-                  }
-                </div>
-                <span class="type-row__count">
-                  {{ 'library.scale_type.scale_count' | translate: { count: st.scaleCount } }}
-                </span>
-                <div class="type-row__actions">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="router.navigate(['/library/scale-types', st.id, 'edit'])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    [disabled]="st.scaleCount > 0"
-                    [pTooltip]="
-                      st.scaleCount > 0
-                        ? ('library.scale_type.delete_blocked'
-                          | translate: { count: st.scaleCount })
-                        : null
-                    "
-                    (onClick)="confirmDelete(st)"
-                  />
-                </div>
-              </div>
+              <app-library-row-card
+                [title]="st.name"
+                [metaChips]="typeMetaChips(st)"
+                [actions]="typeActions(st)"
+                (rowClick)="router.navigate(['/library/scale-types', st.id, 'edit'])"
+              />
             }
           </div>
         } @else {
@@ -314,6 +236,38 @@ export class LibraryScaleTypesPageComponent implements OnInit {
 
   intervalLabels(intervals: number[]): string[] {
     return intervals.map((i) => INTERVAL_LABELS[i])
+  }
+
+  typeMetaChips(st: ScaleTypeWithCount): MetaChip[] {
+    const chips: MetaChip[] = this.intervalLabels(st.intervals).map((label) => ({
+      label,
+      severity: label === '1' ? 'contrast' : 'secondary',
+    }))
+    chips.push({
+      label: this.t.instant('library.scale_type.scale_count', { count: st.scaleCount }),
+    })
+    return chips
+  }
+
+  typeActions(st: ScaleTypeWithCount): CardAction[] {
+    return [
+      {
+        icon: 'pi pi-pencil',
+        ariaLabel: this.t.instant('action.edit'),
+        onClick: () => void this.router.navigate(['/library/scale-types', st.id, 'edit']),
+      },
+      {
+        icon: 'pi pi-trash',
+        ariaLabel: this.t.instant('action.delete'),
+        severity: 'danger',
+        disabled: st.scaleCount > 0,
+        tooltip:
+          st.scaleCount > 0
+            ? this.t.instant('library.scale_type.delete_blocked', { count: st.scaleCount })
+            : null,
+        onClick: () => this.confirmDelete(st),
+      },
+    ]
   }
 
   confirmDelete(st: ScaleTypeWithCount): void {

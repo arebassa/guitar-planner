@@ -4,12 +4,13 @@ import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { Tag } from 'primeng/tag'
 import { Toast } from 'primeng/toast'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
 import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
+import { LibraryRowCardComponent } from '../shared/library-row-card.component'
+import type { CardAction, MetaChip } from '../shared/library-card.model'
 import { ChecklistTemplateService } from '../../application/checklist-template.service'
 import type { ChecklistTemplate } from '../../domain/checklist-template'
 
@@ -21,11 +22,11 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
     TranslatePipe,
     Button,
     ConfirmDialog,
-    Tag,
     Toast,
     LibraryIndexShellComponent,
     FilterSectionComponent,
     LibraryGridCardComponent,
+    LibraryRowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -153,60 +154,6 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         gap: 8px;
       }
 
-      .template-row {
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius);
-        background: var(--surface-card);
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 16px;
-      }
-
-      .template-row__main {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-
-      .template-row__name {
-        font-weight: 600;
-        font-size: var(--text-base);
-        color: var(--text-color);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .template-row__desc {
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .template-row__meta {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-shrink: 0;
-      }
-
-      .template-row__count {
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-        white-space: nowrap;
-      }
-
-      .template-row__actions {
-        display: flex;
-        gap: 2px;
-        flex-shrink: 0;
-      }
-
       /* ── GRID MODE ── */
 
       .template-grid {
@@ -260,10 +207,6 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         .page-header {
           flex-direction: column;
           gap: 12px;
-        }
-
-        .template-row__meta {
-          display: none;
         }
 
         .template-grid {
@@ -324,57 +267,13 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         @if (viewMode() === 'list') {
           <div class="template-list">
             @for (template of filteredTemplates(); track template.id) {
-              <div class="template-row">
-                <div class="template-row__main">
-                  <span class="template-row__name">{{ template.name }}</span>
-                  @if (template.description) {
-                    <span class="template-row__desc">{{ stripHtml(template.description) }}</span>
-                  }
-                </div>
-                <div class="template-row__meta">
-                  <span class="template-row__count">
-                    {{
-                      'library.checklist_template.item_count'
-                        | translate: { count: template.items.length }
-                    }}
-                  </span>
-                  @for (tag of template.tags; track tag) {
-                    <p-tag [value]="tag" severity="secondary" />
-                  }
-                </div>
-                <div class="template-row__actions">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="viewTemplate(template)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="
-                      router.navigate(['/library/checklist-templates', template.id, 'edit'])
-                    "
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-copy"
-                    [ariaLabel]="'action.duplicate' | translate"
-                    (onClick)="duplicateTemplate(template)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(template)"
-                  />
-                </div>
-              </div>
+              <app-library-row-card
+                [title]="template.name"
+                [description]="template.description ? stripHtml(template.description) : null"
+                [metaChips]="templateMetaChips(template)"
+                [actions]="templateActions(template)"
+                (rowClick)="viewTemplate(template)"
+              />
             }
           </div>
         } @else {
@@ -491,6 +390,45 @@ export class LibraryChecklistTemplatesPageComponent implements OnInit {
 
   viewTemplate(template: ChecklistTemplate): void {
     void this.router.navigate(['/library/checklist-templates', template.id])
+  }
+
+  templateMetaChips(template: ChecklistTemplate): MetaChip[] {
+    const chips: MetaChip[] = [
+      {
+        label: this.t.instant('library.checklist_template.item_count', {
+          count: template.items.length,
+        }),
+      },
+    ]
+    for (const tag of template.tags) chips.push({ label: tag, severity: 'secondary' })
+    return chips
+  }
+
+  templateActions(template: ChecklistTemplate): CardAction[] {
+    return [
+      {
+        icon: 'pi pi-eye',
+        ariaLabel: this.t.instant('action.view'),
+        onClick: () => this.viewTemplate(template),
+      },
+      {
+        icon: 'pi pi-pencil',
+        ariaLabel: this.t.instant('action.edit'),
+        onClick: () =>
+          void this.router.navigate(['/library/checklist-templates', template.id, 'edit']),
+      },
+      {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('action.duplicate'),
+        onClick: () => void this.duplicateTemplate(template),
+      },
+      {
+        icon: 'pi pi-trash',
+        ariaLabel: this.t.instant('action.delete'),
+        severity: 'danger',
+        onClick: () => this.confirmDelete(template),
+      },
+    ]
   }
 
   async duplicateTemplate(template: ChecklistTemplate): Promise<void> {

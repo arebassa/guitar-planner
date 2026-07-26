@@ -5,12 +5,13 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { Tag } from 'primeng/tag'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { DifficultyFilterComponent } from '../shared/difficulty-filter.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
 import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
+import { LibraryRowCardComponent } from '../shared/library-row-card.component'
+import type { CardAction, MetaChip } from '../shared/library-card.model'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
 
@@ -48,11 +49,11 @@ const QUALITY_GROUPS = [
     Button,
     Toast,
     ConfirmDialog,
-    Tag,
     LibraryIndexShellComponent,
     DifficultyFilterComponent,
     FilterSectionComponent,
     LibraryGridCardComponent,
+    LibraryRowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -288,38 +289,6 @@ const QUALITY_GROUPS = [
         flex-direction: column;
         gap: 8px;
       }
-      .chord-row {
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius);
-        background: var(--surface-card);
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 16px;
-      }
-      .chord-row__name {
-        flex: 1;
-        font-weight: 600;
-        font-size: var(--text-base);
-        color: var(--text-color);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        min-width: 0;
-      }
-      .chord-row__meta {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-shrink: 0;
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-      }
-      .chord-row__actions {
-        display: flex;
-        gap: 2px;
-        flex-shrink: 0;
-      }
       .chord-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -351,9 +320,6 @@ const QUALITY_GROUPS = [
           width: 100%;
           position: static;
           height: auto;
-        }
-        .chord-row__meta {
-          display: none;
         }
         .main-area {
           padding: 16px;
@@ -488,53 +454,12 @@ const QUALITY_GROUPS = [
           <!-- List mode (card rows) -->
           <div class="chord-list">
             @for (chord of filteredChords(); track chord.id) {
-              <div class="chord-row">
-                <span class="chord-row__name">{{ chord.name }}</span>
-                <div class="chord-row__meta">
-                  @if (chord.root) {
-                    <p-tag [value]="chord.root" severity="secondary" />
-                  }
-                  @if (chord.quality && chord.quality !== 'major') {
-                    <p-tag [value]="chord.quality" severity="secondary" />
-                  }
-                  @if (chord.difficulty) {
-                    <span>{{ stars(chord.difficulty) }}</span>
-                  }
-                  @for (tag of chord.tags; track tag) {
-                    <p-tag [value]="tag" severity="contrast" />
-                  }
-                </div>
-                <div class="chord-row__actions">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="viewDetail(chord)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="editChord(chord)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-copy"
-                    [ariaLabel]="'action.duplicate' | translate"
-                    (onClick)="onDuplicate(chord)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(chord)"
-                  />
-                </div>
-              </div>
+              <app-library-row-card
+                [title]="chord.name"
+                [metaChips]="chordMetaChips(chord)"
+                [actions]="chordActions(chord)"
+                (rowClick)="viewDetail(chord)"
+              />
             }
           </div>
         } @else {
@@ -746,6 +671,43 @@ export class LibraryChordsPageComponent implements OnInit {
 
   stars(n: number): string {
     return '★'.repeat(n)
+  }
+
+  chordMetaChips(chord: Chord): MetaChip[] {
+    const chips: MetaChip[] = []
+    if (chord.root) chips.push({ label: chord.root, severity: 'secondary' })
+    if (chord.quality && chord.quality !== 'major') {
+      chips.push({ label: chord.quality, severity: 'secondary' })
+    }
+    if (chord.difficulty) chips.push({ label: this.stars(chord.difficulty) })
+    for (const tag of chord.tags) chips.push({ label: tag, severity: 'contrast' })
+    return chips
+  }
+
+  chordActions(chord: Chord): CardAction[] {
+    return [
+      {
+        icon: 'pi pi-eye',
+        ariaLabel: this.t.instant('action.view'),
+        onClick: () => this.viewDetail(chord),
+      },
+      {
+        icon: 'pi pi-pencil',
+        ariaLabel: this.t.instant('action.edit'),
+        onClick: () => this.editChord(chord),
+      },
+      {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('action.duplicate'),
+        onClick: () => void this.onDuplicate(chord),
+      },
+      {
+        icon: 'pi pi-trash',
+        ariaLabel: this.t.instant('action.delete'),
+        severity: 'danger',
+        onClick: () => this.confirmDelete(chord),
+      },
+    ]
   }
 
   private async loadData(): Promise<void> {
