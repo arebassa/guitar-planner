@@ -5,23 +5,45 @@
 - **Type**: component
 - **Selector**: `app-library-grid-card`
 - **File**: `frontend/src/app/infrastructure/shared/library-grid-card.component.ts`
-- **Used by**: `library-chords-page`, `library-scales-page`, `library-chord-progressions-page`, `library-strumming-patterns-page`, `library-books-page`, `library-fretboard-drills-page`, `library-sweep-drills-page`, `library-degrees-drills-page`, `library-spiderwalk-drills-page`, `library-checklist-templates-page` — the grid-mode card in each page's card grid
+- **Shared types file**: `frontend/src/app/infrastructure/shared/library-card.model.ts` — exports `CardAction` and `MetaChip`, also consumed by `app-library-row-card` (see `specs/ui/library-row-card.spec.md`)
+- **Used by** (grid mode only — list mode is `app-library-row-card`): `library-chords-page`, `library-scales-page`, `library-scale-types-page`, `library-chord-progressions-page`, `library-strumming-patterns-page`, `library-books-page`, `library-fretboard-drills-page`, `library-sweep-drills-page`, `library-degrees-drills-page`, `library-spiderwalk-drills-page`, `library-checklist-templates-page` — 11 pages. `library-scale-types-page` is new to this component as of ADR-0060 (its grid mode previously used bespoke `.type-grid-card` markup, excluded from ADR-0059).
 
 ## Purpose
 
-Componente reutilizable que encapsula por completo la "carcasa" de una tarjeta de grid en las páginas de biblioteca: contenedor (borde, padding, hover), tipografía fija de nombre y meta, y la fila de acciones (visibilidad hover/móvil, separador, `stopPropagation`) — eliminando la deriva de copiar-pegar que hoy produce comportamientos distintos entre páginas con CSS casi idéntico. Nombre y líneas de meta son inputs tipados (no contenido proyectado) porque el encapsulamiento de Angular no garantiza que el CSS del componente hijo alcance contenido proyectado desde el padre; badges/tags/descripciones siguen proyectándose libres porque varían en estructura, no solo en texto. Ver ADR-0059.
+Componente reutilizable que encapsula por completo la "carcasa" de una tarjeta de grid en las páginas de biblioteca: contenedor (borde, altura fija, hover), tipografía fija de nombre/meta, y la fila de acciones (overlay en escritorio, footer en móvil, `stopPropagation`). Desde ADR-0060, **todo** el contenido visual llega como datos tipados — no queda ningún `<ng-content>`: ni el `[badges]`/`[actions]` que este componente tenía hasta ahora, ni el `metaLines: string[]` original. Cada página pasa `title`, `description`, `metaChips` y `actions`; el componente decide íntegramente cómo se ve cada uno. Esto cierra el mismo hueco que dejaba `app-library-row-card` sin resolver: mientras `[actions]` seguía siendo markup libre por página, nada impedía que una página olvidara `severity="secondary"` en un botón — exactamente el bug que apareció en el modo fila. Ver ADR-0059 (diseño original del grid) y ADR-0060 (retrofit al modelo tipado compartido).
+
+## Types (shared with `app-library-row-card`)
+
+```ts
+// frontend/src/app/infrastructure/shared/library-card.model.ts
+export interface CardAction {
+  icon: string // PrimeIcon class, e.g. 'pi pi-eye'
+  ariaLabel: string // already-translated string
+  onClick: () => void
+  severity?: 'secondary' | 'danger' // default 'secondary' when omitted
+  disabled?: boolean // default false
+  tooltip?: string | null // pTooltip content; null/omitted = no tooltip
+}
+
+export interface MetaChip {
+  label: string // already-translated/formatted string
+  severity?: 'secondary' | 'info' | 'contrast' // present = colored p-tag; absent = plain muted text
+}
+```
+
+`app-library-grid-card` does **not** have a `leadingImageUrl` input — no grid-mode consumer shows a leading visual today (only `library-books-page`'s row does); adding unused API surface here would contradict CLAUDE.md's "don't design for hypothetical future requirements" (see ADR-0060).
 
 ## Inputs / Outputs
 
 ```ts
 title = input.required<string>()
-metaLines = input<string[]>([])       // una línea por entrada, en orden
-readonly cardClick = output<void>()   // toda la tarjeta es clicable → "Ver" (ADR-0059)
+description = input<string | null>(null) // NEW — single line under the name, e.g. checklist-templates' truncated description
+metaChips = input<MetaChip[]>([]) // REPLACES metaLines: string[] AND the old [badges] ng-content
+actions = input<CardAction[]>([]) // REPLACES the old [actions] ng-content
+readonly cardClick = output<void>() // unchanged — toda la tarjeta es clicable → "Ver" (ADR-0059)
 ```
 
-`[badges]` proyectado va dentro de un wrapper interno `.library-grid-card__content` (junto a nombre y meta) que ocupa todo el alto disponible de la tarjeta salvo el hueco fijo de acciones — ver "Layout".
-
-Sin más outputs — las acciones individuales se proyectan como botones ya cableados a su propio `(onClick)` por cada página; el componente no necesita saber qué hace cada una, solo evita que su click también dispare `cardClick`.
+`metaChips` entries render as a `p-tag` when `severity` is set (matches what used to be projected `p-tag`/tag-pill content, e.g. chords' tags) or as plain muted text when omitted (matches what used to be plain-text badges, e.g. chords' difficulty stars). One array replaces both the line-based `metaLines` and the freeform `[badges]` slot — every former `metaLines` entry becomes one `MetaChip` with no `severity` (plain text), laid out via `flex-wrap` instead of forced line breaks.
 
 ## State (interno)
 
@@ -36,21 +58,41 @@ div.library-grid-card
   div.library-grid-card__content
     span.library-grid-card__name  {{ title() }}
 
-    @for (line of metaLines(); track $index)
-      span.library-grid-card__meta  {{ line }}
+    @if (description()) {
+      span.library-grid-card__description  {{ description() }}
+    }
 
-    ng-content select="[badges]"
+    @if (metaChips().length > 0) {
+      div.library-grid-card__meta
+        @for (chip of metaChips(); track $index) {
+          @if (chip.severity) {
+            p-tag [value]="chip.label" [severity]="chip.severity"
+          } @else {
+            span.library-grid-card__meta-text  {{ chip.label }}
+          }
+        }
+    }
 
   div.library-grid-card__actions
     (click): $event.stopPropagation()
-    ng-content select="[actions]"
+    @for (action of actions(); track $index) {
+      p-button
+        [text]="true"
+        [severity]="action.severity ?? 'secondary'"
+        [icon]="action.icon"
+        [ariaLabel]="action.ariaLabel"
+        [disabled]="action.disabled ?? false"
+        [pTooltip]="action.tooltip ?? null"
+        (onClick)="action.onClick()"
+    }
 ```
 
 ## Interactions
 
-- **Click en cualquier parte de la tarjeta**: emite `cardClick`. La página consumidora navega a la vista de detalle (mismo destino que su propio botón "Ver" proyectado en `[actions]`) — redundante a propósito, ver ADR-0059.
-- **Click dentro de `.library-grid-card__actions`**: `$event.stopPropagation()` evita que también dispare `cardClick` — el componente lo aplica una sola vez sobre todo el contenedor de acciones, así ninguna página necesita repetir `(click)="$event.stopPropagation()"` en cada botón individual como hacían algunas hoy.
-- Las acciones mismas (`p-button` con `[text]="true"`, `severity="secondary"`, icono, `(onClick)`) las define cada página dentro de `[actions]`; el componente no impone qué botones hay, solo dónde y cómo se muestran. Ver "Consumers" para el conjunto estándar de 4 acciones.
+- **Click en cualquier parte de la tarjeta**: emite `cardClick`. La página consumidora navega a la vista de detalle (mismo destino que su acción "ver" en `actions`) — redundante a propósito, ver ADR-0059. `library-scale-types-page` navega a **editar** en vez de ver (no tiene página de detalle), mismo criterio que su fila (ADR-0060).
+- **Click dentro de `.library-grid-card__actions`**: `$event.stopPropagation()` evita que también dispare `cardClick`.
+- **Cada `action` en `actions()`** se renderiza como un `p-button` cuyo `severity` es siempre `action.severity ?? 'secondary'` — igual que en `app-library-row-card`, ninguna página vuelve a escribir un `<p-button>` a mano en la tarjeta.
+- **`metaChips` con `severity`** se renderizan como `p-tag`; **sin `severity`**, como texto plano secundario — misma regla que en `app-library-row-card`.
 
 ## Layout
 
@@ -58,9 +100,8 @@ div.library-grid-card
 Desktop (≥ 768px) — acciones como overlay, sin reservar espacio:
 ┌─────────────────────────────────┐
 │ Nombre                          │  ← .library-grid-card__name
-│ meta línea 1                    │  ← .library-grid-card__meta (0+)
-│ meta línea 2                    │    .library-grid-card__content
-│ [badges/tags proyectados]       │  ← ng-content select="[badges]"
+│ descripción (si hay)            │  ← .library-grid-card__description
+│ [chip] [chip] texto             │  ← .library-grid-card__meta
 │ · · · · · · · · · · · · · · · · │  ← .library-grid-card__actions, position:absolute
 └─────────────────────────────────┘    bottom:0, opacity:0 hasta :hover
 
@@ -68,7 +109,7 @@ En hover, la fila de acciones se dibuja ENCIMA del contenido (fondo sólido
 var(--surface-card) + border-top), no lo empuja hacia abajo:
 ┌─────────────────────────────────┐
 │ Nombre                          │
-│ meta línea 1                    │
+│ descripción (si hay)            │
 │ ─────────────────────────────── │  ← border-top de .library-grid-card__actions
 │  [👁] [✏️] [⧉] [🗑️]              │  ← overlay opaco, tapa el contenido que quede debajo
 └─────────────────────────────────┘
@@ -76,18 +117,18 @@ var(--surface-card) + border-top), no lo empuja hacia abajo:
 Móvil (< 768px) — acciones siempre visibles, vuelven al flujo normal:
 ┌─────────────────────────────────┐
 │ Nombre                          │
-│ meta línea 1                    │    .library-grid-card__content (flex: 1)
-│ [badges/tags proyectados]       │
+│ descripción (si hay)            │    .library-grid-card__content (flex: 1)
+│ [chip] [chip] texto             │
 │ ─────────────────────────────── │  ← border-top de .library-grid-card__actions
 │  [👁] [✏️] [⧉] [🗑️]              │  ← position: static, opacity: 1 siempre
 └─────────────────────────────────┘
 ```
 
-La tarjeta tiene una **altura fija** (no `min-height`): `160px` en escritorio, `200px` en móvil. Esto es intencional y es la razón de ser del overlay: como las acciones están ocultas hasta hover en escritorio, reservarles espacio en el flujo normal (diseño anterior, `margin-top: auto`) desperdiciaba ese hueco visualmente cuando no había hover, Y hacía que tarjetas con más contenido proyectado (`[badges]`) crecieran más que otras con menos — la tarjeta de "Acordes" (estrellas de dificultad + tags) se veía más alta que la de "Patrones de rasgueo" (1 sola línea de meta), rompiendo la uniformidad que este componente existe para garantizar. Al convertir las acciones en un overlay `position: absolute` en escritorio, dejan de participar en el flujo/alto del flex, así que `.library-grid-card__content` (`flex: 1; min-height: 0; overflow: hidden`) recibe siempre el 100% del alto fijo de la tarjeta para repartir entre nombre/meta/badges — mismo alto en todas las páginas, independientemente de cuánto contenido proyecten. En móvil no hay `:hover`, así que las acciones vuelven a `position: static` (footer real, en flujo) — para que quepan sin tapar contenido permanentemente, la tarjeta crece a `200px` ahí.
+La tarjeta tiene una **altura fija** (no `min-height`): `160px` en escritorio, `200px` en móvil (sin cambios respecto al diseño post-fix de ADR-0059 — el retrofit de ADR-0060 solo cambia de dónde viene el contenido, no la mecánica de layout). Como las acciones están ocultas hasta hover en escritorio, reservarles espacio en el flujo normal desperdiciaba ese hueco visualmente y hacía que tarjetas con más `metaChips` crecieran más que otras con menos, rompiendo la uniformidad que este componente existe para garantizar. Al ser las acciones un overlay `position: absolute`, no participan del flujo/alto del flex, así que `.library-grid-card__content` (`flex: 1; min-height: 0; overflow: hidden`) recibe siempre el 100% del alto fijo de la tarjeta. En móvil no hay `:hover`, así que las acciones vuelven a `position: static` (footer real, en flujo); la tarjeta crece a `200px` ahí para que quepan sin tapar contenido.
 
-Contenido que no cabe en el alto fijo se recorta (`overflow: hidden` en `.library-grid-card__content`); en la práctica, con `160px`/`200px` esto no ha llegado a producirse ni con el caso más denso verificado (`library-checklist-templates-page`: nombre + meta + descripción de 2 líneas + tags).
+Contenido que no cabe en el alto fijo se recorta (`overflow: hidden` en `.library-grid-card__content`); en la práctica, con `160px`/`200px` esto no se ha producido ni con el caso más denso verificado (`library-checklist-templates-page`: nombre + descripción + tags).
 
-La tarjeta en sí no define su propio ancho — vive dentro del contenedor de grid de cada página (`display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;`, valor unificado a 220px — antes variaba 200–220px entre páginas). Ese contenedor de grid es una única regla CSS por página, no se extrae a un componente propio (ver ADR-0059: el umbral para compartir es tener lógica/comportamiento real, no solo una regla de layout).
+La tarjeta en sí no define su propio ancho — vive dentro del contenedor de grid de cada página (`display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;`). Ese contenedor de grid es una única regla CSS por página, no se extrae a un componente propio (ADR-0059).
 
 ## Responsive
 
@@ -97,7 +138,7 @@ La tarjeta en sí no define su propio ancho — vive dentro del contenedor de gr
 | `.library-grid-card__actions`      | Siempre visible (`opacity: 1`), `position: static` — footer real, en flujo normal | Oculto hasta `:hover` (`opacity: 0` → `1`), `position: absolute` — overlay sobre el contenido, no reserva espacio |
 | `.library-grid-card` (borde hover) | Sin cambio — `:hover` no aplica de forma fiable en táctil                         | `border-color: var(--primary-color)` al pasar el ratón                                                            |
 
-768px coincide con el breakpoint `md` de la estrategia responsive de `DESIGN.md`. La tarjeta es más alta en móvil (200px vs 160px) porque ahí las acciones vuelven al flujo normal como footer — necesitan su propio espacio reservado, a diferencia del overlay de escritorio.
+768px coincide con el breakpoint `md` de `DESIGN.md`. `metaChips` permanece visible en ambos breakpoints en el grid (a diferencia de `app-library-row-card`, que oculta `metaChips` en móvil) — el grid ya tiene menos densidad de información por tarjeta que una fila, así que no hace falta recortar más en pantallas pequeñas.
 
 ## Loading state
 
@@ -147,7 +188,22 @@ No aplica — la ausencia de items es responsabilidad de cada página (mensaje v
   white-space: nowrap;
 }
 
+.library-grid-card__description {
+  font-size: var(--text-sm);
+  color: var(--text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .library-grid-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.library-grid-card__meta-text {
   font-size: var(--text-xs);
   color: var(--text-color-secondary);
 }
@@ -183,24 +239,29 @@ No aplica — la ausencia de items es responsabilidad de cada página (mensaje v
 }
 ```
 
-`.library-grid-card__actions` es un overlay `position: absolute` con fondo sólido (`var(--surface-card)`) en escritorio — no reserva alto propio en el flujo, así `.library-grid-card__content` recibe el 100% del alto fijo de la tarjeta y todas las páginas quedan visualmente uniformes sin importar cuánto proyecten en `[badges]`. En móvil vuelve a `position: static` (footer real) porque no hay `:hover` que lo revele bajo demanda.
-
 ## i18n keys
 
 | Key | Spanish |
 | --- | ------- |
 
-Ninguna — el componente no renderiza texto propio, solo `title()`/`metaLines()` (ya strings resueltos por cada página) y contenido proyectado que cada página traduce por su cuenta.
+Ninguna — el componente no renderiza texto propio. `title()`, `description()`, cada `metaChips[].label` y cada `actions[].ariaLabel`/`.tooltip` llegan ya traducidos/formateados desde cada página.
 
 ## Consumers — required changes
 
-Para cada una de las 10 páginas listadas en "Used by": sustituir su propio `div.xxx-grid-card` (o `.chord-card`/`.book-grid-card`/`.template-card`) por `<app-library-grid-card [title]="item.name" [metaLines]="[...]" (cardClick)="viewItem(item)">`, proyectando:
+Para cada una de las 11 páginas: sustituir `[metaLines]` y el contenido proyectado en `[badges]`/`[actions]` por `[description]`, `[metaChips]` y `[actions]` tipados. Eliminar el CSS local que hoy formatea ese contenido proyectado (`.chord-card__diff`, `.chord-tag`, `.template-card__desc`, `.template-tag`, etc.) — ya no hace falta, el componente lo posee todo.
 
-- `[badges]`: lo que cada página ya muestre aparte de nombre/meta — estrellas de dificultad (`chords`), tags (`chords`, `checklist-templates`), descripción recortada (`checklist-templates`), badge de nº de items (`checklist-templates`). Páginas sin nada de esto omiten el slot.
-- `[actions]`: los 4 `p-button` estándar (ver/editar/duplicar/eliminar, mismo orden/iconos en las 10 páginas) — **excepto `library-scales-page`, que omite "duplicar"** (restricción de unicidad `root`+`scaleTypeId` en el backend, ver ADR-0059). `library-chords-page` es la única página cuya tarjeta de grid carece hoy de botón "Ver" explícito (confía solo en el click de la tarjeta) — lo añade por primera vez; el resto de páginas, incluida `library-books-page`, ya lo tienen.
+| Página                                                    | `metaChips` (reemplaza `metaLines`/`[badges]`)                                                                                                       | `description`                                                                                                 | `actions`                                                                                                              | `cardClick` navega a                                            |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `library-chords-page`                                     | `stars(chord.difficulty)` (sin severity, si existe) · cada `tag` de `chord.tags` (contrast)                                                          | —                                                                                                             | ver/editar/duplicar (secondary) · eliminar (danger)                                                                    | `viewDetail(chord)`                                             |
+| `library-strumming-patterns-page`                         | `pattern.timeSignature` (secondary) · `bars + ' ' + label` (sin severity) — antes era una sola `metaLines` combinada, ahora dos chips independientes | —                                                                                                             | ver/editar/duplicar (secondary) · eliminar (danger)                                                                    | `/library/strumming-patterns/:id`                               |
+| `library-books-page`                                      | `bookMeta(book)` (sin severity, si autor/año) · `book.publisher` (sin severity, si existe)                                                           | —                                                                                                             | ver/editar/duplicar (secondary) · eliminar (danger)                                                                    | `viewDetail(book)`                                              |
+| `library-chord-progressions-page`                         | `prog.key` (sin severity, si existe) · `prog.chords.length + ' acordes'` (sin severity)                                                              | —                                                                                                             | ver/editar/duplicar (secondary) · eliminar (danger)                                                                    | `/library/chord-progressions/:id`                               |
+| `library-degrees-drills-page`                             | nombre de escala (secondary) · modo de avance traducido (info) · `sequenceLength + label` (secondary)                                                | —                                                                                                             | ver/editar/duplicar (secondary) · eliminar (danger)                                                                    | `viewDrill(drill)`                                              |
+| `library-fretboard-drills-page`                           | `fretRangeLabel(drill)` (secondary) · modo de timer traducido (info)                                                                                 | —                                                                                                             | ver/editar/duplicar (secondary) · eliminar (danger)                                                                    | `viewDrill(drill)`                                              |
+| `library-sweep-drills-page`                               | `fretRangeLabel(drill)` (secondary) · modo de timer traducido (info) · `stringsLabel(drill)` (secondary)                                             | —                                                                                                             | ver/editar/duplicar (secondary) · eliminar (danger)                                                                    | `viewDrill(drill)`                                              |
+| `library-spiderwalk-drills-page`                          | `fretRangeLabel(drill)` (secondary) · `stepCountLabel(drill)` (secondary)                                                                            | —                                                                                                             | ver/editar/duplicar (secondary) · eliminar (danger)                                                                    | `viewDrill(drill)`                                              |
+| `library-checklist-templates-page`                        | `item_count` traducido (sin severity) · cada `tag` de `template.tags` (secondary)                                                                    | `stripHtml(template.description)` (si existe) — antes proyectado en `[badges]` como `<p>`, ahora input tipado | ver/editar/duplicar (secondary) · eliminar (danger)                                                                    | `viewTemplate(template)`                                        |
+| `library-scales-page`                                     | `scale.scaleType.name` (secondary) · `fingerings.length + label` (sin severity)                                                                      | —                                                                                                             | ver/editar (secondary) · eliminar (danger) — **sin duplicar** (ADR-0059)                                               | `/library/scales/:id`                                           |
+| `library-scale-types-page` **(nuevo en este componente)** | por cada intervalo en `intervalLabels(st.intervals)`: primero severity `contrast`, resto `secondary` · `notes_label` traducido (sin severity)        | —                                                                                                             | editar (secondary) · eliminar (danger, `disabled: st.scaleCount > 0`, `tooltip` si aplica) — **sin ver, sin duplicar** | `/library/scale-types/:id/edit` — **navega a editar, no a ver** |
 
-Eliminar de cada página: su propio `.xxx-grid-card`/`.xxx-grid-card__name`/`.xxx-grid-card__meta`/`.xxx-grid-card__actions` CSS local (sustituido por el componente), y cualquier `(click)="$event.stopPropagation()"` que pusieran manualmente en botones individuales (el componente lo aplica una vez sobre todo el contenedor de acciones).
-
-`library-chords-page` y `library-books-page` pierden su `(click)="viewDetail(chord)"` en el `<div class="chord-card">`/`<div class="book-grid-card">` original — ahora vive en `(cardClick)` del componente compartido, mismo destino de navegación. Las 8 páginas restantes ganan este comportamiento por primera vez (antes solo el botón "Ver" navegaba).
-
-El modo **lista** (no grid) de cada página queda fuera de este cambio — sigue con su propio markup de fila, sin tocar (ver ADR-0059, alcance limitado al modo grid, que es el que motivó la petición original).
+`library-scale-types-page` sustituye por completo su `.type-grid-card` bespoke (nunca migrada en ADR-0059) por `app-library-grid-card`, con el mismo criterio de excepción que su fila (ADR-0060): sin acción "ver" ni "duplicar", `cardClick` navega a editar.
