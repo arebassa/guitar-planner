@@ -194,6 +194,20 @@ export interface TestPractice {
   id: string
 }
 
+/** Sets a Practice's `scheduledDate`/`label` (e.g. so it shows up in
+ *  "today's" list) — mirrors calendar-page.component.ts's own scheduling
+ *  call, `PATCH /practices/:id`. */
+export async function updatePracticeSchedule(
+  id: string,
+  scheduledDate: string | null,
+  label: string | null = null,
+): Promise<TestPractice> {
+  return api<TestPractice>(`/practices/${id}`, {
+    method: 'PATCH',
+    body: { scheduledDate, label },
+  })
+}
+
 export async function generatePractice(templateId: string): Promise<TestPractice> {
   const practices = await api<TestPractice[]>(`/templates/${templateId}/practices?count=1`, {
     method: 'POST',

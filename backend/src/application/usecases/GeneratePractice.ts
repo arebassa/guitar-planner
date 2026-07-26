@@ -184,6 +184,7 @@ export class GeneratePractice {
         type: 'normal',
         totalDurationMinutes: template.totalDurationMinutes,
         regeneratedFromId: regeneratedFromId ?? null,
+        snapshotTemplateName: template.name,
         plannedExercises: sorted,
       })
       practices.push(practice)

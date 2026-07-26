@@ -66,6 +66,7 @@ export interface CreatePracticeData {
   type: string
   totalDurationMinutes: number
   regeneratedFromId?: string | null
+  snapshotTemplateName?: string | null
   plannedExercises: CreatePlannedExerciseData[]
 }
 

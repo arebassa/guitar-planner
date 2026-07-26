@@ -57,6 +57,7 @@ export interface Practice {
   regeneratedFromId: string | null
   scheduledDate: string | null
   label: string | null
+  snapshotTemplateName: string | null
   startedAt: string | null
   completedAt: string | null
   isOutdated?: boolean

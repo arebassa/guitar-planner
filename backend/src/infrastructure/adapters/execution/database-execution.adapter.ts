@@ -191,6 +191,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
     regeneratedFromId: string | null
     scheduledDate: Date | null
     label: string | null
+    snapshotTemplateName: string | null
     startedAt: Date | null
     completedAt: Date | null
     createdAt: Date
@@ -242,6 +243,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       regeneratedFromId: row.regeneratedFromId,
       scheduledDate: row.scheduledDate,
       label: row.label,
+      snapshotTemplateName: row.snapshotTemplateName,
       startedAt: row.startedAt,
       completedAt: row.completedAt,
       createdAt: row.createdAt,

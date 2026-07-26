@@ -56,6 +56,7 @@ const basePractice: Practice = {
   regeneratedFromId: null,
   scheduledDate: null,
   label: null,
+  snapshotTemplateName: 'Rutina',
   startedAt: null,
   completedAt: null,
   createdAt: new Date(),
@@ -186,6 +187,18 @@ describe('GeneratePractice', () => {
     const uc = new GeneratePractice(makeTemplateRepo(), practiceRepo, makeScoring())
     await uc.execute('tmpl-1', 3)
     expect(practiceRepo.create).toHaveBeenCalledTimes(3)
+  })
+
+  // ── Practice.snapshotTemplateName (ADR-0057) ─────────────────────────
+  it('captures the template name as snapshotTemplateName at generation time', async () => {
+    const template = { ...baseTemplate, name: 'Rutina de técnica' }
+    const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(template) })
+    const practiceRepo = makePracticeRepo()
+    const uc = new GeneratePractice(tmplRepo, practiceRepo, makeScoring())
+    await uc.execute('tmpl-1', 1)
+
+    const created = (practiceRepo.create as ReturnType<typeof vi.fn>).mock.calls[0][0]
+    expect(created.snapshotTemplateName).toBe('Rutina de técnica')
   })
 
   // ── Pinned block (ADR-0035) ──────────────────────────────────────────
