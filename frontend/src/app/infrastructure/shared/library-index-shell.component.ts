@@ -72,18 +72,6 @@ export type LibraryIndexViewMode = 'list' | 'grid'
         flex-direction: column;
         gap: 8px;
       }
-      .library-index-shell .filter-section {
-        margin-bottom: 20px;
-      }
-      .library-index-shell .filter-section-title {
-        display: block;
-        font-size: var(--text-xs);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--text-color-secondary);
-        margin-bottom: 8px;
-      }
       .library-index-shell__clear-btn {
         display: block;
         width: 100%;

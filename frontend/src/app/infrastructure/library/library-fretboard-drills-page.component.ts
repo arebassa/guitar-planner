@@ -7,6 +7,7 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { FretboardDrillService } from '../../application/fretboard-drill.service'
 import type { FretboardDrill } from '../../domain/fretboard-drill'
 
@@ -15,7 +16,15 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
 @Component({
   selector: 'app-library-fretboard-drills-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Tag, Toast, ConfirmDialog, LibraryIndexShellComponent],
+  imports: [
+    TranslatePipe,
+    Button,
+    Tag,
+    Toast,
+    ConfirmDialog,
+    LibraryIndexShellComponent,
+    FilterSectionComponent,
+  ],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
@@ -133,10 +142,12 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
       (create)="router.navigate(['/library/fretboard-drills/new'])"
     >
       <ng-container filters>
-        <div class="filter-section">
-          <span class="filter-section-title">
-            {{ 'library.fretboard_drill.filter.timer_mode' | translate }}
-          </span>
+        <app-filter-section
+          storageNamespace="library.fretboard-drills"
+          sectionKey="timer-mode"
+          labelKey="library.fretboard_drill.filter.timer_mode"
+          [summary]="selectedTimerModes().size || null"
+        >
           <div class="quality-chips">
             @for (mode of timerModes; track mode) {
               <button
@@ -149,7 +160,7 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
       </ng-container>
 
       <ng-container index-content>

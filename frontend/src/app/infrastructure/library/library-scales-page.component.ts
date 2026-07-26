@@ -8,6 +8,7 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { ScaleService } from '../../application/scale.service'
 import { ScaleTypeService } from '../../application/scale-type.service'
 import type { Scale, ScaleTypeWithCount } from '../../domain/scale'
@@ -16,7 +17,16 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
 @Component({
   selector: 'app-library-scales-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Skeleton, Tag, Toast, ConfirmDialog, LibraryIndexShellComponent],
+  imports: [
+    TranslatePipe,
+    Button,
+    Skeleton,
+    Tag,
+    Toast,
+    ConfirmDialog,
+    LibraryIndexShellComponent,
+    FilterSectionComponent,
+  ],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
@@ -33,18 +43,6 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
         align-self: flex-start;
         height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
-      }
-      .filter-section {
-        margin-bottom: 20px;
-      }
-      .filter-section-title {
-        display: block;
-        font-size: var(--text-xs);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--text-color-secondary);
-        margin-bottom: 8px;
       }
       .clear-btn {
         display: block;
@@ -258,8 +256,12 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
       (create)="router.navigate(['/library/scales/new'])"
     >
       <div filters>
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'library.scale.filter_root' | translate }}</span>
+        <app-filter-section
+          storageNamespace="library.scales"
+          sectionKey="root"
+          labelKey="library.scale.filter_root"
+          [summary]="selectedRoots().size || null"
+        >
           <div class="chip-group">
             @for (root of allRoots; track root) {
               <button
@@ -272,10 +274,14 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
 
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'library.scale.filter_type' | translate }}</span>
+        <app-filter-section
+          storageNamespace="library.scales"
+          sectionKey="type"
+          labelKey="library.scale.filter_type"
+          [summary]="selectedTypeIds().size || null"
+        >
           @if (typesLoading()) {
             <p-skeleton height="80px" styleClass="w-full" />
           } @else {
@@ -292,7 +298,7 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
               }
             </div>
           }
-        </div>
+        </app-filter-section>
       </div>
 
       <ng-container index-content>

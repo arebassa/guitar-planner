@@ -18,12 +18,10 @@ import { ExerciseListComponent } from './exercise-list.component'
 import { ExerciseDetailComponent } from './exercise-detail.component'
 import { ExerciseTypeSelectDialogComponent } from './exercise-type-select-dialog.component'
 import { CategoryFilterNodeComponent } from './category-filter-node.component'
-import { FilterSectionHeaderComponent } from './filter-section-header.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { DifficultyFilterComponent } from '../shared/difficulty-filter.component'
 import type { Exercise, ManualPriority } from '../../domain/exercise'
 import type { CategoryTreeNode } from '../../domain/category'
-
-const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
 
 @Component({
   selector: 'app-exercises-page',
@@ -43,7 +41,7 @@ const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
     ExerciseDetailComponent,
     ExerciseTypeSelectDialogComponent,
     CategoryFilterNodeComponent,
-    FilterSectionHeaderComponent,
+    FilterSectionComponent,
     DifficultyFilterComponent,
   ],
   providers: [ConfirmationService, MessageService],
@@ -65,7 +63,7 @@ const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
         overflow-y: auto;
       }
 
-      .filter-section {
+      .clear-filters-row {
         margin-bottom: 20px;
       }
 
@@ -235,118 +233,108 @@ const COLLAPSED_FILTER_SECTIONS_KEY = 'exercises.collapsedFilterSections'
 
     <div class="exercises-layout">
       <aside class="filter-panel">
-        <div class="filter-section">
+        <div class="clear-filters-row">
           <button class="clear-link" [class.active]="hasActiveFilters()" (click)="clearFilters()">
             {{ 'exercise.filter.clear' | translate }}
           </button>
         </div>
 
-        <div class="filter-section">
-          <app-filter-section-header
-            [label]="categoriesSectionLabel()"
-            [collapsed]="collapsedSections().has('categories')"
-            (toggled)="onToggleSection('categories')"
-          />
-          @if (!collapsedSections().has('categories')) {
-            <div class="category-filter-tree">
-              @for (node of categoryTree(); track node.id) {
-                <app-category-filter-node
-                  [node]="node"
-                  [expanded]="categoryExpanded()"
-                  [selectedId]="selectedCategoryId()"
-                  [depth]="0"
-                  (toggleExpand)="onCategoryToggleExpand($event)"
-                  (selectCategory)="selectedCategoryId.set($event)"
-                />
-              }
-            </div>
-          }
-        </div>
+        <app-filter-section
+          storageNamespace="exercises"
+          sectionKey="categories"
+          labelKey="exercise.filter.categories"
+          [summary]="selectedCategoryName()"
+        >
+          <div class="category-filter-tree">
+            @for (node of categoryTree(); track node.id) {
+              <app-category-filter-node
+                [node]="node"
+                [expanded]="categoryExpanded()"
+                [selectedId]="selectedCategoryId()"
+                [depth]="0"
+                (toggleExpand)="onCategoryToggleExpand($event)"
+                (selectCategory)="selectedCategoryId.set($event)"
+              />
+            }
+          </div>
+        </app-filter-section>
 
-        <div class="filter-section">
-          <app-filter-section-header
-            [label]="difficultySectionLabel()"
-            [collapsed]="collapsedSections().has('difficulty')"
-            (toggled)="onToggleSection('difficulty')"
+        <app-filter-section
+          storageNamespace="exercises"
+          sectionKey="difficulty"
+          labelKey="filter.difficulty"
+          [summary]="selectedDifficulties().size || null"
+        >
+          <app-difficulty-filter
+            [selectedDifficulties]="selectedDifficulties()"
+            (difficultyToggled)="onDifficultyToggle($event)"
           />
-          @if (!collapsedSections().has('difficulty')) {
-            <app-difficulty-filter
-              [selectedDifficulties]="selectedDifficulties()"
-              (difficultyToggled)="onDifficultyToggle($event)"
-            />
-          }
-        </div>
+        </app-filter-section>
 
-        <div class="filter-section">
-          <app-filter-section-header
-            [label]="typeSectionLabel()"
-            [collapsed]="collapsedSections().has('type')"
-            (toggled)="onToggleSection('type')"
-          />
-          @if (!collapsedSections().has('type')) {
-            <div class="filter-chips">
-              @for (t of exerciseTypes; track t.value) {
-                <button
-                  type="button"
-                  class="filter-chip filter-chip--icon"
-                  [class.filter-chip--active]="selectedTypes().has(t.value)"
-                  (click)="onTypeToggle(t.value)"
-                  [pTooltip]="t.labelKey | translate"
-                  tooltipPosition="right"
-                  [attr.aria-label]="t.labelKey | translate"
-                >
-                  <i [class]="'pi ' + t.icon"></i>
-                </button>
-              }
-            </div>
-          }
-        </div>
+        <app-filter-section
+          storageNamespace="exercises"
+          sectionKey="type"
+          labelKey="exercise.filter.type"
+          [summary]="selectedTypes().size || null"
+        >
+          <div class="filter-chips">
+            @for (t of exerciseTypes; track t.value) {
+              <button
+                type="button"
+                class="filter-chip filter-chip--icon"
+                [class.filter-chip--active]="selectedTypes().has(t.value)"
+                (click)="onTypeToggle(t.value)"
+                [pTooltip]="t.labelKey | translate"
+                tooltipPosition="right"
+                [attr.aria-label]="t.labelKey | translate"
+              >
+                <i [class]="'pi ' + t.icon"></i>
+              </button>
+            }
+          </div>
+        </app-filter-section>
 
-        <div class="filter-section">
-          <app-filter-section-header
-            [label]="prioritySectionLabel()"
-            [collapsed]="collapsedSections().has('priority')"
-            (toggled)="onToggleSection('priority')"
-          />
-          @if (!collapsedSections().has('priority')) {
-            <div class="filter-chips">
-              @for (p of priorityOptions; track p.labelKey) {
-                <button
-                  type="button"
-                  class="filter-chip"
-                  [class.filter-chip--active]="selectedPriorities().has(p.value)"
-                  (click)="onPriorityToggle(p.value)"
-                >
-                  {{ p.chipLabel }}
-                </button>
-              }
-            </div>
-          }
-        </div>
+        <app-filter-section
+          storageNamespace="exercises"
+          sectionKey="priority"
+          labelKey="exercise.filter.priority"
+          [summary]="selectedPriorities().size || null"
+        >
+          <div class="filter-chips">
+            @for (p of priorityOptions; track p.labelKey) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.filter-chip--active]="selectedPriorities().has(p.value)"
+                (click)="onPriorityToggle(p.value)"
+              >
+                {{ p.chipLabel }}
+              </button>
+            }
+          </div>
+        </app-filter-section>
 
-        <div class="filter-section">
-          <app-filter-section-header
-            [label]="intensitySectionLabel()"
-            [collapsed]="collapsedSections().has('intensity')"
-            (toggled)="onToggleSection('intensity')"
-          />
-          @if (!collapsedSections().has('intensity')) {
-            <div class="filter-chips">
-              @for (v of intensityValues; track v) {
-                <button
-                  type="button"
-                  class="filter-chip"
-                  [class.filter-chip--active]="selectedIntensities().has(v)"
-                  (click)="onIntensityToggle(v)"
-                  [pTooltip]="'exercise.physical_intensity.' + v | translate"
-                  tooltipPosition="right"
-                >
-                  {{ v }}
-                </button>
-              }
-            </div>
-          }
-        </div>
+        <app-filter-section
+          storageNamespace="exercises"
+          sectionKey="intensity"
+          labelKey="exercise.filter.intensity"
+          [summary]="selectedIntensities().size || null"
+        >
+          <div class="filter-chips">
+            @for (v of intensityValues; track v) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.filter-chip--active]="selectedIntensities().has(v)"
+                (click)="onIntensityToggle(v)"
+                [pTooltip]="'exercise.physical_intensity.' + v | translate"
+                tooltipPosition="right"
+              >
+                {{ v }}
+              </button>
+            }
+          </div>
+        </app-filter-section>
 
         <div class="filter-divider"></div>
 
@@ -441,9 +429,6 @@ export class ExercisesPageComponent implements OnInit {
   readonly categoryTree = signal<CategoryTreeNode[]>([])
   readonly selectedCategoryId = signal<string | null>(null)
   readonly categoryExpanded = signal<Set<string>>(new Set())
-  readonly collapsedSections = signal<Set<string>>(
-    new Set(JSON.parse(localStorage.getItem(COLLAPSED_FILTER_SECTIONS_KEY) ?? '[]')),
-  )
   readonly selectedDifficulties = signal<Set<number>>(new Set())
   readonly selectedTypes = signal<Set<string>>(new Set())
   readonly selectedPriorities = signal<Set<ManualPriority | null>>(new Set())
@@ -514,33 +499,6 @@ export class ExercisesPageComponent implements OnInit {
     }
     return find(this.categoryTree())
   })
-
-  readonly categoriesSectionLabel = computed<string>(() => {
-    const name = this.selectedCategoryName()
-    return this.collapsedSections().has('categories') && name
-      ? this.t.instant('exercise.filter.categories_with_selection', { name })
-      : this.t.instant('exercise.filter.categories')
-  })
-
-  readonly difficultySectionLabel = computed<string>(() =>
-    this.countSectionLabel('difficulty', 'filter.difficulty', this.selectedDifficulties().size),
-  )
-
-  readonly typeSectionLabel = computed<string>(() =>
-    this.countSectionLabel('type', 'exercise.filter.type', this.selectedTypes().size),
-  )
-
-  readonly prioritySectionLabel = computed<string>(() =>
-    this.countSectionLabel('priority', 'exercise.filter.priority', this.selectedPriorities().size),
-  )
-
-  readonly intensitySectionLabel = computed<string>(() =>
-    this.countSectionLabel(
-      'intensity',
-      'exercise.filter.intensity',
-      this.selectedIntensities().size,
-    ),
-  )
 
   readonly filteredExercises = computed<Exercise[]>(() => {
     const q = this.searchQuery().trim().toLowerCase()
@@ -655,13 +613,6 @@ export class ExercisesPageComponent implements OnInit {
     this.categoryExpanded.set(next)
   }
 
-  onToggleSection(key: string): void {
-    const next = new Set(this.collapsedSections())
-    next.has(key) ? next.delete(key) : next.add(key)
-    this.collapsedSections.set(next)
-    localStorage.setItem(COLLAPSED_FILTER_SECTIONS_KEY, JSON.stringify([...next]))
-  }
-
   onDifficultyToggle(d: number): void {
     const next = new Set(this.selectedDifficulties())
     next.has(d) ? next.delete(d) : next.add(d)
@@ -696,15 +647,6 @@ export class ExercisesPageComponent implements OnInit {
     this.showArchived.set(false)
     this.showFavorites.set(false)
     this.searchQuery.set('')
-  }
-
-  private countSectionLabel(sectionKey: string, baseKey: string, count: number): string {
-    return this.collapsedSections().has(sectionKey) && count > 0
-      ? this.t.instant('exercise.filter.section_with_count', {
-          label: this.t.instant(baseKey),
-          count,
-        })
-      : this.t.instant(baseKey)
   }
 
   private async load(): Promise<void> {

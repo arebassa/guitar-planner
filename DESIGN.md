@@ -330,6 +330,25 @@ All two-column pages (exercise library, strumming patterns, categories) use the 
 
 The panel blends into the page background with no card, no shadow, and — on desktop — no border at all; spacing alone separates it from the main content.
 
+**Every section is collapsible**, via the shared `app-filter-section` component (`frontend/src/app/infrastructure/shared/filter-section.component.ts`) — see ADR-0058. Each filter section wraps its content in one:
+
+```html
+<app-filter-section
+  storageNamespace="library.chords"
+  sectionKey="root"
+  labelKey="library.chord.filter.root"
+  [summary]="selectedRoots().size || null"
+>
+  <!-- the section's own filter controls: chip group, tree, buckets... -->
+</app-filter-section>
+```
+
+- `storageNamespace` — page-scoped prefix (e.g. `"library.chords"`, `"exercises"`, `"templates"`); `sectionKey` — the section's identifier within that page (e.g. `"root"`, `"difficulty"`). Together they form the `localStorage` key the component persists its own collapsed/expanded state under — fully self-contained, no parent-owned collapsed-sections signal.
+- `summary` — a count (`selectedRoots().size`) or a name (a selected category's name), shown as `"Label (summary)"` when collapsed — the label renders via `| translate`, the `(summary)` part is plain parenthesized text (locale-agnostic punctuation, nothing to translate). `null`/`undefined`/`0` → no summary, just the bare label.
+- Collapse/expand is per-section, per-page; it does not sync across pages, and every section starts expanded until the user collapses it once.
+- The filter _controls_ projected inside stay page-specific — `app-filter-section` only owns the collapse chrome, not the filter's own values/logic. The one exception is `DifficultyFilterComponent`, already shared because the difficulty filter is genuinely identical everywhere.
+- `exercise-picker-dialog`'s filter panel is the one exception to this convention — it uses a single whole-panel show/hide toggle instead, suited to its dialog/mobile-drawer context.
+
 ---
 
 ### Exercise library

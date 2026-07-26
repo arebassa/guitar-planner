@@ -7,6 +7,7 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { MessageService, ConfirmationService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { DegreesDrillService } from '../../application/degrees-drill.service'
 import { ScaleService } from '../../application/scale.service'
 import type { DegreesDrill, AdvanceMode } from '../../domain/degrees-drill'
@@ -15,7 +16,15 @@ import type { Scale } from '../../domain/scale'
 @Component({
   selector: 'app-library-degrees-drills-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Tag, Toast, ConfirmDialog, LibraryIndexShellComponent],
+  imports: [
+    TranslatePipe,
+    Button,
+    Tag,
+    Toast,
+    ConfirmDialog,
+    LibraryIndexShellComponent,
+    FilterSectionComponent,
+  ],
   providers: [MessageService, ConfirmationService],
   styles: [
     `
@@ -124,10 +133,12 @@ import type { Scale } from '../../domain/scale'
       (create)="router.navigate(['/library/degrees-drills/new'])"
     >
       <ng-container filters>
-        <div class="filter-section">
-          <span class="filter-section-title">{{
-            'library.degrees_drill.filter.advance_mode' | translate
-          }}</span>
+        <app-filter-section
+          storageNamespace="library.degrees-drills"
+          sectionKey="advance-mode"
+          labelKey="library.degrees_drill.filter.advance_mode"
+          [summary]="selectedAdvanceModes().size || null"
+        >
           <div class="quality-chips">
             @for (mode of advanceModeFilters; track mode) {
               <button
@@ -140,7 +151,7 @@ import type { Scale } from '../../domain/scale'
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
       </ng-container>
 
       <ng-container index-content>

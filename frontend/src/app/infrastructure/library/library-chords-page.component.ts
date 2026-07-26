@@ -9,6 +9,7 @@ import { Tag } from 'primeng/tag'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { DifficultyFilterComponent } from '../shared/difficulty-filter.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
 
@@ -49,6 +50,7 @@ const QUALITY_GROUPS = [
     Tag,
     LibraryIndexShellComponent,
     DifficultyFilterComponent,
+    FilterSectionComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -66,18 +68,6 @@ const QUALITY_GROUPS = [
         align-self: flex-start;
         height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
-      }
-      .filter-section {
-        margin-bottom: 20px;
-      }
-      .filter-section-title {
-        display: block;
-        font-size: var(--text-xs);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--text-color-secondary);
-        margin-bottom: 8px;
       }
       .filter-group-label {
         display: block;
@@ -439,9 +429,12 @@ const QUALITY_GROUPS = [
       (create)="router.navigate(['/library/chords/new'])"
     >
       <div filters>
-        <!-- Root filter -->
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'library.chord.filter.root' | translate }}</span>
+        <app-filter-section
+          storageNamespace="library.chords"
+          sectionKey="root"
+          labelKey="library.chord.filter.root"
+          [summary]="selectedRoots().size || null"
+        >
           <div class="root-filter">
             <div class="root-modifier-col">
               @for (mod of rootModifiers; track mod.value) {
@@ -468,11 +461,14 @@ const QUALITY_GROUPS = [
               }
             </div>
           </div>
-        </div>
+        </app-filter-section>
 
-        <!-- Quality filter -->
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'library.chord.filter.quality' | translate }}</span>
+        <app-filter-section
+          storageNamespace="library.chords"
+          sectionKey="quality"
+          labelKey="library.chord.filter.quality"
+          [summary]="selectedQualities().size || null"
+        >
           @for (group of qualityGroups; track group.key) {
             <span class="filter-group-label">{{ group.labelKey | translate }}</span>
             <div class="quality-chips">
@@ -488,21 +484,27 @@ const QUALITY_GROUPS = [
               }
             </div>
           }
-        </div>
+        </app-filter-section>
 
-        <!-- Difficulty filter -->
-        <div class="filter-section">
-          <span class="filter-section-title">{{ 'filter.difficulty' | translate }}</span>
+        <app-filter-section
+          storageNamespace="library.chords"
+          sectionKey="difficulty"
+          labelKey="filter.difficulty"
+          [summary]="selectedDifficulties().size || null"
+        >
           <app-difficulty-filter
             [selectedDifficulties]="selectedDifficulties()"
             (difficultyToggled)="toggleDifficulty($event)"
           />
-        </div>
+        </app-filter-section>
 
-        <!-- Tags filter -->
         @if (allTags().length > 0) {
-          <div class="filter-section">
-            <span class="filter-section-title">{{ 'library.chord.filter.tags' | translate }}</span>
+          <app-filter-section
+            storageNamespace="library.chords"
+            sectionKey="tags"
+            labelKey="library.chord.filter.tags"
+            [summary]="selectedTags().size || null"
+          >
             <div class="tag-chips">
               @for (tag of allTags(); track tag) {
                 <button
@@ -515,7 +517,7 @@ const QUALITY_GROUPS = [
                 </button>
               }
             </div>
-          </div>
+          </app-filter-section>
         }
       </div>
 

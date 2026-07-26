@@ -8,6 +8,7 @@ import { Tag } from 'primeng/tag'
 import { Toast } from 'primeng/toast'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { ChecklistTemplateService } from '../../application/checklist-template.service'
 import type { ChecklistTemplate } from '../../domain/checklist-template'
 
@@ -22,6 +23,7 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
     Tag,
     Toast,
     LibraryIndexShellComponent,
+    FilterSectionComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -40,20 +42,6 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         align-self: flex-start;
         height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
-      }
-
-      .filter-section {
-        margin-bottom: 20px;
-      }
-
-      .filter-section-title {
-        display: block;
-        font-size: var(--text-xs);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--text-color-secondary);
-        margin-bottom: 8px;
       }
 
       .clear-btn {
@@ -365,10 +353,12 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
     >
       <div filters>
         @if (allTags().length > 0) {
-          <div class="filter-section">
-            <span class="filter-section-title">
-              {{ 'library.checklist_template.filter.tags' | translate }}
-            </span>
+          <app-filter-section
+            storageNamespace="library.checklist-templates"
+            sectionKey="tags"
+            labelKey="library.checklist_template.filter.tags"
+            [summary]="selectedTags().size || null"
+          >
             <div class="tag-chips">
               @for (tag of allTags(); track tag) {
                 <button
@@ -381,7 +371,7 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
                 </button>
               }
             </div>
-          </div>
+          </app-filter-section>
         }
       </div>
 
