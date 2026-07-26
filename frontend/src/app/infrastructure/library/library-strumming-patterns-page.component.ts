@@ -8,6 +8,7 @@ import { Tag } from 'primeng/tag'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
+import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 
@@ -22,6 +23,7 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
     Tag,
     LibraryIndexShellComponent,
     FilterSectionComponent,
+    LibraryGridCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -201,54 +203,8 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
 
       .pattern-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
         gap: 12px;
-      }
-
-      .pattern-grid-card {
-        display: flex;
-        flex-direction: column;
-        padding: 16px 16px 8px;
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius);
-        background: var(--surface-card);
-        cursor: default;
-        transition: border-color 0.15s;
-        min-height: 110px;
-      }
-
-      .pattern-grid-card:hover {
-        border-color: var(--primary-color);
-      }
-
-      .pattern-grid-card__name {
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--primary-color);
-        line-height: 1.2;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .pattern-grid-card__meta {
-        font-size: var(--text-xs);
-        color: var(--text-color-secondary);
-        margin-top: 4px;
-      }
-
-      .pattern-grid-card__actions {
-        display: flex;
-        gap: 2px;
-        margin-top: auto;
-        padding-top: 8px;
-        border-top: 1px solid var(--surface-border);
-        opacity: 0;
-        transition: opacity 0.15s;
-      }
-
-      .pattern-grid-card:hover .pattern-grid-card__actions {
-        opacity: 1;
       }
 
       @media (max-width: 767px) {
@@ -416,43 +372,50 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         } @else {
           <div class="pattern-grid">
             @for (pattern of filteredPatterns(); track pattern.id) {
-              <div class="pattern-grid-card">
-                <span class="pattern-grid-card__name">{{ pattern.name }}</span>
-                <span class="pattern-grid-card__meta">
-                  {{ pattern.timeSignature }} · {{ pattern.bars }}
-                  {{ 'library.strumming_pattern.col.bars' | translate }}
-                </span>
-                <div class="pattern-grid-card__actions" (click)="$event.stopPropagation()">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="router.navigate(['/library/strumming-patterns', pattern.id])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-copy"
-                    [ariaLabel]="'action.duplicate' | translate"
-                    (onClick)="onDuplicate(pattern)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(pattern)"
-                  />
-                </div>
-              </div>
+              <app-library-grid-card
+                [title]="pattern.name"
+                [metaLines]="[
+                  pattern.timeSignature +
+                    ' · ' +
+                    pattern.bars +
+                    ' ' +
+                    ('library.strumming_pattern.col.bars' | translate),
+                ]"
+                (cardClick)="router.navigate(['/library/strumming-patterns', pattern.id])"
+              >
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-eye"
+                  [ariaLabel]="'action.view' | translate"
+                  (onClick)="router.navigate(['/library/strumming-patterns', pattern.id])"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-pencil"
+                  [ariaLabel]="'action.edit' | translate"
+                  (onClick)="router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-copy"
+                  [ariaLabel]="'action.duplicate' | translate"
+                  (onClick)="onDuplicate(pattern)"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="danger"
+                  icon="pi pi-trash"
+                  [ariaLabel]="'action.delete' | translate"
+                  (onClick)="confirmDelete(pattern)"
+                />
+              </app-library-grid-card>
             }
           </div>
         }

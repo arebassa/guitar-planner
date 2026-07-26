@@ -9,6 +9,7 @@ import { Toast } from 'primeng/toast'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
+import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
 import { ChecklistTemplateService } from '../../application/checklist-template.service'
 import type { ChecklistTemplate } from '../../domain/checklist-template'
 
@@ -24,6 +25,7 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
     Toast,
     LibraryIndexShellComponent,
     FilterSectionComponent,
+    LibraryGridCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -209,51 +211,8 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
 
       .template-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
         gap: 12px;
-      }
-
-      .template-card {
-        display: flex;
-        flex-direction: column;
-        padding: 16px 16px 8px;
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius);
-        background: var(--surface-card);
-        cursor: pointer;
-        transition: border-color 0.15s;
-        min-height: 120px;
-      }
-
-      .template-card:hover {
-        border-color: var(--primary-color);
-      }
-
-      .template-card__header {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 6px;
-      }
-
-      .template-card__name {
-        font-size: var(--text-base);
-        font-weight: 700;
-        color: var(--primary-color);
-        line-height: 1.2;
-        flex: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .template-card__count {
-        font-size: var(--text-xs);
-        color: var(--text-color-secondary);
-        flex-shrink: 0;
-        white-space: nowrap;
       }
 
       .template-card__desc {
@@ -281,20 +240,6 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         background: var(--surface-ground);
         border: 1px solid var(--surface-border);
         color: var(--text-color-secondary);
-      }
-
-      .template-card__actions {
-        display: flex;
-        gap: 2px;
-        margin-top: auto;
-        padding-top: 8px;
-        border-top: 1px solid var(--surface-border);
-        opacity: 0;
-        transition: opacity 0.15s;
-      }
-
-      .template-card:hover .template-card__actions {
-        opacity: 1;
       }
 
       @media (max-width: 767px) {
@@ -435,59 +380,57 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         } @else {
           <div class="template-grid">
             @for (template of filteredTemplates(); track template.id) {
-              <div class="template-card" (click)="viewTemplate(template)">
-                <div class="template-card__header">
-                  <span class="template-card__name">{{ template.name }}</span>
-                  <span class="template-card__count">
-                    {{
-                      'library.checklist_template.item_count'
-                        | translate: { count: template.items.length }
-                    }}
-                  </span>
-                </div>
+              <app-library-grid-card
+                [title]="template.name"
+                [metaLines]="[
+                  'library.checklist_template.item_count'
+                    | translate: { count: template.items.length },
+                ]"
+                (cardClick)="viewTemplate(template)"
+              >
                 @if (template.description) {
-                  <p class="template-card__desc">{{ stripHtml(template.description) }}</p>
+                  <p badges class="template-card__desc">{{ stripHtml(template.description) }}</p>
                 }
                 @if (template.tags.length > 0) {
-                  <div class="template-card__tags">
+                  <div badges class="template-card__tags">
                     @for (tag of template.tags; track tag) {
                       <span class="template-tag">{{ tag }}</span>
                     }
                   </div>
                 }
-                <div class="template-card__actions" (click)="$event.stopPropagation()">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="viewTemplate(template)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="
-                      router.navigate(['/library/checklist-templates', template.id, 'edit'])
-                    "
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-copy"
-                    [ariaLabel]="'action.duplicate' | translate"
-                    (onClick)="duplicateTemplate(template)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(template)"
-                  />
-                </div>
-              </div>
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-eye"
+                  [ariaLabel]="'action.view' | translate"
+                  (onClick)="viewTemplate(template)"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-pencil"
+                  [ariaLabel]="'action.edit' | translate"
+                  (onClick)="router.navigate(['/library/checklist-templates', template.id, 'edit'])"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-copy"
+                  [ariaLabel]="'action.duplicate' | translate"
+                  (onClick)="duplicateTemplate(template)"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="danger"
+                  icon="pi pi-trash"
+                  [ariaLabel]="'action.delete' | translate"
+                  (onClick)="confirmDelete(template)"
+                />
+              </app-library-grid-card>
             }
           </div>
         }
