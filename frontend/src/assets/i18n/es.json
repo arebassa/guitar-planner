@@ -112,8 +112,6 @@
     "filter": {
       "clear": "Limpiar filtros",
       "categories": "Categorías",
-      "categories_with_selection": "Categorías: {{name}}",
-      "section_with_count": "{{label}} ({{count}})",
       "type": "Tipo",
       "priority": "Prioridad",
       "intensity": "Intensidad física",

@@ -7,13 +7,22 @@ import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Tag } from 'primeng/tag'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 
 @Component({
   selector: 'app-library-strumming-patterns-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Toast, ConfirmDialog, Tag, LibraryIndexShellComponent],
+  imports: [
+    TranslatePipe,
+    Button,
+    Toast,
+    ConfirmDialog,
+    Tag,
+    LibraryIndexShellComponent,
+    FilterSectionComponent,
+  ],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
@@ -31,20 +40,6 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         align-self: flex-start;
         height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
-      }
-
-      .filter-section {
-        margin-bottom: 20px;
-      }
-
-      .filter-section-title {
-        display: block;
-        font-size: var(--text-xs);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--text-color-secondary);
-        margin-bottom: 8px;
       }
 
       .filter-chips {
@@ -307,10 +302,12 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
       (create)="router.navigate(['/library/strumming-patterns/new'])"
     >
       <div filters>
-        <div class="filter-section">
-          <span class="filter-section-title">{{
-            'library.strumming_pattern.filter.time_signature' | translate
-          }}</span>
+        <app-filter-section
+          storageNamespace="library.strumming-patterns"
+          sectionKey="time-signature"
+          labelKey="library.strumming_pattern.filter.time_signature"
+          [summary]="selectedTimeSignatures().size || null"
+        >
           <div class="filter-chips">
             @for (ts of timeSignatures; track ts) {
               <button
@@ -323,12 +320,14 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
 
-        <div class="filter-section">
-          <span class="filter-section-title">{{
-            'library.strumming_pattern.filter.subdivision' | translate
-          }}</span>
+        <app-filter-section
+          storageNamespace="library.strumming-patterns"
+          sectionKey="subdivision"
+          labelKey="library.strumming_pattern.filter.subdivision"
+          [summary]="selectedSubdivisions().size || null"
+        >
           <div class="filter-chips">
             @for (sub of subdivisions; track sub.value) {
               <button
@@ -341,12 +340,14 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
 
-        <div class="filter-section">
-          <span class="filter-section-title">{{
-            'library.strumming_pattern.filter.bars' | translate
-          }}</span>
+        <app-filter-section
+          storageNamespace="library.strumming-patterns"
+          sectionKey="bars"
+          labelKey="library.strumming_pattern.filter.bars"
+          [summary]="selectedBars().size || null"
+        >
           <div class="filter-chips">
             @for (b of barsValues; track b) {
               <button
@@ -359,7 +360,7 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
       </div>
 
       <ng-container index-content>

@@ -11,6 +11,7 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { TemplateService } from '../../application/template.service'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { TemplateTableComponent } from './template-table.component'
 import { TemplateListComponent } from './template-list.component'
 import { TemplateDetailComponent } from './template-detail.component'
@@ -47,6 +48,7 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
     Tooltip,
     Toast,
     ConfirmDialog,
+    FilterSectionComponent,
     TemplateTableComponent,
     TemplateListComponent,
     TemplateDetailComponent,
@@ -67,17 +69,8 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
         overflow-y: auto;
         padding: 20px 16px;
       }
-      .filter-section {
+      .clear-filters-row {
         margin-bottom: 20px;
-      }
-      .filter-section-title {
-        display: block;
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: var(--text-color-secondary);
-        margin-bottom: 10px;
       }
       .filter-chips {
         display: flex;
@@ -222,14 +215,18 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
     <div class="templates-layout">
       @if (!selected()) {
         <aside class="filter-panel">
-          <div class="filter-section">
+          <div class="clear-filters-row">
             <button class="clear-link" [class.active]="hasActiveFilters()" (click)="clearFilters()">
               {{ 'template.filter.clear' | translate }}
             </button>
           </div>
 
-          <div class="filter-section">
-            <span class="filter-section-title">{{ 'template.filter.duration' | translate }}</span>
+          <app-filter-section
+            storageNamespace="templates"
+            sectionKey="duration"
+            labelKey="template.filter.duration"
+            [summary]="selectedDurationBuckets().size || null"
+          >
             <div class="filter-chips">
               @for (b of durationBuckets; track b.id) {
                 <button
@@ -242,10 +239,14 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
                 </button>
               }
             </div>
-          </div>
+          </app-filter-section>
 
-          <div class="filter-section">
-            <span class="filter-section-title">{{ 'template.filter.blocks' | translate }}</span>
+          <app-filter-section
+            storageNamespace="templates"
+            sectionKey="blocks"
+            labelKey="template.filter.blocks"
+            [summary]="selectedBlockBuckets().size || null"
+          >
             <div class="filter-chips">
               @for (b of blockBuckets; track b.id) {
                 <button
@@ -258,7 +259,7 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
                 </button>
               }
             </div>
-          </div>
+          </app-filter-section>
 
           <div class="filter-divider"></div>
 

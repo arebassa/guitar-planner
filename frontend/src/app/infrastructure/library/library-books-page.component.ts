@@ -6,6 +6,7 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { BookService } from '../../application/book.service'
 import { CategoryService } from '../../application/category.service'
 import { CategoryFilterNodeComponent } from '../exercises/category-filter-node.component'
@@ -22,6 +23,7 @@ import type { CategoryTreeNode } from '../../domain/category'
     ConfirmDialog,
     CategoryFilterNodeComponent,
     LibraryIndexShellComponent,
+    FilterSectionComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -40,20 +42,6 @@ import type { CategoryTreeNode } from '../../domain/category'
         align-self: flex-start;
         height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
-      }
-
-      .filter-section {
-        margin-bottom: 20px;
-      }
-
-      .filter-section-title {
-        display: block;
-        font-size: var(--text-xs);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: var(--text-color-secondary);
-        margin-bottom: 8px;
       }
 
       .clear-btn {
@@ -302,10 +290,12 @@ import type { CategoryTreeNode } from '../../domain/category'
       (create)="router.navigate(['/library/books/new'])"
     >
       <div filters>
-        <div class="filter-section">
-          <span class="filter-section-title">
-            {{ 'library.book.filter.categories' | translate }}
-          </span>
+        <app-filter-section
+          storageNamespace="library.books"
+          sectionKey="categories"
+          labelKey="library.book.filter.categories"
+          [summary]="selectedCategoryName()"
+        >
           <div class="category-filter-tree">
             @for (node of categoryTree(); track node.id) {
               <app-category-filter-node
@@ -318,7 +308,7 @@ import type { CategoryTreeNode } from '../../domain/category'
               />
             }
           </div>
-        </div>
+        </app-filter-section>
       </div>
 
       <ng-container index-content>
@@ -453,6 +443,11 @@ export class LibraryBooksPageComponent implements OnInit {
   readonly hasActiveFilters = computed(
     () => this.searchQuery().length > 0 || this.selectedCategoryId() !== null,
   )
+
+  readonly selectedCategoryName = computed<string | null>(() => {
+    const id = this.selectedCategoryId()
+    return id ? (this.categoryNameMap().get(id) ?? null) : null
+  })
 
   async ngOnInit(): Promise<void> {
     const [, cats] = await Promise.all([this.load(), this.loadCategories()])

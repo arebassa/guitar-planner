@@ -8,6 +8,7 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { ChordProgressionService } from '../../application/chord-progression.service'
 import { ChordService } from '../../application/chord.service'
 import type { ChordProgression } from '../../domain/chord-progression'
@@ -32,6 +33,7 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
     Toast,
     ConfirmDialog,
     LibraryIndexShellComponent,
+    FilterSectionComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -49,18 +51,6 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
         align-self: flex-start;
         height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
-      }
-      .filter-section {
-        margin-bottom: 20px;
-      }
-      .filter-section-title {
-        display: block;
-        font-size: var(--text-xs);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--text-color-secondary);
-        margin-bottom: 8px;
       }
       .clear-btn {
         display: block;
@@ -273,10 +263,12 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
       (create)="router.navigate(['/library/chord-progressions/new'])"
     >
       <div filters>
-        <div class="filter-section">
-          <span class="filter-section-title">
-            {{ 'library.chord_progression.filter.length' | translate }}
-          </span>
+        <app-filter-section
+          storageNamespace="library.chord-progressions"
+          sectionKey="length"
+          labelKey="library.chord_progression.filter.length"
+          [summary]="selectedLengths().size || null"
+        >
           <div class="length-chips">
             @for (opt of lengthOptions; track opt) {
               <button
@@ -289,7 +281,7 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
       </div>
 
       <ng-container index-content>

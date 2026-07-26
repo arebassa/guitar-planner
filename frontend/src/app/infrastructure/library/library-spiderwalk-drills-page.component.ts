@@ -7,6 +7,7 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { MessageService, ConfirmationService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { SpiderwalkDrillService } from '../../application/spiderwalk-drill.service'
 import {
   fretRangeOf,
@@ -32,7 +33,15 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
 @Component({
   selector: 'app-library-spiderwalk-drills-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Tag, Toast, ConfirmDialog, LibraryIndexShellComponent],
+  imports: [
+    TranslatePipe,
+    Button,
+    Tag,
+    Toast,
+    ConfirmDialog,
+    LibraryIndexShellComponent,
+    FilterSectionComponent,
+  ],
   providers: [MessageService, ConfirmationService],
   styles: [
     `
@@ -141,10 +150,12 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
       (create)="router.navigate(['/library/spiderwalk-drills/new'])"
     >
       <ng-container filters>
-        <div class="filter-section">
-          <span class="filter-section-title">{{
-            'library.spiderwalk_drill.filter.fret_range' | translate
-          }}</span>
+        <app-filter-section
+          storageNamespace="library.spiderwalk-drills"
+          sectionKey="fret-range"
+          labelKey="library.spiderwalk_drill.filter.fret_range"
+          [summary]="selectedFretBuckets().size || null"
+        >
           <div class="quality-chips">
             @for (bucket of fretBucketFilters; track bucket) {
               <button
@@ -157,12 +168,14 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
 
-        <div class="filter-section">
-          <span class="filter-section-title">{{
-            'library.spiderwalk_drill.filter.string_count' | translate
-          }}</span>
+        <app-filter-section
+          storageNamespace="library.spiderwalk-drills"
+          sectionKey="string-count"
+          labelKey="library.spiderwalk_drill.filter.string_count"
+          [summary]="selectedStringBuckets().size || null"
+        >
           <div class="quality-chips">
             @for (bucket of stringBucketFilters; track bucket) {
               <button
@@ -175,7 +188,7 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
       </ng-container>
 
       <ng-container index-content>

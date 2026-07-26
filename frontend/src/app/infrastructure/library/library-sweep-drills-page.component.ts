@@ -7,6 +7,7 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { FilterSectionComponent } from '../shared/filter-section.component'
 import { SweepDrillService } from '../../application/sweep-drill.service'
 import type { SweepDrill } from '../../domain/sweep-drill'
 
@@ -16,7 +17,15 @@ const TIMER_MODES: TimerMode[] = ['countdown', 'free']
 @Component({
   selector: 'app-library-sweep-drills-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Tag, Toast, ConfirmDialog, LibraryIndexShellComponent],
+  imports: [
+    TranslatePipe,
+    Button,
+    Tag,
+    Toast,
+    ConfirmDialog,
+    LibraryIndexShellComponent,
+    FilterSectionComponent,
+  ],
   providers: [ConfirmationService, MessageService],
   styles: [
     `
@@ -125,10 +134,12 @@ const TIMER_MODES: TimerMode[] = ['countdown', 'free']
       (create)="router.navigate(['/library/sweep-drills/new'])"
     >
       <ng-container filters>
-        <div class="filter-section">
-          <span class="filter-section-title">
-            {{ 'library.sweep_drill.filter.timer_mode' | translate }}
-          </span>
+        <app-filter-section
+          storageNamespace="library.sweep-drills"
+          sectionKey="timer-mode"
+          labelKey="library.sweep_drill.filter.timer_mode"
+          [summary]="selectedTimerModes().size || null"
+        >
           <div class="quality-chips">
             @for (mode of timerModes; track mode) {
               <button
@@ -141,7 +152,7 @@ const TIMER_MODES: TimerMode[] = ['countdown', 'free']
               </button>
             }
           </div>
-        </div>
+        </app-filter-section>
       </ng-container>
 
       <ng-container index-content>
