@@ -1598,6 +1598,7 @@
     "duplicate_error": "Error al duplicar el preset",
     "delete_confirm": "¿Eliminar el preset «{{name}}»?",
     "delete_error": "Error al eliminar el preset",
+    "mode_switch_confirm": "Al cambiar a modo básico se simplificará el patrón rítmico y puedes perder detalle. ¿Continuar?",
     "filter": {
       "clear": "Limpiar filtros",
       "time_signature": "Compás",
@@ -1610,13 +1611,25 @@
     },
     "field": {
       "name": "Nombre",
-      "time_signature": "Compás"
+      "time_signature": "Compás",
+      "mode": "Modo de edición"
     },
     "basic": {
       "every_pulse": "Qué pulsos suenan",
       "subdivision": "Subdivisión",
       "sound": "Sonido",
       "accent_first": "Acentuar el primer pulso"
+    },
+    "legend": {
+      "silent": "Silencio",
+      "click": "Click",
+      "click_accent": "Click acentuado",
+      "beep": "Beep",
+      "beep_accent": "Beep acentuado",
+      "wood": "Wood block",
+      "wood_accent": "Wood block acentuado",
+      "cowbell": "Cowbell",
+      "cowbell_accent": "Cowbell acentuado"
     }
   },
   "strumming": {

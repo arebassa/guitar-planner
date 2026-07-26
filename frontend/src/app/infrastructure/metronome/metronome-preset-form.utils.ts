@@ -2,6 +2,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms'
 import type {
   CellSound,
   MetronomeBeat,
+  MetronomeCell,
   MetronomePresetMode,
   RampMode,
   RampTrigger,
@@ -54,6 +55,62 @@ const BEATS_PER_BAR: Record<string, number> = {
 export function beatsPerBar(ts: string): number {
   return BEATS_PER_BAR[ts] ?? 4
 }
+
+/** Default subdivisionCount per pulse when a timeSignature is (re)applied to
+ *  a fresh/resized `beats[]` (issue #450) — compound meters default every
+ *  pulse to 3 (a dotted-quarter's 3 eighths); 7/8's irregular 2+2+3 grouping
+ *  defaults pulses 1-2 to 2, pulse 3 to 3; simple meters (2/4..5/4) default
+ *  every pulse to 1 (a plain quarter, no subdivision). */
+export function defaultSubdivisionCounts(timeSignature: string): number[] {
+  const n = beatsPerBar(timeSignature)
+  if (timeSignature === '7/8') return [2, 2, 3]
+  if (timeSignature === '6/8' || timeSignature === '9/8' || timeSignature === '12/8') {
+    return Array(n).fill(3)
+  }
+  return Array(n).fill(1)
+}
+
+/** The 9 states a single Advanced-mode cell cycles through on click, in
+ *  order — mirrors StrummingPatternFormComponent's STROKE_CYCLE precedent,
+ *  extended from 6 states (no per-cell timbre) to 9 (4 timbres × normal/accent,
+ *  plus silence). */
+export const SOUND_CYCLE: MetronomeCell[] = [
+  { sound: 'silent', accent: false },
+  { sound: 'click', accent: false },
+  { sound: 'click', accent: true },
+  { sound: 'beep', accent: false },
+  { sound: 'beep', accent: true },
+  { sound: 'wood', accent: false },
+  { sound: 'wood', accent: true },
+  { sound: 'cowbell', accent: false },
+  { sound: 'cowbell', accent: true },
+]
+
+const CELL_ICONS: Record<string, string> = {
+  silent: '—',
+  click: '•',
+  'click!': '•!',
+  beep: '♪',
+  'beep!': '♪!',
+  wood: '▪',
+  'wood!': '▪!',
+  cowbell: '◆',
+  'cowbell!': '◆!',
+}
+
+export function cellKey(cell: MetronomeCell): string {
+  return cell.sound + (cell.accent ? '!' : '')
+}
+
+export function cellIcon(cell: MetronomeCell): string {
+  return CELL_ICONS[cellKey(cell)]
+}
+
+export const SOUND_LEGEND = SOUND_CYCLE.map((cell) => ({
+  key: cellKey(cell),
+  icon: cellIcon(cell),
+  labelKey: 'metronome_preset.legend.' + cellKey(cell).replace('!', '_accent'),
+}))
 
 /** Builds the canonical `beats[]` shape from the Basic editor's 4 controls
  *  (ADR-0064) — only cell (pulse 0, subdivision 0) can ever be accented in
@@ -123,6 +180,95 @@ export function basicFromBeats(beats: MetronomeBeat[]): {
   if (!allMatchFirst) return null
 
   return { everyPulse: true, subdivisionCount: first.subdivisionCount, sound, accentFirst }
+}
+
+/** Cycles one Advanced-mode cell to the next `SOUND_CYCLE` entry. */
+export function cycleCell(
+  beats: MetronomeBeat[],
+  pulseIndex: number,
+  cellIndex: number,
+): MetronomeBeat[] {
+  const current = beats[pulseIndex].cells[cellIndex]
+  const currentIndex = SOUND_CYCLE.findIndex((c) => cellKey(c) === cellKey(current))
+  const next = SOUND_CYCLE[(currentIndex + 1) % SOUND_CYCLE.length]
+  return beats.map((beat, i) =>
+    i !== pulseIndex
+      ? beat
+      : { ...beat, cells: beat.cells.map((cell, j) => (j !== cellIndex ? cell : next)) },
+  )
+}
+
+/** Resizes one pulse's subdivisionCount — trims cells from the end when
+ *  shrinking, pads with silent cells when growing. Other pulses untouched. */
+export function resizePulse(
+  beats: MetronomeBeat[],
+  pulseIndex: number,
+  newCount: number,
+): MetronomeBeat[] {
+  return beats.map((beat, i) => {
+    if (i !== pulseIndex) return beat
+    const cells = Array.from(
+      { length: newCount },
+      (_, j) => beat.cells[j] ?? { sound: 'silent' as const, accent: false },
+    )
+    return { subdivisionCount: newCount, cells }
+  })
+}
+
+/** Rebuilds `beats[]` to match a new timeSignature's beatsPerBar — keeps
+ *  existing pulses (by index) that still exist, appends fresh
+ *  default-subdivision silent pulses for any new ones, drops trailing
+ *  pulses that no longer fit. */
+export function resizeBar(beats: MetronomeBeat[], timeSignature: string): MetronomeBeat[] {
+  const n = beatsPerBar(timeSignature)
+  const defaults = defaultSubdivisionCounts(timeSignature)
+  return Array.from({ length: n }, (_, i) => {
+    if (i < beats.length) return beats[i]
+    const subdivisionCount = defaults[i]
+    return {
+      subdivisionCount,
+      cells: Array.from({ length: subdivisionCount }, () => ({
+        sound: 'silent' as const,
+        accent: false,
+      })),
+    }
+  })
+}
+
+/** Best-effort collapse of an Advanced-mode `beats[]` that `basicFromBeats`
+ *  couldn't represent losslessly — used for the confirmed advanced→basic
+ *  mode switch (issue #450). Never returns null. */
+export function approximateBasicFromBeats(beats: MetronomeBeat[]): {
+  everyPulse: boolean
+  subdivisionCount: number
+  sound: Exclude<CellSound, 'silent'>
+  accentFirst: boolean
+} {
+  const first = beats[0]
+  const everyPulse = beats.slice(1).some((b) => b.cells.some((c) => c.sound !== 'silent'))
+
+  const soundCounts = new Map<Exclude<CellSound, 'silent'>, number>()
+  for (const beat of beats) {
+    for (const cell of beat.cells) {
+      if (cell.sound === 'silent') continue
+      soundCounts.set(cell.sound, (soundCounts.get(cell.sound) ?? 0) + 1)
+    }
+  }
+  let sound: Exclude<CellSound, 'silent'> = 'click'
+  let max = 0
+  for (const [s, count] of soundCounts) {
+    if (count > max) {
+      max = count
+      sound = s
+    }
+  }
+
+  return {
+    everyPulse,
+    subdivisionCount: first?.subdivisionCount ?? 1,
+    sound,
+    accentFirst: first?.cells[0]?.accent ?? false,
+  }
 }
 
 export function createMetronomePresetFormControls() {
