@@ -1,0 +1,160 @@
+# LibraryGridCardComponent
+
+## Metadata
+
+- **Type**: component
+- **Selector**: `app-library-grid-card`
+- **File**: `frontend/src/app/infrastructure/shared/library-grid-card.component.ts`
+- **Used by**: `library-chords-page`, `library-scales-page`, `library-chord-progressions-page`, `library-strumming-patterns-page`, `library-books-page`, `library-fretboard-drills-page`, `library-sweep-drills-page`, `library-degrees-drills-page`, `library-spiderwalk-drills-page`, `library-checklist-templates-page` — the grid-mode card in each page's card grid
+
+## Purpose
+
+Componente reutilizable que encapsula por completo la "carcasa" de una tarjeta de grid en las páginas de biblioteca: contenedor (borde, padding, hover), tipografía fija de nombre y meta, y la fila de acciones (visibilidad hover/móvil, separador, `stopPropagation`) — eliminando la deriva de copiar-pegar que hoy produce comportamientos distintos entre páginas con CSS casi idéntico. Nombre y líneas de meta son inputs tipados (no contenido proyectado) porque el encapsulamiento de Angular no garantiza que el CSS del componente hijo alcance contenido proyectado desde el padre; badges/tags/descripciones siguen proyectándose libres porque varían en estructura, no solo en texto. Ver ADR-0059.
+
+## Inputs / Outputs
+
+```ts
+title = input.required<string>()
+metaLines = input<string[]>([])       // una línea por entrada, en orden
+readonly cardClick = output<void>()   // toda la tarjeta es clicable → "Ver" (ADR-0059)
+```
+
+Sin más outputs — las acciones individuales se proyectan como botones ya cableados a su propio `(onClick)` por cada página; el componente no necesita saber qué hace cada una, solo evita que su click también dispare `cardClick`.
+
+## State (interno)
+
+Ninguno — componente puramente presentacional, sin `signal`/`computed` propios.
+
+## Template
+
+```
+div.library-grid-card
+  (click): cardClick.emit()
+
+  span.library-grid-card__name  {{ title() }}
+
+  @for (line of metaLines(); track $index)
+    span.library-grid-card__meta  {{ line }}
+
+  ng-content select="[badges]"
+
+  div.library-grid-card__actions
+    (click): $event.stopPropagation()
+    ng-content select="[actions]"
+```
+
+## Interactions
+
+- **Click en cualquier parte de la tarjeta**: emite `cardClick`. La página consumidora navega a la vista de detalle (mismo destino que su propio botón "Ver" proyectado en `[actions]`) — redundante a propósito, ver ADR-0059.
+- **Click dentro de `.library-grid-card__actions`**: `$event.stopPropagation()` evita que también dispare `cardClick` — el componente lo aplica una sola vez sobre todo el contenedor de acciones, así ninguna página necesita repetir `(click)="$event.stopPropagation()"` en cada botón individual como hacían algunas hoy.
+- Las acciones mismas (`p-button` con `[text]="true"`, `severity="secondary"`, icono, `(onClick)`) las define cada página dentro de `[actions]`; el componente no impone qué botones hay, solo dónde y cómo se muestran. Ver "Consumers" para el conjunto estándar de 4 acciones.
+
+## Layout
+
+```
+┌─────────────────────────────────┐
+│ Nombre                          │  ← .library-grid-card__name
+│ meta línea 1                    │  ← .library-grid-card__meta (0+)
+│ meta línea 2                    │
+│ [badges/tags proyectados]       │  ← ng-content select="[badges]"
+│ ─────────────────────────────── │  ← border-top de .library-grid-card__actions
+│  [👁] [✏️] [⧉] [🗑️]              │  ← ng-content select="[actions]", oculto hasta hover en desktop
+└─────────────────────────────────┘
+```
+
+Flex column, contenido apilado de arriba a abajo; `.library-grid-card__actions` usa `margin-top: auto` para quedar siempre pegado al fondo de la tarjeta independientemente de cuánto contenido (meta/badges) tenga cada página por encima.
+
+La tarjeta en sí no define su propio ancho — vive dentro del contenedor de grid de cada página (`display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;`, valor unificado a 220px — antes variaba 200–220px entre páginas). Ese contenedor de grid es una única regla CSS por página, no se extrae a un componente propio (ver ADR-0059: el umbral para compartir es tener lógica/comportamiento real, no solo una regla de layout).
+
+## Responsive
+
+| Elemento                           | Móvil (< 768px)                                           | Escritorio (≥ 768px)                                     |
+| ---------------------------------- | --------------------------------------------------------- | -------------------------------------------------------- |
+| `.library-grid-card__actions`      | Siempre visible (`opacity: 1`)                            | Oculto hasta `:hover` de la tarjeta (`opacity: 0` → `1`) |
+| `.library-grid-card` (borde hover) | Sin cambio — `:hover` no aplica de forma fiable en táctil | `border-color: var(--primary-color)` al pasar el ratón   |
+
+768px coincide con el breakpoint `md` de la estrategia responsive de `DESIGN.md`.
+
+## Loading state
+
+No aplica — componente puramente presentacional, cada página gestiona su propio esqueleto de carga antes de renderizar la lista de tarjetas.
+
+## Empty states
+
+No aplica — la ausencia de items es responsabilidad de cada página (mensaje vacío antes del grid), no del componente de tarjeta individual.
+
+## CSS classes (component-scoped)
+
+```css
+.library-grid-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 120px;
+  padding: 16px 16px 8px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius, 6px);
+  background: var(--surface-card);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.library-grid-card:hover {
+  border-color: var(--primary-color);
+}
+
+.library-grid-card__name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--primary-color);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-grid-card__meta {
+  font-size: var(--text-xs);
+  color: var(--text-color-secondary);
+}
+
+.library-grid-card__actions {
+  display: flex;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--surface-border);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.library-grid-card:hover .library-grid-card__actions {
+  opacity: 1;
+}
+
+@media (max-width: 767px) {
+  .library-grid-card__actions {
+    opacity: 1;
+  }
+}
+```
+
+## i18n keys
+
+| Key | Spanish |
+| --- | ------- |
+
+Ninguna — el componente no renderiza texto propio, solo `title()`/`metaLines()` (ya strings resueltos por cada página) y contenido proyectado que cada página traduce por su cuenta.
+
+## Consumers — required changes
+
+Para cada una de las 10 páginas listadas en "Used by": sustituir su propio `div.xxx-grid-card` (o `.chord-card`/`.book-grid-card`/`.template-card`) por `<app-library-grid-card [title]="item.name" [metaLines]="[...]" (cardClick)="viewItem(item)">`, proyectando:
+
+- `[badges]`: lo que cada página ya muestre aparte de nombre/meta — estrellas de dificultad (`chords`), tags (`chords`, `checklist-templates`), descripción recortada (`checklist-templates`), badge de nº de items (`checklist-templates`). Páginas sin nada de esto omiten el slot.
+- `[actions]`: los 4 `p-button` estándar (ver/editar/duplicar/eliminar, mismo orden/iconos en las 10 páginas) — **excepto `library-scales-page`, que omite "duplicar"** (restricción de unicidad `root`+`scaleTypeId` en el backend, ver ADR-0059). `library-chords-page` es la única página cuya tarjeta de grid carece hoy de botón "Ver" explícito (confía solo en el click de la tarjeta) — lo añade por primera vez; el resto de páginas, incluida `library-books-page`, ya lo tienen.
+
+Eliminar de cada página: su propio `.xxx-grid-card`/`.xxx-grid-card__name`/`.xxx-grid-card__meta`/`.xxx-grid-card__actions` CSS local (sustituido por el componente), y cualquier `(click)="$event.stopPropagation()"` que pusieran manualmente en botones individuales (el componente lo aplica una vez sobre todo el contenedor de acciones).
+
+`library-chords-page` y `library-books-page` pierden su `(click)="viewDetail(chord)"` en el `<div class="chord-card">`/`<div class="book-grid-card">` original — ahora vive en `(cardClick)` del componente compartido, mismo destino de navegación. Las 8 páginas restantes ganan este comportamiento por primera vez (antes solo el botón "Ver" navegaba).
+
+El modo **lista** (no grid) de cada página queda fuera de este cambio — sigue con su propio markup de fila, sin tocar (ver ADR-0059, alcance limitado al modo grid, que es el que motivó la petición original).

@@ -9,6 +9,7 @@ import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
+import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
 import { ScaleService } from '../../application/scale.service'
 import { ScaleTypeService } from '../../application/scale-type.service'
 import type { Scale, ScaleTypeWithCount } from '../../domain/scale'
@@ -26,6 +27,7 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
     ConfirmDialog,
     LibraryIndexShellComponent,
     FilterSectionComponent,
+    LibraryGridCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -169,46 +171,8 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
       }
       .scale-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
         gap: 12px;
-      }
-      .scale-grid-card {
-        display: flex;
-        flex-direction: column;
-        padding: 16px 16px 8px;
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius, 6px);
-        background: var(--surface-card);
-        transition: border-color 0.15s;
-        min-height: 100px;
-      }
-      .scale-grid-card:hover {
-        border-color: var(--primary-color);
-      }
-      .scale-grid-card__name {
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--primary-color);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .scale-grid-card__meta {
-        font-size: var(--text-xs);
-        color: var(--text-color-secondary);
-        margin-top: 4px;
-      }
-      .scale-grid-card__actions {
-        display: flex;
-        gap: 2px;
-        margin-top: auto;
-        padding-top: 8px;
-        border-top: 1px solid var(--surface-border);
-        opacity: 0;
-        transition: opacity 0.15s;
-      }
-      .scale-grid-card:hover .scale-grid-card__actions {
-        opacity: 1;
       }
       @media (max-width: 767px) {
         .page-layout {
@@ -344,37 +308,39 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
         } @else {
           <div class="scale-grid">
             @for (scale of scales(); track scale.id) {
-              <div class="scale-grid-card">
-                <span class="scale-grid-card__name">{{ scale.name }}</span>
-                <span class="scale-grid-card__meta">{{ scale.scaleType.name }}</span>
-                <span class="scale-grid-card__meta">
-                  {{ scale.fingerings.length }}
-                  {{ 'library.scale.fingerings_count' | translate }}
-                </span>
-                <div class="scale-grid-card__actions" (click)="$event.stopPropagation()">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="router.navigate(['/library/scales', scale.id])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="router.navigate(['/library/scales', scale.id, 'edit'])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(scale)"
-                  />
-                </div>
-              </div>
+              <app-library-grid-card
+                [title]="scale.name"
+                [metaLines]="[
+                  scale.scaleType.name,
+                  scale.fingerings.length + ' ' + ('library.scale.fingerings_count' | translate),
+                ]"
+                (cardClick)="router.navigate(['/library/scales', scale.id])"
+              >
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-eye"
+                  [ariaLabel]="'action.view' | translate"
+                  (onClick)="router.navigate(['/library/scales', scale.id])"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-pencil"
+                  [ariaLabel]="'action.edit' | translate"
+                  (onClick)="router.navigate(['/library/scales', scale.id, 'edit'])"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="danger"
+                  icon="pi pi-trash"
+                  [ariaLabel]="'action.delete' | translate"
+                  (onClick)="confirmDelete(scale)"
+                />
+              </app-library-grid-card>
             }
           </div>
         }

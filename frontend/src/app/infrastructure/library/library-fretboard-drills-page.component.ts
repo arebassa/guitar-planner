@@ -8,6 +8,7 @@ import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
+import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
 import { FretboardDrillService } from '../../application/fretboard-drill.service'
 import type { FretboardDrill } from '../../domain/fretboard-drill'
 
@@ -24,6 +25,7 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
     ConfirmDialog,
     LibraryIndexShellComponent,
     FilterSectionComponent,
+    LibraryGridCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -71,46 +73,8 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
       }
       .drill-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
         gap: 12px;
-      }
-      .drill-grid-card {
-        display: flex;
-        flex-direction: column;
-        padding: 16px 16px 8px;
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius, 6px);
-        background: var(--surface-card);
-        transition: border-color 0.15s;
-        min-height: 110px;
-      }
-      .drill-grid-card:hover {
-        border-color: var(--primary-color);
-      }
-      .drill-grid-card__name {
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--primary-color);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .drill-grid-card__meta {
-        font-size: var(--text-xs);
-        color: var(--text-color-secondary);
-        margin-top: 4px;
-      }
-      .drill-grid-card__actions {
-        display: flex;
-        gap: 2px;
-        margin-top: auto;
-        padding-top: 8px;
-        border-top: 1px solid var(--surface-border);
-        opacity: 0;
-        transition: opacity 0.15s;
-      }
-      .drill-grid-card:hover .drill-grid-card__actions {
-        opacity: 1;
       }
       @media (max-width: 767px) {
         .drill-row__tags {
@@ -225,43 +189,47 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
         } @else {
           <div class="drill-grid">
             @for (drill of filteredDrills(); track drill.id) {
-              <div class="drill-grid-card">
-                <span class="drill-grid-card__name">{{ drill.name }}</span>
-                <span class="drill-grid-card__meta">{{ fretRangeLabel(drill) }}</span>
-                <span class="drill-grid-card__meta">
-                  {{ 'library.fretboard_drill.timer.' + drill.timer.mode | translate }}
-                </span>
-                <div class="drill-grid-card__actions" (click)="$event.stopPropagation()">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="viewDrill(drill)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="editDrill(drill)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-copy"
-                    [ariaLabel]="'action.duplicate' | translate"
-                    (onClick)="duplicateDrill(drill)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(drill)"
-                  />
-                </div>
-              </div>
+              <app-library-grid-card
+                [title]="drill.name"
+                [metaLines]="[
+                  fretRangeLabel(drill),
+                  'library.fretboard_drill.timer.' + drill.timer.mode | translate,
+                ]"
+                (cardClick)="viewDrill(drill)"
+              >
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-eye"
+                  [ariaLabel]="'action.view' | translate"
+                  (onClick)="viewDrill(drill)"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-pencil"
+                  [ariaLabel]="'action.edit' | translate"
+                  (onClick)="editDrill(drill)"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="secondary"
+                  icon="pi pi-copy"
+                  [ariaLabel]="'action.duplicate' | translate"
+                  (onClick)="duplicateDrill(drill)"
+                />
+                <p-button
+                  actions
+                  [text]="true"
+                  severity="danger"
+                  icon="pi pi-trash"
+                  [ariaLabel]="'action.delete' | translate"
+                  (onClick)="confirmDelete(drill)"
+                />
+              </app-library-grid-card>
             }
           </div>
         }
