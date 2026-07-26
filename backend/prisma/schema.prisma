@@ -337,6 +337,24 @@ model ChordProgression {
   updatedAt DateTime @updatedAt
 }
 
+model MetronomePreset {
+  id               String   @id @default(uuid())
+  name             String
+  mode             String // 'basic' | 'advanced'
+  timeSignature    String // '2/4'..'12/8' (ADR-0064)
+  beats            Json     @db.JsonB // MetronomeBeat[]
+  rampEnabled      Boolean  @default(false)
+  rampMode         String? // 'ceiling' | 'floor' | 'manual'
+  rampOffsetBpm    Int?
+  startBpm         Int?
+  maxBpm           Int?
+  rampTrigger      String? // 'bars' | 'time'
+  rampInterval     Int?
+  rampIncrementBpm Int?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
 model ScaleType {
   id        String   @id @default(uuid())
   name      String   @unique

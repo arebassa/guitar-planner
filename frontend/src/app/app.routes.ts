@@ -43,6 +43,8 @@ import { LibraryScaleTypeFormPageComponent } from './infrastructure/library/libr
 import { LibraryChecklistTemplatesPageComponent } from './infrastructure/library/library-checklist-templates-page.component'
 import { ChecklistTemplateFormPageComponent } from './infrastructure/library/checklist-template-form-page.component'
 import { SettingsPageComponent } from './infrastructure/settings/settings-page.component'
+import { MetronomePresetsPageComponent } from './infrastructure/metronome/metronome-presets-page.component'
+import { MetronomePresetFormPageComponent } from './infrastructure/metronome/metronome-preset-form-page.component'
 
 export const routes: Routes = [
   {
@@ -256,6 +258,24 @@ export const routes: Routes = [
                 path: ':id/edit',
                 component: ChecklistTemplateFormPageComponent,
               },
+            ],
+          },
+        ],
+      },
+      {
+        path: 'metronome',
+        children: [
+          {
+            path: 'presets',
+            children: [
+              { path: '', component: MetronomePresetsPageComponent },
+              { path: 'new', component: MetronomePresetFormPageComponent },
+              {
+                path: ':id',
+                component: MetronomePresetFormPageComponent,
+                data: { viewOnly: true },
+              },
+              { path: ':id/edit', component: MetronomePresetFormPageComponent },
             ],
           },
         ],

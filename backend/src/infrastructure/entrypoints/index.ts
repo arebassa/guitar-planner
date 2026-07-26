@@ -106,6 +106,7 @@ import { registerChordRoutes } from './routes/chord.routes.js'
 import { registerChordFingeringRoutes } from './routes/chord-fingering.routes.js'
 import { registerStrummingPatternRoutes } from './routes/strumming-pattern.routes.js'
 import { registerChordProgressionRoutes } from './routes/chord-progression.routes.js'
+import { registerMetronomePresetRoutes } from './routes/metronome-preset.routes.js'
 import { registerSettingsRoutes } from './routes/settings.routes.js'
 import { DatabaseChordAdapter } from '../adapters/chord/database-chord.adapter.js'
 import { DatabaseSettingsAdapter } from '../adapters/settings/database-settings.adapter.js'
@@ -114,6 +115,7 @@ import { UpdateSettings } from '../../application/usecases/UpdateSettings.js'
 import { DatabaseChordFingeringAdapter } from '../adapters/chord-fingering/database-chord-fingering.adapter.js'
 import { DatabaseStrummingPatternAdapter } from '../adapters/strumming-pattern/database-strumming-pattern.adapter.js'
 import { DatabaseChordProgressionAdapter } from '../adapters/chord-progression/database-chord-progression.adapter.js'
+import { DatabaseMetronomePresetAdapter } from '../adapters/metronome-preset/database-metronome-preset.adapter.js'
 import { CreateChord } from '../../application/usecases/CreateChord.js'
 import { UpdateChord } from '../../application/usecases/UpdateChord.js'
 import { DeleteChord } from '../../application/usecases/DeleteChord.js'
@@ -129,6 +131,11 @@ import { UpdateStrummingPattern } from '../../application/usecases/UpdateStrummi
 import { DeleteStrummingPattern } from '../../application/usecases/DeleteStrummingPattern.js'
 import { GetStrummingPatterns } from '../../application/usecases/GetStrummingPatterns.js'
 import { GetStrummingPattern } from '../../application/usecases/GetStrummingPattern.js'
+import { CreateMetronomePreset } from '../../application/usecases/CreateMetronomePreset.js'
+import { UpdateMetronomePreset } from '../../application/usecases/UpdateMetronomePreset.js'
+import { DeleteMetronomePreset } from '../../application/usecases/DeleteMetronomePreset.js'
+import { GetMetronomePresets } from '../../application/usecases/GetMetronomePresets.js'
+import { GetMetronomePreset } from '../../application/usecases/GetMetronomePreset.js'
 import { CreateChordProgression } from '../../application/usecases/CreateChordProgression.js'
 import { UpdateChordProgression } from '../../application/usecases/UpdateChordProgression.js'
 import { DeleteChordProgression } from '../../application/usecases/DeleteChordProgression.js'
@@ -215,6 +222,7 @@ const settingsRepo = new DatabaseSettingsAdapter(prisma)
 const chordRepo = new DatabaseChordAdapter(prisma)
 const chordFingeringRepo = new DatabaseChordFingeringAdapter(prisma)
 const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
+const metronomePresetRepo = new DatabaseMetronomePresetAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
 const sweepDrillRepo = new DatabaseSweepDrillAdapter(prisma)
@@ -369,6 +377,14 @@ registerStrummingPatternRoutes(app, {
   delete: new DeleteStrummingPattern(strummingPatternRepo, exerciseRepo),
   getAll: new GetStrummingPatterns(strummingPatternRepo),
   getOne: new GetStrummingPattern(strummingPatternRepo),
+})
+
+registerMetronomePresetRoutes(app, {
+  create: new CreateMetronomePreset(metronomePresetRepo),
+  update: new UpdateMetronomePreset(metronomePresetRepo),
+  delete: new DeleteMetronomePreset(metronomePresetRepo),
+  getAll: new GetMetronomePresets(metronomePresetRepo),
+  getOne: new GetMetronomePreset(metronomePresetRepo),
 })
 
 registerSettingsRoutes(app, {

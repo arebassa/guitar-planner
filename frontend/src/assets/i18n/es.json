@@ -32,6 +32,9 @@
     "books": "Libros",
     "checklist_templates": "Plantillas de criterios",
     "tips": "Consejos",
+    "metronome": "Metrónomo",
+    "metronome_presets": "Presets",
+    "metronome_settings": "Ajustes",
     "settings": "Ajustes",
     "appearance": "Apariencia",
     "practices": "Prácticas",
@@ -1581,6 +1584,41 @@
     "confirm": "Confirmar",
     "clear": "Limpiar"
   },
+  "metronome_preset": {
+    "title": "Presets de metrónomo",
+    "subtitle": "Gestiona tus configuraciones de metrónomo",
+    "new": "Nuevo preset",
+    "new_title": "Nuevo preset de metrónomo",
+    "search_placeholder": "Buscar preset...",
+    "empty": "No hay presets de metrónomo. Crea el primero.",
+    "empty_filtered": "No hay presets que coincidan con los filtros.",
+    "load_error": "Error al cargar los presets de metrónomo",
+    "save_error": "Error al guardar el preset",
+    "duplicate_prefix": "Copia de",
+    "duplicate_error": "Error al duplicar el preset",
+    "delete_confirm": "¿Eliminar el preset «{{name}}»?",
+    "delete_error": "Error al eliminar el preset",
+    "filter": {
+      "clear": "Limpiar filtros",
+      "time_signature": "Compás",
+      "mode": "Modo",
+      "ramp_only": "Con rampa de tempo"
+    },
+    "mode": {
+      "basic": "Básico",
+      "advanced": "Avanzado"
+    },
+    "field": {
+      "name": "Nombre",
+      "time_signature": "Compás"
+    },
+    "basic": {
+      "every_pulse": "Qué pulsos suenan",
+      "subdivision": "Subdivisión",
+      "sound": "Sonido",
+      "accent_first": "Acentuar el primer pulso"
+    }
+  },
   "strumming": {
     "execution": {
       "load_error": "No se pudo cargar el patrón de rasgueo"
@@ -1699,6 +1737,9 @@
     }
   },
   "validation": {
+    "metronome_preset": {
+      "name_required": "El nombre del preset es obligatorio"
+    },
     "exercise": {
       "name_required": "El nombre del ejercicio es obligatorio",
       "difficulty_required": "La dificultad es obligatoria (1-5)",
