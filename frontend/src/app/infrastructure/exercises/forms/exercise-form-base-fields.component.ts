@@ -31,6 +31,7 @@ import type { Exercise } from '../../../domain/exercise'
 import { SuccessCriterionFieldComponent } from './success-criterion-field.component'
 import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
 import { RichTextEditorComponent } from '../../shared/rich-text-editor.component'
+import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
 
 @Component({
   selector: 'app-exercise-form-base-fields',
@@ -194,14 +195,14 @@ import { RichTextEditorComponent } from '../../shared/rich-text-editor.component
                     </p-select>
                   </div>
 
-                  <div class="field">
-                    <label for="field-favorite">{{ 'exercise.field.favorite' | translate }}</label>
-                    <p-toggleswitch id="field-favorite" [formControl]="ctrl('favorite')" />
+                  <div class="field" (click)="onFavoriteToggleRowClick($event)">
+                    <label>{{ 'exercise.field.favorite' | translate }}</label>
+                    <p-toggleswitch [formControl]="ctrl('favorite')" />
                   </div>
 
-                  <div class="field">
-                    <label for="field-warmup">{{ 'exercise.field.is_warmup' | translate }}</label>
-                    <p-toggleswitch id="field-warmup" [formControl]="ctrl('isWarmup')" />
+                  <div class="field" (click)="onWarmupToggleRowClick($event)">
+                    <label>{{ 'exercise.field.is_warmup' | translate }}</label>
+                    <p-toggleswitch [formControl]="ctrl('isWarmup')" />
                   </div>
 
                   <div class="field">
@@ -317,6 +318,18 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
 
   ctrl(name: string): FormControl {
     return this.form.get(name) as FormControl
+  }
+
+  onFavoriteToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    const c = this.ctrl('favorite')
+    c.setValue(!c.value)
+  }
+
+  onWarmupToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    const c = this.ctrl('isWarmup')
+    c.setValue(!c.value)
   }
 
   physicalIntensityLabel(): string {

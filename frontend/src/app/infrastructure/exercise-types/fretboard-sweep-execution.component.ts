@@ -27,6 +27,7 @@ import {
 import type { SweepDrill } from '../../domain/sweep-drill'
 import type { ChromaticNote } from '../../domain/fretboard-drill'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
+import { isToggleSwitchTarget } from '../shared/toggle-switch.util'
 
 export interface FretboardSweepPayloadV1 {
   version: 1
@@ -151,7 +152,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         flex-direction: column;
         gap: 6px;
       }
-      .prep-fretboard-toggle label {
+      .prep-fretboard-toggle__row {
         font-size: var(--text-base);
         font-weight: 500;
         color: var(--text-color);
@@ -275,14 +276,13 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
             </div>
 
             <div class="prep-fretboard-toggle">
-              <label for="prep-fretboard-toggle">
+              <div class="prep-fretboard-toggle__row" (click)="onFretboardToggleRowClick($event)">
                 <p-toggleswitch
                   [ngModel]="showFretboard()"
                   (onChange)="showFretboard.set($event.checked)"
-                  inputId="prep-fretboard-toggle"
                 />
                 {{ 'fretboard_sweep.execution.show_fretboard_toggle' | translate }}
-              </label>
+              </div>
               <p class="prep-toggle-hint">
                 {{ 'fretboard_sweep.execution.fretboard_toggle_hint' | translate }}
               </p>
@@ -439,6 +439,11 @@ export class FretboardSweepExecutionComponent
   ngOnDestroy(): void {
     this.countdownTimerService.stop()
     document.removeEventListener('keydown', this.onKeydown)
+  }
+
+  onFretboardToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    this.showFretboard.update((v) => !v)
   }
 
   start(): void {

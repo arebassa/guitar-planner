@@ -16,6 +16,7 @@ import { TemplateTableComponent } from './template-table.component'
 import { TemplateListComponent } from './template-list.component'
 import { TemplateDetailComponent } from './template-detail.component'
 import type { PracticeTemplate } from '../../domain/template'
+import { isToggleSwitchTarget } from '../shared/toggle-switch.util'
 
 type DurationBucketId = 'short' | 'medium' | 'long'
 type BlockBucketId = 'few' | 'some' | 'many'
@@ -263,14 +264,14 @@ const BLOCK_BUCKETS: { id: BlockBucketId; labelKey: string; matches: (n: number)
 
           <div class="filter-divider"></div>
 
-          <label class="filter-check-row">
+          <div class="filter-check-row" (click)="onArchivedToggleRowClick($event)">
             <p-toggleswitch
               [(ngModel)]="showArchivedVal"
               (onChange)="toggleArchived()"
               inputId="tplArch"
             />
             <span>{{ 'template.show_archived' | translate }}</span>
-          </label>
+          </div>
         </aside>
       }
 
@@ -423,6 +424,12 @@ export class TemplatesPageComponent implements OnInit {
   toggleArchived(): void {
     this.showArchived.set(this.showArchivedVal)
     this.load()
+  }
+
+  onArchivedToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    this.showArchivedVal = !this.showArchivedVal
+    this.toggleArchived()
   }
 
   toggleViewMode(): void {
