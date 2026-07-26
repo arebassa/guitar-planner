@@ -1,0 +1,298 @@
+# Metronome Execution Widget
+
+## Metadata
+
+- **Type**: component (cross-cutting — plugs into the existing execution shell, no new route)
+- **New file**: `frontend/src/app/infrastructure/shared/metronome-widget.component.ts` (`app-metronome-widget`)
+- **Files touched**:
+  - `frontend/src/app/infrastructure/shared/exercise-execution-shell.component.ts` — new `@Input metronomePreset`, `@Input started`, `@Input paused`; renders `app-metronome-widget` sharing a row with the Success Criterion section, and again (compact) in the maximized floating widgets stack.
+  - `frontend/src/app/infrastructure/practices/practice-execution-page.component.ts` — resolves `resolvedMetronomePresetId` from the current PlannedExercise's snapshot (mirrors how `bpm` is already resolved from `snapshotVariationBpm ?? snapshotBpm`) and fetches/passes the full `MetronomePreset` object down.
+- **Route**: none — modifies the existing `/practices/:id/execute` screen.
+- **Depends on (assumed, not specced here)**: a `MetronomeClickEngine` service (ADR-0063) injected into `app-metronome-widget`, exposing at minimum:
+  - `start(preset: MetronomePreset, bpm: number): void` / `stop(): void` / `pause(): void` / `resume(): void`
+  - `setMuted(muted: boolean): void` / `setVolume(volume: number): void` (0–100)
+  - `beat$: Observable<{ accent: boolean }>` — emits once per scheduled click (silently, even while muted — the widget's own visual pulse subscribes to this regardless of mute state)
+  - This spec treats that surface as given; the engine's own internals (Web Worker, `AudioContext` scheduling) are ADR-0063's concern, not this component's.
+
+## Purpose
+
+A self-contained widget (play state driven externally by the execution shell's lifecycle, mute/volume controlled internally) that shows the resolved Metronome Preset's name, a visual pulse synced to each click, and a volume/mute control — rendered once inline next to the Success Criterion in normal mode, and again in a smaller compact variant among the floating widgets in Maximized Execution Mode.
+
+## State
+
+### `MetronomeWidgetComponent` (new)
+
+- `@Input({ required: true }) preset!: MetronomePreset` — always resolved before this component renders (see "when hidden" below); never null inside the component itself.
+- `@Input({ required: true }) bpm!: number` — the resolved Exercise/Variation bpm (same value already bound to the shell's `bpm` Input).
+- `@Input() started = false` — mirrors the shell's own started state (ADR-0049 unified start gate).
+- `@Input() paused = false`
+- `@Input() compact = false` — `true` only in the maximized floating stack.
+- `private readonly engine = inject(MetronomeClickEngine)`
+- `private readonly userSettingsService = inject(UserSettingsService)`
+- `muted = signal(false)` — initialized from `UserSettings.metronomeMuted` (persisted, see i18n/CSS notes below for why this isn't ephemeral like the Ramp/counter state); toggling calls `engine.setMuted()` and persists via `userSettingsService.update()`.
+- `volume = signal(70)` — initialized from `UserSettings.metronomeVolume` (persisted); dragging the slider calls `engine.setVolume()` live and persists on `(onSlideEnd)`, not on every drag tick (same convention as `onZoomInput`/`onZoomCommit` in `guitar-pro-execution.component.ts`).
+- `pulsing = signal(false)` — `true` for 100ms after each `beat$` emission, drives the flash animation class. Not `accent`-aware visually (see Interactions) — same flash regardless of accent, the sound itself carries the accent distinction.
+- `private pulseTimeoutId: ReturnType<typeof setTimeout> | null = null`
+
+### `ExerciseExecutionShellComponent` (additions)
+
+- `@Input() metronomePreset: MetronomePreset | null = null`
+- `@Input() started = false` (new — the widget needs it; the shell itself did not previously need to know this)
+- `@Input() paused = false` (new, same reason)
+- `hasMetronome = computed(() => this.bpm !== null && this.metronomePreset !== null)` — read as a plain getter-style computed since `bpm`/`metronomePreset` are `@Input()` properties, not signals (same non-`computed()` convention already used by `hasCompactCriterion` in `execution-maximized-mode.spec.md`).
+
+## Template
+
+### `ExerciseExecutionShellComponent` — relevant excerpt (normal mode)
+
+Replaces the existing `@if (!maximized && successCriterion)` block — same outer condition, now a 2-column row instead of a single full-width section:
+
+```
+@if (!maximized && successCriterion) {
+  <div class="exercise-shell__criterion-row">
+    <section class="exercise-shell__criterion">
+      <h3 class="exercise-shell__section-title">
+        {{ 'execution.criterion.title' | translate }}
+      </h3>
+      @switch (successCriterion.type) { ... (unchanged, all 4 existing cases) }
+    </section>
+
+    @if (hasMetronome()) {
+      <app-metronome-widget
+        [preset]="metronomePreset!"
+        [bpm]="bpm!"
+        [started]="started"
+        [paused]="paused"
+      />
+    }
+  </div>
+}
+```
+
+### `ExerciseExecutionShellComponent` — relevant excerpt (maximized floating stack)
+
+Inside the existing `@if (maximized) { div.exercise-shell__mini-widgets ... }` block, added after the existing mini-timer and compact-criterion pieces (bottom of the stack, since it's least urgent to see first):
+
+```
+@if (hasMetronome()) {
+  <app-metronome-widget
+    [preset]="metronomePreset!"
+    [bpm]="bpm!"
+    [started]="started"
+    [paused]="paused"
+    [compact]="true"
+  />
+}
+```
+
+### `MetronomeWidgetComponent` — full template
+
+```
+div.metronome-widget [class.metronome-widget--compact]="compact"
+  div.metronome-widget__ring [class.metronome-widget__ring--pulsing]="pulsing()" [class.metronome-widget__ring--idle]="!started" [class.metronome-widget__ring--paused]="paused"
+    i.pi.pi-circle-fill
+
+  @if (!compact) {
+    span.metronome-widget__name: preset.name
+  }
+
+  p-button [text] [rounded] severity="secondary"
+    [icon]: volumeIcon()
+    [ariaLabel]: 'execution.metronome.volume' | translate
+    [pTooltip]: !compact ? ('execution.metronome.volume' | translate) : undefined
+    tooltipPosition: bottom
+    (onClick): volumePanel.toggle($event)
+
+  p-popover #volumePanel
+    div.metronome-widget__volume-panel
+      div.metronome-widget__mute-row
+        span: 'execution.metronome.mute' | translate
+        p-toggleswitch [ngModel]: muted() (ngModelChange): onMutedChange($event)
+      p-slider
+        [ngModel]: volume()
+        (ngModelChange): onVolumeInput($event)
+        (onSlideEnd): onVolumeCommit($event)
+        [min]: 0
+        [max]: 100
+        [disabled]: muted()
+```
+
+`volumeIcon()`: `pi-volume-off` when `muted()`, `pi-volume-down` when `volume() < 50`, `pi-volume-up` otherwise.
+
+**Note on the `p-toggleswitch` inside `p-popover`**: not wrapped in a `<label>` — per ADR-0062, use a `<div class="metronome-widget__mute-row">` with a guarded `(click)` handler (`isToggleSwitchTarget` from `toggle-switch.util.ts`) exactly like the CAGED-completion filter and the issue #444 fixes, so this new instance doesn't reintroduce the click bug.
+
+## Interactions
+
+- **`onMutedChange(value: boolean)`**: `this.muted.set(value)`, `this.engine.setMuted(value)`, `this.userSettingsService.update({ metronomeMuted: value })` (fire-and-forget, no toast on error — same low-stakes-preference convention as other UserSettings toggles).
+- **`onVolumeInput(value: number)`**: `this.volume.set(value)`, `this.engine.setVolume(value)` — live feedback while dragging, no persistence yet.
+- **`onVolumeCommit(event)`**: `this.userSettingsService.update({ metronomeVolume: this.volume() })` — persists once, on drag release (matches `onZoomCommit` in `guitar-pro-execution.component.ts`).
+- **`beat$` subscription** (constructor, via `takeUntilDestroyed`): on each emission, `this.pulsing.set(true)`; clear any pending `pulseTimeoutId`, then `setTimeout(() => this.pulsing.set(false), 100)`, stored as the new `pulseTimeoutId`. Runs regardless of `muted()` — the flash is a pure visual metronome, independent of sound.
+- **`started`/`paused` Input changes** (via `ngOnChanges`, since they're not signals): when `started` flips `false → true`, call `this.engine.start(this.preset, this.bpm)`. When `paused` flips `true`, call `this.engine.pause()`; flipping back to `false` (while `started` stays `true`) calls `this.engine.resume()`. When `started` flips `true → false` (Terminar), call `this.engine.stop()`.
+- **`ngOnDestroy`**: `this.engine.stop()` and clear `pulseTimeoutId` if pending — same cleanup discipline as the existing timer services (`CountdownTimerService`/`BeatCursorService`).
+- No new navigation, no API calls beyond the two `UserSettingsService.update()` calls above.
+
+## Layout
+
+### Shared row (normal mode)
+
+New `.exercise-shell__criterion-row`: `display: flex; gap: 16px; align-items: flex-start`. The criterion `<section>` takes `flex: 1; min-width: 0` (unchanged internal styling otherwise). The widget is a fixed-width sibling: `flex-shrink: 0; width: 160px`.
+
+### `.metronome-widget` (normal, non-compact)
+
+Same card treatment as the criterion section it sits beside: `background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: 8px; padding: 16px`. Internal layout: `display: flex; flex-direction: column; align-items: center; gap: 8px`.
+
+- **Ring**: 48px circle. `i.pi.pi-circle-fill` sized to fill it (`font-size: 48px`), `color: var(--surface-border)` at rest.
+  - `--idle` (before Empezar): stays at rest color, no animation.
+  - Once `started`, each pulse (`--pulsing`) transitions `color` to `var(--primary-color)` and back over the 100ms window (`transition: color 0.1s ease`) — a flash, not a persistent color change.
+  - `--paused`: `opacity: 0.5` on the whole `.metronome-widget__ring`, no pulsing (the `beat$` subscription is inert while paused since the engine itself doesn't emit during pause).
+- **Name**: `.metronome-widget__name` — `font-size: var(--text-sm); color: var(--text-color-secondary); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%`.
+- **Volume button**: standard `p-button [text] [rounded]` sizing (~40px), no special override.
+
+### `.metronome-widget--compact` (maximized)
+
+Same card treatment as the other floating widgets (`var(--surface-card)` + border + `box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3)`, matching `.exercise-shell__mini-timer`/the compact criterion widget), `padding: 8px 12px`, `flex-direction: row; align-items: center; gap: 8px` (horizontal, not stacked — matches the pill-shaped mini-timer's horizontal layout rather than the card-shaped compact criterion). Ring shrinks to 24px (`font-size: 24px`). Name is not rendered (`@if (!compact)` gate in the template). Volume button uses PrimeNG `size="small"`.
+
+### Volume popover
+
+`p-popover` default sizing; internal `.metronome-widget__volume-panel`: `display: flex; flex-direction: column; gap: 12px; padding: 12px; min-width: 180px`. `.metronome-widget__mute-row`: `display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer` (the guarded click-row per ADR-0062).
+
+## Responsive
+
+| Element                          | Mobile (< 768px)                                                                                                                                  | Desktop (≥ 768px)                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `.exercise-shell__criterion-row` | `flex-direction: column` — criterion full width on top, widget full width below, `align-items: stretch`                                           | `flex-direction: row`, widget fixed `160px` |
+| `.metronome-widget` (normal)     | Same card, but `width: 100%` (no longer fixed 160px, since it's stacked not side-by-side)                                                         | Fixed `160px`                               |
+| `.metronome-widget--compact`     | Same horizontal pill, inherits the mini-widgets container's mobile position (`bottom: 88px; right: 12px`, per `execution-maximized-mode.spec.md`) | Same, `bottom: 76px; right: 16px`           |
+| Volume popover                   | Same `p-popover`, PrimeNG handles viewport-edge repositioning automatically                                                                       | Same                                        |
+
+## Loading state
+
+N/A — the widget never fetches its own data; `preset`/`bpm` arrive already resolved via `@Input`. If `practice-execution-page.component.ts`'s own preset-fetch is still in flight when an exercise becomes current, `hasMetronome()` is `false` (since `metronomePreset` is still `null`) and the widget simply doesn't render yet — no skeleton, appears once the input arrives, same "just absent from the DOM" pattern `execution-maximized-mode.spec.md` uses for its own mini-widgets.
+
+## Empty states
+
+N/A — per ADR-0064, `resolvedMetronomePresetId` always resolves to a real preset (falls back to the seeded default), so there is no "no preset" state to design for. The widget's only visibility gate is `hasMetronome()` (bpm resolved), covered above.
+
+## CSS classes
+
+```css
+/* exercise-execution-shell.component.ts additions */
+.exercise-shell__criterion-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.exercise-shell__criterion-row .exercise-shell__criterion {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .exercise-shell__criterion-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+```
+
+```css
+/* metronome-widget.component.ts */
+.metronome-widget {
+  flex-shrink: 0;
+  width: 160px;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.metronome-widget__ring {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.metronome-widget__ring i {
+  font-size: 48px;
+  color: var(--surface-border);
+  transition: color 0.1s ease;
+}
+
+.metronome-widget__ring--pulsing i {
+  color: var(--primary-color);
+}
+
+.metronome-widget__ring--paused {
+  opacity: 0.5;
+}
+
+.metronome-widget__name {
+  font-size: var(--text-sm);
+  color: var(--text-color-secondary);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.metronome-widget__volume-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  min-width: 180px;
+}
+
+.metronome-widget__mute-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.metronome-widget--compact {
+  width: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.metronome-widget--compact .metronome-widget__ring {
+  width: 24px;
+  height: 24px;
+}
+
+.metronome-widget--compact .metronome-widget__ring i {
+  font-size: 24px;
+}
+
+@media (max-width: 767px) {
+  .metronome-widget:not(.metronome-widget--compact) {
+    width: 100%;
+  }
+}
+```
+
+## i18n keys
+
+| Key                          | Spanish               |
+| ---------------------------- | --------------------- |
+| `execution.metronome.volume` | Volumen del metrónomo |
+| `execution.metronome.mute`   | Silenciar             |
+
+No key needed for the ring or the preset name (name is data, not a label).
+
+## Validation
+
+N/A — no form, no persisted domain data beyond the two low-stakes `UserSettingsService.update()` calls (mute/volume), neither of which has validation rules (mute is boolean, volume is clamped 0–100 by `p-slider`'s own `min`/`max`).
