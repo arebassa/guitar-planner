@@ -179,6 +179,7 @@ model Practice {
   timeEvents           PracticeTimeEvent[]
   scheduledDate        DateTime?           @db.Date
   label                String?
+  snapshotTemplateName String?
   startedAt            DateTime?
   completedAt          DateTime?
   createdAt            DateTime            @default(now())

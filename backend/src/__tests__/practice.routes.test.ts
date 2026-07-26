@@ -170,6 +170,8 @@ describe('Practice routes (integration)', () => {
     expect(practice.state).toBe('pending')
     expect(practice.type).toBe('normal')
     expect(practice.totalDurationMinutes).toBe(60)
+    // ADR-0057: captured from the template at generation time, not a live join.
+    expect(practice.snapshotTemplateName).toBe('Rutina test')
     expect(practice.plannedExercises).toHaveLength(1)
 
     const pe = practice.plannedExercises[0]
@@ -178,6 +180,27 @@ describe('Practice routes (integration)', () => {
     expect(pe.snapshotCategoryName).toBe('Técnica')
     expect(pe.inclusionReasonKey).toBeTruthy()
     expect(pe.plannedDurationSeconds).toBe(3600)
+  })
+
+  it('snapshotTemplateName does not change when the template is renamed afterwards (ADR-0057)', async () => {
+    const app = await buildApp()
+    await createTemplate(app)
+
+    const genRes = await app.inject({
+      method: 'POST',
+      url: `/templates/${templateId}/practices`,
+    })
+    const practiceId = genRes.json()[0].id
+
+    await app.inject({
+      method: 'PATCH',
+      url: `/templates/${templateId}`,
+      payload: { name: 'Nombre renombrado' },
+    })
+
+    const res = await app.inject({ method: 'GET', url: `/practices/${practiceId}` })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().snapshotTemplateName).toBe('Rutina test')
   })
 
   it('POST /templates/:id/practices with ?count=2 generates 2 practices', async () => {

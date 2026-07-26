@@ -58,6 +58,7 @@ export interface Practice {
   readonly regeneratedFromId: string | null
   readonly scheduledDate: Date | null
   readonly label: string | null
+  readonly snapshotTemplateName: string | null
   readonly startedAt: Date | null
   readonly completedAt: Date | null
   readonly createdAt: Date

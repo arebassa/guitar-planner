@@ -39,13 +39,23 @@ import { localDateStr } from '../shared/date-utils'
       .scheduled-card__body {
         flex: 1;
       }
-      .scheduled-card__label {
-        font-size: 12px;
-        font-weight: 600;
+      .scheduled-card__label-pill {
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: var(--text-color-secondary);
-        margin-bottom: 4px;
+        letter-spacing: 0.6px;
+        color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+        border-radius: 3px;
+        padding: 1px 6px;
+        margin-bottom: 6px;
+      }
+      .scheduled-card__name {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-color);
+        margin-bottom: 2px;
       }
       .scheduled-card__meta {
         font-size: 13px;
@@ -81,7 +91,10 @@ import { localDateStr } from '../shared/date-utils'
             <div class="scheduled-card">
               <div class="scheduled-card__body">
                 @if (p.label) {
-                  <div class="scheduled-card__label">{{ p.label }}</div>
+                  <span class="scheduled-card__label-pill">{{ p.label }}</span>
+                }
+                @if (p.snapshotTemplateName) {
+                  <div class="scheduled-card__name">{{ p.snapshotTemplateName }}</div>
                 }
                 <div class="scheduled-card__meta">
                   {{ p.totalDurationMinutes }} {{ 'practice.minutes' | translate }} —

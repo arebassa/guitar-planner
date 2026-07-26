@@ -15,6 +15,7 @@ function makePractice(overrides: Partial<Practice> = {}): Practice {
     regeneratedFromId: null,
     scheduledDate: null,
     label: null,
+    snapshotTemplateName: null,
     startedAt: new Date(),
     completedAt: null,
     createdAt: new Date(),

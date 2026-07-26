@@ -33,6 +33,24 @@ import type { Practice } from '../../domain/practice'
         color: var(--primary);
         margin-bottom: 4px;
       }
+      .active-label-pill {
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+        border-radius: 3px;
+        padding: 1px 6px;
+        margin-bottom: 4px;
+      }
+      .active-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 2px;
+      }
       .active-info {
         font-size: 14px;
         color: var(--text);
@@ -56,6 +74,12 @@ import type { Practice } from '../../domain/practice'
               : ('dashboard.active.in_progress' | translate)
           }}
         </div>
+        @if (practice().label) {
+          <span class="active-label-pill">{{ practice().label }}</span>
+        }
+        @if (practice().snapshotTemplateName) {
+          <div class="active-name">{{ practice().snapshotTemplateName }}</div>
+        }
         <div class="active-info">
           {{ doneCount() }}/{{ practice().plannedExercises.length }}
           {{ 'dashboard.active.exercises' | translate }}
