@@ -47,4 +47,35 @@ test.describe('Library grid card (issue #437)', () => {
       await deleteChord(chord.id)
     }
   })
+
+  // Regression guard: the card height used to only be a min-height, so cards
+  // with more projected content (e.g. a difficulty badge) rendered visibly
+  // taller than plainer ones — the exact "no visual uniformity" bug reported
+  // after this component shipped. Height is now fixed regardless of content.
+  test('cards are the same fixed height regardless of how much content they show', async ({
+    page,
+  }) => {
+    const suffix = Date.now()
+    const plainChord = await createChord(`E2E grid card plain ${suffix}`)
+    const richChord = await createChord(`E2E grid card rich ${suffix}`, 5)
+
+    try {
+      await page.goto('/library/chords')
+      await page.getByRole('button', { name: 'Ver en cuadrícula' }).click()
+
+      const plainCard = page.locator('app-library-grid-card', { hasText: plainChord.name })
+      const richCard = page.locator('app-library-grid-card', { hasText: richChord.name })
+      await expect(plainCard).toBeVisible()
+      await expect(richCard).toBeVisible()
+
+      const plainBox = await plainCard.boundingBox()
+      const richBox = await richCard.boundingBox()
+      expect(plainBox).not.toBeNull()
+      expect(richBox).not.toBeNull()
+      expect(richBox!.height).toBe(plainBox!.height)
+    } finally {
+      await deleteChord(plainChord.id)
+      await deleteChord(richChord.id)
+    }
+  })
 })

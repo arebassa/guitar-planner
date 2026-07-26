@@ -19,6 +19,8 @@ metaLines = input<string[]>([])       // una línea por entrada, en orden
 readonly cardClick = output<void>()   // toda la tarjeta es clicable → "Ver" (ADR-0059)
 ```
 
+`[badges]` proyectado va dentro de un wrapper interno `.library-grid-card__content` (junto a nombre y meta) que ocupa todo el alto disponible de la tarjeta salvo el hueco fijo de acciones — ver "Layout".
+
 Sin más outputs — las acciones individuales se proyectan como botones ya cableados a su propio `(onClick)` por cada página; el componente no necesita saber qué hace cada una, solo evita que su click también dispare `cardClick`.
 
 ## State (interno)
@@ -31,12 +33,13 @@ Ninguno — componente puramente presentacional, sin `signal`/`computed` propios
 div.library-grid-card
   (click): cardClick.emit()
 
-  span.library-grid-card__name  {{ title() }}
+  div.library-grid-card__content
+    span.library-grid-card__name  {{ title() }}
 
-  @for (line of metaLines(); track $index)
-    span.library-grid-card__meta  {{ line }}
+    @for (line of metaLines(); track $index)
+      span.library-grid-card__meta  {{ line }}
 
-  ng-content select="[badges]"
+    ng-content select="[badges]"
 
   div.library-grid-card__actions
     (click): $event.stopPropagation()
@@ -52,28 +55,49 @@ div.library-grid-card
 ## Layout
 
 ```
+Desktop (≥ 768px) — acciones como overlay, sin reservar espacio:
 ┌─────────────────────────────────┐
 │ Nombre                          │  ← .library-grid-card__name
 │ meta línea 1                    │  ← .library-grid-card__meta (0+)
-│ meta línea 2                    │
+│ meta línea 2                    │    .library-grid-card__content
 │ [badges/tags proyectados]       │  ← ng-content select="[badges]"
+│ · · · · · · · · · · · · · · · · │  ← .library-grid-card__actions, position:absolute
+└─────────────────────────────────┘    bottom:0, opacity:0 hasta :hover
+
+En hover, la fila de acciones se dibuja ENCIMA del contenido (fondo sólido
+var(--surface-card) + border-top), no lo empuja hacia abajo:
+┌─────────────────────────────────┐
+│ Nombre                          │
+│ meta línea 1                    │
 │ ─────────────────────────────── │  ← border-top de .library-grid-card__actions
-│  [👁] [✏️] [⧉] [🗑️]              │  ← ng-content select="[actions]", oculto hasta hover en desktop
+│  [👁] [✏️] [⧉] [🗑️]              │  ← overlay opaco, tapa el contenido que quede debajo
+└─────────────────────────────────┘
+
+Móvil (< 768px) — acciones siempre visibles, vuelven al flujo normal:
+┌─────────────────────────────────┐
+│ Nombre                          │
+│ meta línea 1                    │    .library-grid-card__content (flex: 1)
+│ [badges/tags proyectados]       │
+│ ─────────────────────────────── │  ← border-top de .library-grid-card__actions
+│  [👁] [✏️] [⧉] [🗑️]              │  ← position: static, opacity: 1 siempre
 └─────────────────────────────────┘
 ```
 
-Flex column, contenido apilado de arriba a abajo; `.library-grid-card__actions` usa `margin-top: auto` para quedar siempre pegado al fondo de la tarjeta independientemente de cuánto contenido (meta/badges) tenga cada página por encima.
+La tarjeta tiene una **altura fija** (no `min-height`): `160px` en escritorio, `200px` en móvil. Esto es intencional y es la razón de ser del overlay: como las acciones están ocultas hasta hover en escritorio, reservarles espacio en el flujo normal (diseño anterior, `margin-top: auto`) desperdiciaba ese hueco visualmente cuando no había hover, Y hacía que tarjetas con más contenido proyectado (`[badges]`) crecieran más que otras con menos — la tarjeta de "Acordes" (estrellas de dificultad + tags) se veía más alta que la de "Patrones de rasgueo" (1 sola línea de meta), rompiendo la uniformidad que este componente existe para garantizar. Al convertir las acciones en un overlay `position: absolute` en escritorio, dejan de participar en el flujo/alto del flex, así que `.library-grid-card__content` (`flex: 1; min-height: 0; overflow: hidden`) recibe siempre el 100% del alto fijo de la tarjeta para repartir entre nombre/meta/badges — mismo alto en todas las páginas, independientemente de cuánto contenido proyecten. En móvil no hay `:hover`, así que las acciones vuelven a `position: static` (footer real, en flujo) — para que quepan sin tapar contenido permanentemente, la tarjeta crece a `200px` ahí.
+
+Contenido que no cabe en el alto fijo se recorta (`overflow: hidden` en `.library-grid-card__content`); en la práctica, con `160px`/`200px` esto no ha llegado a producirse ni con el caso más denso verificado (`library-checklist-templates-page`: nombre + meta + descripción de 2 líneas + tags).
 
 La tarjeta en sí no define su propio ancho — vive dentro del contenedor de grid de cada página (`display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;`, valor unificado a 220px — antes variaba 200–220px entre páginas). Ese contenedor de grid es una única regla CSS por página, no se extrae a un componente propio (ver ADR-0059: el umbral para compartir es tener lógica/comportamiento real, no solo una regla de layout).
 
 ## Responsive
 
-| Elemento                           | Móvil (< 768px)                                           | Escritorio (≥ 768px)                                     |
-| ---------------------------------- | --------------------------------------------------------- | -------------------------------------------------------- |
-| `.library-grid-card__actions`      | Siempre visible (`opacity: 1`)                            | Oculto hasta `:hover` de la tarjeta (`opacity: 0` → `1`) |
-| `.library-grid-card` (borde hover) | Sin cambio — `:hover` no aplica de forma fiable en táctil | `border-color: var(--primary-color)` al pasar el ratón   |
+| Elemento                           | Móvil (< 768px)                                                                   | Escritorio (≥ 768px)                                                                                              |
+| ---------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `.library-grid-card` (alto)        | `200px` fijo                                                                      | `160px` fijo                                                                                                      |
+| `.library-grid-card__actions`      | Siempre visible (`opacity: 1`), `position: static` — footer real, en flujo normal | Oculto hasta `:hover` (`opacity: 0` → `1`), `position: absolute` — overlay sobre el contenido, no reserva espacio |
+| `.library-grid-card` (borde hover) | Sin cambio — `:hover` no aplica de forma fiable en táctil                         | `border-color: var(--primary-color)` al pasar el ratón                                                            |
 
-768px coincide con el breakpoint `md` de la estrategia responsive de `DESIGN.md`.
+768px coincide con el breakpoint `md` de la estrategia responsive de `DESIGN.md`. La tarjeta es más alta en móvil (200px vs 160px) porque ahí las acciones vuelven al flujo normal como footer — necesitan su propio espacio reservado, a diferencia del overlay de escritorio.
 
 ## Loading state
 
@@ -89,18 +113,28 @@ No aplica — la ausencia de items es responsabilidad de cada página (mensaje v
 .library-grid-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-height: 120px;
-  padding: 16px 16px 8px;
+  position: relative;
+  height: 160px;
   border: 1px solid var(--surface-border);
   border-radius: var(--radius, 6px);
   background: var(--surface-card);
   cursor: pointer;
+  overflow: hidden;
   transition: border-color 0.15s;
 }
 
 .library-grid-card:hover {
   border-color: var(--primary-color);
+}
+
+.library-grid-card__content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 16px 8px;
+  overflow: hidden;
 }
 
 .library-grid-card__name {
@@ -119,10 +153,14 @@ No aplica — la ausencia de items es responsabilidad de cada página (mensaje v
 }
 
 .library-grid-card__actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   gap: 2px;
-  margin-top: auto;
-  padding-top: 8px;
+  padding: 8px 16px;
+  background: var(--surface-card);
   border-top: 1px solid var(--surface-border);
   opacity: 0;
   transition: opacity 0.15s;
@@ -133,11 +171,19 @@ No aplica — la ausencia de items es responsabilidad de cada página (mensaje v
 }
 
 @media (max-width: 767px) {
+  .library-grid-card {
+    height: 200px;
+  }
+
   .library-grid-card__actions {
+    position: static;
+    flex-shrink: 0;
     opacity: 1;
   }
 }
 ```
+
+`.library-grid-card__actions` es un overlay `position: absolute` con fondo sólido (`var(--surface-card)`) en escritorio — no reserva alto propio en el flujo, así `.library-grid-card__content` recibe el 100% del alto fijo de la tarjeta y todas las páginas quedan visualmente uniformes sin importar cuánto proyecten en `[badges]`. En móvil vuelve a `position: static` (footer real) porque no hay `:hover` que lo revele bajo demanda.
 
 ## i18n keys
 
