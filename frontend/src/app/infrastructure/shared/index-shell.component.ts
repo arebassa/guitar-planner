@@ -6,20 +6,20 @@ import { InputText } from 'primeng/inputtext'
 import { Message } from 'primeng/message'
 import { Skeleton } from 'primeng/skeleton'
 
-export type LibraryIndexViewMode = 'list' | 'grid'
+export type IndexViewMode = 'list' | 'grid'
 
 @Component({
-  selector: 'app-library-index-shell',
+  selector: 'app-index-shell',
   standalone: true,
   imports: [FormsModule, TranslatePipe, Button, InputText, Message, Skeleton],
   encapsulation: ViewEncapsulation.None,
   styles: [
     `
-      .library-index-shell {
+      .index-shell {
         display: flex;
         min-height: calc(100vh - var(--topnav-height, 56px));
       }
-      .library-index-shell__filters {
+      .index-shell__filters {
         width: 240px;
         flex-shrink: 0;
         padding: 24px 20px;
@@ -29,7 +29,7 @@ export type LibraryIndexViewMode = 'list' | 'grid'
         height: calc(100vh - var(--topnav-height, 56px));
         overflow-y: auto;
       }
-      .library-index-shell__main {
+      .index-shell__main {
         flex: 1;
         min-width: 0;
         display: flex;
@@ -37,42 +37,42 @@ export type LibraryIndexViewMode = 'list' | 'grid'
         gap: 20px;
         padding: 24px;
       }
-      .library-index-shell__header {
+      .index-shell__header {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
         gap: 16px;
       }
-      .library-index-shell__header-text {
+      .index-shell__header-text {
         display: flex;
         flex-direction: column;
         gap: 4px;
       }
-      .library-index-shell__title {
+      .index-shell__title {
         font-size: var(--text-xl);
         font-weight: 700;
         color: var(--text-color);
         margin: 0;
       }
-      .library-index-shell__subtitle {
+      .index-shell__subtitle {
         font-size: var(--text-sm);
         color: var(--text-color-secondary);
         margin: 0;
       }
-      .library-index-shell__header-actions {
+      .index-shell__header-actions {
         display: flex;
         align-items: center;
         gap: 8px;
       }
-      .library-index-shell__search-input {
+      .index-shell__search-input {
         width: 100%;
       }
-      .library-index-shell__skeletons {
+      .index-shell__skeletons {
         display: flex;
         flex-direction: column;
         gap: 8px;
       }
-      .library-index-shell__clear-btn {
+      .index-shell__clear-btn {
         display: block;
         width: 100%;
         text-align: left;
@@ -85,20 +85,20 @@ export type LibraryIndexViewMode = 'list' | 'grid'
         padding: 0;
         font-family: inherit;
       }
-      .library-index-shell__clear-btn.active {
+      .index-shell__clear-btn.active {
         color: var(--primary-color);
         font-weight: 600;
       }
-      .library-index-shell .filter-chips,
-      .library-index-shell .quality-chips,
-      .library-index-shell .tag-chips {
+      .index-shell .filter-chips,
+      .index-shell .quality-chips,
+      .index-shell .tag-chips {
         display: flex;
         flex-wrap: wrap;
         gap: 4px;
       }
-      .library-index-shell .filter-chip,
-      .library-index-shell .quality-chip,
-      .library-index-shell .tag-chip {
+      .index-shell .filter-chip,
+      .index-shell .quality-chip,
+      .index-shell .tag-chip {
         min-height: 28px;
         padding: 0 10px;
         border: 1px solid var(--surface-border);
@@ -114,37 +114,37 @@ export type LibraryIndexViewMode = 'list' | 'grid'
           background 0.15s,
           color 0.15s;
       }
-      .library-index-shell .filter-chip:hover:not(.filter-chip--active),
-      .library-index-shell .quality-chip:hover:not(.quality-chip--active),
-      .library-index-shell .tag-chip:hover:not(.tag-chip--active) {
+      .index-shell .filter-chip:hover:not(.filter-chip--active),
+      .index-shell .quality-chip:hover:not(.quality-chip--active),
+      .index-shell .tag-chip:hover:not(.tag-chip--active) {
         border-color: var(--primary-color);
         color: var(--primary-color);
       }
-      .library-index-shell .filter-chip--active,
-      .library-index-shell .quality-chip--active,
-      .library-index-shell .tag-chip--active {
+      .index-shell .filter-chip--active,
+      .index-shell .quality-chip--active,
+      .index-shell .tag-chip--active {
         border-color: var(--primary-color);
         background: color-mix(in srgb, var(--primary-color) 15%, transparent);
         color: var(--primary-color);
       }
-      .library-index-shell .w-full {
+      .index-shell .w-full {
         width: 100%;
       }
       @media (max-width: 767px) {
-        .library-index-shell {
+        .index-shell {
           flex-direction: column;
         }
-        .library-index-shell__filters {
+        .index-shell__filters {
           width: 100%;
           position: static;
           height: auto;
           padding: 16px;
           border-bottom: 1px solid var(--surface-border);
         }
-        .library-index-shell__main {
+        .index-shell__main {
           padding: 16px;
         }
-        .library-index-shell__header {
+        .index-shell__header {
           flex-direction: column;
           gap: 12px;
         }
@@ -152,13 +152,13 @@ export type LibraryIndexViewMode = 'list' | 'grid'
     `,
   ],
   template: `
-    <div class="library-index-shell">
-      <aside class="library-index-shell__filters">
+    <div class="index-shell">
+      <aside class="index-shell__filters">
         @if (showClearFilters) {
           <div class="filter-section">
             <button
               type="button"
-              class="library-index-shell__clear-btn"
+              class="index-shell__clear-btn"
               [class.active]="hasActiveFilters || searchQuery.length > 0"
               (click)="clearFilters.emit()"
             >
@@ -169,13 +169,13 @@ export type LibraryIndexViewMode = 'list' | 'grid'
         <ng-content select="[filters]" />
       </aside>
 
-      <main class="library-index-shell__main">
-        <div class="library-index-shell__header">
-          <div class="library-index-shell__header-text">
-            <h1 class="library-index-shell__title">{{ titleKey | translate }}</h1>
-            <p class="library-index-shell__subtitle">{{ subtitleKey | translate }}</p>
+      <main class="index-shell__main">
+        <div class="index-shell__header">
+          <div class="index-shell__header-text">
+            <h1 class="index-shell__title">{{ titleKey | translate }}</h1>
+            <p class="index-shell__subtitle">{{ subtitleKey | translate }}</p>
           </div>
-          <div class="library-index-shell__header-actions">
+          <div class="index-shell__header-actions">
             @if (showViewToggle) {
               @if (viewMode === 'list') {
                 <p-button
@@ -209,7 +209,7 @@ export type LibraryIndexViewMode = 'list' | 'grid'
         @if (showSearch) {
           <input
             pInputText
-            class="library-index-shell__search-input"
+            class="index-shell__search-input"
             [placeholder]="searchPlaceholderKey | translate"
             [ngModel]="searchQuery"
             (ngModelChange)="searchQueryChange.emit($event)"
@@ -217,7 +217,7 @@ export type LibraryIndexViewMode = 'list' | 'grid'
         }
 
         @if (loading) {
-          <div class="library-index-shell__skeletons">
+          <div class="index-shell__skeletons">
             @for (_ of skeletonRowsArray; track $index) {
               <p-skeleton [height]="skeletonHeight" styleClass="w-full" />
             }
@@ -236,7 +236,7 @@ export type LibraryIndexViewMode = 'list' | 'grid'
     </div>
   `,
 })
-export class LibraryIndexShellComponent {
+export class IndexShellComponent {
   @Input({ required: true }) titleKey = ''
   @Input({ required: true }) subtitleKey = ''
   @Input({ required: true }) searchPlaceholderKey = ''
@@ -244,7 +244,7 @@ export class LibraryIndexShellComponent {
   @Input({ required: true }) emptyFilteredKey = ''
   @Input({ required: true }) clearFiltersKey = ''
   @Input() newLabelKey = ''
-  @Input() viewMode: LibraryIndexViewMode = 'list'
+  @Input() viewMode: IndexViewMode = 'list'
   @Input() loading = false
   @Input() hasItems = false
   @Input() hasActiveFilters = false
@@ -258,7 +258,7 @@ export class LibraryIndexShellComponent {
   @Input() viewListAriaLabelKey = 'library.view_list'
   @Output() readonly searchQueryChange = new EventEmitter<string>()
   @Output() readonly clearFilters = new EventEmitter<void>()
-  @Output() readonly viewModeChange = new EventEmitter<LibraryIndexViewMode>()
+  @Output() readonly viewModeChange = new EventEmitter<IndexViewMode>()
   @Output() readonly create = new EventEmitter<void>()
 
   get skeletonRowsArray(): unknown[] {

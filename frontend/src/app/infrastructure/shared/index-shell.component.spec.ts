@@ -1,16 +1,13 @@
 import { Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { provideTranslateService } from '@ngx-translate/core'
-import {
-  LibraryIndexShellComponent,
-  type LibraryIndexViewMode,
-} from './library-index-shell.component'
+import { IndexShellComponent, type IndexViewMode } from './index-shell.component'
 
 @Component({
   standalone: true,
-  imports: [LibraryIndexShellComponent],
+  imports: [IndexShellComponent],
   template: `
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.title"
       subtitleKey="library.subtitle"
       searchPlaceholderKey="library.search"
@@ -29,11 +26,11 @@ import {
     >
       <button filters type="button">filter</button>
       <div index-content>items</div>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 class HostComponent {
-  viewMode: LibraryIndexViewMode = 'list'
+  viewMode: IndexViewMode = 'list'
   hasItems = true
   hasActiveFilters = false
   searchQuery = ''
@@ -41,7 +38,7 @@ class HostComponent {
   created = false
 }
 
-describe('LibraryIndexShellComponent', () => {
+describe('IndexShellComponent', () => {
   let fixture: ComponentFixture<HostComponent>
 
   beforeEach(() => {

@@ -1,15 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
-import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { IndexShellComponent } from '../shared/index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
-import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
-import { LibraryRowCardComponent } from '../shared/library-row-card.component'
-import type { CardAction, MetaChip } from '../shared/library-card.model'
+import { GridCardComponent } from '../shared/grid-card.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import type { CardAction, MetaChip } from '../shared/card.model'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 
@@ -18,13 +17,12 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
   standalone: true,
   imports: [
     TranslatePipe,
-    Button,
     Toast,
     ConfirmDialog,
-    LibraryIndexShellComponent,
+    IndexShellComponent,
     FilterSectionComponent,
-    LibraryGridCardComponent,
-    LibraryRowCardComponent,
+    GridCardComponent,
+    RowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -195,7 +193,7 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
     <p-toast />
     <p-confirmdialog />
 
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.strumming_pattern.title"
       subtitleKey="library.strumming_pattern.subtitle"
       searchPlaceholderKey="library.strumming_pattern.search_placeholder"
@@ -280,7 +278,7 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         @if (viewMode() === 'list') {
           <div class="card-list">
             @for (pattern of filteredPatterns(); track pattern.id) {
-              <app-library-row-card
+              <app-row-card
                 [title]="pattern.name"
                 [metaChips]="patternMetaChips(pattern)"
                 [actions]="patternActions(pattern)"
@@ -291,55 +289,17 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         } @else {
           <div class="pattern-grid">
             @for (pattern of filteredPatterns(); track pattern.id) {
-              <app-library-grid-card
+              <app-grid-card
                 [title]="pattern.name"
-                [metaLines]="[
-                  pattern.timeSignature +
-                    ' · ' +
-                    pattern.bars +
-                    ' ' +
-                    ('library.strumming_pattern.col.bars' | translate),
-                ]"
+                [metaChips]="patternGridMetaChips(pattern)"
+                [actions]="patternActions(pattern)"
                 (cardClick)="router.navigate(['/library/strumming-patterns', pattern.id])"
-              >
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-eye"
-                  [ariaLabel]="'action.view' | translate"
-                  (onClick)="router.navigate(['/library/strumming-patterns', pattern.id])"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-copy"
-                  [ariaLabel]="'action.duplicate' | translate"
-                  (onClick)="onDuplicate(pattern)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(pattern)"
-                />
-              </app-library-grid-card>
+              />
             }
           </div>
         }
       </ng-container>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 export class LibraryStrummingPatternsPageComponent implements OnInit {
@@ -464,6 +424,13 @@ export class LibraryStrummingPatternsPageComponent implements OnInit {
       {
         label: this.t.instant('library.strumming_pattern.subdivision.' + pattern.subdivision),
       },
+      { label: `${pattern.bars} ${this.t.instant('library.strumming_pattern.col.bars')}` },
+    ]
+  }
+
+  patternGridMetaChips(pattern: StrummingPattern): MetaChip[] {
+    return [
+      { label: pattern.timeSignature, severity: 'secondary' },
       { label: `${pattern.bars} ${this.t.instant('library.strumming_pattern.col.bars')}` },
     ]
   }

@@ -250,6 +250,67 @@ describe('ExercisesPageComponent', () => {
     })
   })
 
+  describe('exerciseTitleIcon', () => {
+    it('returns null when the exercise is not a favorite', () => {
+      expect(comp.exerciseTitleIcon({ ...EX, favorite: false })).toBeNull()
+    })
+
+    it('returns a filled star icon with the warning color when favorite', () => {
+      expect(comp.exerciseTitleIcon({ ...EX, favorite: true })).toEqual({
+        icon: 'pi pi-star-fill',
+        color: 'var(--warning-color)',
+      })
+    })
+  })
+
+  describe('exerciseMetaChips', () => {
+    it('includes the type as a secondary chip and difficulty as filled stars, no empty ones', () => {
+      const chips = comp.exerciseMetaChips({ ...EX, type: 'free', difficulty: 3 })
+      expect(chips).toEqual([
+        { label: 'exercise.type_free', severity: 'secondary' },
+        { label: '★★★' },
+      ])
+    })
+  })
+
+  describe('exerciseActions', () => {
+    it('includes view/edit/duplicate/archive/delete for a non-archived exercise', () => {
+      const actions = comp.exerciseActions({ ...EX, archived: false })
+      expect(actions.map((a) => a.icon)).toEqual([
+        'pi pi-eye',
+        'pi pi-pencil',
+        'pi pi-copy',
+        'pi pi-inbox',
+        'pi pi-trash',
+      ])
+    })
+
+    it('omits the archive action for an already-archived exercise', () => {
+      const actions = comp.exerciseActions({ ...EX, archived: true })
+      expect(actions.map((a) => a.icon)).toEqual([
+        'pi pi-eye',
+        'pi pi-pencil',
+        'pi pi-copy',
+        'pi pi-trash',
+      ])
+    })
+
+    it('the view action sets selectedExercise, same as clicking the row/card itself', () => {
+      const ex = { ...EX, id: 'ex-2' }
+      const actions = comp.exerciseActions(ex)
+      actions[0].onClick()
+      expect(comp.selectedExercise()).toBe(ex)
+    })
+
+    it('archive and delete actions use danger severity', () => {
+      const actions = comp.exerciseActions({ ...EX, archived: false })
+      const archive = actions.find((a) => a.icon === 'pi pi-inbox')
+      const del = actions.find((a) => a.icon === 'pi pi-trash')
+      expect(archive?.severity).toBe('danger')
+      expect(del?.severity).toBe('danger')
+    })
+  })
+
   describe('onCategoryToggleExpand', () => {
     it('adds id to categoryExpanded when not present', () => {
       comp.onCategoryToggleExpand('cat-1')

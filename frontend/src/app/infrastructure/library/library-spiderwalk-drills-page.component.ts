@@ -1,15 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { MessageService, ConfirmationService } from 'primeng/api'
-import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { IndexShellComponent } from '../shared/index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
-import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
-import { LibraryRowCardComponent } from '../shared/library-row-card.component'
-import type { CardAction, MetaChip } from '../shared/library-card.model'
+import { GridCardComponent } from '../shared/grid-card.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import type { CardAction, MetaChip } from '../shared/card.model'
 import { SpiderwalkDrillService } from '../../application/spiderwalk-drill.service'
 import {
   fretRangeOf,
@@ -37,13 +36,12 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
   standalone: true,
   imports: [
     TranslatePipe,
-    Button,
     Toast,
     ConfirmDialog,
-    LibraryIndexShellComponent,
+    IndexShellComponent,
     FilterSectionComponent,
-    LibraryGridCardComponent,
-    LibraryRowCardComponent,
+    GridCardComponent,
+    RowCardComponent,
   ],
   providers: [MessageService, ConfirmationService],
   styles: [
@@ -64,7 +62,7 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
     <p-toast />
     <p-confirmdialog />
 
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.spiderwalk_drill.title"
       subtitleKey="library.spiderwalk_drill.subtitle"
       clearFiltersKey="library.spiderwalk_drill.filter.clear"
@@ -128,7 +126,7 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
         @if (viewMode() === 'list') {
           <div class="drill-list">
             @for (drill of filteredDrills(); track drill.id) {
-              <app-library-row-card
+              <app-row-card
                 [title]="drill.name"
                 [metaChips]="drillMetaChips(drill)"
                 [actions]="drillActions(drill)"
@@ -139,49 +137,17 @@ const STRING_BUCKET_RANGES: Record<StringBucket, [number, number]> = {
         } @else {
           <div class="drill-grid">
             @for (drill of filteredDrills(); track drill.id) {
-              <app-library-grid-card
+              <app-grid-card
                 [title]="drill.name"
-                [metaLines]="[fretRangeLabel(drill), stepCountLabel(drill)]"
+                [metaChips]="drillGridMetaChips(drill)"
+                [actions]="drillActions(drill)"
                 (cardClick)="viewDrill(drill)"
-              >
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-eye"
-                  [ariaLabel]="'action.view' | translate"
-                  (onClick)="viewDrill(drill)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="editDrill(drill)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-copy"
-                  [ariaLabel]="'action.duplicate' | translate"
-                  (onClick)="duplicateDrill(drill)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(drill)"
-                />
-              </app-library-grid-card>
+              />
             }
           </div>
         }
       </ng-container>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 export class LibrarySpiderwalkDrillsPageComponent implements OnInit {
@@ -298,6 +264,13 @@ export class LibrarySpiderwalkDrillsPageComponent implements OnInit {
     return [
       { label: this.fretRangeLabel(drill), severity: 'secondary' },
       { label: this.stringCountLabel(drill), severity: 'secondary' },
+      { label: this.stepCountLabel(drill), severity: 'secondary' },
+    ]
+  }
+
+  drillGridMetaChips(drill: SpiderwalkDrill): MetaChip[] {
+    return [
+      { label: this.fretRangeLabel(drill), severity: 'secondary' },
       { label: this.stepCountLabel(drill), severity: 'secondary' },
     ]
   }

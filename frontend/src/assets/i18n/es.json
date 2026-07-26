@@ -109,6 +109,8 @@
     "search_placeholder": "Buscar por nombre...",
     "empty_filtered": "No hay ejercicios que coincidan con los filtros activos.",
     "list_load_error": "Error al cargar los ejercicios.",
+    "view_grid": "Ver en cuadrícula",
+    "view_list": "Ver en lista",
     "filter": {
       "clear": "Limpiar filtros",
       "categories": "Categorías",

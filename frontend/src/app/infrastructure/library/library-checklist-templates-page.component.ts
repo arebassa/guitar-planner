@@ -1,16 +1,15 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
-import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
+import { TranslateService } from '@ngx-translate/core'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Toast } from 'primeng/toast'
 import { ConfirmationService, MessageService } from 'primeng/api'
-import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { IndexShellComponent } from '../shared/index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
-import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
-import { LibraryRowCardComponent } from '../shared/library-row-card.component'
-import type { CardAction, MetaChip } from '../shared/library-card.model'
+import { GridCardComponent } from '../shared/grid-card.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import type { CardAction, MetaChip } from '../shared/card.model'
 import { ChecklistTemplateService } from '../../application/checklist-template.service'
 import type { ChecklistTemplate } from '../../domain/checklist-template'
 
@@ -19,14 +18,12 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
   standalone: true,
   imports: [
     FormsModule,
-    TranslatePipe,
-    Button,
     ConfirmDialog,
     Toast,
-    LibraryIndexShellComponent,
+    IndexShellComponent,
     FilterSectionComponent,
-    LibraryGridCardComponent,
-    LibraryRowCardComponent,
+    GridCardComponent,
+    RowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -162,33 +159,6 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         gap: 12px;
       }
 
-      .template-card__desc {
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-        line-height: 1.4;
-        margin: 0 0 6px;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-
-      .template-card__tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        margin-bottom: 6px;
-      }
-
-      .template-tag {
-        font-size: 11px;
-        border-radius: 10px;
-        padding: 1px 8px;
-        background: var(--surface-ground);
-        border: 1px solid var(--surface-border);
-        color: var(--text-color-secondary);
-      }
-
       @media (max-width: 767px) {
         .page-layout {
           flex-direction: column;
@@ -219,7 +189,7 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
     <p-toast />
     <p-confirmdialog />
 
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.checklist_template.title"
       subtitleKey="library.checklist_template.subtitle"
       searchPlaceholderKey="library.checklist_template.search_placeholder"
@@ -267,7 +237,7 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         @if (viewMode() === 'list') {
           <div class="template-list">
             @for (template of filteredTemplates(); track template.id) {
-              <app-library-row-card
+              <app-row-card
                 [title]="template.name"
                 [description]="template.description ? stripHtml(template.description) : null"
                 [metaChips]="templateMetaChips(template)"
@@ -279,62 +249,18 @@ import type { ChecklistTemplate } from '../../domain/checklist-template'
         } @else {
           <div class="template-grid">
             @for (template of filteredTemplates(); track template.id) {
-              <app-library-grid-card
+              <app-grid-card
                 [title]="template.name"
-                [metaLines]="[
-                  'library.checklist_template.item_count'
-                    | translate: { count: template.items.length },
-                ]"
+                [description]="template.description ? stripHtml(template.description) : null"
+                [metaChips]="templateMetaChips(template)"
+                [actions]="templateActions(template)"
                 (cardClick)="viewTemplate(template)"
-              >
-                @if (template.description) {
-                  <p badges class="template-card__desc">{{ stripHtml(template.description) }}</p>
-                }
-                @if (template.tags.length > 0) {
-                  <div badges class="template-card__tags">
-                    @for (tag of template.tags; track tag) {
-                      <span class="template-tag">{{ tag }}</span>
-                    }
-                  </div>
-                }
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-eye"
-                  [ariaLabel]="'action.view' | translate"
-                  (onClick)="viewTemplate(template)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="router.navigate(['/library/checklist-templates', template.id, 'edit'])"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-copy"
-                  [ariaLabel]="'action.duplicate' | translate"
-                  (onClick)="duplicateTemplate(template)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(template)"
-                />
-              </app-library-grid-card>
+              />
             }
           </div>
         }
       </ng-container>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 export class LibraryChecklistTemplatesPageComponent implements OnInit {

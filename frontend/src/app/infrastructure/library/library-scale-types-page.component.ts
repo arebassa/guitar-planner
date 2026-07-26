@@ -1,16 +1,15 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
-import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
+import { TranslateService } from '@ngx-translate/core'
 
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
-import { Tooltip } from 'primeng/tooltip'
-import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
-import { LibraryRowCardComponent } from '../shared/library-row-card.component'
-import type { CardAction, MetaChip } from '../shared/library-card.model'
+import { IndexShellComponent } from '../shared/index-shell.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import { GridCardComponent } from '../shared/grid-card.component'
+import type { CardAction, MetaChip } from '../shared/card.model'
 import { ScaleTypeService } from '../../application/scale-type.service'
 import type { ScaleTypeWithCount } from '../../domain/scale'
 import { INTERVAL_LABELS } from '../../domain/scale'
@@ -20,13 +19,11 @@ import { INTERVAL_LABELS } from '../../domain/scale'
   standalone: true,
   imports: [
     FormsModule,
-    TranslatePipe,
-    Button,
     Toast,
     ConfirmDialog,
-    Tooltip,
-    LibraryIndexShellComponent,
-    LibraryRowCardComponent,
+    IndexShellComponent,
+    RowCardComponent,
+    GridCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -84,44 +81,6 @@ import { INTERVAL_LABELS } from '../../domain/scale'
         grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
         gap: 12px;
       }
-      .type-grid-card {
-        display: flex;
-        flex-direction: column;
-        padding: 16px 16px 8px;
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius, 6px);
-        background: var(--surface-card);
-        transition: border-color 0.15s;
-        min-height: 100px;
-      }
-      .type-grid-card:hover {
-        border-color: var(--primary-color);
-      }
-      .type-grid-card__name {
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--primary-color);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .type-grid-card__meta {
-        font-size: var(--text-xs);
-        color: var(--text-color-secondary);
-        margin-top: 4px;
-      }
-      .type-grid-card__actions {
-        display: flex;
-        gap: 2px;
-        margin-top: auto;
-        padding-top: 8px;
-        border-top: 1px solid var(--surface-border);
-        opacity: 0;
-        transition: opacity 0.15s;
-      }
-      .type-grid-card:hover .type-grid-card__actions {
-        opacity: 1;
-      }
       @media (max-width: 767px) {
         .main-area {
           padding: 16px;
@@ -137,7 +96,7 @@ import { INTERVAL_LABELS } from '../../domain/scale'
     <p-toast />
     <p-confirmdialog />
 
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.scale_type.title"
       subtitleKey="library.scale_type.subtitle"
       searchPlaceholderKey="library.scale_type.search_placeholder"
@@ -160,7 +119,7 @@ import { INTERVAL_LABELS } from '../../domain/scale'
         @if (viewMode() === 'list') {
           <div class="type-list">
             @for (st of scaleTypes(); track st.id) {
-              <app-library-row-card
+              <app-row-card
                 [title]="st.name"
                 [metaChips]="typeMetaChips(st)"
                 [actions]="typeActions(st)"
@@ -171,41 +130,17 @@ import { INTERVAL_LABELS } from '../../domain/scale'
         } @else {
           <div class="type-grid">
             @for (st of scaleTypes(); track st.id) {
-              <div class="type-grid-card">
-                <span class="type-grid-card__name">{{ st.name }}</span>
-                <span class="type-grid-card__meta">
-                  {{ st.intervals.length }}
-                  {{ 'library.scale_type.notes_label' | translate }}
-                </span>
-                <div class="type-grid-card__actions" (click)="$event.stopPropagation()">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="router.navigate(['/library/scale-types', st.id, 'edit'])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    [disabled]="st.scaleCount > 0"
-                    [pTooltip]="
-                      st.scaleCount > 0
-                        ? ('library.scale_type.delete_blocked'
-                          | translate: { count: st.scaleCount })
-                        : null
-                    "
-                    (onClick)="confirmDelete(st)"
-                  />
-                </div>
-              </div>
+              <app-grid-card
+                [title]="st.name"
+                [metaChips]="typeGridMetaChips(st)"
+                [actions]="typeActions(st)"
+                (cardClick)="router.navigate(['/library/scale-types', st.id, 'edit'])"
+              />
             }
           </div>
         }
       </ng-container>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 export class LibraryScaleTypesPageComponent implements OnInit {
@@ -245,6 +180,17 @@ export class LibraryScaleTypesPageComponent implements OnInit {
     }))
     chips.push({
       label: this.t.instant('library.scale_type.scale_count', { count: st.scaleCount }),
+    })
+    return chips
+  }
+
+  typeGridMetaChips(st: ScaleTypeWithCount): MetaChip[] {
+    const chips: MetaChip[] = this.intervalLabels(st.intervals).map((label) => ({
+      label,
+      severity: label === '1' ? 'contrast' : 'secondary',
+    }))
+    chips.push({
+      label: `${st.intervals.length} ${this.t.instant('library.scale_type.notes_label')}`,
     })
     return chips
   }
