@@ -1,4 +1,14 @@
-import { beatsFromBasic, basicFromBeats, beatsPerBar } from './metronome-preset-form.utils'
+import {
+  beatsFromBasic,
+  basicFromBeats,
+  beatsPerBar,
+  cycleCell,
+  resizePulse,
+  resizeBar,
+  approximateBasicFromBeats,
+  SOUND_CYCLE,
+} from './metronome-preset-form.utils'
+import type { MetronomeBeat } from '../../domain/metronome-preset'
 
 describe('beatsPerBar', () => {
   it('returns the numerator for simple time signatures', () => {
@@ -101,5 +111,154 @@ describe('basicFromBeats', () => {
       ],
     }
     expect(basicFromBeats(beats)).toBeNull()
+  })
+})
+
+describe('cycleCell', () => {
+  it('cycles a cell through the 9-state SOUND_CYCLE in order', () => {
+    let beats: MetronomeBeat[] = [
+      { subdivisionCount: 1, cells: [{ sound: 'silent', accent: false }] },
+    ]
+    for (const expected of SOUND_CYCLE.slice(1)) {
+      beats = cycleCell(beats, 0, 0)
+      expect(beats[0].cells[0]).toEqual(expected)
+    }
+    // one more cycle wraps back to silent
+    beats = cycleCell(beats, 0, 0)
+    expect(beats[0].cells[0]).toEqual({ sound: 'silent', accent: false })
+  })
+
+  it('only mutates the targeted cell, not siblings or other pulses', () => {
+    const beats: MetronomeBeat[] = [
+      {
+        subdivisionCount: 2,
+        cells: [
+          { sound: 'click', accent: false },
+          { sound: 'click', accent: false },
+        ],
+      },
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+    ]
+    const next = cycleCell(beats, 0, 0)
+    expect(next[0].cells[0]).toEqual({ sound: 'click', accent: true })
+    expect(next[0].cells[1]).toEqual({ sound: 'click', accent: false })
+    expect(next[1]).toEqual(beats[1])
+  })
+})
+
+describe('resizePulse', () => {
+  it('trims cells from the end when shrinking', () => {
+    const beats: MetronomeBeat[] = [
+      {
+        subdivisionCount: 4,
+        cells: [
+          { sound: 'click', accent: true },
+          { sound: 'click', accent: false },
+          { sound: 'beep', accent: false },
+          { sound: 'wood', accent: false },
+        ],
+      },
+    ]
+    const next = resizePulse(beats, 0, 2)
+    expect(next[0].subdivisionCount).toBe(2)
+    expect(next[0].cells).toEqual([
+      { sound: 'click', accent: true },
+      { sound: 'click', accent: false },
+    ])
+  })
+
+  it('pads with silent cells when growing', () => {
+    const beats: MetronomeBeat[] = [
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+    ]
+    const next = resizePulse(beats, 0, 3)
+    expect(next[0].subdivisionCount).toBe(3)
+    expect(next[0].cells).toEqual([
+      { sound: 'click', accent: true },
+      { sound: 'silent', accent: false },
+      { sound: 'silent', accent: false },
+    ])
+  })
+
+  it('does not touch other pulses', () => {
+    const beats: MetronomeBeat[] = [
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+      { subdivisionCount: 1, cells: [{ sound: 'beep', accent: false }] },
+    ]
+    const next = resizePulse(beats, 0, 2)
+    expect(next[1]).toEqual(beats[1])
+  })
+})
+
+describe('resizeBar', () => {
+  it('preserves existing pulses by index when growing the bar', () => {
+    const beats = beatsFromBasic('3/4', true, 1, 'click', true)
+    const next = resizeBar(beats, '4/4')
+    expect(next).toHaveLength(4)
+    expect(next[0]).toEqual(beats[0])
+    expect(next[1]).toEqual(beats[1])
+    expect(next[2]).toEqual(beats[2])
+    // the new 4th pulse defaults to silent
+    expect(next[3]).toEqual({ subdivisionCount: 1, cells: [{ sound: 'silent', accent: false }] })
+  })
+
+  it('drops trailing pulses when shrinking the bar', () => {
+    const beats = beatsFromBasic('4/4', true, 1, 'click', true)
+    const next = resizeBar(beats, '3/4')
+    expect(next).toHaveLength(3)
+    expect(next).toEqual(beats.slice(0, 3))
+  })
+
+  it('defaults new pulses to the compound subdivision for 6/8', () => {
+    const next = resizeBar([], '6/8')
+    expect(next).toHaveLength(2)
+    for (const beat of next) {
+      expect(beat.subdivisionCount).toBe(3)
+      expect(beat.cells).toHaveLength(3)
+      expect(beat.cells.every((c) => c.sound === 'silent')).toBe(true)
+    }
+  })
+})
+
+describe('approximateBasicFromBeats', () => {
+  it('never returns null, even for a non-representable grid', () => {
+    const beats: MetronomeBeat[] = [
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+      {
+        subdivisionCount: 3,
+        cells: [
+          { sound: 'beep', accent: false },
+          { sound: 'beep', accent: false },
+          { sound: 'beep', accent: false },
+        ],
+      },
+    ]
+    const result = approximateBasicFromBeats(beats)
+    expect(result).not.toBeNull()
+    expect(result.subdivisionCount).toBe(1)
+  })
+
+  it('picks the most frequently used non-silent sound', () => {
+    const beats: MetronomeBeat[] = [
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+      { subdivisionCount: 1, cells: [{ sound: 'beep', accent: false }] },
+      { subdivisionCount: 1, cells: [{ sound: 'beep', accent: false }] },
+    ]
+    expect(approximateBasicFromBeats(beats).sound).toBe('beep')
+  })
+
+  it('detects everyPulse from any non-silent cell after the first pulse', () => {
+    const withOthers: MetronomeBeat[] = [
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+      { subdivisionCount: 1, cells: [{ sound: 'silent', accent: false }] },
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+    ]
+    expect(approximateBasicFromBeats(withOthers).everyPulse).toBe(true)
+
+    const firstOnly: MetronomeBeat[] = [
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+      { subdivisionCount: 1, cells: [{ sound: 'silent', accent: false }] },
+    ]
+    expect(approximateBasicFromBeats(firstOnly).everyPulse).toBe(false)
   })
 })
