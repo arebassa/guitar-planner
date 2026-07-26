@@ -1,15 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
-import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { IndexShellComponent } from '../shared/index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
-import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
-import { LibraryRowCardComponent } from '../shared/library-row-card.component'
-import type { CardAction, MetaChip } from '../shared/library-card.model'
+import { GridCardComponent } from '../shared/grid-card.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import type { CardAction, MetaChip } from '../shared/card.model'
 import { FretboardDrillService } from '../../application/fretboard-drill.service'
 import type { FretboardDrill } from '../../domain/fretboard-drill'
 
@@ -20,13 +19,12 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
   standalone: true,
   imports: [
     TranslatePipe,
-    Button,
     Toast,
     ConfirmDialog,
-    LibraryIndexShellComponent,
+    IndexShellComponent,
     FilterSectionComponent,
-    LibraryGridCardComponent,
-    LibraryRowCardComponent,
+    GridCardComponent,
+    RowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -47,7 +45,7 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
     <p-toast />
     <p-confirmdialog />
 
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.fretboard_drill.title"
       subtitleKey="library.fretboard_drill.subtitle"
       clearFiltersKey="library.fretboard_drill.filter.clear"
@@ -91,7 +89,7 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
         @if (viewMode() === 'list') {
           <div class="drill-list">
             @for (drill of filteredDrills(); track drill.id) {
-              <app-library-row-card
+              <app-row-card
                 [title]="drill.name"
                 [metaChips]="drillMetaChips(drill)"
                 [actions]="drillActions(drill)"
@@ -102,52 +100,17 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
         } @else {
           <div class="drill-grid">
             @for (drill of filteredDrills(); track drill.id) {
-              <app-library-grid-card
+              <app-grid-card
                 [title]="drill.name"
-                [metaLines]="[
-                  fretRangeLabel(drill),
-                  'library.fretboard_drill.timer.' + drill.timer.mode | translate,
-                ]"
+                [metaChips]="drillGridMetaChips(drill)"
+                [actions]="drillActions(drill)"
                 (cardClick)="viewDrill(drill)"
-              >
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-eye"
-                  [ariaLabel]="'action.view' | translate"
-                  (onClick)="viewDrill(drill)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="editDrill(drill)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-copy"
-                  [ariaLabel]="'action.duplicate' | translate"
-                  (onClick)="duplicateDrill(drill)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(drill)"
-                />
-              </app-library-grid-card>
+              />
             }
           </div>
         }
       </ng-container>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 export class LibraryFretboardDrillsPageComponent implements OnInit {
@@ -213,6 +176,16 @@ export class LibraryFretboardDrillsPageComponent implements OnInit {
 
   viewDrill(drill: FretboardDrill): void {
     void this.router.navigate(['/library/fretboard-drills', drill.id])
+  }
+
+  drillGridMetaChips(drill: FretboardDrill): MetaChip[] {
+    return [
+      { label: this.fretRangeLabel(drill), severity: 'secondary' },
+      {
+        label: this.t.instant('library.fretboard_drill.timer.' + drill.timer.mode),
+        severity: 'info',
+      },
+    ]
   }
 
   drillMetaChips(drill: FretboardDrill): MetaChip[] {

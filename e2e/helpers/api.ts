@@ -50,6 +50,7 @@ export async function createExercise(input: {
   difficulty?: number
   payload?: Record<string, unknown>
   successCriteria?: Record<string, unknown>
+  favorite?: boolean
 }): Promise<TestExercise> {
   return api<TestExercise>('/exercises', {
     method: 'POST',
@@ -60,6 +61,7 @@ export async function createExercise(input: {
       difficulty: input.difficulty ?? 1,
       payload: input.payload,
       successCriteria: input.successCriteria,
+      favorite: input.favorite,
     },
   })
 }

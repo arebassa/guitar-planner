@@ -27,7 +27,7 @@ test('deletes an exercise with no practice history', async ({ page }) => {
   try {
     await page.goto('/exercises')
 
-    const card = page.locator('.exercise-card', { hasText: exerciseName })
+    const card = page.locator('app-row-card', { hasText: exerciseName })
     await expect(card).toBeVisible()
     await card.getByRole('button', { name: 'Eliminar' }).click()
     await page.getByRole('button', { name: 'Yes', exact: true }).click()
@@ -48,7 +48,7 @@ test('blocks deleting an exercise with practice history, with a specific message
   try {
     await page.goto('/exercises')
 
-    const card = page.locator('.exercise-card', { hasText: namePrefix })
+    const card = page.locator('app-row-card', { hasText: namePrefix })
     await expect(card).toBeVisible()
     await card.getByRole('button', { name: 'Eliminar' }).click()
     await page.getByRole('button', { name: 'Yes', exact: true }).click()

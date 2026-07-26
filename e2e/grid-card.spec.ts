@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { createChord, deleteChord } from './helpers/api'
 
 // Every /library/* page's grid-mode card now renders through the shared
-// app-library-grid-card component (issue #437, ADR-0059) — actions hidden
+// app-grid-card component (issue #437, ADR-0059) — actions hidden
 // until hover on desktop, always visible on mobile, and the whole card
 // navigates to "view" in addition to the explicit button.
 test.describe('Library grid card (issue #437)', () => {
@@ -15,10 +15,10 @@ test.describe('Library grid card (issue #437)', () => {
       await page.goto('/library/chords')
       await page.getByRole('button', { name: 'Ver en cuadrícula' }).click()
 
-      const card = page.locator('app-library-grid-card', { hasText: chord.name })
+      const card = page.locator('app-grid-card', { hasText: chord.name })
       await expect(card).toBeVisible()
 
-      const actions = card.locator('.library-grid-card__actions')
+      const actions = card.locator('.grid-card__actions')
       await expect(actions).toHaveCSS('opacity', '0')
 
       await card.hover()
@@ -40,9 +40,9 @@ test.describe('Library grid card (issue #437)', () => {
       await page.goto('/library/chords')
       await page.getByRole('button', { name: 'Ver en cuadrícula' }).click()
 
-      const card = page.locator('app-library-grid-card', { hasText: chord.name })
+      const card = page.locator('app-grid-card', { hasText: chord.name })
       await expect(card).toBeVisible()
-      await expect(card.locator('.library-grid-card__actions')).toHaveCSS('opacity', '1')
+      await expect(card.locator('.grid-card__actions')).toHaveCSS('opacity', '1')
     } finally {
       await deleteChord(chord.id)
     }
@@ -63,8 +63,8 @@ test.describe('Library grid card (issue #437)', () => {
       await page.goto('/library/chords')
       await page.getByRole('button', { name: 'Ver en cuadrícula' }).click()
 
-      const plainCard = page.locator('app-library-grid-card', { hasText: plainChord.name })
-      const richCard = page.locator('app-library-grid-card', { hasText: richChord.name })
+      const plainCard = page.locator('app-grid-card', { hasText: plainChord.name })
+      const richCard = page.locator('app-grid-card', { hasText: richChord.name })
       await expect(plainCard).toBeVisible()
       await expect(richCard).toBeVisible()
 

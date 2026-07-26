@@ -1,16 +1,15 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
-import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
+import { TranslateService } from '@ngx-translate/core'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
-import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { IndexShellComponent } from '../shared/index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
-import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
-import { LibraryRowCardComponent } from '../shared/library-row-card.component'
-import type { CardAction, MetaChip } from '../shared/library-card.model'
+import { GridCardComponent } from '../shared/grid-card.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import type { CardAction, MetaChip } from '../shared/card.model'
 import { ChordProgressionService } from '../../application/chord-progression.service'
 import { ChordService } from '../../application/chord.service'
 import type { ChordProgression } from '../../domain/chord-progression'
@@ -29,14 +28,12 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
   standalone: true,
   imports: [
     FormsModule,
-    TranslatePipe,
-    Button,
     Toast,
     ConfirmDialog,
-    LibraryIndexShellComponent,
+    IndexShellComponent,
     FilterSectionComponent,
-    LibraryGridCardComponent,
-    LibraryRowCardComponent,
+    GridCardComponent,
+    RowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -175,7 +172,7 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
     <p-toast />
     <p-confirmdialog />
 
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.chord_progression.title"
       subtitleKey="library.chord_progression.subtitle"
       searchPlaceholderKey="library.chord_progression.search_placeholder"
@@ -219,7 +216,7 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
         @if (viewMode() === 'list') {
           <div class="progression-list">
             @for (prog of filteredProgressions(); track prog.id) {
-              <app-library-row-card
+              <app-row-card
                 [title]="prog.name"
                 [metaChips]="progressionMetaChips(prog)"
                 [actions]="progressionActions(prog)"
@@ -230,53 +227,17 @@ function lengthCategory(prog: ChordProgression): LengthFilter {
         } @else {
           <div class="progression-grid">
             @for (prog of filteredProgressions(); track prog.id) {
-              <app-library-grid-card
+              <app-grid-card
                 [title]="prog.name"
-                [metaLines]="
-                  prog.key
-                    ? [prog.key, prog.chords.length + ' acordes']
-                    : [prog.chords.length + ' acordes']
-                "
+                [metaChips]="progressionGridMetaChips(prog)"
+                [actions]="progressionActions(prog)"
                 (cardClick)="router.navigate(['/library/chord-progressions', prog.id])"
-              >
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-eye"
-                  [ariaLabel]="'action.view' | translate"
-                  (onClick)="router.navigate(['/library/chord-progressions', prog.id])"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="router.navigate(['/library/chord-progressions', prog.id, 'edit'])"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-copy"
-                  [ariaLabel]="'action.duplicate' | translate"
-                  (onClick)="duplicateProgression(prog)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(prog)"
-                />
-              </app-library-grid-card>
+              />
             }
           </div>
         }
       </ng-container>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 export class LibraryChordProgressionsPageComponent implements OnInit {
@@ -336,6 +297,13 @@ export class LibraryChordProgressionsPageComponent implements OnInit {
       severity: 'secondary' as const,
     }))
     if (prog.key) chips.push({ label: prog.key })
+    return chips
+  }
+
+  progressionGridMetaChips(prog: ChordProgression): MetaChip[] {
+    const chips: MetaChip[] = []
+    if (prog.key) chips.push({ label: prog.key })
+    chips.push({ label: `${prog.chords.length} acordes` })
     return chips
   }
 

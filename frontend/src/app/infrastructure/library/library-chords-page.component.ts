@@ -2,16 +2,15 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
-import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { IndexShellComponent } from '../shared/index-shell.component'
 import { DifficultyFilterComponent } from '../shared/difficulty-filter.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
-import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
-import { LibraryRowCardComponent } from '../shared/library-row-card.component'
-import type { CardAction, MetaChip } from '../shared/library-card.model'
+import { GridCardComponent } from '../shared/grid-card.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import type { CardAction, MetaChip } from '../shared/card.model'
 import { ChordService } from '../../application/chord.service'
 import type { Chord } from '../../domain/chord'
 
@@ -46,14 +45,13 @@ const QUALITY_GROUPS = [
   imports: [
     FormsModule,
     TranslatePipe,
-    Button,
     Toast,
     ConfirmDialog,
-    LibraryIndexShellComponent,
+    IndexShellComponent,
     DifficultyFilterComponent,
     FilterSectionComponent,
-    LibraryGridCardComponent,
-    LibraryRowCardComponent,
+    GridCardComponent,
+    RowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -294,24 +292,6 @@ const QUALITY_GROUPS = [
         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
         gap: 12px;
       }
-      .chord-card__diff {
-        font-size: 0.75rem;
-        color: var(--text-color-secondary);
-        letter-spacing: 0.05em;
-      }
-      .chord-card__tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-      .chord-tag {
-        font-size: 11px;
-        border-radius: 10px;
-        padding: 1px 8px;
-        background: var(--surface-ground);
-        border: 1px solid var(--surface-border);
-        color: var(--text-color-secondary);
-      }
       @media (max-width: 767px) {
         .page-layout {
           flex-direction: column;
@@ -335,7 +315,7 @@ const QUALITY_GROUPS = [
     <p-toast />
     <p-confirmdialog />
 
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.chord.title"
       subtitleKey="library.chord.subtitle"
       searchPlaceholderKey="library.chord.search_placeholder"
@@ -454,7 +434,7 @@ const QUALITY_GROUPS = [
           <!-- List mode (card rows) -->
           <div class="chord-list">
             @for (chord of filteredChords(); track chord.id) {
-              <app-library-row-card
+              <app-row-card
                 [title]="chord.name"
                 [metaChips]="chordMetaChips(chord)"
                 [actions]="chordActions(chord)"
@@ -466,55 +446,17 @@ const QUALITY_GROUPS = [
           <!-- Grid mode -->
           <div class="chord-grid">
             @for (chord of filteredChords(); track chord.id) {
-              <app-library-grid-card [title]="chord.name" (cardClick)="viewDetail(chord)">
-                @if (chord.difficulty) {
-                  <span badges class="chord-card__diff">{{ stars(chord.difficulty) }}</span>
-                }
-                @if (chord.tags.length > 0) {
-                  <div badges class="chord-card__tags">
-                    @for (tag of chord.tags; track tag) {
-                      <span class="chord-tag">{{ tag }}</span>
-                    }
-                  </div>
-                }
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-eye"
-                  [ariaLabel]="'action.view' | translate"
-                  (onClick)="viewDetail(chord)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="editChord(chord)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-copy"
-                  [ariaLabel]="'action.duplicate' | translate"
-                  (onClick)="onDuplicate(chord)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(chord)"
-                />
-              </app-library-grid-card>
+              <app-grid-card
+                [title]="chord.name"
+                [metaChips]="chordMetaChips(chord)"
+                [actions]="chordActions(chord)"
+                (cardClick)="viewDetail(chord)"
+              />
             }
           </div>
         }
       </ng-container>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 export class LibraryChordsPageComponent implements OnInit {

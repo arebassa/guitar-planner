@@ -1,15 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { MessageService, ConfirmationService } from 'primeng/api'
-import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { IndexShellComponent } from '../shared/index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
-import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
-import { LibraryRowCardComponent } from '../shared/library-row-card.component'
-import type { CardAction, MetaChip } from '../shared/library-card.model'
+import { GridCardComponent } from '../shared/grid-card.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import type { CardAction, MetaChip } from '../shared/card.model'
 import { DegreesDrillService } from '../../application/degrees-drill.service'
 import { ScaleService } from '../../application/scale.service'
 import type { DegreesDrill, AdvanceMode } from '../../domain/degrees-drill'
@@ -20,13 +19,12 @@ import type { Scale } from '../../domain/scale'
   standalone: true,
   imports: [
     TranslatePipe,
-    Button,
     Toast,
     ConfirmDialog,
-    LibraryIndexShellComponent,
+    IndexShellComponent,
     FilterSectionComponent,
-    LibraryGridCardComponent,
-    LibraryRowCardComponent,
+    GridCardComponent,
+    RowCardComponent,
   ],
   providers: [MessageService, ConfirmationService],
   styles: [
@@ -47,7 +45,7 @@ import type { Scale } from '../../domain/scale'
     <p-toast />
     <p-confirmdialog />
 
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.degrees_drill.title"
       subtitleKey="library.degrees_drill.subtitle"
       clearFiltersKey="library.degrees_drill.filter.clear"
@@ -91,7 +89,7 @@ import type { Scale } from '../../domain/scale'
         @if (viewMode() === 'list') {
           <div class="drill-list">
             @for (drill of filteredDrills(); track drill.id) {
-              <app-library-row-card
+              <app-row-card
                 [title]="drill.name"
                 [metaChips]="drillMetaChips(drill)"
                 [actions]="drillActions(drill)"
@@ -102,55 +100,17 @@ import type { Scale } from '../../domain/scale'
         } @else {
           <div class="drill-grid">
             @for (drill of filteredDrills(); track drill.id) {
-              <app-library-grid-card
+              <app-grid-card
                 [title]="drill.name"
-                [metaLines]="[
-                  scaleNameById().get(drill.scaleId) ?? drill.scaleId,
-                  'library.degrees_drill.advance.' + drill.advanceMode | translate,
-                  drill.sequenceLength +
-                    ' ' +
-                    ('library.degrees_drill.sequence_length_label' | translate),
-                ]"
+                [metaChips]="drillGridMetaChips(drill)"
+                [actions]="drillActions(drill)"
                 (cardClick)="viewDrill(drill)"
-              >
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-eye"
-                  [ariaLabel]="'action.view' | translate"
-                  (onClick)="viewDrill(drill)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="editDrill(drill)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-copy"
-                  [ariaLabel]="'action.duplicate' | translate"
-                  (onClick)="duplicateDrill(drill)"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(drill)"
-                />
-              </app-library-grid-card>
+              />
             }
           </div>
         }
       </ng-container>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 export class LibraryDegreesDrillsPageComponent implements OnInit {
@@ -228,6 +188,20 @@ export class LibraryDegreesDrillsPageComponent implements OnInit {
 
   viewDrill(drill: DegreesDrill): void {
     this.router.navigate(['/library/degrees-drills', drill.id])
+  }
+
+  drillGridMetaChips(drill: DegreesDrill): MetaChip[] {
+    return [
+      { label: this.scaleNameById().get(drill.scaleId) ?? drill.scaleId, severity: 'secondary' },
+      {
+        label: this.t.instant('library.degrees_drill.advance.' + drill.advanceMode),
+        severity: 'info',
+      },
+      {
+        label: `${drill.sequenceLength} ${this.t.instant('library.degrees_drill.sequence_length_label')}`,
+        severity: 'secondary',
+      },
+    ]
   }
 
   drillMetaChips(drill: DegreesDrill): MetaChip[] {

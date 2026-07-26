@@ -2,25 +2,25 @@ import { Component, input, output } from '@angular/core'
 import { Button } from 'primeng/button'
 import { Tag } from 'primeng/tag'
 import { Tooltip } from 'primeng/tooltip'
-import { CardAction, MetaChip } from './library-card.model'
+import { CardAction, MetaChip, TitleIcon } from './card.model'
 
 /**
- * Self-contained list-mode row for /library/* pages — owns the container
- * (border, min-height, hover), fixed title/description/meta typography, and
- * the actions row. Every visual property comes from typed inputs — no
- * ng-content anywhere — so no page can reintroduce the icon-color drift that
- * motivated this component (some rows' action buttons were missing
- * severity="secondary", rendering in the primary color instead of the muted
- * gray every other page used). See ADR-0060 and
- * specs/ui/library-row-card.spec.md.
+ * Self-contained list-mode row, shared across /library/* and exercises-page
+ * (not specific to either) — owns the container (border, min-height,
+ * hover), fixed title/description/meta typography, and the actions row.
+ * Every visual property comes from typed inputs — no ng-content anywhere —
+ * so no page can reintroduce the icon-color drift that motivated this
+ * component (some rows' action buttons were missing severity="secondary",
+ * rendering in the primary color instead of the muted gray every other
+ * page used). See ADR-0060, ADR-0061 and specs/ui/row-card.spec.md.
  */
 @Component({
-  selector: 'app-library-row-card',
+  selector: 'app-row-card',
   standalone: true,
   imports: [Button, Tag, Tooltip],
   styles: [
     `
-      .library-row-card {
+      .row-card {
         display: flex;
         align-items: center;
         gap: 12px;
@@ -30,15 +30,21 @@ import { CardAction, MetaChip } from './library-card.model'
         border-radius: 6px;
         background: var(--surface-card);
         cursor: pointer;
-        transition: border-color 0.15s;
+        transition:
+          border-color 0.15s,
+          opacity 0.15s;
       }
 
-      .library-row-card:hover {
+      .row-card:hover {
         border-color: var(--surface-hover);
       }
 
-      .library-row-card__leading,
-      .library-row-card__leading-placeholder {
+      .row-card.dimmed {
+        opacity: 0.55;
+      }
+
+      .row-card__leading,
+      .row-card__leading-placeholder {
         width: 48px;
         height: 64px;
         flex-shrink: 0;
@@ -47,11 +53,11 @@ import { CardAction, MetaChip } from './library-card.model'
         border: 1px solid var(--surface-border);
       }
 
-      .library-row-card__leading {
+      .row-card__leading {
         object-fit: cover;
       }
 
-      .library-row-card__leading-placeholder {
+      .row-card__leading-placeholder {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -59,7 +65,7 @@ import { CardAction, MetaChip } from './library-card.model'
         font-size: 1.2rem;
       }
 
-      .library-row-card__content {
+      .row-card__content {
         flex: 1;
         min-width: 0;
         display: flex;
@@ -67,7 +73,14 @@ import { CardAction, MetaChip } from './library-card.model'
         gap: 4px;
       }
 
-      .library-row-card__title {
+      .row-card__title-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .row-card__title {
         font-size: var(--text-base);
         font-weight: 600;
         color: var(--text-color);
@@ -77,7 +90,12 @@ import { CardAction, MetaChip } from './library-card.model'
         white-space: nowrap;
       }
 
-      .library-row-card__description {
+      .row-card__title-icon {
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+
+      .row-card__description {
         font-size: var(--text-sm);
         color: var(--text-color-secondary);
         overflow: hidden;
@@ -85,64 +103,73 @@ import { CardAction, MetaChip } from './library-card.model'
         white-space: nowrap;
       }
 
-      .library-row-card__meta {
+      .row-card__meta {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
         align-items: center;
       }
 
-      .library-row-card__meta-text {
+      .row-card__meta-text {
         font-size: var(--text-xs);
         color: var(--text-color-secondary);
       }
 
-      .library-row-card__actions {
+      .row-card__actions {
         display: flex;
         gap: 2px;
         flex-shrink: 0;
       }
 
       @media (max-width: 767px) {
-        .library-row-card__meta {
+        .row-card__meta {
           display: none;
         }
       }
     `,
   ],
   template: `
-    <div class="library-row-card" (click)="rowClick.emit()">
+    <div class="row-card" [class.dimmed]="dimmed()" (click)="rowClick.emit()">
       @if (leadingImageUrl() !== undefined) {
         @if (leadingImageUrl()) {
-          <img class="library-row-card__leading" [src]="leadingImageUrl()" [alt]="title()" />
+          <img class="row-card__leading" [src]="leadingImageUrl()" [alt]="title()" />
         } @else {
-          <div class="library-row-card__leading-placeholder">
+          <div class="row-card__leading-placeholder">
             <i [class]="leadingPlaceholderIcon()"></i>
           </div>
         }
       }
 
-      <div class="library-row-card__content">
-        <span class="library-row-card__title">{{ title() }}</span>
+      <div class="row-card__content">
+        <div class="row-card__title-row">
+          <span class="row-card__title">{{ title() }}</span>
+          @if (titleIcon(); as icon) {
+            <i
+              class="row-card__title-icon"
+              [class]="icon.icon"
+              [style.color]="icon.color ?? null"
+            ></i>
+          }
+        </div>
 
         @if (description()) {
-          <span class="library-row-card__description">{{ description() }}</span>
+          <span class="row-card__description">{{ description() }}</span>
         }
 
         @if (metaChips().length > 0) {
-          <div class="library-row-card__meta">
+          <div class="row-card__meta">
             @for (chip of metaChips(); track $index) {
               @if (chip.severity) {
                 <p-tag [value]="chip.label" [severity]="chip.severity" />
               } @else {
-                <span class="library-row-card__meta-text">{{ chip.label }}</span>
+                <span class="row-card__meta-text">{{ chip.label }}</span>
               }
             }
           </div>
         }
       </div>
 
-      <div class="library-row-card__actions" (click)="$event.stopPropagation()">
+      <div class="row-card__actions" (click)="$event.stopPropagation()">
         @for (action of actions(); track $index) {
           <p-button
             [text]="true"
@@ -158,11 +185,13 @@ import { CardAction, MetaChip } from './library-card.model'
     </div>
   `,
 })
-export class LibraryRowCardComponent {
+export class RowCardComponent {
   readonly title = input.required<string>()
+  readonly titleIcon = input<TitleIcon | null>(null)
   readonly description = input<string | null>(null)
   readonly metaChips = input<MetaChip[]>([])
   readonly actions = input<CardAction[]>([])
+  readonly dimmed = input<boolean>(false)
   readonly leadingImageUrl = input<string | null | undefined>(undefined)
   readonly leadingPlaceholderIcon = input<string>('pi pi-image')
   readonly rowClick = output<void>()

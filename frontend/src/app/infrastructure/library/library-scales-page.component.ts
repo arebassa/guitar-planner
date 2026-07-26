@@ -1,16 +1,15 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core'
 import { Router } from '@angular/router'
-import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { Button } from 'primeng/button'
+import { TranslateService } from '@ngx-translate/core'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
-import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
+import { IndexShellComponent } from '../shared/index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
-import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
-import { LibraryRowCardComponent } from '../shared/library-row-card.component'
-import type { CardAction, MetaChip } from '../shared/library-card.model'
+import { GridCardComponent } from '../shared/grid-card.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import type { CardAction, MetaChip } from '../shared/card.model'
 import { ScaleService } from '../../application/scale.service'
 import { ScaleTypeService } from '../../application/scale-type.service'
 import type { Scale, ScaleTypeWithCount } from '../../domain/scale'
@@ -20,15 +19,13 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
   selector: 'app-library-scales-page',
   standalone: true,
   imports: [
-    TranslatePipe,
-    Button,
     Skeleton,
     Toast,
     ConfirmDialog,
-    LibraryIndexShellComponent,
+    IndexShellComponent,
     FilterSectionComponent,
-    LibraryGridCardComponent,
-    LibraryRowCardComponent,
+    GridCardComponent,
+    RowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -166,7 +163,7 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
     <p-toast />
     <p-confirmdialog />
 
-    <app-library-index-shell
+    <app-index-shell
       titleKey="library.scale.title"
       subtitleKey="library.scale.subtitle"
       searchPlaceholderKey="library.scale.search_placeholder"
@@ -235,7 +232,7 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
         @if (viewMode() === 'list') {
           <div class="scale-list">
             @for (scale of scales(); track scale.id) {
-              <app-library-row-card
+              <app-row-card
                 [title]="scale.name"
                 [metaChips]="scaleMetaChips(scale)"
                 [actions]="scaleActions(scale)"
@@ -246,44 +243,17 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
         } @else {
           <div class="scale-grid">
             @for (scale of scales(); track scale.id) {
-              <app-library-grid-card
+              <app-grid-card
                 [title]="scale.name"
-                [metaLines]="[
-                  scale.scaleType.name,
-                  scale.fingerings.length + ' ' + ('library.scale.fingerings_count' | translate),
-                ]"
+                [metaChips]="scaleGridMetaChips(scale)"
+                [actions]="scaleActions(scale)"
                 (cardClick)="router.navigate(['/library/scales', scale.id])"
-              >
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-eye"
-                  [ariaLabel]="'action.view' | translate"
-                  (onClick)="router.navigate(['/library/scales', scale.id])"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="secondary"
-                  icon="pi pi-pencil"
-                  [ariaLabel]="'action.edit' | translate"
-                  (onClick)="router.navigate(['/library/scales', scale.id, 'edit'])"
-                />
-                <p-button
-                  actions
-                  [text]="true"
-                  severity="danger"
-                  icon="pi pi-trash"
-                  [ariaLabel]="'action.delete' | translate"
-                  (onClick)="confirmDelete(scale)"
-                />
-              </app-library-grid-card>
+              />
             }
           </div>
         }
       </ng-container>
-    </app-library-index-shell>
+    </app-index-shell>
   `,
 })
 export class LibraryScalesPageComponent implements OnInit {
@@ -349,6 +319,15 @@ export class LibraryScalesPageComponent implements OnInit {
   scaleMetaChips(scale: Scale): MetaChip[] {
     return [
       { label: scale.root, severity: 'secondary' },
+      { label: scale.scaleType.name, severity: 'secondary' },
+      {
+        label: `${scale.fingerings.length} ${this.t.instant('library.scale.fingerings_count')}`,
+      },
+    ]
+  }
+
+  scaleGridMetaChips(scale: Scale): MetaChip[] {
+    return [
       { label: scale.scaleType.name, severity: 'secondary' },
       {
         label: `${scale.fingerings.length} ${this.t.instant('library.scale.fingerings_count')}`,

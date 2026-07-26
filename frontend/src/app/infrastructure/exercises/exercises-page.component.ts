@@ -1,12 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { HttpErrorResponse } from '@angular/common/http'
-import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { FormsModule } from '@angular/forms'
-import { Button } from 'primeng/button'
-import { InputText } from 'primeng/inputtext'
-import { Message } from 'primeng/message'
-import { Skeleton } from 'primeng/skeleton'
+import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { Tooltip } from 'primeng/tooltip'
@@ -14,7 +10,10 @@ import { ToggleSwitch } from 'primeng/toggleswitch'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { ExerciseService } from '../../application/exercise.service'
 import { CategoryService } from '../../application/category.service'
-import { ExerciseListComponent } from './exercise-list.component'
+import { IndexShellComponent } from '../shared/index-shell.component'
+import { RowCardComponent } from '../shared/row-card.component'
+import { GridCardComponent } from '../shared/grid-card.component'
+import type { CardAction, MetaChip, TitleIcon } from '../shared/card.model'
 import { ExerciseDetailComponent } from './exercise-detail.component'
 import { ExerciseTypeSelectDialogComponent } from './exercise-type-select-dialog.component'
 import { CategoryFilterNodeComponent } from './category-filter-node.component'
@@ -27,17 +26,15 @@ import type { CategoryTreeNode } from '../../domain/category'
   selector: 'app-exercises-page',
   standalone: true,
   imports: [
-    TranslatePipe,
     FormsModule,
-    Button,
-    InputText,
-    Message,
-    Skeleton,
-    Toast,
+    TranslatePipe,
     ConfirmDialog,
+    Toast,
     Tooltip,
     ToggleSwitch,
-    ExerciseListComponent,
+    IndexShellComponent,
+    RowCardComponent,
+    GridCardComponent,
     ExerciseDetailComponent,
     ExerciseTypeSelectDialogComponent,
     CategoryFilterNodeComponent,
@@ -47,64 +44,6 @@ import type { CategoryTreeNode } from '../../domain/category'
   providers: [ConfirmationService, MessageService],
   styles: [
     `
-      .exercises-layout {
-        display: flex;
-        min-height: calc(100vh - var(--topnav-height, 56px));
-      }
-
-      .filter-panel {
-        width: 240px;
-        flex-shrink: 0;
-        padding: 24px 20px;
-        position: sticky;
-        top: var(--topnav-height, 56px);
-        align-self: flex-start;
-        height: calc(100vh - var(--topnav-height, 56px));
-        overflow-y: auto;
-      }
-
-      .clear-filters-row {
-        margin-bottom: 20px;
-      }
-
-      .filter-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-
-      .filter-chip {
-        height: 28px;
-        padding: 0 8px;
-        min-width: 32px;
-        border: 1px solid var(--surface-border);
-        border-radius: 4px;
-        background: var(--surface-ground);
-        color: var(--text-color);
-        font-size: 0.8rem;
-        font-weight: 600;
-        font-family: inherit;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition:
-          border-color 0.15s,
-          background 0.15s,
-          color 0.15s;
-      }
-
-      .filter-chip:hover:not(.filter-chip--active) {
-        border-color: var(--primary-color);
-        color: var(--primary-color);
-      }
-
-      .filter-chip--active {
-        border-color: var(--primary-color);
-        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-        color: var(--primary-color);
-      }
-
       .filter-chip--icon {
         padding: 0 6px;
       }
@@ -129,96 +68,22 @@ import type { CategoryTreeNode } from '../../domain/category'
         user-select: none;
       }
 
-      .clear-link {
-        display: block;
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-        cursor: pointer;
-        margin-bottom: 16px;
-        background: none;
-        border: none;
-        padding: 0;
-        font-family: inherit;
-      }
-
-      .clear-link.active {
-        color: var(--primary-color);
-        font-weight: 600;
-      }
-
       .category-filter-tree {
         display: flex;
         flex-direction: column;
         gap: 2px;
       }
 
-      .main-area {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-        padding: 24px;
-      }
-
-      .page-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 16px;
-      }
-
-      .header-text {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
-      .page-title {
-        font-size: var(--text-xl);
-        font-weight: 700;
-        color: var(--text-color);
-      }
-
-      .page-subtitle {
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-      }
-
-      .search-bar {
-        display: flex;
-      }
-
-      .search-input {
-        width: 100%;
-      }
-
-      .skeleton-list {
+      .exercise-list {
         display: flex;
         flex-direction: column;
         gap: 8px;
       }
 
-      @media (max-width: 767px) {
-        .exercises-layout {
-          flex-direction: column;
-        }
-
-        .filter-panel {
-          width: 100%;
-          position: static;
-          border-bottom: 1px solid var(--surface-border);
-          height: auto;
-        }
-
-        .main-area {
-          padding: 16px;
-        }
-
-        .page-header {
-          flex-direction: column;
-          gap: 12px;
-        }
+      .exercise-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
       }
     `,
   ],
@@ -231,14 +96,28 @@ import type { CategoryTreeNode } from '../../domain/category'
     <p-toast />
     <p-confirmdialog />
 
-    <div class="exercises-layout">
-      <aside class="filter-panel">
-        <div class="clear-filters-row">
-          <button class="clear-link" [class.active]="hasActiveFilters()" (click)="clearFilters()">
-            {{ 'exercise.filter.clear' | translate }}
-          </button>
-        </div>
-
+    <app-index-shell
+      titleKey="exercise.title"
+      subtitleKey="exercise.subtitle"
+      searchPlaceholderKey="exercise.search_placeholder"
+      emptyKey="exercise.empty"
+      emptyFilteredKey="exercise.empty_filtered"
+      clearFiltersKey="exercise.filter.clear"
+      newLabelKey="exercise.add"
+      viewGridAriaLabelKey="exercise.view_grid"
+      viewListAriaLabelKey="exercise.view_list"
+      [viewMode]="viewMode()"
+      [loading]="loading()"
+      [hasItems]="filteredExercises().length > 0 || !!selectedExercise()"
+      [hasActiveFilters]="hasActiveFilters()"
+      [searchQuery]="searchQuery()"
+      skeletonHeight="56px"
+      (viewModeChange)="viewMode.set($event)"
+      (searchQueryChange)="searchQuery.set($event)"
+      (clearFilters)="clearFilters()"
+      (create)="showTypeDialog = true"
+    >
+      <div filters>
         <app-filter-section
           storageNamespace="exercises"
           sectionKey="categories"
@@ -357,63 +236,40 @@ import type { CategoryTreeNode } from '../../domain/category'
           <p-toggleswitch [ngModel]="showFavorites()" (ngModelChange)="showFavorites.set($event)" />
           <span>{{ 'exercise.only_favorites' | translate }}</span>
         </label>
-      </aside>
-
-      <div class="main-area">
-        <div class="page-header">
-          <div class="header-text">
-            <h1 class="page-title">{{ 'exercise.title' | translate }}</h1>
-            <p class="page-subtitle">{{ 'exercise.subtitle' | translate }}</p>
-          </div>
-          <p-button
-            icon="pi pi-plus"
-            [label]="'exercise.add' | translate"
-            (onClick)="showTypeDialog = true"
-          />
-        </div>
-
-        <div class="search-bar">
-          <input
-            pInputText
-            class="search-input"
-            [placeholder]="'exercise.search_placeholder' | translate"
-            [value]="searchQuery()"
-            (input)="searchQuery.set($any($event.target).value)"
-          />
-        </div>
-
-        @if (selectedExercise()) {
-          <app-exercise-detail
-            [exercise]="selectedExercise()!"
-            (closed)="selectedExercise.set(null)"
-          />
-        } @else if (loading()) {
-          <div class="skeleton-list">
-            <p-skeleton height="56px" styleClass="w-full" />
-            <p-skeleton height="56px" styleClass="w-full" />
-            <p-skeleton height="56px" styleClass="w-full" />
-          </div>
-        } @else if (filteredExercises().length === 0) {
-          <p-message
-            severity="info"
-            [text]="
-              hasActiveFilters() || searchQuery()
-                ? ('exercise.empty_filtered' | translate)
-                : ('exercise.empty' | translate)
-            "
-          />
-        } @else {
-          <app-exercise-list
-            [exercises]="filteredExercises()"
-            (selected)="selectedExercise.set($event)"
-            (editRequested)="onEdit($event)"
-            (archived)="confirmArchive($event)"
-            (duplicated)="onDuplicate($event)"
-            (deleted)="confirmDelete($event)"
-          />
-        }
       </div>
-    </div>
+
+      <ng-container index-content>
+        @if (selectedExercise(); as ex) {
+          <app-exercise-detail [exercise]="ex" (closed)="selectedExercise.set(null)" />
+        } @else if (viewMode() === 'list') {
+          <div class="exercise-list">
+            @for (ex of filteredExercises(); track ex.id) {
+              <app-row-card
+                [title]="ex.name"
+                [titleIcon]="exerciseTitleIcon(ex)"
+                [metaChips]="exerciseMetaChips(ex)"
+                [actions]="exerciseActions(ex)"
+                [dimmed]="ex.archived"
+                (rowClick)="selectedExercise.set(ex)"
+              />
+            }
+          </div>
+        } @else {
+          <div class="exercise-grid">
+            @for (ex of filteredExercises(); track ex.id) {
+              <app-grid-card
+                [title]="ex.name"
+                [titleIcon]="exerciseTitleIcon(ex)"
+                [metaChips]="exerciseMetaChips(ex)"
+                [actions]="exerciseActions(ex)"
+                [dimmed]="ex.archived"
+                (cardClick)="selectedExercise.set(ex)"
+              />
+            }
+          </div>
+        }
+      </ng-container>
+    </app-index-shell>
   `,
 })
 export class ExercisesPageComponent implements OnInit {
@@ -438,6 +294,7 @@ export class ExercisesPageComponent implements OnInit {
   readonly showFavorites = signal(false)
   readonly searchQuery = signal('')
   readonly selectedExercise = signal<Exercise | null>(null)
+  readonly viewMode = signal<'list' | 'grid'>('list')
 
   showTypeDialog = false
 
@@ -647,6 +504,52 @@ export class ExercisesPageComponent implements OnInit {
     this.showArchived.set(false)
     this.showFavorites.set(false)
     this.searchQuery.set('')
+  }
+
+  exerciseTitleIcon(ex: Exercise): TitleIcon | null {
+    return ex.favorite ? { icon: 'pi pi-star-fill', color: 'var(--warning-color)' } : null
+  }
+
+  exerciseMetaChips(ex: Exercise): MetaChip[] {
+    return [
+      { label: this.t.instant('exercise.type_' + ex.type), severity: 'secondary' },
+      { label: '★'.repeat(ex.difficulty) },
+    ]
+  }
+
+  exerciseActions(ex: Exercise): CardAction[] {
+    const actions: CardAction[] = [
+      {
+        icon: 'pi pi-eye',
+        ariaLabel: this.t.instant('exercise.detail'),
+        onClick: () => this.selectedExercise.set(ex),
+      },
+      {
+        icon: 'pi pi-pencil',
+        ariaLabel: this.t.instant('exercise.edit_btn'),
+        onClick: () => this.onEdit(ex),
+      },
+      {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('exercise.duplicate'),
+        onClick: () => void this.onDuplicate(ex.id),
+      },
+    ]
+    if (!ex.archived) {
+      actions.push({
+        icon: 'pi pi-inbox',
+        ariaLabel: this.t.instant('exercise.archive'),
+        severity: 'danger',
+        onClick: () => this.confirmArchive(ex.id),
+      })
+    }
+    actions.push({
+      icon: 'pi pi-trash',
+      ariaLabel: this.t.instant('exercise.delete_btn'),
+      severity: 'danger',
+      onClick: () => this.confirmDelete(ex.id),
+    })
+    return actions
   }
 
   private async load(): Promise<void> {

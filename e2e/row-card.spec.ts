@@ -11,7 +11,7 @@ import {
 } from './helpers/api'
 
 // Every /library/* page's list-mode row now renders through the shared
-// app-library-row-card component (issue #439, ADR-0060) — actions always
+// app-row-card component (issue #439, ADR-0060) — actions always
 // visible, all with severity="secondary" by default (danger for delete),
 // and the whole row navigates in addition to the explicit "Ver" button.
 test.describe('Library row card (issue #439)', () => {
@@ -29,7 +29,7 @@ test.describe('Library row card (issue #439)', () => {
 
     try {
       await page.goto('/library/chords')
-      const chordRow = page.locator('app-library-row-card', { hasText: chord.name })
+      const chordRow = page.locator('app-row-card', { hasText: chord.name })
       const chordViewButton = chordRow.getByRole('button', { name: 'Ver' })
       const chordEditButton = chordRow.getByRole('button', { name: 'Editar' })
       await expect(chordViewButton).toBeVisible()
@@ -38,14 +38,14 @@ test.describe('Library row card (issue #439)', () => {
 
       // strumming-patterns' view/edit/duplicate buttons were all missing severity="secondary".
       await page.goto('/library/strumming-patterns')
-      const patternRow = page.locator('app-library-row-card', { hasText: pattern.name })
+      const patternRow = page.locator('app-row-card', { hasText: pattern.name })
       const patternViewButton = patternRow.getByRole('button', { name: 'Ver' })
       await expect(patternViewButton).toBeVisible()
       const patternViewColor = await patternViewButton.evaluate((el) => getComputedStyle(el).color)
 
       // chord-progressions' edit button specifically was missing severity="secondary".
       await page.goto('/library/chord-progressions')
-      const progressionRow = page.locator('app-library-row-card', { hasText: progression.name })
+      const progressionRow = page.locator('app-row-card', { hasText: progression.name })
       const progressionEditButton = progressionRow.getByRole('button', { name: 'Editar' })
       await expect(progressionEditButton).toBeVisible()
       const progressionEditColor = await progressionEditButton.evaluate(
@@ -68,7 +68,7 @@ test.describe('Library row card (issue #439)', () => {
 
     try {
       await page.goto('/library/chords')
-      const row = page.locator('app-library-row-card', { hasText: chord.name })
+      const row = page.locator('app-row-card', { hasText: chord.name })
       await expect(row).toBeVisible()
 
       await row.click({ position: { x: 10, y: 10 } })
@@ -83,12 +83,12 @@ test.describe('Library row card (issue #439)', () => {
 
     try {
       await page.goto('/library/chords')
-      const row = page.locator('app-library-row-card', { hasText: chord.name })
+      const row = page.locator('app-row-card', { hasText: chord.name })
       await expect(row).toBeVisible()
-      await expect(row.locator('.library-row-card__meta')).toBeVisible()
+      await expect(row.locator('.row-card__meta')).toBeVisible()
 
       await page.setViewportSize({ width: 375, height: 800 })
-      await expect(row.locator('.library-row-card__meta')).toBeHidden()
+      await expect(row.locator('.row-card__meta')).toBeHidden()
     } finally {
       await deleteChord(chord.id)
     }
@@ -101,7 +101,7 @@ test.describe('Library row card (issue #439)', () => {
 
     try {
       await page.goto('/library/scale-types')
-      const row = page.locator('app-library-row-card', { hasText: scaleType.name })
+      const row = page.locator('app-row-card', { hasText: scaleType.name })
       await expect(row).toBeVisible()
 
       await row.click({ position: { x: 10, y: 10 } })
