@@ -94,7 +94,14 @@ test.describe('Guitar Pro heatmap (issue #363/#358)', () => {
 
   test('label mode "count" renders the usage count as a number', async ({ page }) => {
     const settings = await openSettings(page)
-    await settings.getByRole('button', { name: 'Nº de veces', exact: true }).click()
+    const countChip = settings.getByRole('button', { name: 'Nº de veces', exact: true })
+    await countChip.click()
+    // Wait for the chip's own active-class binding rather than reading right
+    // after the click — the click only fires the event, it doesn't wait for
+    // Angular to re-render the labels, and allTextContents() (unlike
+    // toHaveText-style assertions) does not retry. See the "note" test and
+    // the "interval" test's first read below for the same fix.
+    await expect(countChip).toHaveClass(/speed-chip--active/)
     const texts = await page.locator('.gp-heatmap svg g text').allTextContents()
     expect(texts.length).toBeGreaterThan(0)
     for (const t of texts) expect(t.trim()).toMatch(/^\d+$/)
@@ -102,7 +109,9 @@ test.describe('Guitar Pro heatmap (issue #363/#358)', () => {
 
   test('label mode "note" renders a chromatic note name', async ({ page }) => {
     const settings = await openSettings(page)
-    await settings.getByRole('button', { name: 'Nota', exact: true }).click()
+    const noteChip = settings.getByRole('button', { name: 'Nota', exact: true })
+    await noteChip.click()
+    await expect(noteChip).toHaveClass(/speed-chip--active/)
     const texts = await page.locator('.gp-heatmap svg g text').allTextContents()
     expect(texts.length).toBeGreaterThan(0)
     for (const t of texts) expect(CHROMATIC_ROOTS).toContain(t.trim())
@@ -112,7 +121,9 @@ test.describe('Guitar Pro heatmap (issue #363/#358)', () => {
     page,
   }) => {
     const settings = await openSettings(page)
-    await settings.getByRole('button', { name: 'Intervalo', exact: true }).click()
+    const intervalChip = settings.getByRole('button', { name: 'Intervalo', exact: true })
+    await intervalChip.click()
+    await expect(intervalChip).toHaveClass(/speed-chip--active/)
     const autoTexts = await page.locator('.gp-heatmap svg g text').allTextContents()
     expect(autoTexts.length).toBeGreaterThan(0)
     for (const t of autoTexts) expect(INTERVAL_LABELS).toContain(t.trim())
