@@ -4,6 +4,7 @@ import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
+import { ToggleSwitch } from 'primeng/toggleswitch'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { IndexShellComponent } from '../shared/index-shell.component'
 import { DifficultyFilterComponent } from '../shared/difficulty-filter.component'
@@ -47,6 +48,7 @@ const QUALITY_GROUPS = [
     TranslatePipe,
     Toast,
     ConfirmDialog,
+    ToggleSwitch,
     IndexShellComponent,
     DifficultyFilterComponent,
     FilterSectionComponent,
@@ -427,6 +429,16 @@ const QUALITY_GROUPS = [
             </div>
           </app-filter-section>
         }
+
+        <div class="filter-divider"></div>
+
+        <div class="filter-check-row" (click)="onCagedToggleRowClick($event)">
+          <p-toggleswitch
+            [ngModel]="cagedIncompleteOnly()"
+            (ngModelChange)="cagedIncompleteOnly.set($event)"
+          />
+          <span>{{ 'library.chord.filter.caged_incomplete' | translate }}</span>
+        </div>
       </div>
 
       <ng-container index-content>
@@ -480,6 +492,7 @@ export class LibraryChordsPageComponent implements OnInit {
   readonly selectedQualities = signal<Set<string>>(new Set())
   readonly selectedDifficulties = signal<Set<number>>(new Set())
   readonly selectedTags = signal<Set<string>>(new Set())
+  readonly cagedIncompleteOnly = signal<boolean>(false)
   readonly viewMode = signal<'list' | 'grid'>('list')
 
   readonly selectedRoots = computed<Set<string>>(() => {
@@ -502,7 +515,8 @@ export class LibraryChordsPageComponent implements OnInit {
       this.selectedRootModifiers().size > 0 ||
       this.selectedQualities().size > 0 ||
       this.selectedDifficulties().size > 0 ||
-      this.selectedTags().size > 0,
+      this.selectedTags().size > 0 ||
+      this.cagedIncompleteOnly(),
   )
 
   readonly filteredChords = computed(() => {
@@ -511,6 +525,7 @@ export class LibraryChordsPageComponent implements OnInit {
     const qualities = this.selectedQualities()
     const difficulties = this.selectedDifficulties()
     const tags = this.selectedTags()
+    const cagedIncompleteOnly = this.cagedIncompleteOnly()
 
     return this.allChords().filter((c) => {
       if (query && !c.name.toLowerCase().includes(query)) return false
@@ -518,6 +533,7 @@ export class LibraryChordsPageComponent implements OnInit {
       if (qualities.size > 0 && (!c.quality || !qualities.has(c.quality))) return false
       if (difficulties.size > 0 && (!c.difficulty || !difficulties.has(c.difficulty))) return false
       if (tags.size > 0 && ![...tags].every((tag) => c.tags.includes(tag))) return false
+      if (cagedIncompleteOnly && c.cagedShapesCovered.length === 5) return false
       return true
     })
   })
@@ -563,6 +579,7 @@ export class LibraryChordsPageComponent implements OnInit {
     this.selectedQualities.set(new Set())
     this.selectedDifficulties.set(new Set())
     this.selectedTags.set(new Set())
+    this.cagedIncompleteOnly.set(false)
   }
 
   viewDetail(chord: Chord): void {
@@ -622,8 +639,15 @@ export class LibraryChordsPageComponent implements OnInit {
       chips.push({ label: chord.quality, severity: 'secondary' })
     }
     if (chord.difficulty) chips.push({ label: this.stars(chord.difficulty) })
+    chips.push({ label: `${chord.fingeringsCount} digitaciones` })
+    chips.push({ label: `${chord.cagedShapesCovered.length}/5 CAGED` })
     for (const tag of chord.tags) chips.push({ label: tag, severity: 'contrast' })
     return chips
+  }
+
+  onCagedToggleRowClick(event: MouseEvent): void {
+    if ((event.target as HTMLElement).closest('p-toggleswitch')) return
+    this.cagedIncompleteOnly.update((v) => !v)
   }
 
   chordActions(chord: Chord): CardAction[] {

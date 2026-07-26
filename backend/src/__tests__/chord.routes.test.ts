@@ -154,6 +154,85 @@ describe('Chord routes (integration)', () => {
     expect(tags.json()).toEqual(['beginner', 'open'])
   })
 
+  it('GET /library/chords reports fingeringsCount and distinct cagedShapesCovered per chord', async () => {
+    const app = await buildApp()
+    const complete = await createChord('E')
+    const partial = await createChord('Am')
+    const untouched = await createChord('C')
+
+    for (const shape of ['C', 'A', 'G', 'E', 'D'] as const) {
+      await app.inject({
+        method: 'POST',
+        url: `/library/chords/${complete.id}/fingerings`,
+        payload: { label: `${shape} shape`, fingeringData: FINGERING_DATA, cagedShape: shape },
+      })
+    }
+
+    await app.inject({
+      method: 'POST',
+      url: `/library/chords/${partial.id}/fingerings`,
+      payload: { label: 'C shape', fingeringData: FINGERING_DATA, cagedShape: 'C' },
+    })
+    await app.inject({
+      method: 'POST',
+      url: `/library/chords/${partial.id}/fingerings`,
+      payload: { label: 'Untagged shape', fingeringData: FINGERING_DATA },
+    })
+
+    const res = await app.inject({ method: 'GET', url: '/library/chords' })
+    const byId = new Map(
+      res
+        .json()
+        .map((c: { id: string; fingeringsCount: number; cagedShapesCovered: string[] }) => [
+          c.id,
+          c,
+        ]),
+    )
+
+    expect(byId.get(complete.id)).toMatchObject({
+      fingeringsCount: 5,
+      cagedShapesCovered: expect.arrayContaining(['C', 'A', 'G', 'E', 'D']),
+    })
+    expect(
+      (byId.get(complete.id) as { cagedShapesCovered: string[] }).cagedShapesCovered,
+    ).toHaveLength(5)
+
+    expect(byId.get(partial.id)).toMatchObject({
+      fingeringsCount: 2,
+      cagedShapesCovered: ['C'],
+    })
+
+    expect(byId.get(untouched.id)).toMatchObject({ fingeringsCount: 0, cagedShapesCovered: [] })
+  })
+
+  it('GET /library/chords reports zero fingerings for a chord with none, and dedupes duplicate-lettered fingerings', async () => {
+    const app = await buildApp()
+    const chord = await createChord('G')
+
+    const noFingerings = await app.inject({ method: 'GET', url: '/library/chords' })
+    expect(noFingerings.json()[0]).toMatchObject({ fingeringsCount: 0, cagedShapesCovered: [] })
+
+    await app.inject({
+      method: 'POST',
+      url: `/library/chords/${chord.id}/fingerings`,
+      payload: { label: 'G shape', fingeringData: FINGERING_DATA, cagedShape: 'G' },
+    })
+    // Duplicate letter on the same chord is rejected by the uniqueness rule (409, see the
+    // CAGED-tagging test below), so simulate the "two fingerings, same distinct shape" scenario
+    // ADR-0062 dedupes for directly against the Prisma layer instead of going through the API.
+    await p.chordFingering.create({
+      data: {
+        chordId: chord.id,
+        label: 'Alt G shape',
+        fingeringData: FINGERING_DATA,
+        cagedShape: 'G',
+      },
+    })
+
+    const res = await app.inject({ method: 'GET', url: '/library/chords' })
+    expect(res.json()[0]).toMatchObject({ fingeringsCount: 2, cagedShapesCovered: ['G'] })
+  })
+
   it('GET /library/chords/:id returns one chord or 404', async () => {
     const app = await buildApp()
     const chord = await createChord()

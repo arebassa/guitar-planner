@@ -1012,7 +1012,8 @@
         "quality_basic": "Básicas",
         "quality_extended": "Extendidas",
         "quality_altered": "Alteradas",
-        "tags": "Tags"
+        "tags": "Tags",
+        "caged_incomplete": "CAGED incompleto"
       },
       "quality": {
         "major": "mayor",

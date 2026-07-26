@@ -1,3 +1,5 @@
+import { CagedShapeLetter } from './chord-fingering'
+
 export interface Chord {
   id: string
   name: string
@@ -5,6 +7,8 @@ export interface Chord {
   quality: string | null
   difficulty: number | null
   tags: string[]
+  fingeringsCount: number
+  cagedShapesCovered: CagedShapeLetter[]
 }
 
 export interface CreateChordPayload {

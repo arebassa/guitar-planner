@@ -1,5 +1,7 @@
 # LibraryChordsPage
 
+Rewritten to match the current implementation (`app-index-shell`/`app-row-card`/`app-grid-card`, per ADR-0059/0060/0061 — the previous version of this spec was stale, still describing pre-unification bespoke markup) and adds the CAGED-completion summary/filter from ADR-0062.
+
 ## Metadata
 
 - **Type**: page
@@ -9,48 +11,69 @@
 
 ## Purpose
 
-Página de gestión de la biblioteca de acordes. Lista todos los acordes con panel de filtros lateral (raíz, calidad, dificultad, tags), modo dual lista/cuadrícula y acciones Ver/Editar/Duplicar/Eliminar.
+Página de gestión de la biblioteca de acordes. Lista todos los acordes con panel de filtros lateral (raíz, calidad, dificultad, tags, y ahora completitud CAGED), modo dual lista/cuadrícula vía `app-index-shell`, y acciones Ver/Editar/Duplicar/Eliminar. Cada acorde muestra cuántas digitaciones tiene y cuántas de las 5 formas CAGED (C, A, G, E, D) están cubiertas, para identificar de un vistazo — y con el nuevo filtro, aislar de un clic — qué acordes necesitan más digitaciones. Ver ADR-0054 (origen de `cagedShape`) y ADR-0062 (esta funcionalidad).
 
 ## State
 
-- `allChords = signal<Chord[]>([])` — lista completa cargada de la API
+- `allChords = signal<Chord[]>([])` — lista completa cargada de la API (ahora incluye `fingeringsCount`/`cagedShapesCovered` por acorde)
 - `allTags = signal<string[]>([])` — tags distintos de todos los acordes
 - `loading = signal(false)`
 - `searchQuery = signal('')` — filtro por nombre (real-time)
-- `selectedRoots = signal<Set<string>>(new Set())` — raíces seleccionadas (multi-select)
-- `selectedQualities = signal<Set<string>>(new Set())` — calidades seleccionadas
-- `selectedDifficulties = signal<Set<number>>(new Set())` — dificultades seleccionadas (1–5)
-- `selectedTags = signal<Set<string>>(new Set())` — tags seleccionados
-- `viewMode = signal<'table' | 'grid'>('table')` — modo de visualización; 'table' = lista de filas
-- `filteredChords = computed<Chord[]>(...)` — AND de todos los filtros activos + búsqueda
-- `hasActiveFilters = computed<boolean>(...)` — true si hay algún filtro o búsqueda activos
-- `chordService = inject(ChordService)`
-- `router = inject(Router)`
-- `confirmationService = inject(ConfirmationService)`
-- `messageService = inject(MessageService)`
-- `t = inject(TranslateService)`
+- `selectedRootNaturals = signal<Set<string>>(new Set())`
+- `selectedRootModifiers = signal<Set<'#' | 'b'>>(new Set())`
+- `selectedRoots = computed<Set<string>>(...)` — combina naturals × modifiers
+- `selectedQualities = signal<Set<string>>(new Set())`
+- `selectedDifficulties = signal<Set<number>>(new Set())`
+- `selectedTags = signal<Set<string>>(new Set())`
+- `cagedIncompleteOnly = signal<boolean>(false)` — **NUEVO** — true = solo acordes con `cagedShapesCovered.length < 5`
+- `viewMode = signal<'list' | 'grid'>('list')`
+- `filteredChords = computed<Chord[]>(...)` — AND de todos los filtros activos + búsqueda, incluido `cagedIncompleteOnly`
+- `hasActiveFilters = computed<boolean>(...)` — true si hay algún filtro (incluido `cagedIncompleteOnly`) o búsqueda activos
+- `router = inject(Router)`, `chordService = inject(ChordService)` (privado), `confirmationService`/`messageService` (privados), `t = inject(TranslateService)` (privado)
+
+## Domain model changes (ADR-0062)
+
+`Chord` (backend `backend/src/domain/model/chord.entity.ts` y frontend `frontend/src/app/domain/chord.ts`) gana dos campos de solo lectura, calculados — no persistidos como columnas propias:
+
+```ts
+export interface Chord {
+  id: string
+  name: string
+  root: string | null
+  quality: string | null
+  difficulty: number | null
+  tags: string[]
+  fingeringsCount: number // NUEVO — total de ChordFingering de este acorde
+  cagedShapesCovered: CagedShapeLetter[] // NUEVO — letras únicas presentes (0–5), CagedShapeLetter de frontend/src/app/domain/chord-fingering.ts
+}
+```
+
+`GET /library/chords` (`backend/src/infrastructure/entrypoints/routes/chord.routes.ts`, sin cambios de firma) y su adaptador (`backend/src/infrastructure/adapters/chord/database-chord.adapter.ts`) computan ambos campos en la misma consulta:
+
+```ts
+// DatabaseChordAdapter.findAll
+const rows = await this.prisma.chord.findMany({
+  where: query ? { name: { contains: query, mode: 'insensitive' } } : undefined,
+  orderBy: { name: 'asc' },
+  include: { fingerings: { select: { cagedShape: true } } }, // NUEVO
+})
+return rows.map((r) => this.toEntity(r))
+
+// toEntity
+fingeringsCount: row.fingerings.length,
+cagedShapesCovered: [...new Set(row.fingerings.map((f) => f.cagedShape).filter((s): s is string => s !== null))],
+```
+
+`findById` (usado en la página de detalle/edición) recibe el mismo `include`/mapeo por consistencia, aunque esa página ya carga las digitaciones completas por separado vía `GET /library/chords/:chordId/fingerings` y no necesita estos dos campos — se incluyen solo para que el tipo `Chord` sea uniforme en toda la app.
 
 ## Constants
 
 ```typescript
-const ROOTS = [
-  'C',
-  'C#',
-  'Db',
-  'D',
-  'D#',
-  'Eb',
-  'E',
-  'F',
-  'F#',
-  'Gb',
-  'G',
-  'G#',
-  'Ab',
-  'A',
-  'A#',
-  'Bb',
-  'B',
+const NATURAL_NOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
+
+const ROOT_MODIFIERS = [
+  { value: '#', label: '#' },
+  { value: 'b', label: '♭' },
 ] as const
 
 const QUALITY_GROUPS = [
@@ -78,225 +101,132 @@ const QUALITY_GROUPS = [
 p-toast
 p-confirmdialog
 
-div.page-layout
+app-index-shell
+  titleKey="library.chord.title"
+  subtitleKey="library.chord.subtitle"
+  searchPlaceholderKey="library.chord.search_placeholder"
+  emptyKey="library.chord.empty"
+  emptyFilteredKey="library.chord.empty_filtered"
+  clearFiltersKey="library.chord.filter.clear"
+  newLabelKey="library.chord.new"
+  viewGridAriaLabelKey="library.chord.view_grid"
+  viewListAriaLabelKey="library.chord.view_table"
+  [viewMode]="viewMode()"
+  [loading]="loading()"
+  [hasItems]="filteredChords().length > 0"
+  [hasActiveFilters]="hasActiveFilters()"
+  [searchQuery]="searchQuery()"
+  skeletonHeight="44px"
+  (viewModeChange)="viewMode.set($event)"
+  (searchQueryChange)="searchQuery.set($event)"
+  (clearFilters)="clearFilters()"
+  (create)="router.navigate(['/library/chords/new'])"
 
-  // LEFT PANEL — sticky filter sidebar
-  aside.filter-panel
+  div[filters]
+    app-filter-section storageNamespace="library.chords" sectionKey="root" labelKey="library.chord.filter.root" [summary]="selectedRoots().size || null"
+      div.root-filter
+        div.root-modifier-col
+          @for (mod of rootModifiers; track mod.value) {
+            button.modifier-btn [class.modifier-btn--active]="selectedRootModifiers().has(mod.value)" (click)="toggleRootModifier(mod.value)"  {{ mod.label }}
+          }
+        div.root-notes-grid
+          @for (note of naturalNotes; track note) {
+            button.root-btn [class.root-btn--active]="selectedRootNaturals().has(note)" (click)="toggleRootNatural(note)"  {{ note }}
+          }
 
-    div.filter-section
-      button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
-        → 'library.chord.filter.clear' | translate
-
-    // Root filter — toggle buttons
-    div.filter-section
-      span.filter-section-title → 'library.chord.filter.root' | translate
-      div.root-grid
-        @for root of roots; track root
-          button.root-btn type="button"
-            [class.root-btn--active]="selectedRoots().has(root)"
-            (click): toggleRoot(root)
-            → root
-
-    // Quality filter — toggle-button chips grouped
-    div.filter-section
-      span.filter-section-title → 'library.chord.filter.quality' | translate
-      @for group of qualityGroups; track group.key
-        span.filter-group-label → group.labelKey | translate
+    app-filter-section storageNamespace="library.chords" sectionKey="quality" labelKey="library.chord.filter.quality" [summary]="selectedQualities().size || null"
+      @for (group of qualityGroups; track group.key) {
+        span.filter-group-label  {{ group.labelKey | translate }}
         div.quality-chips
-          @for q of group.values; track q
-            button.quality-chip type="button"
-              [class.quality-chip--active]="selectedQualities().has(q)"
-              (click): toggleQuality(q)
-              → q === 'major' ? ('library.chord.quality.major' | translate) : q
+          @for (q of group.values; track q) {
+            button.quality-chip [class.quality-chip--active]="selectedQualities().has(q)" (click)="toggleQuality(q)"
+              {{ q === 'major' ? ('library.chord.quality.major' | translate) : q }}
+          }
+      }
 
-    // Difficulty filter — star chips
-    div.filter-section
-      span.filter-section-title → 'filter.difficulty' | translate
-      app-difficulty-filter
-        [selectedDifficulties]: selectedDifficulties()
-        (difficultyToggled): toggleDifficulty($event)
+    app-filter-section storageNamespace="library.chords" sectionKey="difficulty" labelKey="filter.difficulty" [summary]="selectedDifficulties().size || null"
+      app-difficulty-filter [selectedDifficulties]="selectedDifficulties()" (difficultyToggled)="toggleDifficulty($event)"
 
-    // Tags filter — toggle-button chips (only if tags exist)
-    @if allTags().length > 0
-      div.filter-section
-        span.filter-section-title → 'library.chord.filter.tags' | translate
+    @if (allTags().length > 0) {
+      app-filter-section storageNamespace="library.chords" sectionKey="tags" labelKey="library.chord.filter.tags" [summary]="selectedTags().size || null"
         div.tag-chips
-          @for tag of allTags(); track tag
-            button.tag-chip type="button"
-              [class.tag-chip--active]="selectedTags().has(tag)"
-              (click): toggleTag(tag)
-              → tag
+          @for (tag of allTags(); track tag) {
+            button.tag-chip [class.tag-chip--active]="selectedTags().has(tag)" (click)="toggleTag(tag)"  {{ tag }}
+          }
+    }
 
-  // MAIN AREA
-  div.main-area
+    // NUEVO — filtro de completitud CAGED
+    div.filter-divider
+    div.filter-check-row (click)="onCagedToggleRowClick($event)"
+      p-toggleswitch [ngModel]="cagedIncompleteOnly()" (ngModelChange)="cagedIncompleteOnly.set($event)"
+      span  {{ 'library.chord.filter.caged_incomplete' | translate }}
 
-    // Page header (title + actions)
-    div.page-header
-      div.header-text
-        h1.page-title → 'library.chord.title' | translate
-        p.page-subtitle → 'library.chord.subtitle' | translate
-      div.header-actions
-        @if viewMode() === 'table'
-          p-button [text] severity="secondary" icon="pi pi-th-large"
-            [ariaLabel]: 'library.chord.view_grid' | translate
-            (onClick): viewMode.set('grid')
-        @else
-          p-button [text] severity="secondary" icon="pi pi-list"
-            [ariaLabel]: 'library.chord.view_table' | translate
-            (onClick): viewMode.set('table')
-        p-button icon="pi pi-plus"
-          [label]: 'library.chord.new' | translate
-          (onClick): router.navigate(['/library/chords/new'])
-
-    // Full-width search
-    div.search-bar
-      input pInputText class="search-input"
-        [placeholder]="'library.chord.search_placeholder' | translate"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
-
-    @if loading()
-      p-skeleton height="44px" styleClass="w-full"  // × 5
-
-    @else if filteredChords().length === 0
-      p-message severity="info"
-        [text]: allChords().length === 0
-          ? ('library.chord.empty' | translate)
-          : ('library.chord.empty_filtered' | translate)
-
-    @else if viewMode() === 'table'
-      // LIST MODE — card rows
+  ng-container[index-content]
+    @if (viewMode() === 'list') {
       div.chord-list
-        @for chord of filteredChords(); track chord.id
-          div.chord-row
-            span.chord-row__name → chord.name
-            div.chord-row__meta
-              @if chord.root
-                p-tag [value]="chord.root" severity="secondary"
-              @if chord.quality && chord.quality !== 'major'
-                p-tag [value]="chord.quality" severity="secondary"
-              @if chord.difficulty
-                span → stars(chord.difficulty)
-              @for tag of chord.tags; track tag
-                p-tag [value]="tag" severity="contrast"
-            div.chord-row__actions
-              p-button [text] severity="secondary" icon="pi pi-eye"
-                [ariaLabel]: 'action.view' | translate
-                (onClick): viewDetail(chord)
-              p-button [text] severity="secondary" icon="pi pi-pencil"
-                [ariaLabel]: 'action.edit' | translate
-                (onClick): editChord(chord)
-              p-button [text] severity="secondary" icon="pi pi-copy"
-                [ariaLabel]: 'action.duplicate' | translate
-                (onClick): onDuplicate(chord)
-              p-button [text] severity="danger" icon="pi pi-trash"
-                [ariaLabel]: 'action.delete' | translate
-                (onClick): confirmDelete(chord)
-
-    @else
-      // GRID MODE — clickable cards with hover actions
+        @for (chord of filteredChords(); track chord.id) {
+          app-row-card [title]="chord.name" [metaChips]="chordMetaChips(chord)" [actions]="chordActions(chord)" (rowClick)="viewDetail(chord)"
+        }
+    } @else {
       div.chord-grid
-        @for chord of filteredChords(); track chord.id
-          div.chord-card (click): viewDetail(chord)
-            div.chord-card__header
-              span.chord-card__name → chord.name
-              @if chord.difficulty
-                span.chord-card__diff → stars(chord.difficulty)
-            @if chord.tags.length > 0
-              div.chord-card__tags
-                @for tag of chord.tags; track tag
-                  span.chord-tag → tag
-            div.chord-card__actions (click)="$event.stopPropagation()"
-              p-button [text] severity="secondary" icon="pi pi-pencil"
-                [ariaLabel]: 'action.edit' | translate
-                (onClick): editChord(chord)
-              p-button [text] severity="secondary" icon="pi pi-copy"
-                [ariaLabel]: 'action.duplicate' | translate
-                (onClick): onDuplicate(chord)
-              p-button [text] severity="danger" icon="pi pi-trash"
-                [ariaLabel]: 'action.delete' | translate
-                (onClick): confirmDelete(chord)
+        @for (chord of filteredChords(); track chord.id) {
+          app-grid-card [title]="chord.name" [metaChips]="chordMetaChips(chord)" [actions]="chordActions(chord)" (cardClick)="viewDetail(chord)"
+        }
+    }
 ```
+
+`div.filter-check-row` **no** es un `<label>` — es un `<div>` con un manejador de clic guardado, per ADR-0062: clicar el interruptor o el texto activa el filtro; el navegador ya no reenvía un clic nativo duplicado al `<input>` interno de `p-toggleswitch`.
 
 ## Interactions
 
-- **ngOnInit**: llama `loadData()`.
-- **loadData()**: carga en paralelo `ChordService.search('')` → `allChords.set(...)` y `ChordService.getTags()` → `allTags.set(...)`. En error: `p-toast severity="error"` con `i18n: 'library.chord.load_error'`.
-- **filteredChords** (computed): AND de: `searchQuery` sobre `chord.name` (insensible a mayúsculas), `selectedRoots` sobre `chord.root`, `selectedQualities` sobre `chord.quality`, `selectedDifficulties` sobre `chord.difficulty`, `selectedTags` — todos los tags seleccionados deben estar en `chord.tags`.
-- **hasActiveFilters** (computed): true si `searchQuery().length > 0` o cualquier Set de filtros tiene `size > 0`.
-- **toggleRoot/Quality/Difficulty/Tag**: crea nuevo `Set` a partir del actual, añade o elimina el valor, actualiza el signal.
-- **clearFilters()**: resetea `searchQuery` a `''` y todos los Sets a `new Set()`.
-- **stars(n)**: retorna `'★'.repeat(n)`.
-- **viewDetail(chord)**: `router.navigate(['/library/chords', chord.id])`.
-- **editChord(chord)**: `router.navigate(['/library/chords', chord.id, 'edit'])`.
-- **onDuplicate(chord)**: `ChordService.create({ name: t.instant('library.chord.duplicate_prefix') + ' ' + chord.name, root, quality, difficulty, tags })` → recarga lista + navega a `/library/chords/${new.id}/edit`. En error: `p-toast severity="error"` con `i18n: 'library.chord.duplicate_error'`.
-- **confirmDelete(chord)**: `ConfirmationService` con mensaje `i18n: 'library.chord.delete_confirm'` (interpolando `chord.name`) → en confirmar: `ChordService.delete(chord.id)` → recarga lista. En error: `p-toast severity="error"` con `i18n: 'library.chord.delete_error'`.
-- **Grid card click**: `viewDetail(chord)` — el div `chord-card__actions` para propagación con `$event.stopPropagation()`.
+Sin cambios respecto a la implementación existente (`ngOnInit`, `loadData`, `toggleRootNatural/Modifier/Quality/Difficulty/Tag`, `viewDetail`, `editChord`, `onDuplicate`, `confirmDelete`, `stars`), salvo:
+
+- **`filteredChords`** (computed): AND de todos los filtros existentes **más** `if (cagedIncompleteOnly() && chord.cagedShapesCovered.length === 5) return false`.
+- **`hasActiveFilters`** (computed): gana `|| this.cagedIncompleteOnly()`.
+- **`clearFilters()`**: gana `this.cagedIncompleteOnly.set(false)`.
+- **`chordMetaChips(chord)`**: gana dos entradas nuevas, insertadas justo después de la estrella de dificultad y antes del bucle de tags:
+  ```ts
+  chips.push({ label: `${chord.fingeringsCount} digitaciones` })
+  chips.push({ label: `${chord.cagedShapesCovered.length}/5 CAGED` })
+  ```
+  Sin `severity` en ninguno de los dos (texto plano, neutro — ver ADR-0062: la forma de encontrar los incompletos es el filtro, no un color). Se usan tanto en `app-row-card` como en `app-grid-card` — ambos modos comparten la misma función `chordMetaChips`, así que no hace falta una variante `chordGridMetaChips` distinta (a diferencia de otras páginas de `/library/*`, esta ya usaba una única función para los dos modos).
+- **`onCagedToggleRowClick(event: MouseEvent)`** — **NUEVO**:
+  ```ts
+  onCagedToggleRowClick(event: MouseEvent): void {
+    if ((event.target as HTMLElement).closest('p-toggleswitch')) return
+    this.cagedIncompleteOnly.update((v) => !v)
+  }
+  ```
+  El guard evita el doble disparo: si el clic ya se originó dentro del propio `p-toggleswitch`, ese componente ya gestionó su propio toggle vía su listener de host — el manejador del `div` solo actúa cuando el clic viene de fuera del interruptor (el texto).
 
 ## Layout
 
-- `.page-layout`: `display: flex; min-height: calc(100vh - var(--topnav-height, 56px));`
-- `aside.filter-panel`: `width: 240px; flex-shrink: 0; padding: 24px 20px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
-- `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: 24px;`
-- `.page-header`: `display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;`
-- `.search-bar > .search-input`: `width: 100%`
+Sin cambios: `.page-layout` (flex, panel 240px + área principal), `.filter-panel` sticky, `.main-area` con header/búsqueda/contenido. El nuevo `.filter-check-row` se añade al final del panel de filtros, tras `.filter-divider`.
 
 ## Responsive
 
-| Element            | Mobile (< 768px)                              | Desktop (≥ 768px)      |
-| ------------------ | --------------------------------------------- | ---------------------- |
-| `.page-layout`     | `flex-direction: column`                      | `flex-direction: row`  |
-| `.filter-panel`    | `width: 100%; position: static; height: auto` | `width: 240px; sticky` |
-| `.chord-row__meta` | `display: none`                               | visible                |
-| `.main-area`       | `padding: 16px`                               | `padding: 24px`        |
-| `.page-header`     | `flex-direction: column; gap: 12px`           | `flex-direction: row`  |
+| Element             | Mobile (< 768px)                                                                          | Desktop (≥ 768px)      |
+| ------------------- | ----------------------------------------------------------------------------------------- | ---------------------- |
+| `.page-layout`      | `flex-direction: column`                                                                  | `flex-direction: row`  |
+| `.filter-panel`     | `width: 100%; position: static; height: auto`                                             | `width: 240px; sticky` |
+| `.main-area`        | `padding: 16px`                                                                           | `padding: 24px`        |
+| `.page-header`      | `flex-direction: column; gap: 12px`                                                       | `flex-direction: row`  |
+| `app-row-card` meta | oculta bajo 768px (comportamiento propio del componente, ver `specs/ui/row-card.spec.md`) | visible                |
+| `.filter-check-row` | sin cambios — igual en ambos breakpoints                                                  | igual                  |
 
 ## Loading state
 
-`@if loading()` muestra 5 `p-skeleton height="44px" styleClass="w-full"`. Error en carga → `p-toast severity="error"`.
+Delegado a `app-index-shell`: `[loading]="loading()"`, `skeletonHeight="44px"`, 5 skeletons por defecto. Error de carga → `p-toast severity="error"` con `library.chord.load_error`.
 
 ## Empty states
 
-- **Sin acordes en la API**: `p-message severity="info"` con `'library.chord.empty'`.
-- **Sin resultados tras filtrar**: `p-message severity="info"` con `'library.chord.empty_filtered'`.
+Delegado a `app-index-shell`: `library.chord.empty` sin filtros activos, `library.chord.empty_filtered` con filtros o búsqueda activos (incluye el caso de que `cagedIncompleteOnly` sea el único filtro activo y no haya acordes incompletos).
 
 ## CSS classes
 
+Sin cambios respecto a las clases ya existentes en el componente (`.page-layout`, `.filter-panel`, `.filter-group-label`, `.quality-chips`/`.quality-chip`(`--active`), `.tag-chips`/`.tag-chip`(`--active`), `.filter-divider`, `.clear-btn`(`.active`), `.root-filter`/`.root-modifier-col`/`.root-notes-grid`/`.root-btn`(`--active`)/`.modifier-btn`(`--active`), `.main-area`, `.page-header`, `.header-text`, `.page-title`, `.page-subtitle`, `.header-actions`, `.search-bar`/`.search-input`, `.chord-list`, `.chord-grid`) — todas ya definidas en `library-chords-page.component.ts`. Se añade una:
+
 ```css
-.page-layout {
-  display: flex;
-  min-height: calc(100vh - var(--topnav-height, 56px));
-}
-.filter-panel {
-  width: 240px;
-  flex-shrink: 0;
-  padding: 24px 20px;
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  align-self: flex-start;
-  height: calc(100vh - var(--topnav-height, 56px));
-  overflow-y: auto;
-}
-.filter-section {
-  margin-bottom: 20px;
-}
-.filter-section-title {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-color-secondary);
-  margin-bottom: 8px;
-}
-.filter-group-label {
-  display: block;
-  font-size: var(--text-xs);
-  color: var(--text-color-secondary);
-  font-style: italic;
-  margin-bottom: 4px;
-  margin-top: 8px;
-}
 .filter-check-row {
   display: flex;
   align-items: center;
@@ -307,260 +237,11 @@ div.page-layout
   cursor: pointer;
   user-select: none;
 }
-.clear-btn {
-  display: block;
-  width: 100%;
-  text-align: left;
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-  cursor: pointer;
-  margin-bottom: 16px;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: inherit;
-}
-.clear-btn.active {
-  color: var(--primary-color);
-  font-weight: 600;
-}
-.root-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.root-btn {
-  min-width: 36px;
-  height: 28px;
-  padding: 0 6px;
-  border: 1px solid var(--surface-border);
-  border-radius: 4px;
-  background: var(--surface-ground);
-  color: var(--text-color);
-  font-size: 0.8rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
-}
-.root-btn:hover:not(.root-btn--active) {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-.root-btn--active {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-  color: var(--primary-color);
-}
-.quality-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 4px;
-}
-.quality-chip {
-  height: 28px;
-  padding: 0 8px;
-  min-width: 36px;
-  border: 1px solid var(--surface-border);
-  border-radius: 4px;
-  background: var(--surface-ground);
-  color: var(--text-color);
-  font-size: 0.8rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
-}
-.quality-chip:hover:not(.quality-chip--active) {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-.quality-chip--active {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-  color: var(--primary-color);
-}
-.tag-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.tag-chip {
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid var(--surface-border);
-  border-radius: 12px;
-  background: var(--surface-ground);
-  color: var(--text-color);
-  font-size: 0.8rem;
-  font-family: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
-}
-.tag-chip:hover:not(.tag-chip--active) {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-.tag-chip--active {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-  color: var(--primary-color);
-}
-.main-area {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding: 24px;
-}
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-.header-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.page-title {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--text-color);
-}
-.page-subtitle {
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-}
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.search-bar {
-  display: flex;
-}
-.search-input {
-  width: 100%;
-}
-.chord-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.chord-row {
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius);
-  background: var(--surface-card);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-}
-.chord-row__name {
-  flex: 1;
-  font-weight: 600;
-  font-size: var(--text-base);
-  color: var(--text-color);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-.chord-row__meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-}
-.chord-row__actions {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-.chord-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
-}
-.chord-card {
-  display: flex;
-  flex-direction: column;
-  padding: 16px 16px 8px;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius);
-  background: var(--surface-card);
-  cursor: pointer;
-  transition: border-color 0.15s;
-  min-height: 110px;
-}
-.chord-card:hover {
-  border-color: var(--primary-color);
-}
-.chord-card__header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-.chord-card__name {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--primary-color);
-  line-height: 1.2;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.chord-card__diff {
-  font-size: 0.75rem;
-  color: var(--text-color-secondary);
-  flex-shrink: 0;
-  letter-spacing: 0.05em;
-}
-.chord-card__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 6px;
-}
-.chord-tag {
-  font-size: 11px;
-  border-radius: 10px;
-  padding: 1px 8px;
-  background: var(--surface-ground);
-  border: 1px solid var(--surface-border);
-  color: var(--text-color-secondary);
-}
-.chord-card__actions {
-  display: flex;
-  gap: 2px;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid var(--surface-border);
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.chord-card:hover .chord-card__actions {
-  opacity: 1;
-}
 ```
+
+(Ya existía en la hoja de estilos del componente — declarada pero sin usar en el template hasta ahora. Este spec la pone en uso por primera vez.)
+
+`.chord-row`/`.chord-row__*`/`.chord-card`/`.chord-card__*`/`.chord-tag` **no existen** en la implementación actual — pertenecían al diseño bespoke pre-unificación que describía la versión anterior de este spec. El look de fila/tarjeta lo poseen por completo `app-row-card`/`app-grid-card` (ver `specs/ui/row-card.spec.md`/`specs/ui/grid-card.spec.md`), no este componente.
 
 ## i18n keys
 
@@ -588,3 +269,10 @@ div.page-layout
 | `filter.difficulty`                     | Dificultad (clave compartida, ver `specs/ui/difficulty-filter.spec.md`) |
 | `library.chord.filter.tags`             | Tags                                                                    |
 | `library.chord.quality.major`           | mayor                                                                   |
+| `library.chord.filter.caged_incomplete` | **NUEVO** — CAGED incompleto                                            |
+
+Los dos textos de los chips nuevos ("N digitaciones", "X/5 CAGED") **no** son claves i18n — se construyen directamente en `chordMetaChips()` como el resto de chips numéricos ya existentes en la app (p.ej. "N acordes" en `library-chord-progressions-page`), sin distinción singular/plural, siguiendo el mismo patrón ya establecido.
+
+## Validation
+
+No aplica — página de listado, sin formulario propio.

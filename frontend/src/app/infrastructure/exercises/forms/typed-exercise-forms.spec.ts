@@ -137,6 +137,8 @@ const CHORD_A: Chord = {
   quality: 'm',
   difficulty: 2,
   tags: [],
+  fingeringsCount: 0,
+  cagedShapesCovered: [],
 }
 const CHORD_B: Chord = {
   id: 'chord-b',
@@ -145,6 +147,8 @@ const CHORD_B: Chord = {
   quality: 'major',
   difficulty: 1,
   tags: [],
+  fingeringsCount: 0,
+  cagedShapesCovered: [],
 }
 
 const PROGRESSION: ChordProgression = {

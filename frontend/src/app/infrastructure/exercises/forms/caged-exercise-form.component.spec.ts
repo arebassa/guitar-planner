@@ -24,6 +24,8 @@ const CHORD_A: Chord = {
   quality: 'm',
   difficulty: 2,
   tags: [],
+  fingeringsCount: 0,
+  cagedShapesCovered: [],
 }
 
 const FINGERING_DATA = {

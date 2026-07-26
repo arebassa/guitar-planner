@@ -13,6 +13,8 @@ const mkChord = (overrides: Partial<Chord> & Pick<Chord, 'id' | 'name'>): Chord 
   quality: null,
   difficulty: null,
   tags: [],
+  fingeringsCount: 0,
+  cagedShapesCovered: [],
   ...overrides,
 })
 
@@ -23,9 +25,19 @@ const CHORD_A = mkChord({
   quality: 'm',
   difficulty: 2,
   tags: ['open'],
+  fingeringsCount: 2,
+  cagedShapesCovered: ['C'],
 })
 const CHORD_B = mkChord({ id: 'c2', name: 'Bm', root: 'B', quality: 'm' })
-const CHORD_C = mkChord({ id: 'c3', name: 'C', root: 'C', quality: 'major', difficulty: 1 })
+const CHORD_C = mkChord({
+  id: 'c3',
+  name: 'C',
+  root: 'C',
+  quality: 'major',
+  difficulty: 1,
+  fingeringsCount: 5,
+  cagedShapesCovered: ['C', 'A', 'G', 'E', 'D'],
+})
 
 describe('LibraryChordsPageComponent', () => {
   let comp: LibraryChordsPageComponent
@@ -140,6 +152,17 @@ describe('LibraryChordsPageComponent', () => {
       comp.toggleQuality('major')
       expect(comp.filteredChords().length).toBe(0)
     })
+
+    it('filters out chords with all 5 CAGED shapes covered when cagedIncompleteOnly is set', () => {
+      comp.cagedIncompleteOnly.set(true)
+      expect(comp.filteredChords().map((c) => c.id)).toEqual(['c1', 'c2'])
+    })
+
+    it('combines cagedIncompleteOnly with other filters via AND', () => {
+      comp.cagedIncompleteOnly.set(true)
+      comp.toggleRootNatural('A')
+      expect(comp.filteredChords().map((c) => c.id)).toEqual(['c1'])
+    })
   })
 
   describe('clearFilters', () => {
@@ -151,10 +174,12 @@ describe('LibraryChordsPageComponent', () => {
       comp.toggleRootNatural('A')
       comp.toggleQuality('m')
       comp.searchQuery.set('test')
+      comp.cagedIncompleteOnly.set(true)
       comp.clearFilters()
       expect(comp.selectedRoots().size).toBe(0)
       expect(comp.selectedQualities().size).toBe(0)
       expect(comp.searchQuery()).toBe('')
+      expect(comp.cagedIncompleteOnly()).toBe(false)
       expect(comp.filteredChords().length).toBe(3)
     })
   })
@@ -245,6 +270,43 @@ describe('LibraryChordsPageComponent', () => {
       comp.confirmDelete(CHORD_A)
       await acceptPromise!
       expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+
+  describe('chordMetaChips', () => {
+    it('includes fingerings-count and CAGED-coverage chips', () => {
+      const chips = comp.chordMetaChips(CHORD_A)
+      expect(chips).toContainEqual({ label: '2 digitaciones' })
+      expect(chips).toContainEqual({ label: '1/5 CAGED' })
+    })
+
+    it('reports 0/5 CAGED for a chord with no fingerings', () => {
+      const chips = comp.chordMetaChips(CHORD_B)
+      expect(chips).toContainEqual({ label: '0 digitaciones' })
+      expect(chips).toContainEqual({ label: '0/5 CAGED' })
+    })
+  })
+
+  describe('onCagedToggleRowClick', () => {
+    it('toggles cagedIncompleteOnly when the click target is outside the toggle switch', () => {
+      const target = document.createElement('span')
+      comp.onCagedToggleRowClick({ target } as unknown as MouseEvent)
+      expect(comp.cagedIncompleteOnly()).toBe(true)
+    })
+
+    it('does not toggle when the click target is inside the p-toggleswitch itself', () => {
+      const toggleSwitch = document.createElement('p-toggleswitch')
+      const inner = document.createElement('span')
+      toggleSwitch.appendChild(inner)
+      comp.onCagedToggleRowClick({ target: inner } as unknown as MouseEvent)
+      expect(comp.cagedIncompleteOnly()).toBe(false)
+    })
+  })
+
+  describe('hasActiveFilters', () => {
+    it('is true when cagedIncompleteOnly is set, even with no other filters active', () => {
+      comp.cagedIncompleteOnly.set(true)
+      expect(comp.hasActiveFilters()).toBe(true)
     })
   })
 

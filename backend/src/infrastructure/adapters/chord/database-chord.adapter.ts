@@ -6,6 +6,7 @@ import type {
   UpdateChordData,
 } from '../../../domain/ports/chord.repository.js'
 import type { Chord } from '../../../domain/model/chord.entity.js'
+import type { CagedShapeLetter } from '../../../domain/model/chord-fingering.entity.js'
 
 type ChordRow = {
   id: string
@@ -16,6 +17,7 @@ type ChordRow = {
   tags: string[]
   createdAt: Date
   updatedAt: Date
+  fingerings?: { cagedShape: string | null }[]
 }
 
 export class DatabaseChordAdapter implements ChordRepository {
@@ -39,12 +41,16 @@ export class DatabaseChordAdapter implements ChordRepository {
     const rows = await this.prisma.chord.findMany({
       where: query ? { name: { contains: query, mode: 'insensitive' } } : undefined,
       orderBy: { name: 'asc' },
+      include: { fingerings: { select: { cagedShape: true } } },
     })
     return rows.map((r) => this.toEntity(r))
   }
 
   async findById(id: string): Promise<Chord | null> {
-    const row = await this.prisma.chord.findUnique({ where: { id } })
+    const row = await this.prisma.chord.findUnique({
+      where: { id },
+      include: { fingerings: { select: { cagedShape: true } } },
+    })
     return row ? this.toEntity(row) : null
   }
 
@@ -67,6 +73,7 @@ export class DatabaseChordAdapter implements ChordRepository {
         ...(data.difficulty !== undefined && { difficulty: data.difficulty }),
         ...(data.tags !== undefined && { tags: data.tags }),
       },
+      include: { fingerings: { select: { cagedShape: true } } },
     })
     return this.toEntity(row)
   }
@@ -76,6 +83,7 @@ export class DatabaseChordAdapter implements ChordRepository {
   }
 
   private toEntity(row: ChordRow): Chord {
+    const fingerings = row.fingerings ?? []
     return {
       id: row.id,
       name: row.name,
@@ -83,6 +91,12 @@ export class DatabaseChordAdapter implements ChordRepository {
       quality: row.quality,
       difficulty: row.difficulty,
       tags: row.tags,
+      fingeringsCount: fingerings.length,
+      cagedShapesCovered: [
+        ...new Set(
+          fingerings.map((f) => f.cagedShape).filter((s): s is CagedShapeLetter => s !== null),
+        ),
+      ],
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }
