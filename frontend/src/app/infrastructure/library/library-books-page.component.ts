@@ -8,6 +8,8 @@ import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
 import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
+import { LibraryRowCardComponent } from '../shared/library-row-card.component'
+import type { CardAction, MetaChip } from '../shared/library-card.model'
 import { BookService } from '../../application/book.service'
 import { CategoryService } from '../../application/category.service'
 import { CategoryFilterNodeComponent } from '../exercises/category-filter-node.component'
@@ -26,6 +28,7 @@ import type { CategoryTreeNode } from '../../domain/category'
     LibraryIndexShellComponent,
     FilterSectionComponent,
     LibraryGridCardComponent,
+    LibraryRowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -120,92 +123,6 @@ import type { CategoryTreeNode } from '../../domain/category'
         gap: 8px;
       }
 
-      .book-card {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        padding: 12px 16px;
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        background: var(--surface-card);
-        cursor: pointer;
-        transition: border-color 0.15s;
-      }
-
-      .book-card:hover {
-        border-color: var(--primary-color);
-      }
-
-      .book-cover {
-        width: 48px;
-        height: 64px;
-        object-fit: cover;
-        border-radius: 4px;
-        flex-shrink: 0;
-        background: var(--surface-ground);
-        border: 1px solid var(--surface-border);
-      }
-
-      .book-cover-placeholder {
-        width: 48px;
-        height: 64px;
-        flex-shrink: 0;
-        background: var(--surface-ground);
-        border: 1px solid var(--surface-border);
-        border-radius: 4px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--text-color-secondary);
-        font-size: 1.2rem;
-      }
-
-      .book-info {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-
-      .book-title {
-        font-weight: 600;
-        font-size: var(--text-base);
-        color: var(--text-color);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .book-meta {
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .book-categories {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        margin-top: 2px;
-      }
-
-      .category-chip {
-        font-size: 0.7rem;
-        padding: 1px 6px;
-        border-radius: 10px;
-        background: var(--primary-color);
-        color: var(--primary-color-text);
-        font-weight: 500;
-      }
-
-      .book-actions {
-        display: flex;
-        gap: 2px;
-        flex-shrink: 0;
-      }
       .book-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -226,10 +143,6 @@ import type { CategoryTreeNode } from '../../domain/category'
 
         .main-area {
           padding: 16px;
-        }
-
-        .book-meta {
-          display: none;
         }
       }
     `,
@@ -283,61 +196,14 @@ import type { CategoryTreeNode } from '../../domain/category'
         @if (viewMode() === 'list') {
           <div class="book-list">
             @for (book of books(); track book.id) {
-              <div class="book-card" (click)="viewDetail(book)">
-                @if (book.coverUrl) {
-                  <img class="book-cover" [src]="book.coverUrl" [alt]="book.title" />
-                } @else {
-                  <div class="book-cover-placeholder">
-                    <i class="pi pi-book"></i>
-                  </div>
-                }
-                <div class="book-info">
-                  <span class="book-title">{{ book.title }}</span>
-                  @if (book.author || book.year) {
-                    <span class="book-meta">{{ bookMeta(book) }}</span>
-                  }
-                  @if (book.publisher) {
-                    <span class="book-meta">{{ book.publisher }}</span>
-                  }
-                  @if (bookCategoryNames(book).length > 0) {
-                    <div class="book-categories">
-                      @for (name of bookCategoryNames(book); track name) {
-                        <span class="category-chip">{{ name }}</span>
-                      }
-                    </div>
-                  }
-                </div>
-                <div class="book-actions" (click)="$event.stopPropagation()">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="viewDetail(book)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="router.navigate(['/library/books', book.id, 'edit'])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-copy"
-                    [ariaLabel]="'action.duplicate' | translate"
-                    (onClick)="duplicateBook(book)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(book)"
-                  />
-                </div>
-              </div>
+              <app-library-row-card
+                [title]="book.title"
+                [metaChips]="bookMetaChips(book)"
+                [actions]="bookActions(book)"
+                [leadingImageUrl]="book.coverUrl"
+                leadingPlaceholderIcon="pi pi-book"
+                (rowClick)="viewDetail(book)"
+              />
             }
           </div>
         } @else {
@@ -506,6 +372,41 @@ export class LibraryBooksPageComponent implements OnInit {
   bookCategoryNames(book: Book): string[] {
     const map = this.categoryNameMap()
     return book.categoryIds.map((id) => map.get(id)).filter((n): n is string => n !== undefined)
+  }
+
+  bookMetaChips(book: Book): MetaChip[] {
+    const chips: MetaChip[] = []
+    if (book.author || book.year) chips.push({ label: this.bookMeta(book) })
+    if (book.publisher) chips.push({ label: book.publisher })
+    for (const name of this.bookCategoryNames(book))
+      chips.push({ label: name, severity: 'secondary' })
+    return chips
+  }
+
+  bookActions(book: Book): CardAction[] {
+    return [
+      {
+        icon: 'pi pi-eye',
+        ariaLabel: this.t.instant('action.view'),
+        onClick: () => this.viewDetail(book),
+      },
+      {
+        icon: 'pi pi-pencil',
+        ariaLabel: this.t.instant('action.edit'),
+        onClick: () => void this.router.navigate(['/library/books', book.id, 'edit']),
+      },
+      {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('action.duplicate'),
+        onClick: () => void this.duplicateBook(book),
+      },
+      {
+        icon: 'pi pi-trash',
+        ariaLabel: this.t.instant('action.delete'),
+        severity: 'danger',
+        onClick: () => this.confirmDelete(book),
+      },
+    ]
   }
 
   private async load(): Promise<void> {

@@ -621,6 +621,68 @@ export async function deleteChord(id: string): Promise<void> {
   await api(`/library/chords/${id}`, { method: 'DELETE' })
 }
 
+export interface TestStrummingPattern {
+  id: string
+  name: string
+}
+
+export async function createStrummingPattern(name: string): Promise<TestStrummingPattern> {
+  return api<TestStrummingPattern>('/library/strumming-patterns', {
+    method: 'POST',
+    body: {
+      name,
+      timeSignature: '4/4',
+      subdivision: 'sixteenth',
+      bars: 1,
+      generationMode: 'fixed',
+      pattern: [
+        { beat: 1, stroke: 'down' },
+        { beat: 1.5, stroke: 'up' },
+      ],
+      randomConstraints: null,
+    },
+  })
+}
+
+export async function deleteStrummingPattern(id: string): Promise<void> {
+  await api(`/library/strumming-patterns/${id}`, { method: 'DELETE' })
+}
+
+export interface TestChordProgression {
+  id: string
+  name: string
+}
+
+export async function createChordProgression(
+  name: string,
+  chordId: string,
+): Promise<TestChordProgression> {
+  return api<TestChordProgression>('/library/chord-progressions', {
+    method: 'POST',
+    body: { name, chords: [{ chordId, fingeringId: null }], key: 'C' },
+  })
+}
+
+export async function deleteChordProgression(id: string): Promise<void> {
+  await api(`/library/chord-progressions/${id}`, { method: 'DELETE' })
+}
+
+export interface TestScaleType {
+  id: string
+  name: string
+}
+
+export async function createScaleType(name: string): Promise<TestScaleType> {
+  return api<TestScaleType>('/library/scale-types', {
+    method: 'POST',
+    body: { name, intervals: [0, 2, 4, 5, 7, 9, 11] },
+  })
+}
+
+export async function deleteScaleType(id: string): Promise<void> {
+  await api(`/library/scale-types/${id}`, { method: 'DELETE' })
+}
+
 const OPEN_FINGERING_DATA = {
   version: 1,
   startFret: 1,

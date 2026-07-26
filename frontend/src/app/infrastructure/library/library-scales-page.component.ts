@@ -3,13 +3,14 @@ import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Skeleton } from 'primeng/skeleton'
-import { Tag } from 'primeng/tag'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
 import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
+import { LibraryRowCardComponent } from '../shared/library-row-card.component'
+import type { CardAction, MetaChip } from '../shared/library-card.model'
 import { ScaleService } from '../../application/scale.service'
 import { ScaleTypeService } from '../../application/scale-type.service'
 import type { Scale, ScaleTypeWithCount } from '../../domain/scale'
@@ -22,12 +23,12 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
     TranslatePipe,
     Button,
     Skeleton,
-    Tag,
     Toast,
     ConfirmDialog,
     LibraryIndexShellComponent,
     FilterSectionComponent,
     LibraryGridCardComponent,
+    LibraryRowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -132,38 +133,6 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
         flex-direction: column;
         gap: 8px;
       }
-      .scale-row {
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius);
-        background: var(--surface-card);
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 16px;
-      }
-      .scale-row__name {
-        flex: 1;
-        font-weight: 600;
-        font-size: var(--text-base);
-        color: var(--text-color);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        min-width: 0;
-      }
-      .scale-row__meta {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-shrink: 0;
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-      }
-      .scale-row__actions {
-        display: flex;
-        gap: 2px;
-        flex-shrink: 0;
-      }
       .header-actions {
         display: flex;
         align-items: center;
@@ -182,9 +151,6 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
           width: 100%;
           position: static;
           height: auto;
-        }
-        .scale-row__meta {
-          display: none;
         }
         .main-area {
           padding: 16px;
@@ -269,40 +235,12 @@ import { CHROMATIC_ROOTS, type ChromaticRoot } from '../../domain/scale'
         @if (viewMode() === 'list') {
           <div class="scale-list">
             @for (scale of scales(); track scale.id) {
-              <div class="scale-row">
-                <span class="scale-row__name">{{ scale.name }}</span>
-                <div class="scale-row__meta">
-                  <p-tag [value]="scale.root" severity="secondary" />
-                  <p-tag [value]="scale.scaleType.name" severity="secondary" />
-                  <span
-                    >{{ scale.fingerings.length }}
-                    {{ 'library.scale.fingerings_count' | translate }}</span
-                  >
-                </div>
-                <div class="scale-row__actions">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="router.navigate(['/library/scales', scale.id])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="router.navigate(['/library/scales', scale.id, 'edit'])"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(scale)"
-                  />
-                </div>
-              </div>
+              <app-library-row-card
+                [title]="scale.name"
+                [metaChips]="scaleMetaChips(scale)"
+                [actions]="scaleActions(scale)"
+                (rowClick)="router.navigate(['/library/scales', scale.id])"
+              />
             }
           </div>
         } @else {
@@ -406,6 +344,37 @@ export class LibraryScalesPageComponent implements OnInit {
   onSearch(value: string): void {
     this.searchQuery = value
     void this.load()
+  }
+
+  scaleMetaChips(scale: Scale): MetaChip[] {
+    return [
+      { label: scale.root, severity: 'secondary' },
+      { label: scale.scaleType.name, severity: 'secondary' },
+      {
+        label: `${scale.fingerings.length} ${this.t.instant('library.scale.fingerings_count')}`,
+      },
+    ]
+  }
+
+  scaleActions(scale: Scale): CardAction[] {
+    return [
+      {
+        icon: 'pi pi-eye',
+        ariaLabel: this.t.instant('action.view'),
+        onClick: () => void this.router.navigate(['/library/scales', scale.id]),
+      },
+      {
+        icon: 'pi pi-pencil',
+        ariaLabel: this.t.instant('action.edit'),
+        onClick: () => void this.router.navigate(['/library/scales', scale.id, 'edit']),
+      },
+      {
+        icon: 'pi pi-trash',
+        ariaLabel: this.t.instant('action.delete'),
+        severity: 'danger',
+        onClick: () => this.confirmDelete(scale),
+      },
+    ]
   }
 
   confirmDelete(scale: Scale): void {

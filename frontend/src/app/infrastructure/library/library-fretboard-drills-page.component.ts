@@ -2,13 +2,14 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
-import { Tag } from 'primeng/tag'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
 import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
+import { LibraryRowCardComponent } from '../shared/library-row-card.component'
+import type { CardAction, MetaChip } from '../shared/library-card.model'
 import { FretboardDrillService } from '../../application/fretboard-drill.service'
 import type { FretboardDrill } from '../../domain/fretboard-drill'
 
@@ -20,12 +21,12 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
   imports: [
     TranslatePipe,
     Button,
-    Tag,
     Toast,
     ConfirmDialog,
     LibraryIndexShellComponent,
     FilterSectionComponent,
     LibraryGridCardComponent,
+    LibraryRowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -35,51 +36,10 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
         flex-direction: column;
         gap: 8px;
       }
-      .drill-row {
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius, 6px);
-        background: var(--surface-card);
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 16px;
-        transition: border-color 0.15s;
-      }
-      .drill-row:hover {
-        border-color: var(--surface-hover);
-      }
-      .drill-row__info {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .drill-row__name {
-        font-weight: 600;
-        font-size: var(--text-base);
-        color: var(--text-color);
-      }
-      .drill-row__tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
-      }
-      .drill-row__actions {
-        display: flex;
-        gap: 2px;
-        flex-shrink: 0;
-      }
       .drill-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
         gap: 12px;
-      }
-      @media (max-width: 767px) {
-        .drill-row__tags {
-          display: none;
-        }
       }
     `,
   ],
@@ -131,59 +91,12 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
         @if (viewMode() === 'list') {
           <div class="drill-list">
             @for (drill of filteredDrills(); track drill.id) {
-              <div class="drill-row">
-                <div class="drill-row__info">
-                  <span class="drill-row__name">{{ drill.name }}</span>
-                  <div class="drill-row__tags">
-                    <p-tag [value]="fretRangeLabel(drill)" severity="secondary" />
-                    <p-tag
-                      [value]="'library.fretboard_drill.timer.' + drill.timer.mode | translate"
-                      severity="info"
-                    />
-                    <p-tag [value]="stringsLabel(drill)" severity="secondary" />
-                    @if (drill.noteCount !== null) {
-                      <p-tag
-                        [value]="
-                          drill.noteCount +
-                          ' ' +
-                          ('library.fretboard_drill.notes_count_label' | translate)
-                        "
-                        severity="secondary"
-                      />
-                    }
-                  </div>
-                </div>
-                <div class="drill-row__actions">
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-eye"
-                    [ariaLabel]="'action.view' | translate"
-                    (onClick)="viewDrill(drill)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="'action.edit' | translate"
-                    (onClick)="editDrill(drill)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    icon="pi pi-copy"
-                    [ariaLabel]="'action.duplicate' | translate"
-                    (onClick)="duplicateDrill(drill)"
-                  />
-                  <p-button
-                    [text]="true"
-                    severity="danger"
-                    icon="pi pi-trash"
-                    [ariaLabel]="'action.delete' | translate"
-                    (onClick)="confirmDelete(drill)"
-                  />
-                </div>
-              </div>
+              <app-library-row-card
+                [title]="drill.name"
+                [metaChips]="drillMetaChips(drill)"
+                [actions]="drillActions(drill)"
+                (rowClick)="viewDrill(drill)"
+              />
             }
           </div>
         } @else {
@@ -300,6 +213,50 @@ export class LibraryFretboardDrillsPageComponent implements OnInit {
 
   viewDrill(drill: FretboardDrill): void {
     void this.router.navigate(['/library/fretboard-drills', drill.id])
+  }
+
+  drillMetaChips(drill: FretboardDrill): MetaChip[] {
+    const chips: MetaChip[] = [
+      { label: this.fretRangeLabel(drill), severity: 'secondary' },
+      {
+        label: this.t.instant('library.fretboard_drill.timer.' + drill.timer.mode),
+        severity: 'info',
+      },
+      { label: this.stringsLabel(drill), severity: 'secondary' },
+    ]
+    if (drill.noteCount !== null) {
+      chips.push({
+        label: `${drill.noteCount} ${this.t.instant('library.fretboard_drill.notes_count_label')}`,
+        severity: 'secondary',
+      })
+    }
+    return chips
+  }
+
+  drillActions(drill: FretboardDrill): CardAction[] {
+    return [
+      {
+        icon: 'pi pi-eye',
+        ariaLabel: this.t.instant('action.view'),
+        onClick: () => this.viewDrill(drill),
+      },
+      {
+        icon: 'pi pi-pencil',
+        ariaLabel: this.t.instant('action.edit'),
+        onClick: () => this.editDrill(drill),
+      },
+      {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('action.duplicate'),
+        onClick: () => void this.duplicateDrill(drill),
+      },
+      {
+        icon: 'pi pi-trash',
+        ariaLabel: this.t.instant('action.delete'),
+        severity: 'danger',
+        onClick: () => this.confirmDelete(drill),
+      },
+    ]
   }
 
   async duplicateDrill(drill: FretboardDrill): Promise<void> {

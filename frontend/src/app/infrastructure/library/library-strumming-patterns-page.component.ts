@@ -4,11 +4,12 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
-import { Tag } from 'primeng/tag'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { LibraryIndexShellComponent } from '../shared/library-index-shell.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
 import { LibraryGridCardComponent } from '../shared/library-grid-card.component'
+import { LibraryRowCardComponent } from '../shared/library-row-card.component'
+import type { CardAction, MetaChip } from '../shared/library-card.model'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 
@@ -20,10 +21,10 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
     Button,
     Toast,
     ConfirmDialog,
-    Tag,
     LibraryIndexShellComponent,
     FilterSectionComponent,
     LibraryGridCardComponent,
+    LibraryRowCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -161,46 +162,6 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         gap: 8px;
       }
 
-      .pattern-card {
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius);
-        background: var(--surface-card);
-        overflow: hidden;
-      }
-
-      .pattern-card__row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 16px;
-      }
-
-      .pattern-card__name {
-        flex: 1;
-        font-weight: 600;
-        font-size: var(--text-base);
-        color: var(--text-color);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        min-width: 0;
-      }
-
-      .pattern-card__meta {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-shrink: 0;
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-      }
-
-      .pattern-card__actions {
-        display: flex;
-        gap: 2px;
-        flex-shrink: 0;
-      }
-
       .pattern-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -217,10 +178,6 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
           position: static;
           border-bottom: 1px solid var(--surface-border);
           height: auto;
-        }
-
-        .pattern-card__meta {
-          display: none;
         }
 
         .main-area {
@@ -323,50 +280,12 @@ import type { StrummingPattern } from '../../domain/strumming-pattern'
         @if (viewMode() === 'list') {
           <div class="card-list">
             @for (pattern of filteredPatterns(); track pattern.id) {
-              <div class="pattern-card">
-                <div class="pattern-card__row">
-                  <span class="pattern-card__name">{{ pattern.name }}</span>
-                  <div class="pattern-card__meta">
-                    <p-tag [value]="pattern.timeSignature" severity="secondary" />
-                    <span>{{
-                      'library.strumming_pattern.subdivision.' + pattern.subdivision | translate
-                    }}</span>
-                    <span
-                      >{{ pattern.bars }}
-                      {{ 'library.strumming_pattern.col.bars' | translate }}</span
-                    >
-                  </div>
-                  <div class="pattern-card__actions" (click)="$event.stopPropagation()">
-                    <p-button
-                      [text]="true"
-                      icon="pi pi-eye"
-                      [ariaLabel]="'action.view' | translate"
-                      (onClick)="router.navigate(['/library/strumming-patterns', pattern.id])"
-                    />
-                    <p-button
-                      [text]="true"
-                      icon="pi pi-pencil"
-                      [ariaLabel]="'action.edit' | translate"
-                      (onClick)="
-                        router.navigate(['/library/strumming-patterns', pattern.id, 'edit'])
-                      "
-                    />
-                    <p-button
-                      [text]="true"
-                      icon="pi pi-copy"
-                      [ariaLabel]="'action.duplicate' | translate"
-                      (onClick)="onDuplicate(pattern)"
-                    />
-                    <p-button
-                      [text]="true"
-                      severity="danger"
-                      icon="pi pi-trash"
-                      [ariaLabel]="'action.delete' | translate"
-                      (onClick)="confirmDelete(pattern)"
-                    />
-                  </div>
-                </div>
-              </div>
+              <app-library-row-card
+                [title]="pattern.name"
+                [metaChips]="patternMetaChips(pattern)"
+                [actions]="patternActions(pattern)"
+                (rowClick)="router.navigate(['/library/strumming-patterns', pattern.id])"
+              />
             }
           </div>
         } @else {
@@ -537,6 +456,43 @@ export class LibraryStrummingPatternsPageComponent implements OnInit {
         }
       },
     })
+  }
+
+  patternMetaChips(pattern: StrummingPattern): MetaChip[] {
+    return [
+      { label: pattern.timeSignature, severity: 'secondary' },
+      {
+        label: this.t.instant('library.strumming_pattern.subdivision.' + pattern.subdivision),
+      },
+      { label: `${pattern.bars} ${this.t.instant('library.strumming_pattern.col.bars')}` },
+    ]
+  }
+
+  patternActions(pattern: StrummingPattern): CardAction[] {
+    return [
+      {
+        icon: 'pi pi-eye',
+        ariaLabel: this.t.instant('action.view'),
+        onClick: () => void this.router.navigate(['/library/strumming-patterns', pattern.id]),
+      },
+      {
+        icon: 'pi pi-pencil',
+        ariaLabel: this.t.instant('action.edit'),
+        onClick: () =>
+          void this.router.navigate(['/library/strumming-patterns', pattern.id, 'edit']),
+      },
+      {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('action.duplicate'),
+        onClick: () => void this.onDuplicate(pattern),
+      },
+      {
+        icon: 'pi pi-trash',
+        ariaLabel: this.t.instant('action.delete'),
+        severity: 'danger',
+        onClick: () => this.confirmDelete(pattern),
+      },
+    ]
   }
 
   readonly patterns = this.allPatterns
