@@ -627,3 +627,45 @@ export async function createCagedFingering(
     body: { label: `${cagedShape} shape`, fingeringData: OPEN_FINGERING_DATA, cagedShape },
   })
 }
+
+export interface CagedPracticeFixture extends PracticeFixture {
+  chordId: string
+}
+
+/** Composite setup for the CAGED execution component (issue #431): a chord
+ *  with two CAGED-tagged fingerings, a `caged` exercise selecting both
+ *  shapes in manual advance mode (deterministic — no BPM timer racing the
+ *  test), a pinned template, and a generated practice ready to execute. */
+export async function createCagedPractice(namePrefix: string): Promise<CagedPracticeFixture> {
+  const chord = await createChord(`${namePrefix} chord`)
+  await createCagedFingering(chord.id, 'C')
+  await createCagedFingering(chord.id, 'A')
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'caged',
+    categoryIds: [category.id],
+    payload: {
+      version: 1,
+      chordId: chord.id,
+      selectedShapes: ['C', 'A'],
+      sequenceType: 'fixed',
+      advanceMode: 'manual',
+      beatsPerShape: 4,
+    },
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+    chordId: chord.id,
+  }
+}
+
+export async function teardownCagedPractice(f: CagedPracticeFixture): Promise<void> {
+  await teardownPracticeFixture(f)
+  await deleteChord(f.chordId)
+}
