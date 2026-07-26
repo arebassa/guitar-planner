@@ -1182,6 +1182,31 @@ function buildStrummingPatterns(ts: TSig, sub: Sub, count: number) {
   })
 }
 
+// ─── Metronome presets (ADR-0064) ──────────────────────────────────────────────
+
+async function seedMetronomePresets(): Promise<void> {
+  const existing = await prisma.metronomePreset.count()
+  if (existing > 0) {
+    console.log('✓ Metronome presets already seeded — skipping')
+    return
+  }
+
+  await prisma.metronomePreset.create({
+    data: {
+      name: 'Click básico',
+      mode: 'basic',
+      timeSignature: '4/4',
+      beats: [
+        { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+        { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+        { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+        { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+      ],
+    },
+  })
+  console.log('✓ 1 metronome preset — Click básico')
+}
+
 async function seedStrummingPatterns(): Promise<void> {
   const existing = await prisma.strummingPattern.count()
   if (existing > 0) {
@@ -1820,6 +1845,9 @@ async function main() {
 
   // Strumming patterns (always idempotent — has own guard)
   await seedStrummingPatterns()
+
+  // Metronome presets (always idempotent — has own guard)
+  await seedMetronomePresets()
 
   // Checklist templates (always idempotent — has own guard)
   await seedChecklistTemplates()

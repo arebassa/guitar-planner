@@ -27,4 +27,5 @@ export default {
   '/uploads': backendProxy(),
   '/library': backendProxy(),
   '/settings': backendProxy(),
+  '/metronome': backendProxy(),
 }
