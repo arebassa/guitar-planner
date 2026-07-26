@@ -18,6 +18,7 @@ import { ExerciseDetailComponent } from './exercise-detail.component'
 import { ExerciseTypeSelectDialogComponent } from './exercise-type-select-dialog.component'
 import { CategoryFilterNodeComponent } from './category-filter-node.component'
 import { FilterSectionComponent } from '../shared/filter-section.component'
+import { isToggleSwitchTarget } from '../shared/toggle-switch.util'
 import { DifficultyFilterComponent } from '../shared/difficulty-filter.component'
 import type { Exercise, ManualPriority } from '../../domain/exercise'
 import type { CategoryTreeNode } from '../../domain/category'
@@ -217,25 +218,25 @@ import type { CategoryTreeNode } from '../../domain/category'
 
         <div class="filter-divider"></div>
 
-        <label class="filter-check-row">
+        <div class="filter-check-row" (click)="onWarmupToggleRowClick($event)">
           <p-toggleswitch
             [ngModel]="showWarmupOnly()"
             (ngModelChange)="showWarmupOnly.set($event)"
           />
           <span>{{ 'exercise.filter.warmup_only' | translate }}</span>
-        </label>
+        </div>
 
         <div class="filter-divider"></div>
 
-        <label class="filter-check-row">
+        <div class="filter-check-row" (click)="onArchivedToggleRowClick($event)">
           <p-toggleswitch [ngModel]="showArchived()" (ngModelChange)="showArchived.set($event)" />
           <span>{{ 'exercise.show_archived' | translate }}</span>
-        </label>
+        </div>
 
-        <label class="filter-check-row">
+        <div class="filter-check-row" (click)="onFavoritesToggleRowClick($event)">
           <p-toggleswitch [ngModel]="showFavorites()" (ngModelChange)="showFavorites.set($event)" />
           <span>{{ 'exercise.only_favorites' | translate }}</span>
-        </label>
+        </div>
       </div>
 
       <ng-container index-content>
@@ -492,6 +493,21 @@ export class ExercisesPageComponent implements OnInit {
     const next = new Set(this.selectedIntensities())
     next.has(v) ? next.delete(v) : next.add(v)
     this.selectedIntensities.set(next)
+  }
+
+  onWarmupToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    this.showWarmupOnly.update((v) => !v)
+  }
+
+  onArchivedToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    this.showArchived.update((v) => !v)
+  }
+
+  onFavoritesToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    this.showFavorites.update((v) => !v)
   }
 
   clearFilters(): void {

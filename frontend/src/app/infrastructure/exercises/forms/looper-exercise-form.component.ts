@@ -36,6 +36,7 @@ import {
   FormPageShellContentDirective,
 } from '../../shared/form-page-shell.component'
 import { DurationStepperInputComponent } from '../../shared/duration-stepper-input.component'
+import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
 import { ExerciseFormBaseFieldsComponent } from './exercise-form-base-fields.component'
 import { AttachmentService } from '../../../application/attachment.service'
 import { BookReferenceService } from '../../../application/book-reference.service'
@@ -260,6 +261,12 @@ function defaultSegment(): LooperLoopSegment {
         display: flex;
         align-items: center;
         gap: 10px;
+      }
+      .repeat-row__toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
       }
       .repeat-row p-inputnumber {
         width: 100px;
@@ -619,12 +626,14 @@ function defaultSegment(): LooperLoopSegment {
               <div class="field">
                 <label>{{ 'exercise.looper.segment.repeat_field' | translate }}</label>
                 <div class="repeat-row">
-                  <p-toggleswitch
-                    [ngModel]="seg.repeatCount === 'infinite'"
-                    [ngModelOptions]="{ standalone: true }"
-                    (ngModelChange)="onSegmentInfiniteToggle($event)"
-                  />
-                  <span>{{ 'exercise.looper.segment.infinite_label' | translate }}</span>
+                  <div class="repeat-row__toggle" (click)="onInfiniteToggleRowClick($event)">
+                    <p-toggleswitch
+                      [ngModel]="seg.repeatCount === 'infinite'"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="onSegmentInfiniteToggle($event)"
+                    />
+                    <span>{{ 'exercise.looper.segment.infinite_label' | translate }}</span>
+                  </div>
                   <p-inputnumber
                     [ngModel]="seg.repeatCount === 'infinite' ? null : seg.repeatCount"
                     [ngModelOptions]="{ standalone: true }"
@@ -1073,6 +1082,14 @@ export class LooperExerciseFormComponent implements OnInit, AfterViewInit, OnDes
       return copy
     })
     this.isTouched.set(true)
+  }
+
+  onInfiniteToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    const index = this.selectedSegmentIndex()
+    if (index === null) return
+    const current = this.segments()[index].repeatCount === 'infinite'
+    this.onSegmentInfiniteToggle(!current)
   }
 
   onSegmentRepeatCountChange(event: InputNumberInputEvent): void {
