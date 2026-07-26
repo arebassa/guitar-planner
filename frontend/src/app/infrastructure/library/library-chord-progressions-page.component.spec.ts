@@ -22,7 +22,16 @@ const PROGRESSION: ChordProgression = {
   updatedAt: '2024-01-01T00:00:00Z',
 }
 
-const CHORD: Chord = { id: 'c1', name: 'C', root: 'C', quality: 'major', difficulty: 1, tags: [] }
+const CHORD: Chord = {
+  id: 'c1',
+  name: 'C',
+  root: 'C',
+  quality: 'major',
+  difficulty: 1,
+  tags: [],
+  fingeringsCount: 0,
+  cagedShapesCovered: [],
+}
 
 describe('LibraryChordProgressionsPageComponent', () => {
   let comp: LibraryChordProgressionsPageComponent
