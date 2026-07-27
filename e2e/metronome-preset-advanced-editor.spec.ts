@@ -76,13 +76,13 @@ test('switching from Advanced to Básico shows a confirm dialog when the grid is
   await expect(page.getByText('Al cambiar a modo básico')).toBeVisible()
 
   // Cancel: stays in Advanced, grid untouched.
-  await page.getByRole('button', { name: 'No', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'No', exact: true }).click()
   await expect(page.locator('.pulse-group')).toHaveCount(4)
 
   // Try again and confirm this time.
   await page.getByRole('button', { name: 'Básico', exact: true }).click()
   await expect(page.getByText('Al cambiar a modo básico')).toBeVisible()
-  await page.getByRole('button', { name: 'Yes', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Yes', exact: true }).click()
   await expect(page.locator('.pulse-group')).toHaveCount(0)
   await expect(page.getByText('Qué pulsos suenan')).toBeVisible()
 })

@@ -1,9 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core'
+import { Component, Injector, OnInit, computed, inject, signal } from '@angular/core'
+import { toSignal } from '@angular/core/rxjs-interop'
 import { Router, ActivatedRoute } from '@angular/router'
 import { FormGroup } from '@angular/forms'
 import { Toast } from 'primeng/toast'
 import { MessageService } from 'primeng/api'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
+import { map, startWith } from 'rxjs'
 import {
   FormPageShellComponent,
   FormPageShellContentDirective,
@@ -15,6 +17,8 @@ import {
   basicFromBeats,
   createMetronomePresetFormControls,
   extractMetronomePresetPayload,
+  isRampValid,
+  rampValidationErrors,
 } from './metronome-preset-form.utils'
 import type { MetronomePreset } from '../../domain/metronome-preset'
 
@@ -40,7 +44,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
       loadErrorKey="metronome_preset.load_error"
       contentWidth="fluid"
       [showSaveButton]="!viewOnly()"
-      [canSave]="!form.invalid && isTouched()"
+      [canSave]="!form.invalid && rampValid() && isTouched()"
       [saveTooltip]="pendingValidations()[0]?.key | translate"
       [validationItems]="pendingValidations()"
       (back)="navigateBack()"
@@ -62,6 +66,7 @@ export class MetronomePresetFormPageComponent implements OnInit {
   private readonly metronomePresetService = inject(MetronomePresetService)
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
+  private readonly injector = inject(Injector)
 
   readonly preset = signal<MetronomePreset | null>(null)
   readonly isEditMode = computed(() => this.preset() !== null)
@@ -72,16 +77,57 @@ export class MetronomePresetFormPageComponent implements OnInit {
 
   readonly form = new FormGroup({ ...createMetronomePresetFormControls() })
 
+  private formValue!: ReturnType<typeof toSignal<ReturnType<typeof this.form.getRawValue>>>
+
+  readonly rampValid = computed(() => {
+    if (!this.formValue) return true
+    return isRampValid(this.formValue())
+  })
+
   readonly pendingValidations = computed<ValidationItem[]>(() => {
-    if (!this.isTouched()) return []
+    if (!this.isTouched() || !this.formValue) return []
+    const v = this.formValue()
     const items: ValidationItem[] = []
-    if (this.form.controls.name.invalid) {
+    if (!v.name?.trim()) {
       items.push({ key: 'validation.metronome_preset.name_required', fieldId: 'field-preset-name' })
+    }
+    const rampErrors = rampValidationErrors(v)
+    if (rampErrors.offsetRequired) {
+      items.push({
+        key: 'validation.metronome_preset.ramp_offset_required',
+        fieldId: 'field-ramp-offset',
+      })
+    }
+    if (rampErrors.manualRequired) {
+      items.push({
+        key: 'validation.metronome_preset.ramp_manual_required',
+        fieldId: 'field-ramp-start',
+      })
+    }
+    if (rampErrors.intervalRequired) {
+      items.push({
+        key: 'validation.metronome_preset.ramp_interval_required',
+        fieldId: 'field-ramp-interval',
+      })
+    }
+    if (rampErrors.incrementRequired) {
+      items.push({
+        key: 'validation.metronome_preset.ramp_increment_required',
+        fieldId: 'field-ramp-increment',
+      })
     }
     return items
   })
 
   async ngOnInit(): Promise<void> {
+    this.formValue = toSignal(
+      this.form.valueChanges.pipe(
+        startWith(null),
+        map(() => this.form.getRawValue()),
+      ),
+      { injector: this.injector },
+    ) as ReturnType<typeof toSignal<ReturnType<typeof this.form.getRawValue>>>
+
     const isViewOnly = !!this.route.snapshot.data['viewOnly']
     this.viewOnly.set(isViewOnly)
 
@@ -121,7 +167,7 @@ export class MetronomePresetFormPageComponent implements OnInit {
 
   async onSave(): Promise<void> {
     this.isTouched.set(true)
-    if (this.form.invalid) return
+    if (this.form.invalid || !this.rampValid()) return
     const payload = extractMetronomePresetPayload(this.form)
     try {
       const p = this.preset()

@@ -181,4 +181,61 @@ describe('MetronomePresetFormPageComponent', () => {
       expect(mockRouter.navigate).toHaveBeenCalledWith(['/metronome/presets'])
     })
   })
+
+  describe('ramp validation', () => {
+    beforeEach(async () => {
+      comp = setup(null)
+      await comp.ngOnInit()
+      comp.form.controls.name.setValue('Ramp preset')
+    })
+
+    it('rampValid() is true while rampEnabled is false', () => {
+      expect(comp.rampValid()).toBe(true)
+    })
+
+    it('blocks onSave and surfaces a validation item when ramp is enabled but incomplete', async () => {
+      comp.form.controls.rampEnabled.setValue(true)
+      comp.form.controls.rampMode.setValue('ceiling')
+      comp.form.controls.rampOffsetBpm.setValue(null)
+      comp.isTouched.set(true)
+
+      expect(comp.rampValid()).toBe(false)
+      expect(comp.pendingValidations()).toContainEqual(
+        expect.objectContaining({ key: 'validation.metronome_preset.ramp_offset_required' }),
+      )
+
+      await comp.onSave()
+      expect(mockSvc.create).not.toHaveBeenCalled()
+    })
+
+    it('allows onSave once all required ramp fields are filled', async () => {
+      comp.form.controls.rampEnabled.setValue(true)
+      comp.form.controls.rampMode.setValue('ceiling')
+      comp.form.controls.rampOffsetBpm.setValue(20)
+      comp.form.controls.rampInterval.setValue(4)
+      comp.form.controls.rampIncrementBpm.setValue(2)
+      comp.isTouched.set(true)
+
+      expect(comp.rampValid()).toBe(true)
+      expect(comp.pendingValidations()).toHaveLength(0)
+
+      await comp.onSave()
+      expect(mockSvc.create).toHaveBeenCalled()
+    })
+
+    it('flags an inverted manual ramp (startBpm >= maxBpm)', () => {
+      comp.form.controls.rampEnabled.setValue(true)
+      comp.form.controls.rampMode.setValue('manual')
+      comp.form.controls.startBpm.setValue(120)
+      comp.form.controls.maxBpm.setValue(100)
+      comp.form.controls.rampInterval.setValue(4)
+      comp.form.controls.rampIncrementBpm.setValue(2)
+      comp.isTouched.set(true)
+
+      expect(comp.rampValid()).toBe(false)
+      expect(comp.pendingValidations()).toContainEqual(
+        expect.objectContaining({ key: 'validation.metronome_preset.ramp_manual_required' }),
+      )
+    })
+  })
 })
