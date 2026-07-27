@@ -17,11 +17,13 @@ export interface ExerciseForScoring {
   readonly temporaryBlockUntil: Date | null
   readonly physicalIntensity: number
   readonly isWarmup: boolean
+  readonly metronomePresetId: string | null
   readonly acceptedVariation: {
     readonly id: string
     readonly name: string
     readonly difficulty: number | null
     readonly bpm: number | null
+    readonly metronomePresetId: string | null
   } | null
   readonly successCriteria: SuccessCriterion | null
 }
@@ -58,6 +60,8 @@ export interface CreatePlannedExerciseData {
   snapshotIsWarmup?: boolean
   snapshotExerciseType?: string
   snapshotPayload?: Record<string, unknown>
+  snapshotMetronomePresetId: string | null
+  snapshotVariationMetronomePresetId: string | null
 }
 
 export interface CreatePracticeData {

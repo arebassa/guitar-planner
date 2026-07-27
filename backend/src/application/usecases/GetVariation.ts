@@ -19,6 +19,7 @@ export class GetVariation {
       ...variation,
       resolvedDifficulty: variation.difficulty ?? exercise.difficulty,
       resolvedBpm: variation.bpm ?? exercise.bpm,
+      resolvedMetronomePresetId: variation.metronomePresetId ?? exercise.metronomePresetId,
     }
   }
 }

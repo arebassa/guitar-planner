@@ -14,6 +14,7 @@ export interface Variation {
   readonly notes: string | null
   readonly payload: Record<string, unknown>
   readonly archived: boolean
+  readonly metronomePresetId: string | null
   readonly createdAt: Date
   readonly updatedAt: Date
 }
@@ -21,6 +22,7 @@ export interface Variation {
 export interface ResolvedVariation extends Variation {
   readonly resolvedDifficulty: number
   readonly resolvedBpm: number | null
+  readonly resolvedMetronomePresetId: string | null
 }
 
 export function validateVariation(name: string): void {

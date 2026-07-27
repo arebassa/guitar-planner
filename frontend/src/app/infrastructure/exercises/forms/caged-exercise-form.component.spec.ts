@@ -11,6 +11,7 @@ import { BookReferenceService } from '../../../application/book-reference.servic
 import { ChordService } from '../../../application/chord.service'
 import { ChordFingeringService } from '../../../application/chord-fingering.service'
 import { CategoryService } from '../../../application/category.service'
+import { MetronomePresetService } from '../../../application/metronome-preset.service'
 import type { Exercise } from '../../../domain/exercise'
 import type { Chord } from '../../../domain/chord'
 import type { ChordFingering } from '../../../domain/chord-fingering'
@@ -84,6 +85,7 @@ const EXERCISE: Exercise = {
   temporaryBlockUntil: null,
   physicalIntensity: 3,
   isWarmup: false,
+  metronomePresetId: null,
   type: 'caged',
   payload: {
     version: 1,
@@ -199,6 +201,7 @@ describe('CagedExerciseFormComponent', () => {
       providers: [
         provideTranslateService({ lang: 'es' }),
         { provide: CategoryService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+        { provide: MetronomePresetService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       ],
     })
 
@@ -229,6 +232,7 @@ describe('CagedExerciseFormComponent', () => {
       providers: [
         provideTranslateService({ lang: 'es' }),
         { provide: CategoryService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+        { provide: MetronomePresetService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       ],
     })
 
@@ -259,6 +263,7 @@ describe('CagedExerciseFormComponent', () => {
       providers: [
         provideTranslateService({ lang: 'es' }),
         { provide: CategoryService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+        { provide: MetronomePresetService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       ],
     })
 
@@ -303,6 +308,7 @@ describe('CagedExerciseFormComponent', () => {
       providers: [
         provideTranslateService({ lang: 'es' }),
         { provide: CategoryService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+        { provide: MetronomePresetService, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       ],
     })
 

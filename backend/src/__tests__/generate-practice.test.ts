@@ -72,6 +72,7 @@ const eligibleExercise: ExerciseForScoring = {
   bpm: null,
   manualPriority: null,
   temporaryBlockUntil: null,
+  metronomePresetId: null,
   acceptedVariation: null,
   successCriteria: null,
   physicalIntensity: 3,

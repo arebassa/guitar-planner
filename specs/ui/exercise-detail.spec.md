@@ -7,7 +7,7 @@
 - **File**: `frontend/src/app/infrastructure/exercises/exercise-detail.component.ts`
 - **Route**: none (mounted inline at `/exercises`, see `specs/ui/exercises-page.spec.md`)
 - **Sub-component modified**:
-  - `VariationListComponent` — `exercises/variation-list.component.ts` (ADR-0053 adds the "Eliminar" button for Variations)
+  - `VariationListComponent` — `exercises/variation-list.component.ts` (ADR-0053 adds the "Eliminar" button for Variations; issue #452/ADR-0064 adds the "Preset de metrónomo" column)
 
 ## Purpose
 
@@ -219,3 +219,64 @@ Claves ya existentes reutilizadas (no añadir): `variation.title`, `variation.em
 ## Validation
 
 No aplica — este componente no contiene un formulario propio (la creación/edición de Variation vive en `app-variation-form`, fuera del alcance de este spec).
+
+## Delta — Metronome Preset display (issue #452, ADR-0064)
+
+### State — ExerciseDetailComponent (adiciones)
+
+- `metronomePresetSvc = inject(MetronomePresetService)` — nuevo
+- `metronomePresets = signal<MetronomePreset[]>([])` — nuevo, se puebla en `ngOnInit()` vía `await metronomePresetSvc.getAll()`, secuencialmente después de resolver `screenComponent` y antes de `loadVariations()`
+- `metronomePresetName = computed(() => metronomePresets().find(p => p.id === exercise.metronomePresetId)?.name ?? null)` — nuevo
+
+### Template — ExerciseDetailComponent (adiciones)
+
+Nuevo `prop-row` justo después del de BPM (mismo bloque elidido arriba como "sin cambios por esta delta" — este es el único añadido dentro de él):
+
+```
+@if metronomePresetName()
+  div.prop-row
+    span.prop-label {{ 'exercise.field.metronome_preset' | translate }}
+    span.prop-value {{ metronomePresetName() }}
+```
+
+`app-variation-list` gana un nuevo binding:
+
+```
+app-variation-list
+  [variations]: variations()
+  [metronomePresets]: metronomePresets()
+  (editRequested): onEditVariation($event)
+  (archived): confirmArchive($event)
+  (deleted): confirmDelete($event)
+```
+
+### State — VariationListComponent (adiciones)
+
+- `@Input() metronomePresets: MetronomePreset[] = []` — nuevo
+- `presetName(id: string | null): string | null` — nuevo método: `null` si `id` es `null`, si no busca en `metronomePresets` por `id` y devuelve `.name` (o `null` si no se encuentra)
+
+### Template — VariationListComponent (columna nueva)
+
+Nueva columna entre Tonalidad y la de acciones, mostrando `v.resolvedMetronomePresetId` resuelto a nombre — no el id crudo ni el override sin resolver:
+
+```
+ng-template #header
+  tr
+    th {{ 'variation.name' | translate }}
+    th (width: 7rem) {{ 'variation.difficulty' | translate }}
+    th (width: 6rem) {{ 'variation.bpm' | translate }}
+    th (width: 6rem) {{ 'variation.key' | translate }}
+    th (width: 10rem) {{ 'exercise.field.metronome_preset' | translate }}
+    th (width: 12rem)
+
+ng-template #body let-v
+  tr
+    td ...(sin cambios)...
+    td {{ v.resolvedDifficulty }}/5
+    td {{ v.resolvedBpm ?? '—' }}
+    td {{ v.key ?? '—' }}
+    td {{ presetName(v.resolvedMetronomePresetId) ?? '—' }}
+    td ...(acciones, sin cambios)...
+```
+
+Reutiliza `exercise.field.metronome_preset` (ya definida en `exercise-form-base-fields.spec.md`) — no se añade una clave `variation.*` nueva para esto.

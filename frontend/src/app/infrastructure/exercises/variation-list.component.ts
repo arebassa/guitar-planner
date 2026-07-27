@@ -4,6 +4,7 @@ import { TableModule } from 'primeng/table'
 import { Button } from 'primeng/button'
 import { Tag } from 'primeng/tag'
 import type { Variation } from '../../domain/variation'
+import type { MetronomePreset } from '../../domain/metronome-preset'
 
 @Component({
   selector: 'app-variation-list',
@@ -20,6 +21,7 @@ import type { Variation } from '../../domain/variation'
             <th style="width:7rem">{{ 'variation.difficulty' | translate }}</th>
             <th style="width:6rem">{{ 'variation.bpm' | translate }}</th>
             <th style="width:6rem">{{ 'variation.key' | translate }}</th>
+            <th style="width:10rem">{{ 'exercise.field.metronome_preset' | translate }}</th>
             <th style="width:12rem"></th>
           </tr>
         </ng-template>
@@ -38,6 +40,7 @@ import type { Variation } from '../../domain/variation'
             <td>{{ v.resolvedDifficulty }}/5</td>
             <td>{{ v.resolvedBpm ?? '—' }}</td>
             <td>{{ v.key ?? '—' }}</td>
+            <td>{{ presetName(v.resolvedMetronomePresetId) ?? '—' }}</td>
             <td>
               <div style="display:flex;gap:6px;justify-content:flex-end">
                 <p-button
@@ -73,7 +76,13 @@ import type { Variation } from '../../domain/variation'
 })
 export class VariationListComponent {
   @Input() variations: Variation[] = []
+  @Input() metronomePresets: MetronomePreset[] = []
   @Output() editRequested = new EventEmitter<Variation>()
   @Output() archived = new EventEmitter<string>()
   @Output() deleted = new EventEmitter<string>()
+
+  presetName(id: string | null): string | null {
+    if (!id) return null
+    return this.metronomePresets.find((p) => p.id === id)?.name ?? null
+  }
 }

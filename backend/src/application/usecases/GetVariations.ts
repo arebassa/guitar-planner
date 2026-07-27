@@ -20,6 +20,7 @@ export class GetVariations {
       ...v,
       resolvedDifficulty: v.difficulty ?? exercise.difficulty,
       resolvedBpm: v.bpm ?? exercise.bpm,
+      resolvedMetronomePresetId: v.metronomePresetId ?? exercise.metronomePresetId,
     }))
   }
 }

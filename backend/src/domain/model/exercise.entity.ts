@@ -22,6 +22,7 @@ export interface Exercise {
   readonly temporaryBlockUntil: Date | null
   readonly physicalIntensity: number
   readonly isWarmup: boolean
+  readonly metronomePresetId: string | null
   readonly type: ExerciseType
   readonly payload: Record<string, unknown>
   readonly url: string | null

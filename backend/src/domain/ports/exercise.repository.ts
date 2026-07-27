@@ -20,6 +20,7 @@ export interface CreateExerciseData {
   temporaryBlockUntil?: Date | null
   physicalIntensity?: number
   isWarmup?: boolean
+  metronomePresetId?: string | null
   type?: string
   payload?: Record<string, unknown>
   url?: string | null
@@ -49,6 +50,7 @@ export interface UpdateExerciseData {
   temporaryBlockUntil?: Date | null
   physicalIntensity?: number
   isWarmup?: boolean
+  metronomePresetId?: string | null
   payload?: Record<string, unknown>
   url?: string | null
   categoryIds?: string[]
@@ -77,4 +79,5 @@ export interface ExerciseRepository {
   hasPendingPractices(id: string): Promise<boolean>
   hasAnyPracticeHistory(id: string): Promise<boolean>
   hasActiveChordProgressionReferencingPattern(strummingPatternId: string): Promise<boolean>
+  hasExerciseOrVariationReferencingMetronomePreset(metronomePresetId: string): Promise<boolean>
 }

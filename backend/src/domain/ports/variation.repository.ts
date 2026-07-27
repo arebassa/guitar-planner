@@ -14,6 +14,7 @@ export interface CreateVariationData {
   state: VariationState
   notes?: string | null
   payload?: Record<string, unknown>
+  metronomePresetId?: string | null
 }
 
 export interface UpdateVariationData {
@@ -26,6 +27,7 @@ export interface UpdateVariationData {
   fingering?: string | null
   notes?: string | null
   payload?: Record<string, unknown>
+  metronomePresetId?: string | null
 }
 
 export interface VariationRepository {

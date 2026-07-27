@@ -70,6 +70,10 @@ export async function archiveExercise(id: string): Promise<void> {
   await api(`/exercises/${id}/archive`, { method: 'POST' })
 }
 
+export async function deleteExercise(id: string): Promise<void> {
+  await api(`/exercises/${id}`, { method: 'DELETE' })
+}
+
 interface UploadGuitarProFileResult {
   filePath: string
   originalFilename: string
@@ -621,6 +625,27 @@ export async function createChord(
 
 export async function deleteChord(id: string): Promise<void> {
   await api(`/library/chords/${id}`, { method: 'DELETE' })
+}
+
+export interface TestMetronomePreset {
+  id: string
+  name: string
+}
+
+export async function createMetronomePreset(name: string): Promise<TestMetronomePreset> {
+  return api<TestMetronomePreset>('/metronome/presets', {
+    method: 'POST',
+    body: {
+      name,
+      mode: 'basic',
+      timeSignature: '4/4',
+      beats: [{ subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] }],
+    },
+  })
+}
+
+export async function deleteMetronomePreset(id: string): Promise<void> {
+  await api(`/metronome/presets/${id}`, { method: 'DELETE' })
 }
 
 export interface TestStrummingPattern {

@@ -61,6 +61,9 @@ model Exercise {
   payload               Json      @default("{}") @db.JsonB
   url                   String?
 
+  metronomePresetId String?
+  metronomePreset   MetronomePreset? @relation(fields: [metronomePresetId], references: [id], onDelete: SetNull)
+
   categories ExerciseCategory[]
 
   // Repertoire-specific fields (null when type = free; preserved for future repertoire plugin)
@@ -109,6 +112,10 @@ model Variation {
   notes                 String?
   payload               Json                   @default("{}") @db.JsonB
   archived              Boolean                @default(false)
+
+  metronomePresetId String?
+  metronomePreset   MetronomePreset? @relation(fields: [metronomePresetId], references: [id], onDelete: SetNull)
+
   plannedExercises      PlannedExercise[]
   suggestedProgressions SuggestedProgression[]
   createdAt             DateTime               @default(now())
@@ -210,6 +217,8 @@ model PlannedExercise {
   snapshotVariationDifficulty Int?
   snapshotExerciseType        String? // ExerciseType at generation time
   snapshotPayload             Json?   @db.JsonB // payload snapshot for execution (ADR-0033)
+  snapshotMetronomePresetId          String? // resolved MetronomePreset at generation time (ADR-0064)
+  snapshotVariationMetronomePresetId String? // Variation-level override at generation time, if any
 
   execution Execution?
 
@@ -351,6 +360,10 @@ model MetronomePreset {
   rampTrigger      String? // 'bars' | 'time'
   rampInterval     Int?
   rampIncrementBpm Int?
+
+  exercises  Exercise[]
+  variations Variation[]
+
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }

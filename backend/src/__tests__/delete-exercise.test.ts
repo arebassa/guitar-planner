@@ -23,6 +23,7 @@ function makeExercise(id = 'ex-1'): Exercise {
     temporaryBlockUntil: null,
     physicalIntensity: 3,
     isWarmup: false,
+    metronomePresetId: null,
     type: 'free',
     payload: { version: 1 },
     url: null,
@@ -50,6 +51,7 @@ function makeRepo(hasHistory: boolean): ExerciseRepository {
     hasPendingPractices: vi.fn(async () => false),
     hasAnyPracticeHistory: vi.fn(async () => hasHistory),
     hasActiveChordProgressionReferencingPattern: vi.fn(async () => false),
+    hasExerciseOrVariationReferencingMetronomePreset: vi.fn(async () => false),
   }
 }
 

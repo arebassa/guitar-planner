@@ -6,9 +6,11 @@ import { TranslateService } from '@ngx-translate/core'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { ExerciseDetailComponent } from './exercise-detail.component'
 import { VariationService } from '../../application/variation.service'
+import { MetronomePresetService } from '../../application/metronome-preset.service'
 import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 import type { Exercise } from '../../domain/exercise'
 import type { Variation } from '../../domain/variation'
+import type { MetronomePreset } from '../../domain/metronome-preset'
 
 const EX: Exercise = {
   id: 'ex-1',
@@ -41,6 +43,7 @@ const EX: Exercise = {
   updatedAt: '2024-01-01T00:00:00Z',
   physicalIntensity: 0,
   isWarmup: false,
+  metronomePresetId: null,
 }
 
 const VAR: Variation = {
@@ -57,8 +60,10 @@ const VAR: Variation = {
   notes: null,
   payload: {},
   archived: false,
+  metronomePresetId: null,
   resolvedDifficulty: 3,
   resolvedBpm: null,
+  resolvedMetronomePresetId: null,
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: '2024-01-01T00:00:00Z',
 }
@@ -70,6 +75,7 @@ describe('ExerciseDetailComponent', () => {
     archive: Mock<() => Promise<Variation>>
     delete: Mock<() => Promise<void>>
   }
+  let mockMetronomePresetSvc: { getAll: Mock<() => Promise<MetronomePreset[]>> }
   let mockRegistry: { resolve: Mock }
   let mockConfirm: { confirm: Mock }
   let mockMessage: { add: Mock }
@@ -81,6 +87,9 @@ describe('ExerciseDetailComponent', () => {
       archive: vi.fn<() => Promise<Variation>>().mockResolvedValue({ ...VAR, archived: true }),
       delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
+    mockMetronomePresetSvc = {
+      getAll: vi.fn<() => Promise<MetronomePreset[]>>().mockResolvedValue([]),
+    }
     mockRegistry = { resolve: vi.fn(() => undefined) }
     mockConfirm = { confirm: vi.fn() }
     mockMessage = { add: vi.fn() }
@@ -91,6 +100,7 @@ describe('ExerciseDetailComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: VariationService, useValue: mockVariationSvc },
+        { provide: MetronomePresetService, useValue: mockMetronomePresetSvc },
         { provide: ExerciseTypeRegistryService, useValue: mockRegistry },
         { provide: ConfirmationService, useValue: mockConfirm },
         { provide: MessageService, useValue: mockMessage },

@@ -29,6 +29,7 @@ type PrismaExercise = {
   temporaryBlockUntil: Date | null
   physicalIntensity: number
   isWarmup: boolean
+  metronomePresetId: string | null
   type: string
   payload: unknown
   url: string | null
@@ -97,6 +98,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         temporaryBlockUntil: data.temporaryBlockUntil,
         physicalIntensity: data.physicalIntensity ?? 3,
         isWarmup: data.isWarmup ?? false,
+        metronomePresetId: data.metronomePresetId,
         type: data.type ?? 'free',
         payload: (data.payload ?? {}) as Prisma.InputJsonValue,
         url: data.url,
@@ -144,6 +146,8 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     if (data.physicalIntensity !== undefined)
       updateData['physicalIntensity'] = data.physicalIntensity
     if (data.isWarmup !== undefined) updateData['isWarmup'] = data.isWarmup
+    if (data.metronomePresetId !== undefined)
+      updateData['metronomePresetId'] = data.metronomePresetId
     if (data.payload !== undefined) updateData['payload'] = data.payload as Prisma.InputJsonValue
     if (data.url !== undefined) updateData['url'] = data.url
     if (data.title !== undefined) updateData['title'] = data.title
@@ -200,6 +204,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         favorite: false,
         physicalIntensity: original.physicalIntensity,
         isWarmup: original.isWarmup,
+        metronomePresetId: original.metronomePresetId,
         type: original.type,
         payload: original.payload as Prisma.InputJsonValue,
         url: original.url,
@@ -252,6 +257,16 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     return count > 0
   }
 
+  async hasExerciseOrVariationReferencingMetronomePreset(
+    metronomePresetId: string,
+  ): Promise<boolean> {
+    const [exerciseCount, variationCount] = await Promise.all([
+      this.prisma.exercise.count({ where: { metronomePresetId } }),
+      this.prisma.variation.count({ where: { metronomePresetId } }),
+    ])
+    return exerciseCount > 0 || variationCount > 0
+  }
+
   private toEntity(row: PrismaExercise): Exercise {
     return {
       id: row.id,
@@ -272,6 +287,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       temporaryBlockUntil: row.temporaryBlockUntil,
       physicalIntensity: row.physicalIntensity,
       isWarmup: row.isWarmup,
+      metronomePresetId: row.metronomePresetId,
       type: row.type as Exercise['type'],
       payload: (row.payload as Record<string, unknown>) ?? {},
       url: row.url,

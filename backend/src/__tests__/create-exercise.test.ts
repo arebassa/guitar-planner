@@ -32,6 +32,7 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
           temporaryBlockUntil: data.temporaryBlockUntil ?? null,
           physicalIntensity: data.physicalIntensity ?? 3,
           isWarmup: data.isWarmup ?? false,
+          metronomePresetId: data.metronomePresetId ?? null,
           type: data.type ?? 'free',
           payload: data.payload ?? {},
           url: data.url ?? null,
@@ -53,6 +54,7 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
     hasPendingPractices: vi.fn(async () => false),
     hasAnyPracticeHistory: vi.fn(async () => false),
     hasActiveChordProgressionReferencingPattern: vi.fn(async () => false),
+    hasExerciseOrVariationReferencingMetronomePreset: vi.fn(async () => false),
     ...overrides,
   }
 }

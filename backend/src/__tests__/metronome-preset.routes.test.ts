@@ -4,6 +4,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerMetronomePresetRoutes } from '../infrastructure/entrypoints/routes/metronome-preset.routes.js'
 import { DatabaseMetronomePresetAdapter } from '../infrastructure/adapters/metronome-preset/database-metronome-preset.adapter.js'
+import { DatabaseExerciseAdapter } from '../infrastructure/adapters/exercise/database-exercise.adapter.js'
 import { CreateMetronomePreset } from '../application/usecases/CreateMetronomePreset.js'
 import { UpdateMetronomePreset } from '../application/usecases/UpdateMetronomePreset.js'
 import { DeleteMetronomePreset } from '../application/usecases/DeleteMetronomePreset.js'
@@ -54,11 +55,12 @@ describe('MetronomePreset routes (integration)', () => {
 
   async function buildApp() {
     const repo = new DatabaseMetronomePresetAdapter(p)
+    const exerciseRepo = new DatabaseExerciseAdapter(p)
     const app = await createApp()
     registerMetronomePresetRoutes(app, {
       create: new CreateMetronomePreset(repo),
       update: new UpdateMetronomePreset(repo),
-      delete: new DeleteMetronomePreset(repo),
+      delete: new DeleteMetronomePreset(repo, exerciseRepo),
       getAll: new GetMetronomePresets(repo),
       getOne: new GetMetronomePreset(repo),
     })
@@ -358,5 +360,56 @@ describe('MetronomePreset routes (integration)', () => {
 
     const missing = await app.inject({ method: 'DELETE', url: '/metronome/presets/missing' })
     expect(missing.statusCode).toBe(404)
+  })
+
+  it('DELETE /metronome/presets/:id returns 409 when referenced by an Exercise', async () => {
+    const app = await buildApp()
+    const preset = await createPreset()
+    const category = await p.category.create({ data: { name: 'Técnica', type: 'exercise' } })
+    const exercise = await p.exercise.create({
+      data: {
+        name: 'Uses preset',
+        difficulty: 3,
+        metronomePresetId: preset.id,
+        categories: { create: { categoryId: category.id } },
+      },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/metronome/presets/${preset.id}` })
+    expect(res.statusCode).toBe(409)
+
+    const stillThere = await app.inject({ method: 'GET', url: `/metronome/presets/${preset.id}` })
+    expect(stillThere.statusCode).toBe(200)
+
+    await p.exercise.delete({ where: { id: exercise.id } })
+    await p.category.delete({ where: { id: category.id } })
+  })
+
+  it('DELETE /metronome/presets/:id returns 409 when referenced by a Variation', async () => {
+    const app = await buildApp()
+    const preset = await createPreset()
+    const category = await p.category.create({ data: { name: 'Técnica', type: 'exercise' } })
+    const exercise = await p.exercise.create({
+      data: {
+        name: 'Host exercise',
+        difficulty: 3,
+        categories: { create: { categoryId: category.id } },
+      },
+    })
+    const variation = await p.variation.create({
+      data: {
+        exerciseId: exercise.id,
+        name: 'Uses preset',
+        state: 'accepted',
+        metronomePresetId: preset.id,
+      },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/metronome/presets/${preset.id}` })
+    expect(res.statusCode).toBe(409)
+
+    await p.variation.delete({ where: { id: variation.id } })
+    await p.exercise.delete({ where: { id: exercise.id } })
+    await p.category.delete({ where: { id: category.id } })
   })
 })

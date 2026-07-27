@@ -70,6 +70,8 @@ describe('Variation routes (integration)', () => {
     await p.exerciseCategory.deleteMany()
     await p.exercise.deleteMany()
     await p.category.deleteMany()
+    await p.metronomePreset.deleteMany({ where: { name: { startsWith: 'Exercise-level' } } })
+    await p.metronomePreset.deleteMany({ where: { name: { startsWith: 'Variation-level' } } })
 
     const cat = await p.category.create({ data: { name: 'Técnica', type: 'exercise' } })
     const ex = await p.exercise.create({
@@ -89,6 +91,8 @@ describe('Variation routes (integration)', () => {
     await p.exerciseCategory.deleteMany()
     await p.exercise.deleteMany()
     await p.category.deleteMany()
+    await p.metronomePreset.deleteMany({ where: { name: { startsWith: 'Exercise-level' } } })
+    await p.metronomePreset.deleteMany({ where: { name: { startsWith: 'Variation-level' } } })
     await p.$disconnect()
   })
 
@@ -310,5 +314,82 @@ describe('Variation routes (integration)', () => {
       payload: { name: 'Orphan' },
     })
     expect(res.statusCode).toBe(404)
+  })
+
+  // ── resolvedMetronomePresetId (ADR-0064) — mirrors resolvedBpm exactly ──
+  describe('resolvedMetronomePresetId', () => {
+    async function makePreset(name: string) {
+      return p.metronomePreset.create({
+        data: {
+          name,
+          mode: 'basic',
+          timeSignature: '4/4',
+          beats: [{ subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] }],
+        },
+      })
+    }
+
+    it('resolves to null when neither exercise nor variation has a preset', async () => {
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: `/exercises/${exerciseId}/variations`,
+        payload: { name: 'No preset anywhere' },
+      })
+      const { id: varId } = created.json()
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/exercises/${exerciseId}/variations/${varId}`,
+      })
+      expect(res.json().resolvedMetronomePresetId).toBeNull()
+    })
+
+    it('resolves to the exercise-level preset when the variation has none', async () => {
+      const preset = await makePreset('Exercise-level preset')
+      await p.exercise.update({
+        where: { id: exerciseId },
+        data: { metronomePresetId: preset.id },
+      })
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: `/exercises/${exerciseId}/variations`,
+        payload: { name: 'Inherits exercise preset' },
+      })
+      const { id: varId } = created.json()
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/exercises/${exerciseId}/variations/${varId}`,
+      })
+      expect(res.json().resolvedMetronomePresetId).toBe(preset.id)
+
+      await p.exercise.update({ where: { id: exerciseId }, data: { metronomePresetId: null } })
+    })
+
+    it('a variation-level preset overrides the exercise-level preset', async () => {
+      const exercisePreset = await makePreset('Exercise-level (overridden)')
+      const variationPreset = await makePreset('Variation-level (wins)')
+      await p.exercise.update({
+        where: { id: exerciseId },
+        data: { metronomePresetId: exercisePreset.id },
+      })
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: `/exercises/${exerciseId}/variations`,
+        payload: { name: 'Overrides with its own preset', metronomePresetId: variationPreset.id },
+      })
+      const { id: varId } = created.json()
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/exercises/${exerciseId}/variations/${varId}`,
+      })
+      expect(res.json().resolvedMetronomePresetId).toBe(variationPreset.id)
+
+      await p.exercise.update({ where: { id: exerciseId }, data: { metronomePresetId: null } })
+    })
   })
 })

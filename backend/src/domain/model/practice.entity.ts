@@ -41,6 +41,8 @@ export interface PlannedExercise {
   readonly snapshotVariationDifficulty: number | null
   readonly snapshotExerciseType: string | null
   readonly snapshotPayload: Record<string, unknown> | null
+  readonly snapshotMetronomePresetId: string | null
+  readonly snapshotVariationMetronomePresetId: string | null
   readonly execution: Execution | null
   readonly createdAt: Date
   readonly updatedAt: Date

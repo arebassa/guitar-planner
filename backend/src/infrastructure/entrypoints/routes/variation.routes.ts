@@ -32,6 +32,7 @@ export function registerVariationRoutes(app: FastifyInstance, useCases: Variatio
           fingering: body['fingering'] as string | undefined,
           notes: body['notes'] as string | undefined,
           payload: body['payload'] as Record<string, unknown> | undefined,
+          metronomePresetId: body['metronomePresetId'] as string | null | undefined,
         })
         return reply.status(201).send(variation)
       } catch (err: unknown) {
@@ -83,6 +84,7 @@ export function registerVariationRoutes(app: FastifyInstance, useCases: Variatio
           fingering: body['fingering'] as string | undefined,
           notes: body['notes'] as string | undefined,
           payload: body['payload'] as Record<string, unknown> | undefined,
+          metronomePresetId: body['metronomePresetId'] as string | null | undefined,
         })
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Unknown error'

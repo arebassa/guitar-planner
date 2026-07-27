@@ -17,6 +17,9 @@ export interface CreateExerciseInput {
   targetDurationMinutes?: number | null
   favorite?: boolean
   temporaryBlockUntil?: string | null
+  physicalIntensity?: number
+  isWarmup?: boolean
+  metronomePresetId?: string | null
   payload?: Record<string, unknown>
   categoryIds: string[]
   type?: string

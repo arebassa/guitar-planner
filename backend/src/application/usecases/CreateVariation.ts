@@ -15,6 +15,7 @@ export interface CreateVariationInput {
   fingering?: string | null
   notes?: string | null
   payload?: Record<string, unknown>
+  metronomePresetId?: string | null
 }
 
 export class CreateVariation {
@@ -42,6 +43,7 @@ export class CreateVariation {
       state: 'accepted',
       notes: input.notes,
       payload: input.payload,
+      metronomePresetId: input.metronomePresetId,
     })
   }
 }
