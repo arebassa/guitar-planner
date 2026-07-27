@@ -113,6 +113,205 @@ describe('MetronomePreset routes (integration)', () => {
     expect(res.statusCode).toBe(400)
   })
 
+  it('POST /metronome/presets creates a preset with a valid ceiling ramp', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/metronome/presets',
+      payload: {
+        name: 'Ramp ceiling',
+        mode: 'basic',
+        timeSignature: '4/4',
+        beats: BEATS,
+        rampEnabled: true,
+        rampMode: 'ceiling',
+        rampOffsetBpm: 20,
+        rampTrigger: 'bars',
+        rampInterval: 4,
+        rampIncrementBpm: 2,
+      },
+    })
+
+    expect(res.statusCode).toBe(201)
+    expect(res.json()).toMatchObject({
+      rampEnabled: true,
+      rampMode: 'ceiling',
+      rampOffsetBpm: 20,
+      rampTrigger: 'bars',
+      rampInterval: 4,
+      rampIncrementBpm: 2,
+    })
+  })
+
+  it('POST /metronome/presets creates a preset with a valid manual ramp', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/metronome/presets',
+      payload: {
+        name: 'Ramp manual',
+        mode: 'basic',
+        timeSignature: '4/4',
+        beats: BEATS,
+        rampEnabled: true,
+        rampMode: 'manual',
+        startBpm: 60,
+        maxBpm: 120,
+        rampTrigger: 'time',
+        rampInterval: 30,
+        rampIncrementBpm: 5,
+      },
+    })
+
+    expect(res.statusCode).toBe(201)
+    expect(res.json()).toMatchObject({
+      rampEnabled: true,
+      rampMode: 'manual',
+      startBpm: 60,
+      maxBpm: 120,
+    })
+  })
+
+  it('POST /metronome/presets returns 400 when ramp is enabled without rampOffsetBpm (ceiling/floor)', async () => {
+    const app = await buildApp()
+
+    for (const rampMode of ['ceiling', 'floor']) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/metronome/presets',
+        payload: {
+          name: 'Bad ramp',
+          mode: 'basic',
+          timeSignature: '4/4',
+          beats: BEATS,
+          rampEnabled: true,
+          rampMode,
+          rampTrigger: 'bars',
+          rampInterval: 4,
+          rampIncrementBpm: 2,
+        },
+      })
+      expect(res.statusCode).toBe(400)
+    }
+  })
+
+  it('POST /metronome/presets returns 400 when a manual ramp is missing startBpm/maxBpm', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/metronome/presets',
+      payload: {
+        name: 'Bad manual ramp',
+        mode: 'basic',
+        timeSignature: '4/4',
+        beats: BEATS,
+        rampEnabled: true,
+        rampMode: 'manual',
+        rampTrigger: 'bars',
+        rampInterval: 4,
+        rampIncrementBpm: 2,
+      },
+    })
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('POST /metronome/presets returns 400 when startBpm is not less than maxBpm', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/metronome/presets',
+      payload: {
+        name: 'Inverted manual ramp',
+        mode: 'basic',
+        timeSignature: '4/4',
+        beats: BEATS,
+        rampEnabled: true,
+        rampMode: 'manual',
+        startBpm: 120,
+        maxBpm: 100,
+        rampTrigger: 'bars',
+        rampInterval: 4,
+        rampIncrementBpm: 2,
+      },
+    })
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('POST /metronome/presets returns 400 when rampInterval or rampIncrementBpm is missing', async () => {
+    const app = await buildApp()
+
+    const missingInterval = await app.inject({
+      method: 'POST',
+      url: '/metronome/presets',
+      payload: {
+        name: 'Missing interval',
+        mode: 'basic',
+        timeSignature: '4/4',
+        beats: BEATS,
+        rampEnabled: true,
+        rampMode: 'ceiling',
+        rampOffsetBpm: 20,
+        rampTrigger: 'bars',
+        rampIncrementBpm: 2,
+      },
+    })
+    expect(missingInterval.statusCode).toBe(400)
+
+    const missingIncrement = await app.inject({
+      method: 'POST',
+      url: '/metronome/presets',
+      payload: {
+        name: 'Missing increment',
+        mode: 'basic',
+        timeSignature: '4/4',
+        beats: BEATS,
+        rampEnabled: true,
+        rampMode: 'ceiling',
+        rampOffsetBpm: 20,
+        rampTrigger: 'bars',
+        rampInterval: 4,
+      },
+    })
+    expect(missingIncrement.statusCode).toBe(400)
+  })
+
+  it('PUT /metronome/presets/:id validates the ramp against the merged (existing + patch) state', async () => {
+    const app = await buildApp()
+    const preset = await createPreset()
+
+    const enableWithoutOffset = await app.inject({
+      method: 'PUT',
+      url: `/metronome/presets/${preset.id}`,
+      payload: {
+        rampEnabled: true,
+        rampMode: 'ceiling',
+        rampTrigger: 'bars',
+        rampInterval: 4,
+        rampIncrementBpm: 2,
+      },
+    })
+    expect(enableWithoutOffset.statusCode).toBe(400)
+
+    const enableValid = await app.inject({
+      method: 'PUT',
+      url: `/metronome/presets/${preset.id}`,
+      payload: {
+        rampEnabled: true,
+        rampMode: 'ceiling',
+        rampOffsetBpm: 15,
+        rampTrigger: 'bars',
+        rampInterval: 4,
+        rampIncrementBpm: 2,
+      },
+    })
+    expect(enableValid.statusCode).toBe(200)
+    expect(enableValid.json()).toMatchObject({ rampEnabled: true, rampOffsetBpm: 15 })
+  })
+
   it('GET /metronome/presets lists and reads one preset', async () => {
     const app = await buildApp()
     const preset = await createPreset()

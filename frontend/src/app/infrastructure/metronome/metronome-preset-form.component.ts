@@ -6,6 +6,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { ConfirmationService } from 'primeng/api'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { FloatLabel } from 'primeng/floatlabel'
+import { InputNumber } from 'primeng/inputnumber'
 import { InputText } from 'primeng/inputtext'
 import { SelectButton } from 'primeng/selectbutton'
 import type { SelectButtonChangeEvent } from 'primeng/selectbutton'
@@ -17,6 +18,8 @@ import {
   SUBDIVISION_OPTIONS,
   SOUND_OPTIONS,
   EVERY_PULSE_OPTIONS,
+  RAMP_MODE_OPTIONS,
+  RAMP_TRIGGER_OPTIONS,
   SOUND_LEGEND,
   beatsFromBasic,
   basicFromBeats,
@@ -43,6 +46,7 @@ const MODE_OPTIONS: { value: MetronomePresetMode; label: string }[] = [
     TranslatePipe,
     ConfirmDialog,
     FloatLabel,
+    InputNumber,
     InputText,
     SelectButton,
     ToggleButton,
@@ -56,10 +60,21 @@ const MODE_OPTIONS: { value: MetronomePresetMode; label: string }[] = [
         gap: 16px;
       }
       .basic-editor,
-      .advanced-editor {
+      .advanced-editor,
+      .ramp-section {
         display: flex;
         flex-direction: column;
         gap: 16px;
+      }
+      .fields-compact-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      @media (max-width: 767px) {
+        .fields-compact-row {
+          grid-template-columns: 1fr;
+        }
       }
       .field {
         display: flex;
@@ -279,6 +294,118 @@ const MODE_OPTIONS: { value: MetronomePresetMode; label: string }[] = [
           </div>
         </div>
       }
+
+      <div class="field-check-row" [class.field-check-row--disabled]="readonly">
+        <p-togglebutton
+          [formControl]="ctrl('rampEnabled')"
+          onLabel="Sí"
+          offLabel="No"
+          (onChange)="touched.emit()"
+        />
+        <span>{{ 'metronome_preset.ramp.enable' | translate }}</span>
+      </div>
+
+      @if (formValue().rampEnabled) {
+        <div class="ramp-section">
+          <div class="field">
+            <label>{{ 'metronome_preset.ramp.mode' | translate }}</label>
+            <p-selectbutton
+              [options]="rampModeOptions"
+              [formControl]="ctrl('rampMode')"
+              (onChange)="touched.emit()"
+            />
+          </div>
+
+          @if (formValue().rampMode === 'ceiling' || formValue().rampMode === 'floor') {
+            <div class="field">
+              <label for="field-ramp-offset">{{
+                'metronome_preset.ramp.offset_bpm' | translate
+              }}</label>
+              <p-inputnumber
+                id="field-ramp-offset"
+                [formControl]="ctrl('rampOffsetBpm')"
+                [min]="1"
+                [max]="200"
+                suffix=" bpm"
+                (onInput)="touched.emit()"
+              />
+            </div>
+          }
+
+          @if (formValue().rampMode === 'manual') {
+            <div class="fields-compact-row">
+              <div class="field">
+                <label for="field-ramp-start">{{
+                  'metronome_preset.ramp.start_bpm' | translate
+                }}</label>
+                <p-inputnumber
+                  id="field-ramp-start"
+                  [formControl]="ctrl('startBpm')"
+                  [min]="20"
+                  [max]="300"
+                  [step]="5"
+                  suffix=" bpm"
+                  (onInput)="touched.emit()"
+                />
+              </div>
+              <div class="field">
+                <label for="field-ramp-max">{{
+                  'metronome_preset.ramp.max_bpm' | translate
+                }}</label>
+                <p-inputnumber
+                  id="field-ramp-max"
+                  [formControl]="ctrl('maxBpm')"
+                  [min]="20"
+                  [max]="300"
+                  [step]="5"
+                  suffix=" bpm"
+                  (onInput)="touched.emit()"
+                />
+              </div>
+            </div>
+          }
+
+          <div class="field">
+            <label>{{ 'metronome_preset.ramp.trigger' | translate }}</label>
+            <p-selectbutton
+              [options]="rampTriggerOptions"
+              [formControl]="ctrl('rampTrigger')"
+              (onChange)="touched.emit()"
+            />
+          </div>
+
+          <div class="fields-compact-row">
+            <div class="field">
+              <label for="field-ramp-interval">{{
+                (formValue().rampTrigger === 'bars'
+                  ? 'metronome_preset.ramp.interval_bars'
+                  : 'metronome_preset.ramp.interval_seconds'
+                ) | translate
+              }}</label>
+              <p-inputnumber
+                id="field-ramp-interval"
+                [formControl]="ctrl('rampInterval')"
+                [min]="1"
+                [max]="60"
+                (onInput)="touched.emit()"
+              />
+            </div>
+            <div class="field">
+              <label for="field-ramp-increment">{{
+                'metronome_preset.ramp.increment_bpm' | translate
+              }}</label>
+              <p-inputnumber
+                id="field-ramp-increment"
+                [formControl]="ctrl('rampIncrementBpm')"
+                [min]="1"
+                [max]="50"
+                suffix=" bpm"
+                (onInput)="touched.emit()"
+              />
+            </div>
+          </div>
+        </div>
+      }
     </div>
   `,
 })
@@ -296,6 +423,8 @@ export class MetronomePresetFormComponent implements OnInit {
   readonly soundOptions = SOUND_OPTIONS
   readonly everyPulseOptions = EVERY_PULSE_OPTIONS
   readonly modeOptions = MODE_OPTIONS
+  readonly rampModeOptions = RAMP_MODE_OPTIONS
+  readonly rampTriggerOptions = RAMP_TRIGGER_OPTIONS
   readonly soundLegend = SOUND_LEGEND
   readonly cellIcon = cellIcon
   readonly cellKey = (cell: { sound: string; accent: boolean }) =>

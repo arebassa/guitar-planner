@@ -38,6 +38,17 @@ export const EVERY_PULSE_OPTIONS = [
   { label: 'Solo el primero', value: false },
 ]
 
+export const RAMP_MODE_OPTIONS: { label: string; value: RampMode }[] = [
+  { label: 'Techo', value: 'ceiling' },
+  { label: 'Suelo', value: 'floor' },
+  { label: 'Manual', value: 'manual' },
+]
+
+export const RAMP_TRIGGER_OPTIONS: { label: string; value: RampTrigger }[] = [
+  { label: 'Compases', value: 'bars' },
+  { label: 'Segundos', value: 'time' },
+]
+
 // Real-pulse grouping (ADR-0064) — compound signatures group by dotted pulse,
 // not a flat eighth-note count (deliberately diverging from StrummingPattern's
 // own flat convention — see ADR-0064). 7/8 defaults to a 2+2+3 grouping (3 pulses).
@@ -294,6 +305,48 @@ export function createMetronomePresetFormControls() {
     rampInterval: new FormControl<number | null>(4),
     rampIncrementBpm: new FormControl<number | null>(2),
   }
+}
+
+/** Mirrors the backend's `validateMetronomePresetRamp` — used to gate Guardar
+ *  and drive the validation summary, since the Ramp fields' validity is
+ *  conditional (no static Angular Validators can express it). */
+export function rampValidationErrors(v: {
+  rampEnabled: boolean
+  rampMode: RampMode
+  rampOffsetBpm: number | null
+  startBpm: number | null
+  maxBpm: number | null
+  rampInterval: number | null
+  rampIncrementBpm: number | null
+}): {
+  offsetRequired: boolean
+  manualRequired: boolean
+  intervalRequired: boolean
+  incrementRequired: boolean
+} {
+  const offsetRequired =
+    v.rampEnabled &&
+    (v.rampMode === 'ceiling' || v.rampMode === 'floor') &&
+    (v.rampOffsetBpm === null || v.rampOffsetBpm === undefined)
+  const manualRequired =
+    v.rampEnabled &&
+    v.rampMode === 'manual' &&
+    (v.startBpm == null || v.maxBpm == null || v.startBpm >= v.maxBpm)
+  const intervalRequired =
+    v.rampEnabled && (v.rampInterval === null || v.rampInterval === undefined)
+  const incrementRequired =
+    v.rampEnabled && (v.rampIncrementBpm === null || v.rampIncrementBpm === undefined)
+  return { offsetRequired, manualRequired, intervalRequired, incrementRequired }
+}
+
+export function isRampValid(v: Parameters<typeof rampValidationErrors>[0]): boolean {
+  const errors = rampValidationErrors(v)
+  return (
+    !errors.offsetRequired &&
+    !errors.manualRequired &&
+    !errors.intervalRequired &&
+    !errors.incrementRequired
+  )
 }
 
 export function extractMetronomePresetPayload(

@@ -1630,6 +1630,17 @@
       "wood_accent": "Wood block acentuado",
       "cowbell": "Cowbell",
       "cowbell_accent": "Cowbell acentuado"
+    },
+    "ramp": {
+      "enable": "Activar rampa de tempo",
+      "mode": "Modo de rampa",
+      "offset_bpm": "BPM por debajo/encima del objetivo",
+      "start_bpm": "BPM inicial",
+      "max_bpm": "BPM máximo",
+      "trigger": "Disparador",
+      "interval_bars": "Compases",
+      "interval_seconds": "Segundos",
+      "increment_bpm": "Incremento (bpm)"
     }
   },
   "strumming": {
@@ -1751,7 +1762,11 @@
   },
   "validation": {
     "metronome_preset": {
-      "name_required": "El nombre del preset es obligatorio"
+      "name_required": "El nombre del preset es obligatorio",
+      "ramp_offset_required": "Indica cuántos bpm por debajo/encima del objetivo",
+      "ramp_manual_required": "Indica un bpm inicial menor que el bpm máximo",
+      "ramp_interval_required": "Indica cada cuántos compases o segundos sube el tempo",
+      "ramp_increment_required": "Indica cuántos bpm sube cada vez"
     },
     "exercise": {
       "name_required": "El nombre del ejercicio es obligatorio",

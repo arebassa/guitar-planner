@@ -6,9 +6,21 @@ import {
   resizePulse,
   resizeBar,
   approximateBasicFromBeats,
+  rampValidationErrors,
+  isRampValid,
   SOUND_CYCLE,
 } from './metronome-preset-form.utils'
 import type { MetronomeBeat } from '../../domain/metronome-preset'
+
+const BASE_RAMP = {
+  rampEnabled: false,
+  rampMode: 'ceiling' as const,
+  rampOffsetBpm: null,
+  startBpm: null,
+  maxBpm: null,
+  rampInterval: null,
+  rampIncrementBpm: null,
+}
 
 describe('beatsPerBar', () => {
   it('returns the numerator for simple time signatures', () => {
@@ -260,5 +272,69 @@ describe('approximateBasicFromBeats', () => {
       { subdivisionCount: 1, cells: [{ sound: 'silent', accent: false }] },
     ]
     expect(approximateBasicFromBeats(firstOnly).everyPulse).toBe(false)
+  })
+})
+
+describe('rampValidationErrors / isRampValid', () => {
+  it('is always valid when rampEnabled is false, regardless of other fields', () => {
+    const errors = rampValidationErrors(BASE_RAMP)
+    expect(errors).toEqual({
+      offsetRequired: false,
+      manualRequired: false,
+      intervalRequired: false,
+      incrementRequired: false,
+    })
+    expect(isRampValid(BASE_RAMP)).toBe(true)
+  })
+
+  it('requires rampOffsetBpm for ceiling/floor when enabled', () => {
+    for (const rampMode of ['ceiling', 'floor'] as const) {
+      const v = { ...BASE_RAMP, rampEnabled: true, rampMode, rampInterval: 4, rampIncrementBpm: 2 }
+      expect(rampValidationErrors(v).offsetRequired).toBe(true)
+      expect(isRampValid(v)).toBe(false)
+
+      const valid = { ...v, rampOffsetBpm: 20 }
+      expect(rampValidationErrors(valid).offsetRequired).toBe(false)
+      expect(isRampValid(valid)).toBe(true)
+    }
+  })
+
+  it('requires startBpm < maxBpm for manual mode when enabled', () => {
+    const missing = {
+      ...BASE_RAMP,
+      rampEnabled: true,
+      rampMode: 'manual' as const,
+      rampInterval: 4,
+      rampIncrementBpm: 2,
+    }
+    expect(rampValidationErrors(missing).manualRequired).toBe(true)
+
+    const inverted = { ...missing, startBpm: 120, maxBpm: 100 }
+    expect(rampValidationErrors(inverted).manualRequired).toBe(true)
+
+    const equal = { ...missing, startBpm: 100, maxBpm: 100 }
+    expect(rampValidationErrors(equal).manualRequired).toBe(true)
+
+    const valid = { ...missing, startBpm: 60, maxBpm: 120 }
+    expect(rampValidationErrors(valid).manualRequired).toBe(false)
+    expect(isRampValid(valid)).toBe(true)
+  })
+
+  it('requires rampInterval and rampIncrementBpm whenever enabled', () => {
+    const base = {
+      ...BASE_RAMP,
+      rampEnabled: true,
+      rampMode: 'ceiling' as const,
+      rampOffsetBpm: 20,
+    }
+    expect(rampValidationErrors(base).intervalRequired).toBe(true)
+    expect(rampValidationErrors(base).incrementRequired).toBe(true)
+
+    const withInterval = { ...base, rampInterval: 4 }
+    expect(rampValidationErrors(withInterval).intervalRequired).toBe(false)
+    expect(rampValidationErrors(withInterval).incrementRequired).toBe(true)
+
+    const complete = { ...withInterval, rampIncrementBpm: 2 }
+    expect(isRampValid(complete)).toBe(true)
   })
 })
