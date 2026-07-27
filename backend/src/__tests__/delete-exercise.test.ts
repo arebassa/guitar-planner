@@ -52,6 +52,8 @@ function makeRepo(hasHistory: boolean): ExerciseRepository {
     hasAnyPracticeHistory: vi.fn(async () => hasHistory),
     hasActiveChordProgressionReferencingPattern: vi.fn(async () => false),
     hasExerciseOrVariationReferencingMetronomePreset: vi.fn(async () => false),
+    hasActiveExerciseOrVariationReferencingChord: vi.fn(async () => false),
+    hasActiveExerciseOrVariationReferencingChordFingering: vi.fn(async () => false),
   }
 }
 
