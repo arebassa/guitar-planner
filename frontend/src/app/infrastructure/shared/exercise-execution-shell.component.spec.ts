@@ -157,6 +157,27 @@ class MetronomeHostComponent {
   successCriterion: SuccessCriterionPayload = { version: 1, type: 'free', content: '<p>ok</p>' }
 }
 
+@Component({
+  standalone: true,
+  imports: [ExerciseExecutionShellComponent],
+  template: `
+    <app-exercise-execution-shell
+      title="Chromatic"
+      exerciseType="repetitions"
+      [bpm]="80"
+      [metronomePreset]="metronomePreset"
+      [successCriterion]="successCriterion"
+      [maximized]="true"
+    >
+      <div exercise-content>central exercise</div>
+    </app-exercise-execution-shell>
+  `,
+})
+class MaximizedMetronomeHostComponent {
+  metronomePreset: MetronomePreset | null = PRESET
+  successCriterion: SuccessCriterionPayload = { version: 1, type: 'repetitions', count: 10 }
+}
+
 describe('ExerciseExecutionShellComponent — metronome widget (issue #454)', () => {
   function setup(preset: MetronomePreset | null): ComponentFixture<MetronomeHostComponent> {
     TestBed.configureTestingModule({
@@ -192,6 +213,57 @@ describe('ExerciseExecutionShellComponent — metronome widget (issue #454)', ()
 
   it('does not render the widget when no preset is resolved', () => {
     const fixture = setup(null)
+    expect(fixture.debugElement.query(By.directive(MetronomeWidgetComponent))).toBeNull()
+  })
+})
+
+describe('ExerciseExecutionShellComponent — compact metronome widget in Maximized Mode (issue #455)', () => {
+  function setupMaximized(
+    preset: MetronomePreset | null,
+  ): ComponentFixture<MaximizedMetronomeHostComponent> {
+    TestBed.configureTestingModule({
+      imports: [MaximizedMetronomeHostComponent],
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        {
+          provide: MetronomeClickEngine,
+          useValue: {
+            beat$: new Subject(),
+            start: vi.fn(),
+            stop: vi.fn(),
+            pause: vi.fn(),
+            resume: vi.fn(),
+            setMuted: vi.fn(),
+            setVolume: vi.fn(),
+          },
+        },
+        { provide: UserSettingsService, useValue: { get: vi.fn().mockResolvedValue({}) } },
+      ],
+    })
+    const fixture = TestBed.createComponent(MaximizedMetronomeHostComponent)
+    fixture.componentInstance.metronomePreset = preset
+    fixture.detectChanges()
+    return fixture
+  }
+
+  it('renders a compact metronome widget inside the floating mini-widgets stack, alongside the compact criterion', () => {
+    const fixture = setupMaximized(PRESET)
+
+    const widgetEl = fixture.debugElement.query(By.directive(MetronomeWidgetComponent))
+    expect(widgetEl).toBeTruthy()
+    expect(widgetEl.componentInstance.compact).toBe(true)
+    expect(
+      fixture.debugElement
+        .query(By.css('.exercise-shell__mini-widgets'))
+        .nativeElement.contains(widgetEl.nativeElement),
+    ).toBe(true)
+    expect(
+      fixture.debugElement.query(By.css('.exercise-shell__mini-widgets .criterion-ring__value')),
+    ).toBeTruthy()
+  })
+
+  it('does not render the compact widget when no preset is resolved', () => {
+    const fixture = setupMaximized(null)
     expect(fixture.debugElement.query(By.directive(MetronomeWidgetComponent))).toBeNull()
   })
 })

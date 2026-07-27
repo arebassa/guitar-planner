@@ -200,6 +200,15 @@ export class MetronomeWidgetComponent implements OnInit, OnChanges, OnDestroy {
     } catch {
       // keep defaults
     }
+    // Toggling Maximized Mode destroys this component and mounts the other
+    // (normal <-> compact) instance, so `started` can already be `true` on
+    // this instance's very first change (ngOnChanges ignores firstChange —
+    // that guard exists for the Empezar/Terminar transition, not this one).
+    // Without this, maximizing mid-exercise would silently stop the click.
+    if (this.started) {
+      this.engine.start(this.preset, this.bpm)
+      if (this.paused) this.engine.pause()
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
