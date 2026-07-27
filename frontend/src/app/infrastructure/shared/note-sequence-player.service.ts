@@ -2,13 +2,13 @@ import { Injectable, OnDestroy } from '@angular/core'
 import { DURATION_BEATS, type NoteEvent } from '../../domain/sight-reading'
 
 /**
- * Note-sequence metronome. Advances through a NoteEvent[] firing `onAdvance` at
+ * Note-sequence player. Advances through a NoteEvent[] firing `onAdvance` at
  * the moment each note should sound and `onComplete` when the sequence ends. The
  * delay before each advance is the note's own duration at the given BPM, so
  * mixed rhythms play in time. Supports pause/resume.
  */
 @Injectable({ providedIn: 'root' })
-export class MetronomeService implements OnDestroy {
+export class NoteSequencePlayerService implements OnDestroy {
   private timer: ReturnType<typeof setTimeout> | null = null
   private seq: NoteEvent[] = []
   private idx = 0

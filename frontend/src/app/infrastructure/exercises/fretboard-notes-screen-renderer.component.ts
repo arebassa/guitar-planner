@@ -144,7 +144,7 @@ export class FretboardNotesScreenRendererComponent implements OnInit {
     if (!d) return '—'
     const t = d.timer as { mode: string; seconds?: number; bpm?: number }
     if (t.mode === 'countdown') return `Cuenta atrás — ${t.seconds} s`
-    if (t.mode === 'metronome') return `Metrónomo — ${t.bpm} bpm`
+    if (t.mode === 'beat_pulse') return `Pulso automático — ${t.bpm} bpm`
     return 'Libre'
   }
 

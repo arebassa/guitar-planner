@@ -36,7 +36,7 @@ const FRETBOARD: FretboardDrill = {
   strings: [1, 2],
   allowedNotes: ['C', 'D'],
   noteCount: 20,
-  timer: { mode: 'metronome', bpm: 90 },
+  timer: { mode: 'beat_pulse', bpm: 90 },
   answerMode: { mode: 'multiple_choice', choiceCount: 3 },
   onWrongAnswer: 'manual_advance',
   createdAt: '2026-07-05T00:00:00.000Z',
@@ -93,7 +93,7 @@ describe('library drill form components', () => {
       comp.drill = FRETBOARD
       comp.ngOnInit()
 
-      expect(comp.timerMode()).toBe('metronome')
+      expect(comp.timerMode()).toBe('beat_pulse')
       expect(comp.answerMode()).toBe('multiple_choice')
       expect(comp.selectedStrings()).toEqual([1, 2])
       expect(comp.selectedNotes()).toEqual(['C', 'D'])
@@ -104,7 +104,7 @@ describe('library drill form components', () => {
         strings: [1, 2],
         allowedNotes: ['C', 'D'],
         noteCount: 20,
-        timer: { mode: 'metronome', bpm: 90 },
+        timer: { mode: 'beat_pulse', bpm: 90 },
         answerMode: { mode: 'multiple_choice', choiceCount: 3 },
         onWrongAnswer: 'manual_advance',
       })

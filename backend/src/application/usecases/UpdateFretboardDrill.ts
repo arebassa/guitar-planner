@@ -57,7 +57,10 @@ export class UpdateFretboardDrill {
         status: 422,
       })
     }
-    if (data.timer !== undefined && !['free', 'countdown', 'metronome'].includes(data.timer.mode)) {
+    if (
+      data.timer !== undefined &&
+      !['free', 'countdown', 'beat_pulse'].includes(data.timer.mode)
+    ) {
       throw Object.assign(new Error('Invalid timer mode'), { status: 422 })
     }
     if (

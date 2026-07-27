@@ -107,7 +107,7 @@ const FRETBOARD: FretboardDrill = {
   strings: [1, 2, 3],
   allowedNotes: ['C', 'D'],
   noteCount: 20,
-  timer: { mode: 'metronome', bpm: 80 },
+  timer: { mode: 'beat_pulse', bpm: 80 },
   answerMode: { mode: 'pool_only' },
   onWrongAnswer: 'manual_advance',
   createdAt: '2026-07-05T00:00:00.000Z',
@@ -437,7 +437,7 @@ describe('library list pages', () => {
 
     await comp.ngOnInit()
     comp.onSearch('natural')
-    comp.toggleTimerMode('metronome')
+    comp.toggleTimerMode('beat_pulse')
 
     expect(comp.filteredDrills()).toEqual([FRETBOARD])
     expect(comp.hasActiveFilters()).toBe(true)

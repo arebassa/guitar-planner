@@ -31,7 +31,7 @@ import {
 const TIMER_LABELS: Record<string, string> = {
   free: 'Libre',
   countdown: 'Cuenta atrás',
-  metronome: 'Metrónomo',
+  beat_pulse: 'Pulso automático',
 }
 const ANSWER_LABELS: Record<string, string> = {
   pool_only: 'Solo las del ejercicio',
@@ -288,7 +288,7 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
   timerLabel(drill: FretboardDrill): string {
     const t = drill.timer as { mode: string; seconds?: number; bpm?: number }
     if (t.mode === 'countdown') return `${TIMER_LABELS['countdown']} — ${t.seconds} s`
-    if (t.mode === 'metronome') return `${TIMER_LABELS['metronome']} — ${t.bpm} bpm`
+    if (t.mode === 'beat_pulse') return `${TIMER_LABELS['beat_pulse']} — ${t.bpm} bpm`
     return TIMER_LABELS['free']
   }
 

@@ -1,7 +1,7 @@
 export type FretboardTimer =
   | { mode: 'free' }
   | { mode: 'countdown'; seconds: number }
-  | { mode: 'metronome'; bpm: number }
+  | { mode: 'beat_pulse'; bpm: number }
 
 export type FretboardAnswerMode =
   | { mode: 'pool_only' }

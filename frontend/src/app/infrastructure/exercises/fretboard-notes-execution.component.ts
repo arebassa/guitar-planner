@@ -48,7 +48,7 @@ interface FretboardPayloadV1 {
   timer:
     | { mode: 'free' }
     | { mode: 'countdown'; seconds: number }
-    | { mode: 'metronome'; bpm: number }
+    | { mode: 'beat_pulse'; bpm: number }
   answerMode:
     | { mode: 'pool_only' }
     | { mode: 'all_chromatic' }
@@ -268,7 +268,7 @@ type AnswerFeedback = 'correct' | 'wrong' | null
       @if (typedPayload.timer.mode === 'countdown') {
         <p-progressbar [value]="countdownPct()" [showValue]="false" styleClass="h-2" />
       }
-      @if (typedPayload.timer.mode === 'metronome') {
+      @if (typedPayload.timer.mode === 'beat_pulse') {
         <div class="beat-indicator">
           <div [class]="'beat-dot' + (beatActive() ? ' active' : '')"></div>
         </div>
@@ -339,7 +339,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   readonly beatActive = signal(false)
   readonly countdownRemaining = signal(0)
 
-  private metronomeRef: ReturnType<typeof setInterval> | null = null
+  private beatPulseRef: ReturnType<typeof setInterval> | null = null
   private advanceTimeoutRef: ReturnType<typeof setTimeout> | null = null
   private countdownTotal = 0
 
@@ -555,9 +555,9 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
           this.advance()
         },
       )
-    } else if (timer.mode === 'metronome') {
+    } else if (timer.mode === 'beat_pulse') {
       const ms = Math.round(60000 / timer.bpm)
-      this.metronomeRef = setInterval(() => {
+      this.beatPulseRef = setInterval(() => {
         this.beatActive.set(true)
         setTimeout(() => this.beatActive.set(false), 100)
         this.advance()
@@ -567,9 +567,9 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
 
   private clearTimers(): void {
     this.countdownTimer.stop()
-    if (this.metronomeRef) {
-      clearInterval(this.metronomeRef)
-      this.metronomeRef = null
+    if (this.beatPulseRef) {
+      clearInterval(this.beatPulseRef)
+      this.beatPulseRef = null
     }
     if (this.advanceTimeoutRef) {
       clearTimeout(this.advanceTimeoutRef)

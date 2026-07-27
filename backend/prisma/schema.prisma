@@ -416,7 +416,7 @@ model FretboardDrill {
   strings       Json     @db.JsonB // number[] — subset of 1..6
   allowedNotes  Json     @db.JsonB // string[] — subset of chromatic sharps
   noteCount     Int? // null = infinite
-  timer         Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'metronome', bpm: number }
+  timer         Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'beat_pulse', bpm: number }
   answerMode    Json     @db.JsonB // { mode: 'pool_only' } | { mode: 'all_chromatic' } | { mode: 'multiple_choice', choiceCount: number }
   onWrongAnswer String // 'auto_advance' | 'manual_advance' | 'block_until_correct'
   createdAt     DateTime @default(now())

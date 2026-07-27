@@ -88,7 +88,7 @@ describe('SightReadingExecutionComponent', () => {
     expect(emitted).toEqual([null])
   })
 
-  it('supports pause/resume via MetronomeService', async () => {
+  it('supports pause/resume via NoteSequencePlayerService', async () => {
     create(PAYLOAD)
     await fixture.whenStable()
     fixture.detectChanges()
