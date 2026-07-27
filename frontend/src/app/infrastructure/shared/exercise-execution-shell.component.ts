@@ -7,8 +7,10 @@ import { CriterionBpmTargetComponent } from './criterion-bpm-target.component'
 import { CriterionConsecutiveComponent } from './criterion-consecutive.component'
 import { CriterionCounterComponent } from './criterion-counter.component'
 import { CriterionFreeComponent } from './criterion-free.component'
+import { MetronomeWidgetComponent } from './metronome-widget.component'
 import type { SuccessCriterionPayload } from '../../domain/practice'
 import type { ExecutionKeybindings } from '../../domain/user-settings'
+import type { MetronomePreset } from '../../domain/metronome-preset'
 
 @Component({
   selector: 'app-exercise-execution-shell',
@@ -22,6 +24,7 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
     CriterionConsecutiveComponent,
     CriterionCounterComponent,
     CriterionFreeComponent,
+    MetronomeWidgetComponent,
   ],
   styles: [
     `
@@ -120,6 +123,17 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
         font-size: var(--text-sm);
       }
 
+      .exercise-shell__criterion-row {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+      }
+
+      .exercise-shell__criterion-row .exercise-shell__criterion {
+        flex: 1;
+        min-width: 0;
+      }
+
       .exercise-shell__criterion {
         background: var(--surface-card);
         border: 1px solid var(--surface-border);
@@ -209,6 +223,11 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
           bottom: 88px;
           right: 12px;
         }
+
+        .exercise-shell__criterion-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
       }
     `,
   ],
@@ -270,44 +289,55 @@ import type { ExecutionKeybindings } from '../../domain/user-settings'
       }
 
       @if (!maximized && successCriterion) {
-        <section class="exercise-shell__criterion">
-          <h3 class="exercise-shell__section-title">
-            {{ 'execution.criterion.title' | translate }}
-          </h3>
-          @switch (successCriterion.type) {
-            @case ('free') {
-              <app-criterion-free
-                [criterion]="successCriterion"
-                (criteriaMetChange)="criteriaMetChange.emit($event)"
-              />
+        <div class="exercise-shell__criterion-row">
+          <section class="exercise-shell__criterion">
+            <h3 class="exercise-shell__section-title">
+              {{ 'execution.criterion.title' | translate }}
+            </h3>
+            @switch (successCriterion.type) {
+              @case ('free') {
+                <app-criterion-free
+                  [criterion]="successCriterion"
+                  (criteriaMetChange)="criteriaMetChange.emit($event)"
+                />
+              }
+              @case ('bpm_target') {
+                <app-criterion-bpm-target [criterion]="successCriterion" [actualBpm]="actualBpm" />
+              }
+              @case ('repetitions') {
+                <app-criterion-counter
+                  [criterion]="successCriterion"
+                  [keybindings]="keybindings"
+                  (countChange)="repCountChange.emit($event)"
+                  (reachedChange)="criteriaMetChange.emit($event)"
+                />
+              }
+              @case ('consecutive_repetitions') {
+                <app-criterion-consecutive
+                  [criterion]="successCriterion"
+                  [keybindings]="keybindings"
+                  (countChange)="repCountChange.emit($event)"
+                  (reachedChange)="criteriaMetChange.emit($event)"
+                />
+              }
+              @case ('checklist') {
+                <app-criteria-list-execution
+                  [items]="successCriterion.items ?? []"
+                  (result)="checklistResult.emit($event)"
+                />
+              }
             }
-            @case ('bpm_target') {
-              <app-criterion-bpm-target [criterion]="successCriterion" [actualBpm]="actualBpm" />
-            }
-            @case ('repetitions') {
-              <app-criterion-counter
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="repCountChange.emit($event)"
-                (reachedChange)="criteriaMetChange.emit($event)"
-              />
-            }
-            @case ('consecutive_repetitions') {
-              <app-criterion-consecutive
-                [criterion]="successCriterion"
-                [keybindings]="keybindings"
-                (countChange)="repCountChange.emit($event)"
-                (reachedChange)="criteriaMetChange.emit($event)"
-              />
-            }
-            @case ('checklist') {
-              <app-criteria-list-execution
-                [items]="successCriterion.items ?? []"
-                (result)="checklistResult.emit($event)"
-              />
-            }
+          </section>
+
+          @if (hasMetronome()) {
+            <app-metronome-widget
+              [preset]="metronomePreset!"
+              [bpm]="bpm!"
+              [started]="metronomeRunning"
+              [paused]="paused"
+            />
           }
-        </section>
+        </div>
       }
 
       <main class="exercise-shell__content">
@@ -403,6 +433,16 @@ export class ExerciseExecutionShellComponent {
   @Input() timerExpired = false
   @Input() instructionsHtml: string | null = null
   @Input() successCriterion: SuccessCriterionPayload | null = null
+  @Input() metronomePreset: MetronomePreset | null = null
+  /** Drives the metronome widget's own `started` input — deliberately
+   *  separate from the shell's own `started` (below), which also gates the
+   *  footer's Empezar/Registrar button visibility and must stay `true`
+   *  through the post-Terminar rating phase. Defaults to `true` so callers
+   *  that don't wire this (or don't use metronomePreset at all) see no
+   *  behavior change. The page sets this to `false` once Terminar fires,
+   *  stopping the click immediately instead of only at the next exercise's
+   *  Empezar gate. */
+  @Input() metronomeRunning = true
   @Input() actualBpm: number | null = null
   @Input() keybindings: ExecutionKeybindings | null = null
   @Input() showDoneButton = true
@@ -444,5 +484,11 @@ export class ExerciseExecutionShellComponent {
   hasCompactCriterion(): boolean {
     const t = this.successCriterion?.type
     return t === 'repetitions' || t === 'consecutive_repetitions'
+  }
+
+  /** Plain method, not computed() — bpm/metronomePreset are classic @Input()
+   *  properties, not signals, same reasoning as hasCompactCriterion() above. */
+  hasMetronome(): boolean {
+    return this.bpm !== null && this.metronomePreset !== null
   }
 }

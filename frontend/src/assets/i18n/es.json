@@ -840,6 +840,10 @@
         "change": "Cambiar valoración"
       }
     },
+    "metronome": {
+      "volume": "Volumen del metrónomo",
+      "mute": "Silenciar"
+    },
     "form": {
       "rating": "Valoración *",
       "rating_labels": {

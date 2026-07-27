@@ -40,6 +40,8 @@ export interface PlannedExercise {
   snapshotVariationDifficulty: number | null
   snapshotExerciseType: string | null
   snapshotPayload: Record<string, unknown> | null
+  snapshotMetronomePresetId: string | null
+  snapshotVariationMetronomePresetId: string | null
   execution: Execution | null
   createdAt: string
   updatedAt: string

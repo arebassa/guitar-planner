@@ -51,6 +51,8 @@ export async function createExercise(input: {
   payload?: Record<string, unknown>
   successCriteria?: Record<string, unknown>
   favorite?: boolean
+  bpm?: number
+  metronomePresetId?: string | null
 }): Promise<TestExercise> {
   return api<TestExercise>('/exercises', {
     method: 'POST',
@@ -62,6 +64,8 @@ export async function createExercise(input: {
       payload: input.payload,
       successCriteria: input.successCriteria,
       favorite: input.favorite,
+      bpm: input.bpm,
+      metronomePresetId: input.metronomePresetId,
     },
   })
 }

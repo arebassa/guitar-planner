@@ -25,6 +25,7 @@ import { Tooltip } from 'primeng/tooltip'
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
+import { MetronomePresetService } from '../../application/metronome-preset.service'
 import { TemplateService } from '../../application/template.service'
 import {
   DEFAULT_GUITAR_PRO_DISPLAY,
@@ -33,6 +34,7 @@ import {
   type GuitarProDisplayPreferences,
 } from '../../domain/user-settings'
 import type { Practice, PlannedExercise } from '../../domain/practice'
+import type { MetronomePreset } from '../../domain/metronome-preset'
 import type { BookReference } from '../../domain/book-reference'
 import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator'
 import { ExerciseExecutionShellComponent } from '../shared/exercise-execution-shell.component'
@@ -648,6 +650,8 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               [timerExpired]="exerciseTimerExpired()"
               [instructionsHtml]="currentExerciseInstructions()"
               [successCriterion]="currentExercise()!.snapshotSuccessCriteria"
+              [metronomePreset]="metronomePreset()"
+              [metronomeRunning]="metronomeRunning()"
               [actualBpm]="actualBpm()"
               [keybindings]="keybindings()"
               [showDoneButton]="!hasDynamicExecutionComponent() || dynamicExecutionCompleted()"
@@ -951,6 +955,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private readonly practiceSvc = inject(PracticeService)
   private readonly bookRefSvc = inject(BookReferenceService)
   private readonly settingsSvc = inject(UserSettingsService)
+  private readonly metronomePresetSvc = inject(MetronomePresetService)
   private readonly templateSvc = inject(TemplateService)
   private readonly cdr = inject(ChangeDetectorRef)
   private readonly exerciseTypeRegistry = inject(ExerciseTypeRegistryService)
@@ -1021,6 +1026,34 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       if (shouldRestore && this.maximized()) {
         this.maximized.set(false)
       }
+    })
+
+    // Metrónomo (ADR-0063/ADR-0064, issue #454): resolves to the current
+    // PlannedExercise snapshot's own preset (Variation override falling back
+    // to the Exercise's own), then to the user's default preset (issue
+    // #453), matching the exact resolution chain the backend already uses
+    // for resolvedMetronomePresetId — never null in practice, since ADR-0064
+    // guarantees a seeded default. Only re-fetches when the resolved id
+    // actually changes, not on every practice() refresh (pause/resume/
+    // register/skip all produce a new object for the *same* current
+    // exercise).
+    effect(() => {
+      const pe = this.currentExercise()
+      const resolvedId = pe
+        ? (pe.snapshotVariationMetronomePresetId ??
+          pe.snapshotMetronomePresetId ??
+          this.defaultMetronomePresetId())
+        : null
+      if (resolvedId === this.lastResolvedMetronomePresetId) return
+      this.lastResolvedMetronomePresetId = resolvedId
+      if (!resolvedId) {
+        this.metronomePreset.set(null)
+        return
+      }
+      this.metronomePresetSvc
+        .getById(resolvedId)
+        .then((preset) => this.metronomePreset.set(preset))
+        .catch(() => this.metronomePreset.set(null))
     })
 
     // Maximized Fretboard Sizing (issue #375) — the toggle can flip while the
@@ -1205,6 +1238,18 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly guitarProDisplay = signal<GuitarProDisplayPreferences>(DEFAULT_GUITAR_PRO_DISPLAY)
   readonly showRatingRequired = signal(false)
 
+  /** Metrónomo (issue #454) — see the resolution effect in the constructor. */
+  readonly defaultMetronomePresetId = signal<string | null>(null)
+  readonly metronomePreset = signal<MetronomePreset | null>(null)
+  private lastResolvedMetronomePresetId: string | null = null
+  /** Stops the click immediately on Terminar, independent of `exerciseStarted`
+   *  (which must stay `true` through the rating phase for the footer's own
+   *  button visibility — see ExerciseExecutionShellComponent's
+   *  `metronomeRunning` input doc). */
+  readonly metronomeRunning = computed(
+    () => this.exerciseStarted() && !this.dynamicExecutionCompleted(),
+  )
+
   // Registry-driven execution component (ADR-0042). A type opts into this path
   // simply by setting `executionComponent` on its plugin — no branching here
   // needs to know which type IDs have migrated.
@@ -1280,6 +1325,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       if (settings.guitarProDisplay) {
         this.guitarProDisplay.set(settings.guitarProDisplay)
       }
+      this.defaultMetronomePresetId.set(settings.defaultMetronomePresetId ?? null)
     } catch {
       // keep defaults
     }
