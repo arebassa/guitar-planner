@@ -6,9 +6,11 @@ import { PracticeExecutionPageComponent } from './practice-execution-page.compon
 import { PracticeService } from '../../application/practice.service'
 import { BookReferenceService } from '../../application/book-reference.service'
 import { UserSettingsService } from '../../application/user-settings.service'
+import { MetronomePresetService } from '../../application/metronome-preset.service'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { BookReference } from '../../domain/book-reference'
 import type { UserSettings } from '../../domain/user-settings'
+import type { MetronomePreset } from '../../domain/metronome-preset'
 
 const PLANNED_BASE: PlannedExercise = {
   id: 'pe-1',
@@ -30,6 +32,8 @@ const PLANNED_BASE: PlannedExercise = {
   snapshotVariationDifficulty: null,
   snapshotExerciseType: 'free',
   snapshotPayload: { version: 1 },
+  snapshotMetronomePresetId: null,
+  snapshotVariationMetronomePresetId: null,
   execution: null,
   createdAt: '2026-07-05T00:00:00.000Z',
   updatedAt: '2026-07-05T00:00:00.000Z',
@@ -80,6 +84,26 @@ const BOOK_REF: BookReference = {
   updatedAt: '2026-07-05T00:00:00.000Z',
 }
 
+function makePreset(id: string): MetronomePreset {
+  return {
+    id,
+    name: `Preset ${id}`,
+    mode: 'basic',
+    timeSignature: '4/4',
+    beats: [{ subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] }],
+    rampEnabled: false,
+    rampMode: null,
+    rampOffsetBpm: null,
+    startBpm: null,
+    maxBpm: null,
+    rampTrigger: null,
+    rampInterval: null,
+    rampIncrementBpm: null,
+    createdAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z',
+  }
+}
+
 async function nextTick(): Promise<void> {
   ;(TestBed as unknown as { flushEffects?: () => void }).flushEffects?.()
   for (let i = 0; i < 5; i++) await Promise.resolve()
@@ -98,6 +122,7 @@ describe('PracticeExecutionPageComponent', () => {
   }
   let bookRefSvc: { getByExercise: Mock<() => Promise<BookReference[]>> }
   let settingsSvc: { get: Mock<() => Promise<Partial<UserSettings>>> }
+  let metronomePresetSvc: { getById: Mock<(id: string) => Promise<MetronomePreset>> }
   let router: { navigate: Mock<() => Promise<boolean>> }
   let cdr: { markForCheck: Mock }
 
@@ -130,6 +155,11 @@ describe('PracticeExecutionPageComponent', () => {
     settingsSvc = {
       get: vi.fn<() => Promise<Partial<UserSettings>>>().mockResolvedValue(SETTINGS),
     }
+    metronomePresetSvc = {
+      getById: vi
+        .fn<(id: string) => Promise<MetronomePreset>>()
+        .mockImplementation((id: string) => Promise.resolve(makePreset(id))),
+    }
     router = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     cdr = { markForCheck: vi.fn() }
 
@@ -140,6 +170,7 @@ describe('PracticeExecutionPageComponent', () => {
         { provide: PracticeService, useValue: practiceSvc },
         { provide: BookReferenceService, useValue: bookRefSvc },
         { provide: UserSettingsService, useValue: settingsSvc },
+        { provide: MetronomePresetService, useValue: metronomePresetSvc },
         { provide: ChangeDetectorRef, useValue: cdr },
       ],
     })
@@ -471,6 +502,117 @@ describe('PracticeExecutionPageComponent', () => {
       comp.dynamicExecutionCompleted.set(true)
       await nextTick()
       expect(comp.maximized()).toBe(false)
+    })
+  })
+
+  describe('Metrónomo preset resolution (issue #454, ADR-0064)', () => {
+    it('resolves from the snapshot exercise preset when no variation override exists', async () => {
+      comp.practice.set(
+        practice([
+          planned({
+            snapshotMetronomePresetId: 'mp-exercise',
+            snapshotVariationMetronomePresetId: null,
+          }),
+        ]),
+      )
+      await nextTick()
+
+      expect(metronomePresetSvc.getById).toHaveBeenCalledWith('mp-exercise')
+      expect(comp.metronomePreset()?.id).toBe('mp-exercise')
+    })
+
+    it('a Variation-level snapshot preset wins over the exercise-level one', async () => {
+      comp.practice.set(
+        practice([
+          planned({
+            snapshotMetronomePresetId: 'mp-exercise',
+            snapshotVariationMetronomePresetId: 'mp-variation',
+          }),
+        ]),
+      )
+      await nextTick()
+
+      expect(metronomePresetSvc.getById).toHaveBeenCalledWith('mp-variation')
+      expect(comp.metronomePreset()?.id).toBe('mp-variation')
+    })
+
+    it('falls back to UserSettings.defaultMetronomePresetId when the exercise has no preset of its own', async () => {
+      settingsSvc.get.mockResolvedValue({ ...SETTINGS, defaultMetronomePresetId: 'mp-default' })
+      await comp.ngOnInit()
+      comp.practice.set(
+        practice([
+          planned({ snapshotMetronomePresetId: null, snapshotVariationMetronomePresetId: null }),
+        ]),
+      )
+      await nextTick()
+
+      expect(metronomePresetSvc.getById).toHaveBeenCalledWith('mp-default')
+      expect(comp.metronomePreset()?.id).toBe('mp-default')
+    })
+
+    it('resolves to null (no widget) when neither the exercise nor UserSettings has a preset', async () => {
+      comp.practice.set(
+        practice([
+          planned({ snapshotMetronomePresetId: null, snapshotVariationMetronomePresetId: null }),
+        ]),
+      )
+      await nextTick()
+
+      expect(metronomePresetSvc.getById).not.toHaveBeenCalled()
+      expect(comp.metronomePreset()).toBeNull()
+    })
+
+    it('does not re-fetch when practice() refreshes but the resolved preset id is unchanged', async () => {
+      comp.practice.set(practice([planned({ snapshotMetronomePresetId: 'mp-exercise' })]))
+      await nextTick()
+      expect(metronomePresetSvc.getById).toHaveBeenCalledTimes(1)
+
+      // Same current exercise, new practice() object reference (e.g. a
+      // pause/resume refresh) — must not trigger a second fetch.
+      comp.practice.set(practice([planned({ snapshotMetronomePresetId: 'mp-exercise' })]))
+      await nextTick()
+      expect(metronomePresetSvc.getById).toHaveBeenCalledTimes(1)
+    })
+
+    it('re-fetches when the exercise advances to one with a different resolved preset', async () => {
+      comp.practice.set(practice([planned({ snapshotMetronomePresetId: 'mp-exercise' })]))
+      await nextTick()
+
+      comp.practice.set(
+        practice([
+          planned({ id: 'pe-1', state: 'done', snapshotMetronomePresetId: 'mp-exercise' }),
+          planned({
+            id: 'pe-2',
+            exerciseId: 'exercise-2',
+            order: 2,
+            snapshotMetronomePresetId: 'mp-other',
+          }),
+        ]),
+      )
+      await nextTick()
+
+      expect(metronomePresetSvc.getById).toHaveBeenCalledWith('mp-other')
+      expect(comp.metronomePreset()?.id).toBe('mp-other')
+    })
+
+    describe('metronomeRunning', () => {
+      it('is false before the exercise has started', () => {
+        expect(comp.metronomeRunning()).toBe(false)
+      })
+
+      it('is true once started and not yet completed', () => {
+        comp.exerciseStarted.set(true)
+        expect(comp.metronomeRunning()).toBe(true)
+      })
+
+      it('goes false immediately once dynamicExecutionCompleted is set (Terminar), independent of exerciseStarted', () => {
+        comp.exerciseStarted.set(true)
+        comp.dynamicExecutionCompleted.set(true)
+        expect(comp.metronomeRunning()).toBe(false)
+        // exerciseStarted itself is untouched — the footer's done/register
+        // button visibility must not be affected by this.
+        expect(comp.exerciseStarted()).toBe(true)
+      })
     })
   })
 })

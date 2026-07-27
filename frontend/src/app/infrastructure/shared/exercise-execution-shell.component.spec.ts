@@ -1,3 +1,5 @@
+import { vi } from 'vitest'
+import { Subject } from 'rxjs'
 import { Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
@@ -6,7 +8,11 @@ import { ExerciseExecutionShellComponent } from './exercise-execution-shell.comp
 import { CriterionFreeComponent } from './criterion-free.component'
 import { CriterionCounterComponent } from './criterion-counter.component'
 import { CriterionConsecutiveComponent } from './criterion-consecutive.component'
+import { MetronomeWidgetComponent } from './metronome-widget.component'
+import { MetronomeClickEngine } from './metronome-click-engine.service'
+import { UserSettingsService } from '../../application/user-settings.service'
 import type { SuccessCriterionPayload } from '../../domain/practice'
+import type { MetronomePreset } from '../../domain/metronome-preset'
 
 @Component({
   standalone: true,
@@ -113,6 +119,82 @@ class MaximizedChecklistHostComponent {
     items: ['Relaxed shoulders', 'Even tone'],
   }
 }
+
+const PRESET: MetronomePreset = {
+  id: 'mp-1',
+  name: 'Click básico',
+  mode: 'basic',
+  timeSignature: '4/4',
+  beats: [{ subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] }],
+  rampEnabled: false,
+  rampMode: null,
+  rampOffsetBpm: null,
+  startBpm: null,
+  maxBpm: null,
+  rampTrigger: null,
+  rampInterval: null,
+  rampIncrementBpm: null,
+  createdAt: '2024-01-01T00:00:00Z',
+  updatedAt: '2024-01-01T00:00:00Z',
+}
+
+@Component({
+  standalone: true,
+  imports: [ExerciseExecutionShellComponent],
+  template: `
+    <app-exercise-execution-shell
+      title="Chromatic"
+      [bpm]="80"
+      [metronomePreset]="metronomePreset"
+      [successCriterion]="successCriterion"
+    >
+      <div exercise-content>central exercise</div>
+    </app-exercise-execution-shell>
+  `,
+})
+class MetronomeHostComponent {
+  metronomePreset: MetronomePreset | null = PRESET
+  successCriterion: SuccessCriterionPayload = { version: 1, type: 'free', content: '<p>ok</p>' }
+}
+
+describe('ExerciseExecutionShellComponent — metronome widget (issue #454)', () => {
+  function setup(preset: MetronomePreset | null): ComponentFixture<MetronomeHostComponent> {
+    TestBed.configureTestingModule({
+      imports: [MetronomeHostComponent],
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        {
+          provide: MetronomeClickEngine,
+          useValue: {
+            beat$: new Subject(),
+            start: vi.fn(),
+            stop: vi.fn(),
+            pause: vi.fn(),
+            resume: vi.fn(),
+            setMuted: vi.fn(),
+            setVolume: vi.fn(),
+          },
+        },
+        { provide: UserSettingsService, useValue: { get: vi.fn().mockResolvedValue({}) } },
+      ],
+    })
+    const fixture = TestBed.createComponent(MetronomeHostComponent)
+    fixture.componentInstance.metronomePreset = preset
+    fixture.detectChanges()
+    return fixture
+  }
+
+  it('renders the widget inside the criterion row when a preset and bpm are both resolved', () => {
+    const fixture = setup(PRESET)
+    expect(fixture.debugElement.query(By.directive(MetronomeWidgetComponent))).toBeTruthy()
+    expect(fixture.debugElement.query(By.css('.exercise-shell__criterion-row'))).toBeTruthy()
+  })
+
+  it('does not render the widget when no preset is resolved', () => {
+    const fixture = setup(null)
+    expect(fixture.debugElement.query(By.directive(MetronomeWidgetComponent))).toBeNull()
+  })
+})
 
 describe('ExerciseExecutionShellComponent', () => {
   let fixture: ComponentFixture<HostComponent>
