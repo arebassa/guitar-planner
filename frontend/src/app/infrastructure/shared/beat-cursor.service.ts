@@ -25,7 +25,7 @@ export interface BeatCursorOptions {
  * those three. Ticks every beat (not every item), so callers that want a
  * beat-dot animation get one via `onBeat`; callers that don't (degree_changes)
  * can just ignore it and only read `onAdvance`. Supports pause/resume with
- * elapsed-time compensation, mirroring MetronomeService. See ADR-0044.
+ * elapsed-time compensation, mirroring NoteSequencePlayerService. See ADR-0044.
  */
 @Injectable({ providedIn: 'root' })
 export class BeatCursorService implements OnDestroy {

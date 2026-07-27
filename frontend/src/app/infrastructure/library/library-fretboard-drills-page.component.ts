@@ -12,7 +12,7 @@ import type { CardAction, MetaChip } from '../shared/card.model'
 import { FretboardDrillService } from '../../application/fretboard-drill.service'
 import type { FretboardDrill } from '../../domain/fretboard-drill'
 
-const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
+const TIMER_MODES = ['countdown', 'beat_pulse', 'free'] as const
 
 @Component({
   selector: 'app-library-fretboard-drills-page',

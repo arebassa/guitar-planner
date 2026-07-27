@@ -19,7 +19,7 @@ import { Message } from 'primeng/message'
 import { Tooltip } from 'primeng/tooltip'
 import { Renderer, Stave, StaveNote, Voice, Formatter, Beam, Accidental } from 'vexflow'
 import { ScaleFingeringDiagramComponent } from '../library/scale-fingering-diagram.component'
-import { MetronomeService } from '../shared/metronome.service'
+import { NoteSequencePlayerService } from '../shared/note-sequence-player.service'
 import { ScaleService } from '../../application/scale.service'
 import { calculateKeySignature } from './key-signature-calculator'
 import {
@@ -401,7 +401,7 @@ export class SightReadingExecutionComponent
 
   @ViewChild('staffContainer') private staffContainer?: ElementRef<HTMLDivElement>
 
-  private readonly metronome = inject(MetronomeService)
+  private readonly notePlayer = inject(NoteSequencePlayerService)
   private readonly scaleService = inject(ScaleService)
 
   get typedPayload(): SightReadingPayload {
@@ -459,7 +459,7 @@ export class SightReadingExecutionComponent
   }
 
   ngOnDestroy(): void {
-    this.metronome.stop()
+    this.notePlayer.stop()
   }
 
   rangeDisplayName(range: NoteRangeEntry): string {
@@ -480,7 +480,7 @@ export class SightReadingExecutionComponent
     this.phase.set('reading')
     setTimeout(() => {
       this.renderStaff()
-      this.metronome.start(
+      this.notePlayer.start(
         this.effectiveBpm,
         seq,
         (i) => this.onAdvance(i),
@@ -500,12 +500,12 @@ export class SightReadingExecutionComponent
   }
 
   pause(): void {
-    this.metronome.pause()
+    this.notePlayer.pause()
     this.paused.set(true)
   }
 
   resume(): void {
-    this.metronome.resume()
+    this.notePlayer.resume()
     this.paused.set(false)
   }
 
@@ -514,7 +514,7 @@ export class SightReadingExecutionComponent
   }
 
   finish(): void {
-    this.metronome.stop()
+    this.notePlayer.stop()
     this.completed.emit(null)
   }
 

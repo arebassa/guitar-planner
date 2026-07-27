@@ -194,7 +194,7 @@ const FRETBOARD_DRILL: FretboardDrill = {
   strings: [1, 2],
   allowedNotes: ['C', 'D', 'E'],
   noteCount: null,
-  timer: { mode: 'metronome', bpm: 80 },
+  timer: { mode: 'beat_pulse', bpm: 80 },
   answerMode: { mode: 'pool_only' },
   onWrongAnswer: 'manual_advance',
   createdAt: '2026-07-05T00:00:00.000Z',

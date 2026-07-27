@@ -153,7 +153,7 @@ describe('Library drill routes (integration)', () => {
     const update = await app.inject({
       method: 'PATCH',
       url: `/library/fretboard-drills/${create.json().id}`,
-      payload: { name: 'Triads', noteCount: null, timer: { mode: 'metronome', bpm: 80 } },
+      payload: { name: 'Triads', noteCount: null, timer: { mode: 'beat_pulse', bpm: 80 } },
     })
     expect(update.statusCode).toBe(200)
     expect(update.json()).toMatchObject({ name: 'Triads', noteCount: null })

@@ -290,10 +290,10 @@ export interface FretboardDrillFormValue {
             />
           </div>
         }
-        @if (timerMode() === 'metronome') {
+        @if (timerMode() === 'beat_pulse') {
           <div class="form-field conditional-input">
             <label class="form-label">{{
-              'library.fretboard_drill.field.metronome_bpm' | translate
+              'library.fretboard_drill.field.beat_pulse_bpm' | translate
             }}</label>
             <p-inputnumber
               formControlName="timerBpm"
@@ -369,13 +369,13 @@ export class FretboardDrillFormComponent implements OnInit, OnChanges {
   readonly selectedStrings = signal<number[]>([1, 2, 3, 4, 5, 6])
   readonly selectedNotes = signal<ChromaticNote[]>([...CHROMATIC_NOTES] as ChromaticNote[])
   readonly infinite = signal(false)
-  readonly timerMode = signal<'free' | 'countdown' | 'metronome'>('free')
+  readonly timerMode = signal<'free' | 'countdown' | 'beat_pulse'>('free')
   readonly answerMode = signal<'pool_only' | 'all_chromatic' | 'multiple_choice'>('pool_only')
 
   readonly timerModeOptions = [
     { label: 'Libre', value: 'free' },
     { label: 'Cuenta atrás', value: 'countdown' },
-    { label: 'Metrónomo', value: 'metronome' },
+    { label: 'Pulso automático', value: 'beat_pulse' },
   ]
 
   readonly answerModeOptions = [
@@ -464,7 +464,7 @@ export class FretboardDrillFormComponent implements OnInit, OnChanges {
     this.emitChange()
   }
 
-  setTimerMode(mode: 'free' | 'countdown' | 'metronome'): void {
+  setTimerMode(mode: 'free' | 'countdown' | 'beat_pulse'): void {
     if (this.readOnly) return
     this.timerMode.set(mode)
     this.emitChange()
@@ -498,7 +498,7 @@ export class FretboardDrillFormComponent implements OnInit, OnChanges {
     const mode = this.timerMode()
     if (mode === 'countdown')
       return { mode: 'countdown', seconds: this.form.controls.timerSeconds.value }
-    if (mode === 'metronome') return { mode: 'metronome', bpm: this.form.controls.timerBpm.value }
+    if (mode === 'beat_pulse') return { mode: 'beat_pulse', bpm: this.form.controls.timerBpm.value }
     return { mode: 'free' }
   }
 
@@ -521,8 +521,8 @@ export class FretboardDrillFormComponent implements OnInit, OnChanges {
     if (drill.timer.mode === 'countdown') {
       this.timerMode.set('countdown')
       this.form.controls.timerSeconds.setValue(drill.timer.seconds)
-    } else if (drill.timer.mode === 'metronome') {
-      this.timerMode.set('metronome')
+    } else if (drill.timer.mode === 'beat_pulse') {
+      this.timerMode.set('beat_pulse')
       this.form.controls.timerBpm.setValue(drill.timer.bpm)
     } else {
       this.timerMode.set('free')

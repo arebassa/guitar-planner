@@ -26,7 +26,7 @@ import { BookService } from '../application/book.service'
 import { CategoryService } from '../application/category.service'
 import { CatalogService } from '../application/catalog.service'
 import { CountdownTimerService } from './shared/countdown-timer.service'
-import { MetronomeService } from './shared/metronome.service'
+import { NoteSequencePlayerService } from './shared/note-sequence-player.service'
 import { PracticeExecutionPageComponent } from './practices/practice-execution-page.component'
 import { BulkGenerateDialogComponent } from './practices/bulk-generate-dialog.component'
 import { BulkDiscardDialogComponent } from './practices/bulk-discard-dialog.component'
@@ -148,7 +148,7 @@ describe('infrastructure component smoke coverage', () => {
         { provide: CatalogService, useValue: serviceMock },
         { provide: CountdownTimerService, useValue: { start: vi.fn(), stop: vi.fn() } },
         {
-          provide: MetronomeService,
+          provide: NoteSequencePlayerService,
           useValue: { start: vi.fn(), pause: vi.fn(), resume: vi.fn(), stop: vi.fn() },
         },
       ],

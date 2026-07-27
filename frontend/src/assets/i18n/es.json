@@ -561,7 +561,7 @@
       "timer_mode": "Temporizador",
       "timer_free": "Libre",
       "timer_countdown": "Cuenta atrás",
-      "timer_metronome": "Metrónomo",
+      "timer_beat_pulse": "Pulso automático",
       "seconds": "Segundos",
       "answer_mode": "Presentación de respuestas",
       "answer_pool_only": "Solo las del ejercicio",
@@ -1289,7 +1289,7 @@
         "infinite": "Infinito",
         "timer_mode": "Modo temporizador",
         "countdown_seconds": "Segundos",
-        "metronome_bpm": "BPM",
+        "beat_pulse_bpm": "BPM",
         "answer_mode": "Presentación de respuestas",
         "choice_count": "Número de opciones",
         "on_wrong_answer": "En respuesta incorrecta"
@@ -1305,7 +1305,7 @@
       "timer": {
         "free": "Libre",
         "countdown": "Cuenta atrás",
-        "metronome": "Metrónomo"
+        "beat_pulse": "Pulso automático"
       }
     },
     "degrees_drill": {

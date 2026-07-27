@@ -85,8 +85,8 @@ export class FretboardNotesPdfRendererComponent {
     switch (timer['mode']) {
       case 'countdown':
         return `Cuenta atrás: ${timer['seconds']} s`
-      case 'metronome':
-        return `Metrónomo: ${timer['bpm']} bpm`
+      case 'beat_pulse':
+        return `Pulso automático: ${timer['bpm']} bpm`
       default:
         return 'Libre'
     }
