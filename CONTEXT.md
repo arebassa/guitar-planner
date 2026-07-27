@@ -186,12 +186,16 @@ A permanent, irreversible row removal of an Exercise, Variation, Category, or Pr
 _Avoid_: Archiving (the reversible, always-available action — see above), Remove, Purge.
 
 **Onboarding**:
-The initial setup process that collects the user's general level, musical styles of interest, main goals, usual practice time, and desired weekly practice frequency. Used to propose Initial Content.
+The initial setup process that collects the user's general level, musical styles of interest, main goals, usual practice time, and desired weekly practice frequency. Not yet built — no onboarding code exists today. Its original purpose was to propose Initial Content tailored to the collected level, but Initial Content no longer works that way (see below); if Onboarding is ever built, how it relates to Initial Content is an open question, not a settled dependency.
 _Avoid_: Setup wizard, configuration.
 
 **Initial Content**:
-Predefined Categories, Exercises, Variations, Practice Templates, and Tips provided by the app according to the user's level (beginner, intermediate, advanced). Once accepted or created in the app, these elements are treated as normal user data.
-_Avoid_: Default content, seed data (internal/technical term only).
+A modest, curated set of starter data the app ships with so a freshly created database — Development or Real Use alike (ADR-0043) — is never empty: some Categories, a broad (as close to complete as the underlying chords-db source allows) Chord/ChordFingering library, a handful of entries for every other library entity (Scale/ScaleFingering/ScaleType, StrummingPattern, ChecklistTemplate, MetronomePreset, FretboardDrill, SweepDrill, DegreesDrill, SpiderwalkDrill, Book, ChordProgression), a sample Exercise per ExerciseType, at least two Practice Templates (one pinning an Exercise of every ExerciseType, one pinning an Exercise per root Category), and a few Tips. Applied by the seed process, which is purely additive — it only ever creates rows that don't already exist (matched by name/natural key) and never updates or deletes anything on a later run, so it can safely grow over time as new features are added. Internally traceable as seed-created (as opposed to user-created) for the developer's own reference, but that traceability carries no special behavior: Initial Content is exactly as editable and deletable as anything the user creates, from the moment it exists — no locking, no protection from deletion, no automatic re-sync when the curated definitions are later revised. Distinct from Dev Fixtures (below). See ADR-0065.
+_Avoid_: Default content, seed data (internal/technical term only), demo data.
+
+**Dev Fixtures**:
+A separate, larger seed pass — distinct from Initial Content — that exists purely so the developer can validate a new feature (pagination, bulk listing, calendar generation, etc.) without hand-crafting data by hand every time. Bulk volume unsuited to a real first-use experience: e.g. hundreds of generated StrummingPatterns, or a full month of scheduled Practices pre-filling the calendar. Runs only against the Development database, never Real Use — Development is already safe to reset per ADR-0043, so Dev Fixtures are freely disposable. See ADR-0065.
+_Avoid_: Test data, mock data (narrower terms already used for automated-test-only fixtures inside spec files — this is standing seeded content living in the dev database itself, not a test double).
 
 **Tip**:
 A piece of advice associated with a Category, shown on the dashboard or at the start of a Practice. Selection is handled by a `TipSelectorPort` — swappable formula, initial implementation uses `weight = 1 / (times_shown + 1)` to prioritise least-viewed tips. See ADR-0013.
