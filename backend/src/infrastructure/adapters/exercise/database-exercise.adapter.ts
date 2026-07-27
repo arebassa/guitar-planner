@@ -48,6 +48,19 @@ const include = {
   categories: { select: { category: { select: { id: true, name: true, type: true } } } },
 }
 
+type ChordRef = { chordId?: string; fingeringId?: string | null }
+type ChordChangesPayload = { chords?: ChordRef[] | null; sequence?: ChordRef[] | null }
+
+function chordChangesPayloadReferences(
+  payload: unknown,
+  field: 'chordId' | 'fingeringId',
+  value: string,
+): boolean {
+  const p = payload as ChordChangesPayload
+  const matches = (refs?: ChordRef[] | null) => refs?.some((ref) => ref[field] === value) ?? false
+  return matches(p.chords) || matches(p.sequence)
+}
+
 export class DatabaseExerciseAdapter implements ExerciseRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -265,6 +278,74 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       this.prisma.variation.count({ where: { metronomePresetId } }),
     ])
     return exerciseCount > 0 || variationCount > 0
+  }
+
+  // caged stores chordId as a top-level scalar field, queryable directly;
+  // chord_changes stores it inside chords[]/sequence[] (the random-draw pool
+  // and the fixed sequence — either may be populated depending on
+  // generationMode), which Prisma's JSON path filter can't match into, so
+  // those candidates are fetched and checked in JS instead.
+  async hasActiveExerciseOrVariationReferencingChord(chordId: string): Promise<boolean> {
+    const [cagedExerciseCount, cagedVariationCount, chordChangesExercises, chordChangesVariations] =
+      await Promise.all([
+        this.prisma.exercise.count({
+          where: {
+            type: 'caged',
+            archived: false,
+            payload: { path: ['chordId'], equals: chordId },
+          },
+        }),
+        this.prisma.variation.count({
+          where: {
+            archived: false,
+            exercise: { type: 'caged' },
+            payload: { path: ['chordId'], equals: chordId },
+          },
+        }),
+        this.prisma.exercise.findMany({
+          where: { type: 'chord_changes', archived: false },
+          select: { payload: true },
+        }),
+        this.prisma.variation.findMany({
+          where: { archived: false, exercise: { type: 'chord_changes' } },
+          select: { payload: true },
+        }),
+      ])
+    if (cagedExerciseCount > 0 || cagedVariationCount > 0) return true
+    return (
+      chordChangesExercises.some((e) =>
+        chordChangesPayloadReferences(e.payload, 'chordId', chordId),
+      ) ||
+      chordChangesVariations.some((v) =>
+        chordChangesPayloadReferences(v.payload, 'chordId', chordId),
+      )
+    )
+  }
+
+  // ChordFingering is only referenced by chord_changes (chords[]/sequence[]
+  // fingeringId) — caged resolves fingerings live by chordId + shape tag, it
+  // never stores a fingeringId (see ADR-0054).
+  async hasActiveExerciseOrVariationReferencingChordFingering(
+    fingeringId: string,
+  ): Promise<boolean> {
+    const [chordChangesExercises, chordChangesVariations] = await Promise.all([
+      this.prisma.exercise.findMany({
+        where: { type: 'chord_changes', archived: false },
+        select: { payload: true },
+      }),
+      this.prisma.variation.findMany({
+        where: { archived: false, exercise: { type: 'chord_changes' } },
+        select: { payload: true },
+      }),
+    ])
+    return (
+      chordChangesExercises.some((e) =>
+        chordChangesPayloadReferences(e.payload, 'fingeringId', fingeringId),
+      ) ||
+      chordChangesVariations.some((v) =>
+        chordChangesPayloadReferences(v.payload, 'fingeringId', fingeringId),
+      )
+    )
   }
 
   private toEntity(row: PrismaExercise): Exercise {

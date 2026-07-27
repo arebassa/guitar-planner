@@ -358,7 +358,7 @@ registerAttachmentRoutes(app, {
 registerChordRoutes(app, {
   create: new CreateChord(chordRepo),
   update: new UpdateChord(chordRepo),
-  delete: new DeleteChord(chordRepo),
+  delete: new DeleteChord(chordRepo, exerciseRepo),
   getAll: new GetChords(chordRepo),
   getOne: new GetChord(chordRepo),
   getTags: new GetChordTags(chordRepo),
@@ -368,7 +368,7 @@ registerChordFingeringRoutes(app, {
   getAll: new GetChordFingerings(chordFingeringRepo),
   create: new CreateChordFingering(chordFingeringRepo, chordRepo),
   update: new UpdateChordFingering(chordFingeringRepo),
-  delete: new DeleteChordFingering(chordFingeringRepo),
+  delete: new DeleteChordFingering(chordFingeringRepo, exerciseRepo),
 })
 
 registerStrummingPatternRoutes(app, {

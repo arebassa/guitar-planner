@@ -6,6 +6,7 @@ import { registerChordRoutes } from '../infrastructure/entrypoints/routes/chord.
 import { registerChordFingeringRoutes } from '../infrastructure/entrypoints/routes/chord-fingering.routes.js'
 import { DatabaseChordAdapter } from '../infrastructure/adapters/chord/database-chord.adapter.js'
 import { DatabaseChordFingeringAdapter } from '../infrastructure/adapters/chord-fingering/database-chord-fingering.adapter.js'
+import { DatabaseExerciseAdapter } from '../infrastructure/adapters/exercise/database-exercise.adapter.js'
 import { CreateChord } from '../application/usecases/CreateChord.js'
 import { UpdateChord } from '../application/usecases/UpdateChord.js'
 import { DeleteChord } from '../application/usecases/DeleteChord.js'
@@ -63,6 +64,9 @@ describe('Chord routes (integration)', () => {
   })
 
   async function clean() {
+    await p.variation.deleteMany()
+    await p.exercise.deleteMany()
+    await p.category.deleteMany()
     await p.chordFingering.deleteMany()
     await p.chord.deleteMany()
   }
@@ -70,11 +74,12 @@ describe('Chord routes (integration)', () => {
   async function buildApp() {
     const chordRepo = new DatabaseChordAdapter(p)
     const fingeringRepo = new DatabaseChordFingeringAdapter(p)
+    const exerciseRepo = new DatabaseExerciseAdapter(p)
     const app = await createApp()
     registerChordRoutes(app, {
       create: new CreateChord(chordRepo),
       update: new UpdateChord(chordRepo),
-      delete: new DeleteChord(chordRepo),
+      delete: new DeleteChord(chordRepo, exerciseRepo),
       getAll: new GetChords(chordRepo),
       getOne: new GetChord(chordRepo),
       getTags: new GetChordTags(chordRepo),
@@ -83,7 +88,7 @@ describe('Chord routes (integration)', () => {
       getAll: new GetChordFingerings(fingeringRepo),
       create: new CreateChordFingering(fingeringRepo, chordRepo),
       update: new UpdateChordFingering(fingeringRepo),
-      delete: new DeleteChordFingering(fingeringRepo),
+      delete: new DeleteChordFingering(fingeringRepo, exerciseRepo),
     })
     return app
   }
@@ -276,6 +281,81 @@ describe('Chord routes (integration)', () => {
     expect(missing.statusCode).toBe(404)
   })
 
+  it('DELETE /library/chords/:id returns 409 when referenced by a chord_changes Exercise', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+    const category = await p.category.create({ data: { name: 'Acordes', type: 'exercise' } })
+    const exercise = await p.exercise.create({
+      data: {
+        name: 'Uses chord',
+        difficulty: 2,
+        type: 'chord_changes',
+        payload: { version: 1, chords: [{ chordId: chord.id, fingeringId: null }] },
+        categories: { create: { categoryId: category.id } },
+      },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/library/chords/${chord.id}` })
+    expect(res.statusCode).toBe(409)
+
+    const stillThere = await app.inject({ method: 'GET', url: `/library/chords/${chord.id}` })
+    expect(stillThere.statusCode).toBe(200)
+
+    await p.exercise.delete({ where: { id: exercise.id } })
+    await p.category.delete({ where: { id: category.id } })
+  })
+
+  it('DELETE /library/chords/:id returns 409 when referenced by a caged Exercise', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+    const category = await p.category.create({ data: { name: 'Acordes', type: 'exercise' } })
+    const exercise = await p.exercise.create({
+      data: {
+        name: 'Uses chord via CAGED',
+        difficulty: 2,
+        type: 'caged',
+        payload: { version: 1, chordId: chord.id, selectedShapes: ['C'] },
+        categories: { create: { categoryId: category.id } },
+      },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/library/chords/${chord.id}` })
+    expect(res.statusCode).toBe(409)
+
+    await p.exercise.delete({ where: { id: exercise.id } })
+    await p.category.delete({ where: { id: category.id } })
+  })
+
+  it('DELETE /library/chords/:id returns 409 when referenced by a chord_changes Variation', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+    const category = await p.category.create({ data: { name: 'Acordes', type: 'exercise' } })
+    const exercise = await p.exercise.create({
+      data: {
+        name: 'Host exercise',
+        difficulty: 2,
+        type: 'chord_changes',
+        payload: { version: 1, chords: [] },
+        categories: { create: { categoryId: category.id } },
+      },
+    })
+    const variation = await p.variation.create({
+      data: {
+        exerciseId: exercise.id,
+        name: 'Uses chord',
+        state: 'accepted',
+        payload: { version: 1, chords: [{ chordId: chord.id, fingeringId: null }] },
+      },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/library/chords/${chord.id}` })
+    expect(res.statusCode).toBe(409)
+
+    await p.variation.delete({ where: { id: variation.id } })
+    await p.exercise.delete({ where: { id: exercise.id } })
+    await p.category.delete({ where: { id: category.id } })
+  })
+
   it('manages chord fingerings through nested routes', async () => {
     const app = await buildApp()
     const chord = await createChord()
@@ -344,6 +424,77 @@ describe('Chord routes (integration)', () => {
       url: `/library/chords/${chord.id}/fingerings/missing`,
     })
     expect(deleteMissing.statusCode).toBe(404)
+  })
+
+  it('DELETE fingering returns 409 when referenced by a chord_changes Exercise', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+    const create = await app.inject({
+      method: 'POST',
+      url: `/library/chords/${chord.id}/fingerings`,
+      payload: { label: 'Open shape', fingeringData: FINGERING_DATA },
+    })
+    const fingeringId = create.json().id
+
+    const category = await p.category.create({ data: { name: 'Acordes', type: 'exercise' } })
+    const exercise = await p.exercise.create({
+      data: {
+        name: 'Uses fingering',
+        difficulty: 2,
+        type: 'chord_changes',
+        payload: { version: 1, chords: [{ chordId: chord.id, fingeringId }] },
+        categories: { create: { categoryId: category.id } },
+      },
+    })
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/library/chords/${chord.id}/fingerings/${fingeringId}`,
+    })
+    expect(res.statusCode).toBe(409)
+
+    await p.exercise.delete({ where: { id: exercise.id } })
+    await p.category.delete({ where: { id: category.id } })
+  })
+
+  it('DELETE fingering returns 409 when referenced by a chord_changes Variation', async () => {
+    const app = await buildApp()
+    const chord = await createChord()
+    const create = await app.inject({
+      method: 'POST',
+      url: `/library/chords/${chord.id}/fingerings`,
+      payload: { label: 'Open shape', fingeringData: FINGERING_DATA },
+    })
+    const fingeringId = create.json().id
+
+    const category = await p.category.create({ data: { name: 'Acordes', type: 'exercise' } })
+    const exercise = await p.exercise.create({
+      data: {
+        name: 'Host exercise',
+        difficulty: 2,
+        type: 'chord_changes',
+        payload: { version: 1, chords: [] },
+        categories: { create: { categoryId: category.id } },
+      },
+    })
+    const variation = await p.variation.create({
+      data: {
+        exerciseId: exercise.id,
+        name: 'Uses fingering',
+        state: 'accepted',
+        payload: { version: 1, chords: [{ chordId: chord.id, fingeringId }] },
+      },
+    })
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/library/chords/${chord.id}/fingerings/${fingeringId}`,
+    })
+    expect(res.statusCode).toBe(409)
+
+    await p.variation.delete({ where: { id: variation.id } })
+    await p.exercise.delete({ where: { id: exercise.id } })
+    await p.category.delete({ where: { id: category.id } })
   })
 
   it('tags fingerings with a CAGED shape and enforces one-per-letter uniqueness', async () => {
