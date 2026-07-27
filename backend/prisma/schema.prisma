@@ -38,6 +38,7 @@ model Category {
   books     BookCategory[]
   blocks    Block[]
   tips      Tip[]
+  source    String             @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 }
@@ -88,6 +89,7 @@ model Exercise {
   bookReferences        BookReference[]
   blocks                Block[]
 
+  source    String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -150,6 +152,7 @@ model PracticeTemplate {
   blocks                   Block[]
   practices                Practice[]
   defaultInUserSettings    UserSettings[]
+  source                   String         @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt                DateTime       @default(now())
   updatedAt                DateTime       @updatedAt
 }
@@ -279,6 +282,7 @@ model Tip {
   timesShown Int       @default(0)
   lastShown  DateTime?
   active     Boolean   @default(true)
+  source     String    @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 }
@@ -313,6 +317,7 @@ model Chord {
   difficulty Int?
   tags       String[]
   fingerings ChordFingering[]
+  source     String           @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
 }
@@ -324,6 +329,7 @@ model ChordFingering {
   label         String
   fingeringData Json     @db.JsonB
   cagedShape    String? // CagedShapeLetter: 'C' | 'A' | 'G' | 'E' | 'D' (ADR-0054)
+  source        String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -337,6 +343,7 @@ model StrummingPattern {
   generationMode    String // 'fixed' | 'random'
   pattern           Json     @db.JsonB // PatternCell[]
   randomConstraints Json?    @db.JsonB
+  source            String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }
@@ -346,6 +353,7 @@ model ChordProgression {
   name      String
   chords    Json     @db.JsonB // { chordId: string, fingeringId: string | null }[]
   key       String?
+  source    String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -369,6 +377,7 @@ model MetronomePreset {
   variations    Variation[]
   userSettings  UserSettings[]
 
+  source           String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }
@@ -378,6 +387,7 @@ model ScaleType {
   name      String   @unique
   intervals Json     @db.JsonB // array of semitones 0–11, always includes 0, sorted ascending
   scales    Scale[]
+  source    String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -389,6 +399,7 @@ model Scale {
   scaleType     ScaleType        @relation(fields: [scaleTypeId], references: [id])
   fingerings    ScaleFingering[]
   degreesDrills DegreesDrill[]
+  source        String           @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
@@ -404,6 +415,7 @@ model ScaleFingering {
   startFret Int
   fretSpan  Int      @default(5)
   positions Json     @db.JsonB // Array<{ string: 1-6, fret: number, isRoot: boolean, finger?: 1|2|3|4 }>
+  source    String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -419,6 +431,7 @@ model FretboardDrill {
   timer         Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'beat_pulse', bpm: number }
   answerMode    Json     @db.JsonB // { mode: 'pool_only' } | { mode: 'all_chromatic' } | { mode: 'multiple_choice', choiceCount: number }
   onWrongAnswer String // 'auto_advance' | 'manual_advance' | 'block_until_correct'
+  source        String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -432,6 +445,7 @@ model DegreesDrill {
   sequenceLength  Int      @default(8)
   advanceMode     String   @default("bpm") // 'bpm' | 'manual'
   beatsPerChord   Int      @default(4)
+  source          String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt       DateTime @default(now())
 }
 
@@ -444,6 +458,7 @@ model SweepDrill {
   fretTo       Int      @default(12) // 0–22, must be > fretFrom
   timer        Json     @db.JsonB // { mode: 'countdown', seconds: number } | { mode: 'free' }
   noteCount    Int? // null = open session
+  source       String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt    DateTime @default(now())
 }
 
@@ -451,6 +466,7 @@ model SpiderwalkDrill {
   id        String   @id @default(uuid())
   name      String
   steps     Json     @db.JsonB // SpiderwalkStep[] — { finger: 1-4, fret: 0-22, string: 1-6, technique: string } — technique is required, no drill-level default (ADR-0050)
+  source    String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt DateTime @default(now())
 }
 
@@ -487,6 +503,7 @@ model Book {
   coverImagePath String?
   categories     BookCategory[]
   bookReferences BookReference[]
+  source         String          @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 }
@@ -520,6 +537,7 @@ model ChecklistTemplate {
   description String?
   tags        String[]
   items       String[]
+  source      String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
