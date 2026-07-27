@@ -994,56 +994,33 @@ async function backfillSeedExerciseExecutionFields(): Promise<void> {
 }
 
 // ─── Chords ────────────────────────────────────────────────────────────────────
+//
+// Unlike every other library entity (a modest curated sample), the Chord
+// library is Initial Content's one deliberate exception: as complete as the
+// chords-db source allows (ADR-0065, issue #468) — every root × suffix combo
+// it provides (529 at time of writing), not a hand-picked subset.
 
-const COMMON_CHORD_NAMES = [
-  'Am',
-  'Am7',
-  'Am9',
-  'Amaj7',
-  'A',
-  'A7',
-  'A9',
-  'Asus2',
-  'Asus4',
-  'Bm',
-  'Bm7',
-  'Bmaj7',
-  'B',
-  'B7',
-  'Cm',
-  'C',
-  'C7',
-  'C9',
-  'Cmaj7',
-  'Csus2',
-  'Csus4',
-  'Dm',
-  'Dm7',
-  'Dmaj7',
-  'D',
-  'D7',
-  'D9',
-  'Dsus2',
-  'Dsus4',
-  'Em',
-  'Em7',
-  'Emaj7',
-  'E',
-  'E7',
-  'E9',
-  'Fm',
-  'F',
-  'F7',
-  'Fmaj7',
-  'Gm',
-  'Gm7',
-  'G',
-  'G7',
-  'G9',
-  'Gmaj7',
-  'Gsus2',
-  'Gsus4',
-]
+type ChordsDbPosition = {
+  frets: number[]
+  fingers: number[]
+  baseFret: number
+  barres: number[]
+  capo?: boolean
+  midi?: number[]
+}
+
+type ChordsDbEntry = { key: string; suffix: string; positions: ChordsDbPosition[] }
+
+// chords-db suffixes concatenate directly onto the root to form a
+// conventional chord name for every case except the two that don't carry
+// their own suffix text: 'major' (no suffix at all) and 'minor' (just 'm').
+// Verified against the full 529-entry set: zero name collisions, zero slug
+// collisions once run through the same slugification chordDefs uses below.
+function resolveChordName(key: string, suffix: string): string {
+  if (suffix === 'major') return key
+  if (suffix === 'minor') return `${key}m`
+  return `${key}${suffix}`
+}
 
 function parseChordRootAndQuality(name: string): { root: string; quality: string } {
   const i = name.length > 1 && (name[1] === '#' || name[1] === 'b') ? 2 : 1
@@ -1052,8 +1029,13 @@ function parseChordRootAndQuality(name: string): { root: string; quality: string
   return { root, quality: suffix === '' ? 'major' : suffix }
 }
 
+const allChordsDbEntries: ChordsDbEntry[] = Object.values(
+  (chordsDb as { chords: Record<string, ChordsDbEntry[]> }).chords,
+).flat()
+const ALL_CHORD_NAMES = allChordsDbEntries.map((e) => resolveChordName(e.key, e.suffix))
+
 // Use the same slug IDs as the old frontend ChordService for backward compat
-const chordDefs = COMMON_CHORD_NAMES.map((name) => ({
+const chordDefs = ALL_CHORD_NAMES.map((name) => ({
   id: name.toLowerCase().replace(/[^a-z0-9]/g, '_'),
   name,
   ...parseChordRootAndQuality(name),
@@ -2465,35 +2447,9 @@ async function pinChordChangesFingerings(): Promise<void> {
 }
 
 // ─── Chord fingerings from @tombatossals/chords-db ─────────────────────────────
-
-type ChordsDbPosition = {
-  frets: number[]
-  fingers: number[]
-  baseFret: number
-  barres: number[]
-  capo?: boolean
-  midi?: number[]
-}
-
-type ChordsDbEntry = { key: string; suffix: string; positions: ChordsDbPosition[] }
-
-const SUFFIX_MAP: Record<string, string> = {
-  major: '',
-  minor: 'm',
-  '7': '7',
-  m7: 'm7',
-  maj7: 'maj7',
-  '9': '9',
-  m9: 'm9',
-  sus2: 'sus2',
-  sus4: 'sus4',
-}
-
-function resolveChordName(key: string, suffix: string): string {
-  const mapped = SUFFIX_MAP[suffix]
-  if (mapped === undefined) return ''
-  return `${key}${mapped}`
-}
+//
+// ChordsDbPosition/ChordsDbEntry/resolveChordName live near chordDefs above —
+// this section reuses them.
 
 function buildFingeringData(pos: ChordsDbPosition) {
   // chords-db: frets[0]=low E (string 6); we want strings[0]=high e (string 1)
@@ -2663,14 +2619,9 @@ async function seedCagedExercise(): Promise<void> {
 // and don't block a chord from also getting its generic positions — the two
 // are additive, not alternatives (ADR-0054).
 async function seedFingerings(): Promise<void> {
-  const allEntries: ChordsDbEntry[] = Object.values(
-    (chordsDb as { chords: Record<string, ChordsDbEntry[]> }).chords,
-  ).flat()
-
   let created = 0
-  for (const entry of allEntries) {
+  for (const entry of allChordsDbEntries) {
     const chordName = resolveChordName(entry.key, entry.suffix)
-    if (!chordName) continue
     const chord = await prisma.chord.findFirst({ where: { name: chordName } })
     if (!chord) continue
     const existing = await prisma.chordFingering.count({
