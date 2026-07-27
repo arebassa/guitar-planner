@@ -417,6 +417,16 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
               }
             }
           }
+
+          @if (hasMetronome()) {
+            <app-metronome-widget
+              [preset]="metronomePreset!"
+              [bpm]="bpm!"
+              [started]="metronomeRunning"
+              [paused]="paused"
+              [compact]="true"
+            />
+          }
         </div>
       }
     </section>

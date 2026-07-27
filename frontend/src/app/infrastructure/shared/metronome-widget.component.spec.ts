@@ -132,6 +132,33 @@ describe('MetronomeWidgetComponent', () => {
       expect(comp.muted()).toBe(false)
       expect(comp.volume()).toBe(70)
     })
+
+    it('does not start the engine when the widget mounts while not yet started', async () => {
+      const comp = setup()
+      comp.started = false
+      await comp.ngOnInit()
+
+      expect(mockEngine.start).not.toHaveBeenCalled()
+    })
+
+    it('starts the engine when it mounts already started — the compact <-> normal swap on Maximizar destroys and recreates this component mid-exercise, and ngOnChanges ignores firstChange', async () => {
+      const comp = setup()
+      comp.started = true
+      await comp.ngOnInit()
+
+      expect(mockEngine.start).toHaveBeenCalledWith(PRESET, 100)
+      expect(mockEngine.pause).not.toHaveBeenCalled()
+    })
+
+    it('also pauses the freshly-started engine when it mounts already started AND paused', async () => {
+      const comp = setup()
+      comp.started = true
+      comp.paused = true
+      await comp.ngOnInit()
+
+      expect(mockEngine.start).toHaveBeenCalledWith(PRESET, 100)
+      expect(mockEngine.pause).toHaveBeenCalledOnce()
+    })
   })
 
   describe('ngOnChanges — started/paused lifecycle', () => {
