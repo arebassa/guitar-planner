@@ -75,6 +75,15 @@ docker compose run --rm e2e npm test
 # Run a Prisma migration against the DEV database (always inside the container)
 docker compose exec backend npx prisma migrate dev --name <migration-name>
 
+# Seed Initial Content (modest, curated — same command used against Real Use, see below)
+docker compose exec backend npx prisma db seed
+
+# Add Dev Fixtures on top — bulk volume (400 strumming patterns, a month of
+# calendar-filling practices) for validating pagination/listing/calendar
+# features. Dev-only: not wired into `prisma db seed`, so it can't run
+# against Real Use. Run Initial Content first if the DB is fresh (ADR-0065).
+docker compose exec backend npm run seed:dev-fixtures
+
 # Install a dependency
 docker compose exec backend npm install <package>
 docker compose exec frontend npm install <package>

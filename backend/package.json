@@ -14,7 +14,8 @@
     "test:coverage": "node --import ./scripts/load-test-env.mjs scripts/prepare-test-db.mjs && node --import ./scripts/load-test-env.mjs node_modules/.bin/vitest run --coverage",
     "test:watch": "node --import ./scripts/load-test-env.mjs scripts/prepare-test-db.mjs && node --import ./scripts/load-test-env.mjs node_modules/.bin/vitest",
     "db:migrate": "prisma migrate dev",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "seed:dev-fixtures": "tsx prisma/dev-fixtures.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
