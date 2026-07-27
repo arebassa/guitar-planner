@@ -1184,36 +1184,41 @@ function buildStrummingPatterns(ts: TSig, sub: Sub, count: number) {
 
 // ─── Metronome presets (ADR-0064) ──────────────────────────────────────────────
 
-async function seedMetronomePresets(): Promise<void> {
-  const existing = await prisma.metronomePreset.count()
-  if (existing > 0) {
-    console.log('✓ Metronome presets already seeded — skipping')
-    return
-  }
+const metronomePresetDefs = [
+  {
+    name: 'Click básico',
+    mode: 'basic',
+    timeSignature: '4/4',
+    beats: [
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+    ],
+  },
+]
 
-  await prisma.metronomePreset.create({
-    data: {
-      name: 'Click básico',
-      mode: 'basic',
-      timeSignature: '4/4',
-      beats: [
-        { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
-        { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
-        { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
-        { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
-      ],
-    },
-  })
-  console.log('✓ 1 metronome preset — Click básico')
+// Per-item by name — a new preset added to metronomePresetDefs later is
+// created on the next run without touching the ones that already exist.
+async function seedMetronomePresets(): Promise<void> {
+  let created = 0
+  for (const def of metronomePresetDefs) {
+    const existing = await prisma.metronomePreset.findFirst({ where: { name: def.name } })
+    if (existing) continue
+    await prisma.metronomePreset.create({ data: { ...def, source: 'seed' } })
+    created++
+  }
+  console.log(
+    created > 0
+      ? `✓ ${created} metronome preset(s) created`
+      : '✓ Metronome presets already seeded — skipping',
+  )
 }
 
+// Per-item by name (each generated pattern has a deterministic unique name,
+// e.g. "4/4 Corcheas — Patrón 01") — fetches existing names once rather than
+// querying per item, since this can generate up to 400 rows.
 async function seedStrummingPatterns(): Promise<void> {
-  const existing = await prisma.strummingPattern.count()
-  if (existing > 0) {
-    console.log('✓ Strumming patterns already seeded — skipping')
-    return
-  }
-
   const combos: Array<[TSig, Sub]> = [
     ['4/4', 'eighth'],
     ['4/4', 'sixteenth'],
@@ -1225,14 +1230,25 @@ async function seedStrummingPatterns(): Promise<void> {
     ['6/8', 'sixteenth'],
   ]
 
+  const existingNames = new Set(
+    (await prisma.strummingPattern.findMany({ select: { name: true } })).map((p) => p.name),
+  )
+
   let total = 0
   for (const [ts, sub] of combos) {
-    const patterns = buildStrummingPatterns(ts, sub, 50)
-    await prisma.strummingPattern.createMany({ data: patterns })
+    const patterns = buildStrummingPatterns(ts, sub, 50).filter((p) => !existingNames.has(p.name))
+    if (patterns.length === 0) continue
+    await prisma.strummingPattern.createMany({
+      data: patterns.map((p) => ({ ...p, source: 'seed' })),
+    })
     total += patterns.length
     console.log(`  ✓ ${patterns.length} patterns — ${ts} ${sub}`)
   }
-  console.log(`✓ ${total} strumming patterns total`)
+  console.log(
+    total > 0
+      ? `✓ ${total} strumming patterns total`
+      : '✓ Strumming patterns already seeded — skipping',
+  )
 }
 
 // ─── Scales library (Scale + ScaleFingering) ──────────────────────────────────
@@ -1244,26 +1260,10 @@ type ScaleLibraryIds = {
   aPentatonicaFingering1Id: string | null
 }
 
+// Per-scale (root + scaleType) — a scale that already exists is left
+// completely untouched (its id and its first fingering's id are just
+// looked up), only a genuinely missing scale gets created.
 async function seedScalesLibrary(): Promise<ScaleLibraryIds> {
-  const existing = await prisma.scale.count()
-  if (existing > 0) {
-    console.log('✓ Scales library already seeded — skipping')
-    const cMajor = await prisma.scale.findFirst({
-      where: { root: 'C', scaleType: { name: 'Mayor' } },
-      include: { fingerings: { take: 1, orderBy: { order: 'asc' } } },
-    })
-    const aPenta = await prisma.scale.findFirst({
-      where: { root: 'A', scaleType: { name: 'Pentatónica menor' } },
-      include: { fingerings: { take: 1, orderBy: { order: 'asc' } } },
-    })
-    return {
-      cMajorId: cMajor?.id ?? null,
-      aPentatonicaId: aPenta?.id ?? null,
-      cMajorFingering1Id: cMajor?.fingerings[0]?.id ?? null,
-      aPentatonicaFingering1Id: aPenta?.fingerings[0]?.id ?? null,
-    }
-  }
-
   const mayorType = await prisma.scaleType.findFirst({ where: { name: 'Mayor' } })
   const pentatonicaMenorType = await prisma.scaleType.findFirst({
     where: { name: 'Pentatónica menor' },
@@ -1278,73 +1278,103 @@ async function seedScalesLibrary(): Promise<ScaleLibraryIds> {
     }
   }
 
+  let scalesCreated = 0
+
   // C Mayor — posición 1 (posición abierta, trastes 0–3)
   // Notes: C D E F G A B  |  intervals [0,2,4,5,7,9,11]
   // EADGBE tuning: string1=high e, string6=low E
-  const cMajor = await prisma.scale.create({ data: { root: 'C', scaleTypeId: mayorType.id } })
-  const cMajorFingering = await prisma.scaleFingering.create({
-    data: {
-      scaleId: cMajor.id,
-      label: 'Posición 1 (pos. abierta)',
-      order: 1,
-      startFret: 0,
-      fretSpan: 4,
-      positions: [
-        { string: 6, fret: 1, isRoot: false }, // F
-        { string: 6, fret: 3, isRoot: false }, // G
-        { string: 5, fret: 0, isRoot: false }, // A
-        { string: 5, fret: 2, isRoot: false }, // B
-        { string: 5, fret: 3, isRoot: true }, //  C ←root
-        { string: 4, fret: 0, isRoot: false }, // D
-        { string: 4, fret: 2, isRoot: false }, // E
-        { string: 4, fret: 3, isRoot: false }, // F
-        { string: 3, fret: 0, isRoot: false }, // G
-        { string: 3, fret: 2, isRoot: false }, // A
-        { string: 2, fret: 0, isRoot: false }, // B
-        { string: 2, fret: 1, isRoot: true }, //  C ←root
-        { string: 2, fret: 3, isRoot: false }, // D
-        { string: 1, fret: 0, isRoot: false }, // E
-        { string: 1, fret: 1, isRoot: false }, // F
-        { string: 1, fret: 3, isRoot: false }, // G
-      ],
-    },
+  let cMajor = await prisma.scale.findUnique({
+    where: { root_scaleTypeId: { root: 'C', scaleTypeId: mayorType.id } },
+    include: { fingerings: { take: 1, orderBy: { order: 'asc' } } },
   })
+  let cMajorFingeringId = cMajor?.fingerings[0]?.id ?? null
+  if (!cMajor) {
+    const created = await prisma.scale.create({
+      data: { root: 'C', scaleTypeId: mayorType.id, source: 'seed' },
+    })
+    const fingering = await prisma.scaleFingering.create({
+      data: {
+        scaleId: created.id,
+        label: 'Posición 1 (pos. abierta)',
+        order: 1,
+        startFret: 0,
+        fretSpan: 4,
+        source: 'seed',
+        positions: [
+          { string: 6, fret: 1, isRoot: false }, // F
+          { string: 6, fret: 3, isRoot: false }, // G
+          { string: 5, fret: 0, isRoot: false }, // A
+          { string: 5, fret: 2, isRoot: false }, // B
+          { string: 5, fret: 3, isRoot: true }, //  C ←root
+          { string: 4, fret: 0, isRoot: false }, // D
+          { string: 4, fret: 2, isRoot: false }, // E
+          { string: 4, fret: 3, isRoot: false }, // F
+          { string: 3, fret: 0, isRoot: false }, // G
+          { string: 3, fret: 2, isRoot: false }, // A
+          { string: 2, fret: 0, isRoot: false }, // B
+          { string: 2, fret: 1, isRoot: true }, //  C ←root
+          { string: 2, fret: 3, isRoot: false }, // D
+          { string: 1, fret: 0, isRoot: false }, // E
+          { string: 1, fret: 1, isRoot: false }, // F
+          { string: 1, fret: 3, isRoot: false }, // G
+        ],
+      },
+    })
+    cMajor = { ...created, fingerings: [] }
+    cMajorFingeringId = fingering.id
+    scalesCreated++
+  }
 
   // La Pentatónica menor — posición 1 (trastes 5–8)
   // Notes: A C D E G  |  intervals [0,3,5,7,10]
-  const aPenta = await prisma.scale.create({
-    data: { root: 'A', scaleTypeId: pentatonicaMenorType.id },
+  let aPenta = await prisma.scale.findUnique({
+    where: { root_scaleTypeId: { root: 'A', scaleTypeId: pentatonicaMenorType.id } },
+    include: { fingerings: { take: 1, orderBy: { order: 'asc' } } },
   })
-  const aPentaFingering = await prisma.scaleFingering.create({
-    data: {
-      scaleId: aPenta.id,
-      label: 'Posición 1 (trastes 5-8)',
-      order: 1,
-      startFret: 5,
-      fretSpan: 4,
-      positions: [
-        { string: 6, fret: 5, isRoot: true }, //  A ←root
-        { string: 6, fret: 8, isRoot: false }, // C
-        { string: 5, fret: 5, isRoot: false }, // D
-        { string: 5, fret: 7, isRoot: false }, // E
-        { string: 4, fret: 5, isRoot: false }, // G
-        { string: 4, fret: 7, isRoot: true }, //  A ←root
-        { string: 3, fret: 5, isRoot: false }, // C
-        { string: 3, fret: 7, isRoot: false }, // D
-        { string: 2, fret: 5, isRoot: false }, // E
-        { string: 2, fret: 8, isRoot: false }, // G
-        { string: 1, fret: 5, isRoot: true }, //  A ←root
-        { string: 1, fret: 8, isRoot: false }, // C
-      ],
-    },
-  })
+  let aPentaFingeringId = aPenta?.fingerings[0]?.id ?? null
+  if (!aPenta) {
+    const created = await prisma.scale.create({
+      data: { root: 'A', scaleTypeId: pentatonicaMenorType.id, source: 'seed' },
+    })
+    const fingering = await prisma.scaleFingering.create({
+      data: {
+        scaleId: created.id,
+        label: 'Posición 1 (trastes 5-8)',
+        order: 1,
+        startFret: 5,
+        fretSpan: 4,
+        source: 'seed',
+        positions: [
+          { string: 6, fret: 5, isRoot: true }, //  A ←root
+          { string: 6, fret: 8, isRoot: false }, // C
+          { string: 5, fret: 5, isRoot: false }, // D
+          { string: 5, fret: 7, isRoot: false }, // E
+          { string: 4, fret: 5, isRoot: false }, // G
+          { string: 4, fret: 7, isRoot: true }, //  A ←root
+          { string: 3, fret: 5, isRoot: false }, // C
+          { string: 3, fret: 7, isRoot: false }, // D
+          { string: 2, fret: 5, isRoot: false }, // E
+          { string: 2, fret: 8, isRoot: false }, // G
+          { string: 1, fret: 5, isRoot: true }, //  A ←root
+          { string: 1, fret: 8, isRoot: false }, // C
+        ],
+      },
+    })
+    aPenta = { ...created, fingerings: [] }
+    aPentaFingeringId = fingering.id
+    scalesCreated++
+  }
 
-  console.log('✓ 2 scales + 2 scale fingerings')
+  console.log(
+    scalesCreated > 0
+      ? `✓ ${scalesCreated} scale(s) + fingering(s) created`
+      : '✓ Scales library already seeded — skipping',
+  )
   return {
     cMajorId: cMajor.id,
     aPentatonicaId: aPenta.id,
-    cMajorFingering1Id: cMajorFingering.id,
-    aPentatonicaFingering1Id: aPentaFingering.id,
+    cMajorFingering1Id: cMajorFingeringId,
+    aPentatonicaFingering1Id: aPentaFingeringId,
   }
 }
 
@@ -1370,16 +1400,22 @@ const scaleTypeDefs = [
   { name: 'Menor húngara', intervals: [0, 2, 3, 6, 7, 8, 11] },
 ]
 
+// Per-item by name (name has a @unique constraint).
 async function seedScaleTypes(): Promise<void> {
-  const existing = await prisma.scaleType.count()
-  if (existing > 0) {
-    console.log('✓ ScaleTypes already seeded — skipping')
-    return
-  }
+  const existingNames = new Set(
+    (await prisma.scaleType.findMany({ select: { name: true } })).map((t) => t.name),
+  )
+  let created = 0
   for (const def of scaleTypeDefs) {
-    await prisma.scaleType.create({ data: { name: def.name, intervals: def.intervals } })
+    if (existingNames.has(def.name)) continue
+    await prisma.scaleType.create({
+      data: { name: def.name, intervals: def.intervals, source: 'seed' },
+    })
+    created++
   }
-  console.log(`✓ ${scaleTypeDefs.length} scale types`)
+  console.log(
+    created > 0 ? `✓ ${created} scale type(s) created` : '✓ ScaleTypes already seeded — skipping',
+  )
 }
 
 // ─── Checklist templates ───────────────────────────────────────────────────────
@@ -1435,27 +1471,26 @@ const checklistTemplateDefs = [
   },
 ]
 
+// Per-item by name.
 async function seedChecklistTemplates(): Promise<void> {
-  const existing = await prisma.checklistTemplate.count()
-  if (existing > 0) {
+  const existingNames = new Set(
+    (await prisma.checklistTemplate.findMany({ select: { name: true } })).map((t) => t.name),
+  )
+  const missing = checklistTemplateDefs.filter((def) => !existingNames.has(def.name))
+  if (missing.length === 0) {
     console.log('✓ ChecklistTemplates already seeded — skipping')
     return
   }
-  await prisma.checklistTemplate.createMany({ data: checklistTemplateDefs })
-  console.log(`✓ ${checklistTemplateDefs.length} checklist templates`)
+  await prisma.checklistTemplate.createMany({
+    data: missing.map((def) => ({ ...def, source: 'seed' })),
+  })
+  console.log(`✓ ${missing.length} checklist template(s) created`)
 }
 
 // ─── Practice templates ────────────────────────────────────────────────────────
 
+// Per-item by name.
 async function seedPracticeTemplates(): Promise<void> {
-  const existing = await prisma.practiceTemplate.findFirst({
-    where: { name: 'Calentamiento técnico (15 min)' },
-  })
-  if (existing) {
-    console.log('✓ Practice templates already seeded — skipping')
-    return
-  }
-
   const cats = await prisma.category.findMany({
     where: {
       name: {
@@ -1698,7 +1733,12 @@ async function seedPracticeTemplates(): Promise<void> {
     },
   ]
 
+  const existingNames = new Set(
+    (await prisma.practiceTemplate.findMany({ select: { name: true } })).map((t) => t.name),
+  )
+  let created = 0
   for (const t of templateDefs) {
+    if (existingNames.has(t.name)) continue
     await prisma.practiceTemplate.create({
       data: {
         name: t.name,
@@ -1706,6 +1746,7 @@ async function seedPracticeTemplates(): Promise<void> {
         restBetweenExercises: true,
         restDurationSeconds: t.restDurationSeconds,
         longRestEveryNExercises: t.longRestEveryNExercises ?? null,
+        source: 'seed',
         blocks: {
           create: t.blocks.map((b, i) => ({
             categoryId: catId[b.categoryName],
@@ -1717,9 +1758,14 @@ async function seedPracticeTemplates(): Promise<void> {
         },
       },
     })
+    created++
   }
 
-  console.log(`✓ ${templateDefs.length} practice templates`)
+  console.log(
+    created > 0
+      ? `✓ ${created} practice template(s) created`
+      : '✓ Practice templates already seeded — skipping',
+  )
 }
 
 async function ensureOneOfEachTemplateUsesFixedDurations(): Promise<void> {
@@ -1765,7 +1811,7 @@ async function ensureOneOfEachTemplateUsesFixedDurations(): Promise<void> {
 
   const existing = await prisma.practiceTemplate.findFirst({
     where: { name: 'Un ejercicio de cada' },
-    select: { id: true },
+    select: { id: true, blocks: { select: { durationMode: true, exerciseId: true } } },
   })
 
   if (!existing) {
@@ -1775,12 +1821,23 @@ async function ensureOneOfEachTemplateUsesFixedDurations(): Promise<void> {
         totalDurationMinutes: 60,
         restBetweenExercises: true,
         restDurationSeconds: 30,
+        source: 'seed',
         blocks: { create: blockCreates },
       },
     })
     console.log(`✓ template "Un ejercicio de cada" (${pinnedIds.length} fixed pinned blocks)`)
     return
   }
+
+  // Already correct — every block is fixed-duration and pins the same set of
+  // exercises — nothing to repair. Avoids deleting/recreating these rows on
+  // every single seed run once they're already right (ADR-0065).
+  const alreadyFixed =
+    existing.blocks.length === pinnedIds.length &&
+    existing.blocks.every((b) => b.durationMode === 'fixed') &&
+    new Set(existing.blocks.map((b) => b.exerciseId)).size === new Set(pinnedIds).size &&
+    existing.blocks.every((b) => b.exerciseId && pinnedIds.includes(b.exerciseId))
+  if (alreadyFixed) return
 
   await prisma.$transaction([
     prisma.block.deleteMany({ where: { templateId: existing.id } }),
@@ -1817,7 +1874,7 @@ async function main() {
       select: { name: true },
     })
     if (!existing) {
-      await prisma.chord.create({ data: chord })
+      await prisma.chord.create({ data: { ...chord, source: 'seed' } })
     } else {
       const derived = parseChordRootAndQuality(existing.name)
       await prisma.chord.update({ where: { id: chord.id }, data: derived })
@@ -1855,37 +1912,55 @@ async function main() {
   // Practice templates (always idempotent — has own guard; must run after domain data)
   await seedPracticeTemplates()
 
-  // 2–5. Domain data — skip entirely if already seeded
-  const alreadySeeded = await prisma.category.findFirst({ where: { name: 'Técnica' } })
-  if (alreadySeeded) {
-    await backfillSeedExerciseExecutionFields()
-    await seedCagedExercise()
-    // Re-pin now that seedFingerings() (above) may have just backfilled real
-    // fingerings for chords that previously had none (ADR-0056).
-    await pinChordChangesFingerings()
-    await ensureOneOfEachTemplateUsesFixedDurations()
-    console.log('✓ Domain data already seeded — skipping')
-    return
-  }
-
-  // 2. Categories: roots first, then children
+  // 2. Categories: roots first, then children — per item by name, so a
+  // category already present (created by an earlier run, or by the user
+  // under the same name) is left untouched and just contributes its id.
+  const existingCategories = await prisma.category.findMany({ select: { id: true, name: true } })
+  const categoryIdByName = new Map(existingCategories.map((c) => [c.name, c.id]))
   const idByKey: Record<string, string> = {}
+  let categoriesCreated = 0
 
   for (const cat of categoryDefs.filter((c) => !c.parentKey)) {
-    const created = await prisma.category.create({ data: { name: cat.name, type: cat.type } })
-    idByKey[cat.key] = created.id
-  }
-  for (const cat of categoryDefs.filter((c) => !!c.parentKey)) {
+    const existingId = categoryIdByName.get(cat.name)
+    if (existingId) {
+      idByKey[cat.key] = existingId
+      continue
+    }
     const created = await prisma.category.create({
-      data: { name: cat.name, type: cat.type, parentId: idByKey[cat.parentKey!] },
+      data: { name: cat.name, type: cat.type, source: 'seed' },
     })
     idByKey[cat.key] = created.id
+    categoriesCreated++
   }
-  console.log(`✓ ${categoryDefs.length} categories`)
+  for (const cat of categoryDefs.filter((c) => !!c.parentKey)) {
+    const existingId = categoryIdByName.get(cat.name)
+    if (existingId) {
+      idByKey[cat.key] = existingId
+      continue
+    }
+    const created = await prisma.category.create({
+      data: { name: cat.name, type: cat.type, parentId: idByKey[cat.parentKey!], source: 'seed' },
+    })
+    idByKey[cat.key] = created.id
+    categoriesCreated++
+  }
+  console.log(
+    categoriesCreated > 0
+      ? `✓ ${categoriesCreated} categories created`
+      : '✓ Categories already seeded',
+  )
 
-  // 3. FretboardDrill library entities
+  // 3. FretboardDrill library entities — per item by name.
+  const existingDrills = await prisma.fretboardDrill.findMany({ select: { id: true, name: true } })
+  const drillIdByName = new Map(existingDrills.map((d) => [d.name, d.id]))
   const drillIdByKey: Record<string, string> = {}
+  let drillsCreated = 0
   for (const drill of fretboardDrillDefs) {
+    const existingId = drillIdByName.get(drill.name)
+    if (existingId) {
+      drillIdByKey[drill.key] = existingId
+      continue
+    }
     const created = await prisma.fretboardDrill.create({
       data: {
         name: drill.name,
@@ -1897,15 +1972,29 @@ async function main() {
         timer: drill.timer,
         answerMode: drill.answerMode,
         onWrongAnswer: drill.onWrongAnswer,
+        source: 'seed',
       },
     })
     drillIdByKey[drill.key] = created.id
+    drillsCreated++
   }
-  console.log(`✓ ${fretboardDrillDefs.length} fretboard drills`)
+  console.log(
+    drillsCreated > 0
+      ? `✓ ${drillsCreated} fretboard drills created`
+      : '✓ Fretboard drills already seeded',
+  )
 
-  // 3b. SweepDrill library entities
+  // 3b. SweepDrill library entities — per item by name.
+  const existingSweepDrills = await prisma.sweepDrill.findMany({ select: { id: true, name: true } })
+  const sweepDrillIdByName = new Map(existingSweepDrills.map((d) => [d.name, d.id]))
   const sweepDrillIdByKey: Record<string, string> = {}
+  let sweepDrillsCreated = 0
   for (const drill of sweepDrillDefs) {
+    const existingId = sweepDrillIdByName.get(drill.name)
+    if (existingId) {
+      sweepDrillIdByKey[drill.key] = existingId
+      continue
+    }
     const created = await prisma.sweepDrill.create({
       data: {
         name: drill.name,
@@ -1915,44 +2004,80 @@ async function main() {
         fretTo: drill.fretTo,
         timer: drill.timer,
         noteCount: drill.noteCount,
+        source: 'seed',
       },
     })
     sweepDrillIdByKey[drill.key] = created.id
+    sweepDrillsCreated++
   }
-  console.log(`✓ ${sweepDrillDefs.length} sweep drills`)
+  console.log(
+    sweepDrillsCreated > 0
+      ? `✓ ${sweepDrillsCreated} sweep drills created`
+      : '✓ Sweep drills already seeded',
+  )
 
-  // 3c. SpiderwalkDrill library entities
+  // 3c. SpiderwalkDrill library entities — per item by name.
+  const existingSpiderwalkDrills = await prisma.spiderwalkDrill.findMany({
+    select: { id: true, name: true },
+  })
+  const spiderwalkDrillIdByName = new Map(existingSpiderwalkDrills.map((d) => [d.name, d.id]))
   const spiderwalkDrillIdByKey: Record<string, string> = {}
+  let spiderwalkDrillsCreated = 0
   for (const drill of spiderwalkDrillDefs) {
+    const existingId = spiderwalkDrillIdByName.get(drill.name)
+    if (existingId) {
+      spiderwalkDrillIdByKey[drill.key] = existingId
+      continue
+    }
     const created = await prisma.spiderwalkDrill.create({
-      data: { name: drill.name, steps: drill.steps },
+      data: { name: drill.name, steps: drill.steps, source: 'seed' },
     })
     spiderwalkDrillIdByKey[drill.key] = created.id
+    spiderwalkDrillsCreated++
   }
-  console.log(`✓ ${spiderwalkDrillDefs.length} spiderwalk drills`)
+  console.log(
+    spiderwalkDrillsCreated > 0
+      ? `✓ ${spiderwalkDrillsCreated} spiderwalk drills created`
+      : '✓ Spiderwalk drills already seeded',
+  )
 
-  // 3d. DegreesDrill library entity (referenced by degree_changes exercises).
+  // 3d. DegreesDrill library entity (referenced by degree_changes exercises) — per item by name.
+  const degreesDrillName = 'Grados de Do mayor — I IV V'
   let seedDegreesDrillId: string | null = null
   if (scaleIds.cMajorId) {
-    const degreesDrill = await prisma.degreesDrill.create({
-      data: {
-        name: 'Grados de Do mayor — I IV V',
-        scaleId: scaleIds.cMajorId,
-        selectedDegrees: [0, 3, 4],
-        sequenceLength: 8,
-        advanceMode: 'bpm',
-        beatsPerChord: 4,
-      },
+    const existingDegreesDrill = await prisma.degreesDrill.findFirst({
+      where: { name: degreesDrillName },
+      select: { id: true },
     })
-    seedDegreesDrillId = degreesDrill.id
-    console.log('✓ 1 degrees drill')
+    if (existingDegreesDrill) {
+      seedDegreesDrillId = existingDegreesDrill.id
+    } else {
+      const degreesDrill = await prisma.degreesDrill.create({
+        data: {
+          name: degreesDrillName,
+          scaleId: scaleIds.cMajorId,
+          selectedDegrees: [0, 3, 4],
+          sequenceLength: 8,
+          advanceMode: 'bpm',
+          beatsPerChord: 4,
+          source: 'seed',
+        },
+      })
+      seedDegreesDrillId = degreesDrill.id
+      console.log('✓ 1 degrees drill created')
+    }
   }
 
-  // 4. Exercises
+  // 4. Exercises — per item by name.
   // chord_progression exercises reference a StrummingPattern (patterns are
   // seeded above). Without a real ref the renderer/execution show no rhythm.
   const seedStrummingPattern = await prisma.strummingPattern.findFirst()
+  const existingExerciseNames = new Set(
+    (await prisma.exercise.findMany({ select: { name: true } })).map((e) => e.name),
+  )
+  let exercisesCreated = 0
   for (const ex of exerciseDefs) {
+    if (existingExerciseNames.has(ex.name)) continue
     const categoryIds = ex.categoryKeys.map((k) => idByKey[k]).filter(Boolean)
     const exType = ex.type ?? 'free'
     if (exType === 'degree_changes' && !seedDegreesDrillId) continue
@@ -1986,16 +2111,24 @@ async function main() {
         successCriteria,
         type: exType,
         payload,
+        source: 'seed',
         categories: { create: categoryIds.map((categoryId) => ({ categoryId })) },
       },
     })
+    exercisesCreated++
   }
-  console.log(`✓ ${exerciseDefs.length} exercises`)
+  console.log(
+    exercisesCreated > 0 ? `✓ ${exercisesCreated} exercises created` : '✓ Exercises already seeded',
+  )
 
-  // 4b. Scales exercises (need dynamic scale IDs from seedScalesLibrary)
+  // 4b. Scales exercises (need dynamic scale IDs from seedScalesLibrary) — per item by name.
   const scaleCategoryId = idByKey['escala_mayor']
   const pentatonicaCategoryId = idByKey['pentatonica']
-  if (scaleIds.cMajorId && scaleCategoryId) {
+  if (
+    scaleIds.cMajorId &&
+    scaleCategoryId &&
+    !existingExerciseNames.has('Escala Do Mayor — posición 1')
+  ) {
     await prisma.exercise.create({
       data: {
         name: 'Escala Do Mayor — posición 1',
@@ -2021,11 +2154,17 @@ async function main() {
           displayMode: 'note',
           direction: 'ascending',
         },
+        source: 'seed',
         categories: { create: [{ categoryId: scaleCategoryId }] },
       },
     })
+    console.log('✓ 1 scales exercise created (Escala Do Mayor)')
   }
-  if (scaleIds.aPentatonicaId && pentatonicaCategoryId) {
+  if (
+    scaleIds.aPentatonicaId &&
+    pentatonicaCategoryId &&
+    !existingExerciseNames.has('Pentatónica La menor — posición 1')
+  ) {
     await prisma.exercise.create({
       data: {
         name: 'Pentatónica La menor — posición 1',
@@ -2051,14 +2190,20 @@ async function main() {
           displayMode: 'note',
           direction: 'both',
         },
+        source: 'seed',
         categories: { create: [{ categoryId: pentatonicaCategoryId }] },
       },
     })
+    console.log('✓ 1 scales exercise created (Pentatónica La menor)')
   }
-  console.log('✓ 2 scales exercises')
 
   // 4b-bis. Sight reading exercise (needs scale + fingering IDs from seedScalesLibrary).
-  if (scaleIds.cMajorId && scaleIds.cMajorFingering1Id && scaleCategoryId) {
+  if (
+    scaleIds.cMajorId &&
+    scaleIds.cMajorFingering1Id &&
+    scaleCategoryId &&
+    !existingExerciseNames.has('Lectura a primera vista — Do mayor pos. 1')
+  ) {
     await prisma.exercise.create({
       data: {
         name: 'Lectura a primera vista — Do mayor pos. 1',
@@ -2089,15 +2234,16 @@ async function main() {
           noteRanges: [{ name: 'Posición 1', from: 'C4', to: 'B6' }],
           showPreparationScreen: true,
         },
+        source: 'seed',
         categories: { create: [{ categoryId: scaleCategoryId }] },
       },
     })
-    console.log('✓ 1 sight reading exercise')
+    console.log('✓ 1 sight reading exercise created')
   }
 
   // 4b-ter. Repertoire exercise (minimal — completes the set of types).
   const repertoireCategoryId = idByKey['repertorio']
-  if (repertoireCategoryId) {
+  if (repertoireCategoryId && !existingExerciseNames.has('Repertorio — pieza de ejemplo')) {
     await prisma.exercise.create({
       data: {
         name: 'Repertorio — pieza de ejemplo',
@@ -2115,155 +2261,174 @@ async function main() {
         }),
         type: 'repertoire',
         payload: { version: 1 },
+        source: 'seed',
         categories: { create: [{ categoryId: repertoireCategoryId }] },
       },
     })
-    console.log('✓ 1 repertoire exercise')
+    console.log('✓ 1 repertoire exercise created')
   }
 
   // 4b-quater. Caged exercise (needs chord "g" + its 5 tagged CAGED shapes from seedCagedShapes()).
   await seedCagedExercise()
 
-  // 4b-quinquies. Validation template: one PINNED block per exercise type, 1 exercise each.
-  const oneOfEachTypes = [
-    'free',
-    'strumming',
-    'scales',
-    'chord_progression',
-    'chord_changes',
-    'repertoire',
-    'fretboard_notes',
-    'fretboard_sweep',
-    'degree_changes',
-    'sight_reading',
-    'spiderwalk',
-    'caged',
-  ]
-  const pinnedIds: string[] = []
-  for (const t of oneOfEachTypes) {
-    const ex = await prisma.exercise.findFirst({
-      where: { type: t },
-      orderBy: { createdAt: 'asc' },
-    })
-    if (ex) pinnedIds.push(ex.id)
-  }
-  if (pinnedIds.length > 0) {
-    const totalDurationSeconds = 60 * 60
-    const baseBlockDurationSeconds = Math.floor(totalDurationSeconds / pinnedIds.length)
-    const durationRemainderSeconds =
-      totalDurationSeconds - baseBlockDurationSeconds * pinnedIds.length
-    const oneOfEachTemplate = await prisma.practiceTemplate.create({
-      data: {
-        name: 'Un ejercicio de cada',
-        totalDurationMinutes: 60,
-        restBetweenExercises: true,
-        restDurationSeconds: 30,
-        blocks: {
-          create: pinnedIds.map((exerciseId, i) => ({
-            mode: 'pinned',
-            exerciseId,
-            durationMode: 'fixed',
-            durationPercent: null,
-            durationSeconds: baseBlockDurationSeconds + (i < durationRemainderSeconds ? 1 : 0),
-            minExercises: 1,
-            maxExercises: 1,
-            inheritSubcategories: false,
-            order: i + 1,
-          })),
-        },
-      },
-    })
-    console.log(`✓ template "Un ejercicio de cada" (${pinnedIds.length} pinned blocks)`)
-
-    // Build the pinned-block snapshots once (deterministic — identical every day),
-    // mirroring GeneratePractice's pinned path (inclusionReasonKey 'pinned').
-    const blockSnapshots: Array<Record<string, unknown>> = []
-    for (let i = 0; i < pinnedIds.length; i++) {
-      const durationSeconds = baseBlockDurationSeconds + (i < durationRemainderSeconds ? 1 : 0)
-      const ex = await prisma.exercise.findUnique({
-        where: { id: pinnedIds[i] },
-        include: { categories: { include: { category: true } } },
+  // 4b-quinquies. Validation template: one PINNED block per exercise type, 1
+  // exercise each — kept as a single unit gated on the template's own
+  // existence (rather than per-block), matching ensureOneOfEachTemplateUsesFixedDurations()'s
+  // job of fixing it up on every later run without recreating it from
+  // scratch. The daily-calendar Practice rows this also creates are
+  // dev-fixture-scale content (issue #467 moves them out of this script
+  // entirely) — they intentionally aren't part of the source-tracked,
+  // per-item idempotent Initial Content set.
+  const oneOfEachTemplateExists = await prisma.practiceTemplate.findFirst({
+    where: { name: 'Un ejercicio de cada' },
+    select: { id: true },
+  })
+  if (!oneOfEachTemplateExists) {
+    const oneOfEachTypes = [
+      'free',
+      'strumming',
+      'scales',
+      'chord_progression',
+      'chord_changes',
+      'repertoire',
+      'fretboard_notes',
+      'fretboard_sweep',
+      'degree_changes',
+      'sight_reading',
+      'spiderwalk',
+      'caged',
+    ]
+    const pinnedIds: string[] = []
+    for (const t of oneOfEachTypes) {
+      const ex = await prisma.exercise.findFirst({
+        where: { type: t },
+        orderBy: { createdAt: 'asc' },
       })
-      if (!ex) continue
-      let snapshotPayload = ex.payload as Record<string, unknown> | null
-      if (
-        ex.type === 'fretboard_notes' &&
-        snapshotPayload &&
-        typeof snapshotPayload['fretboardDrillId'] === 'string'
-      ) {
-        const drill = await prisma.fretboardDrill.findUnique({
-          where: { id: snapshotPayload['fretboardDrillId'] as string },
-        })
-        if (drill) {
-          snapshotPayload = {
-            version: 1,
-            fretFrom: drill.fretFrom,
-            fretTo: drill.fretTo,
-            strings: drill.strings,
-            allowedNotes: drill.allowedNotes,
-            noteCount: drill.noteCount ?? null,
-            timer: drill.timer,
-            answerMode: drill.answerMode,
-            onWrongAnswer: drill.onWrongAnswer,
-          }
-        }
-      }
-      blockSnapshots.push({
-        exerciseId: ex.id,
-        order: i + 1,
-        snapshotExerciseName: ex.name,
-        snapshotDifficulty: ex.difficulty,
-        snapshotBpm: ex.bpm,
-        snapshotCategoryName: ex.categories[0]?.category.name ?? null,
-        snapshotSuccessCriteria: ex.successCriteria ?? undefined,
-        snapshotExerciseType: ex.type,
-        snapshotPayload: snapshotPayload ?? undefined,
-        durationSeconds,
-      })
+      if (ex) pinnedIds.push(ex.id)
     }
-
-    // One scheduled practice per day of the current month (fills the calendar).
-    const today = new Date()
-    const y = today.getFullYear()
-    const mo = today.getMonth()
-    const daysInMonth = new Date(y, mo + 1, 0).getDate()
-    let dailyCount = 0
-    for (let day = 1; day <= daysInMonth; day++) {
-      await prisma.practice.create({
+    if (pinnedIds.length > 0) {
+      const totalDurationSeconds = 60 * 60
+      const baseBlockDurationSeconds = Math.floor(totalDurationSeconds / pinnedIds.length)
+      const durationRemainderSeconds =
+        totalDurationSeconds - baseBlockDurationSeconds * pinnedIds.length
+      const oneOfEachTemplate = await prisma.practiceTemplate.create({
         data: {
-          templateId: oneOfEachTemplate.id,
-          state: 'pending',
-          type: 'normal',
+          name: 'Un ejercicio de cada',
           totalDurationMinutes: 60,
-          scheduledDate: new Date(Date.UTC(y, mo, day)),
-          plannedExercises: {
-            create: blockSnapshots.map((b) => ({
-              exerciseId: b['exerciseId'] as string,
-              variationId: null,
-              state: 'pending',
-              inclusionReasonKey: 'pinned',
-              order: b['order'] as number,
-              plannedDurationSeconds: b['durationSeconds'] as number,
-              snapshotExerciseName: b['snapshotExerciseName'] as string,
-              snapshotDifficulty: b['snapshotDifficulty'] as number,
-              snapshotBpm: b['snapshotBpm'] as number | null,
-              snapshotCategoryName: b['snapshotCategoryName'] as string | null,
-              snapshotSuccessCriteria: b['snapshotSuccessCriteria'] as object | undefined,
-              snapshotVariationName: null,
-              snapshotVariationBpm: null,
-              snapshotVariationDifficulty: null,
-              snapshotExerciseType: b['snapshotExerciseType'] as string,
-              snapshotPayload: b['snapshotPayload'] as object | undefined,
+          restBetweenExercises: true,
+          restDurationSeconds: 30,
+          source: 'seed',
+          blocks: {
+            create: pinnedIds.map((exerciseId, i) => ({
+              mode: 'pinned',
+              exerciseId,
+              durationMode: 'fixed',
+              durationPercent: null,
+              durationSeconds: baseBlockDurationSeconds + (i < durationRemainderSeconds ? 1 : 0),
+              minExercises: 1,
+              maxExercises: 1,
+              inheritSubcategories: false,
+              order: i + 1,
             })),
           },
         },
       })
-      dailyCount++
+      console.log(`✓ template "Un ejercicio de cada" (${pinnedIds.length} pinned blocks)`)
+
+      // Build the pinned-block snapshots once (deterministic — identical every day),
+      // mirroring GeneratePractice's pinned path (inclusionReasonKey 'pinned').
+      const blockSnapshots: Array<Record<string, unknown>> = []
+      for (let i = 0; i < pinnedIds.length; i++) {
+        const durationSeconds = baseBlockDurationSeconds + (i < durationRemainderSeconds ? 1 : 0)
+        const ex = await prisma.exercise.findUnique({
+          where: { id: pinnedIds[i] },
+          include: { categories: { include: { category: true } } },
+        })
+        if (!ex) continue
+        let snapshotPayload = ex.payload as Record<string, unknown> | null
+        if (
+          ex.type === 'fretboard_notes' &&
+          snapshotPayload &&
+          typeof snapshotPayload['fretboardDrillId'] === 'string'
+        ) {
+          const drill = await prisma.fretboardDrill.findUnique({
+            where: { id: snapshotPayload['fretboardDrillId'] as string },
+          })
+          if (drill) {
+            snapshotPayload = {
+              version: 1,
+              fretFrom: drill.fretFrom,
+              fretTo: drill.fretTo,
+              strings: drill.strings,
+              allowedNotes: drill.allowedNotes,
+              noteCount: drill.noteCount ?? null,
+              timer: drill.timer,
+              answerMode: drill.answerMode,
+              onWrongAnswer: drill.onWrongAnswer,
+            }
+          }
+        }
+        blockSnapshots.push({
+          exerciseId: ex.id,
+          order: i + 1,
+          snapshotExerciseName: ex.name,
+          snapshotDifficulty: ex.difficulty,
+          snapshotBpm: ex.bpm,
+          snapshotCategoryName: ex.categories[0]?.category.name ?? null,
+          snapshotSuccessCriteria: ex.successCriteria ?? undefined,
+          snapshotExerciseType: ex.type,
+          snapshotPayload: snapshotPayload ?? undefined,
+          durationSeconds,
+        })
+      }
+
+      // One scheduled practice per day of the current month (fills the calendar).
+      const today = new Date()
+      const y = today.getFullYear()
+      const mo = today.getMonth()
+      const daysInMonth = new Date(y, mo + 1, 0).getDate()
+      let dailyCount = 0
+      for (let day = 1; day <= daysInMonth; day++) {
+        await prisma.practice.create({
+          data: {
+            templateId: oneOfEachTemplate.id,
+            state: 'pending',
+            type: 'normal',
+            totalDurationMinutes: 60,
+            scheduledDate: new Date(Date.UTC(y, mo, day)),
+            plannedExercises: {
+              create: blockSnapshots.map((b) => ({
+                exerciseId: b['exerciseId'] as string,
+                variationId: null,
+                state: 'pending',
+                inclusionReasonKey: 'pinned',
+                order: b['order'] as number,
+                plannedDurationSeconds: b['durationSeconds'] as number,
+                snapshotExerciseName: b['snapshotExerciseName'] as string,
+                snapshotDifficulty: b['snapshotDifficulty'] as number,
+                snapshotBpm: b['snapshotBpm'] as number | null,
+                snapshotCategoryName: b['snapshotCategoryName'] as string | null,
+                snapshotSuccessCriteria: b['snapshotSuccessCriteria'] as object | undefined,
+                snapshotVariationName: null,
+                snapshotVariationBpm: null,
+                snapshotVariationDifficulty: null,
+                snapshotExerciseType: b['snapshotExerciseType'] as string,
+                snapshotPayload: b['snapshotPayload'] as object | undefined,
+              })),
+            },
+          },
+        })
+        dailyCount++
+      }
+      console.log(`✓ ${dailyCount} daily practices for the current month (Un ejercicio de cada)`)
     }
-    console.log(`✓ ${dailyCount} daily practices for the current month (Un ejercicio de cada)`)
+  } else {
+    // Already exists — just make sure its blocks are in fixed-duration mode
+    // (repairs older instances created before that was the convention).
+    await ensureOneOfEachTemplateUsesFixedDurations()
   }
 
-  // 4c. ChordProgression library (examples for the library)
+  // 4c. ChordProgression library (examples for the library) — per item by name.
   const chordProgressionLibDefs = [
     {
       name: 'I-IV-V-I en Sol mayor',
@@ -2286,66 +2451,85 @@ async function main() {
       ],
     },
   ]
+  const existingChordProgressionNames = new Set(
+    (await prisma.chordProgression.findMany({ select: { name: true } })).map((c) => c.name),
+  )
+  let chordProgressionsCreated = 0
   for (const cp of chordProgressionLibDefs) {
+    if (existingChordProgressionNames.has(cp.name)) continue
     await prisma.chordProgression.create({
-      data: { name: cp.name, key: cp.key, chords: cp.chords },
+      data: { name: cp.name, key: cp.key, chords: cp.chords, source: 'seed' },
     })
+    chordProgressionsCreated++
   }
-  console.log(`✓ ${chordProgressionLibDefs.length} chord progression library entries`)
+  console.log(
+    chordProgressionsCreated > 0
+      ? `✓ ${chordProgressionsCreated} chord progression library entries created`
+      : '✓ Chord progression library already seeded',
+  )
 
-  // 5. Tips
+  // 5. Tips — per item by content (tip text is the natural key, tips have no name field).
+  const existingTipContents = new Set(
+    (await prisma.tip.findMany({ select: { content: true } })).map((t) => t.content),
+  )
+  let tipsCreated = 0
   for (const tip of tipDefs) {
+    if (existingTipContents.has(tip.content)) continue
     await prisma.tip.create({
-      data: { content: tip.content, categoryId: idByKey[tip.categoryKey] },
+      data: { content: tip.content, categoryId: idByKey[tip.categoryKey], source: 'seed' },
     })
+    tipsCreated++
   }
-  console.log(`✓ ${tipDefs.length} tips`)
+  console.log(tipsCreated > 0 ? `✓ ${tipsCreated} tips created` : '✓ Tips already seeded')
 
-  // 5. Practice template
-  await prisma.practiceTemplate.create({
-    data: {
-      name: 'Rutina base (45 min)',
-      totalDurationMinutes: 45,
-      blocks: {
-        create: [
-          {
-            categoryId: idByKey['mano_izquierda'],
-            durationPercent: 30,
-            minExercises: 2,
-            maxExercises: 3,
-            order: 1,
-          },
-          {
-            categoryId: idByKey['mano_derecha'],
-            durationPercent: 30,
-            minExercises: 2,
-            maxExercises: 3,
-            order: 2,
-          },
-          {
-            categoryId: idByKey['escalas'],
-            durationPercent: 20,
-            minExercises: 1,
-            maxExercises: 2,
-            order: 3,
-          },
-          {
-            categoryId: idByKey['tecnica'],
-            durationPercent: 20,
-            minExercises: 1,
-            maxExercises: 2,
-            order: 4,
-          },
-        ],
+  // 5. Practice template — per item by name.
+  if (!(await prisma.practiceTemplate.findFirst({ where: { name: 'Rutina base (45 min)' } }))) {
+    await prisma.practiceTemplate.create({
+      data: {
+        name: 'Rutina base (45 min)',
+        totalDurationMinutes: 45,
+        source: 'seed',
+        blocks: {
+          create: [
+            {
+              categoryId: idByKey['mano_izquierda'],
+              durationPercent: 30,
+              minExercises: 2,
+              maxExercises: 3,
+              order: 1,
+            },
+            {
+              categoryId: idByKey['mano_derecha'],
+              durationPercent: 30,
+              minExercises: 2,
+              maxExercises: 3,
+              order: 2,
+            },
+            {
+              categoryId: idByKey['escalas'],
+              durationPercent: 20,
+              minExercises: 1,
+              maxExercises: 2,
+              order: 3,
+            },
+            {
+              categoryId: idByKey['tecnica'],
+              durationPercent: 20,
+              minExercises: 1,
+              maxExercises: 2,
+              order: 4,
+            },
+          ],
+        },
       },
-    },
-  })
-  console.log('✓ 1 practice template')
+    })
+    console.log('✓ 1 practice template created (Rutina base)')
+  }
 
-  // Curated practice templates (first-run path; subsequent runs use the call before domain block)
+  // Curated practice templates — has its own per-item guard.
   await seedPracticeTemplates()
 
-  // 6. Books
+  // 6. Books — per item by title.
   const bookDefs = [
     {
       title: 'Guitarra Clásica: Técnica y Repertorio',
@@ -2390,14 +2574,23 @@ async function main() {
     },
   ]
 
+  const existingBookTitles = new Set(
+    (await prisma.book.findMany({ select: { title: true } })).map((b) => b.title),
+  )
+  let booksCreated = 0
   for (const book of bookDefs) {
-    await prisma.book.create({ data: book })
+    if (existingBookTitles.has(book.title)) continue
+    await prisma.book.create({ data: { ...book, source: 'seed' } })
+    booksCreated++
   }
-  console.log(`✓ ${bookDefs.length} books`)
+  console.log(booksCreated > 0 ? `✓ ${booksCreated} books created` : '✓ Books already seeded')
 
-  // seedFingerings() already ran earlier (before the alreadySeeded guard, so
-  // it also backfills onto an already-seeded instance). Pinning happens here
-  // because it needs the chord_changes exercises just created above.
+  // Backfills/repair passes — each has its own per-row guard already, safe
+  // to always run regardless of what was created above.
+  await backfillSeedExerciseExecutionFields()
+  // Needs the chord_changes exercises above; seedFingerings() (run earlier,
+  // before any of this) may have just backfilled real fingerings for chords
+  // that previously had none (ADR-0056).
   await pinChordChangesFingerings()
 }
 
@@ -2583,6 +2776,7 @@ async function seedCagedShapes(): Promise<void> {
             ),
             cagedShape: shapeLetter,
             fingeringData: { version: 1, startFret, strings, barre } as object,
+            source: 'seed',
           },
         })
         created++
@@ -2630,6 +2824,7 @@ async function seedCagedExercise(): Promise<void> {
         advanceMode: 'bpm',
         beatsPerShape: 4,
       },
+      source: 'seed',
       categories: { create: [{ categoryId: category.id }] },
     },
   })
@@ -2666,6 +2861,7 @@ async function seedFingerings(): Promise<void> {
           chordId: chord.id,
           label: `Posición ${i + 1}`,
           fingeringData: buildFingeringData(pos) as object,
+          source: 'seed',
         },
       })
       created++
