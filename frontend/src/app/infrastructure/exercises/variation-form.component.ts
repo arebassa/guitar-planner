@@ -54,6 +54,11 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
         grid-template-columns: 1fr 1fr;
         gap: 12px;
       }
+      .row3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+      }
       .form-actions {
         display: flex;
         gap: 8px;
@@ -74,7 +79,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
         <label>{{ 'variation.description' | translate }}</label>
         <app-rich-text-editor [(ngModel)]="description" name="description" height="110px" />
       </div>
-      <div class="row2">
+      <div class="row3">
         <div class="field">
           <label>{{ 'variation.difficulty' | translate }} (1–5)</label>
           <p-inputnumber
@@ -99,6 +104,22 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
             [placeholder]="'variation.inherit' | translate"
           />
         </div>
+        <div class="field">
+          <label for="field-var-metronome-preset">{{
+            'exercise.field.metronome_preset' | translate
+          }}</label>
+          <p-select
+            id="field-var-metronome-preset"
+            [options]="metronomePresets()"
+            [(ngModel)]="metronomePresetId"
+            name="metronomePresetId"
+            optionLabel="name"
+            optionValue="id"
+            [showClear]="true"
+            [placeholder]="'variation.inherit' | translate"
+            styleClass="w-full"
+          />
+        </div>
       </div>
       <div class="row2">
         <div class="field">
@@ -113,22 +134,6 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
       <div class="field">
         <label>{{ 'variation.fingering' | translate }}</label>
         <input pInputText [(ngModel)]="fingering" name="fingering" />
-      </div>
-      <div class="field">
-        <label for="field-var-metronome-preset">{{
-          'exercise.field.metronome_preset' | translate
-        }}</label>
-        <p-select
-          id="field-var-metronome-preset"
-          [options]="metronomePresets()"
-          [(ngModel)]="metronomePresetId"
-          name="metronomePresetId"
-          optionLabel="name"
-          optionValue="id"
-          [showClear]="true"
-          [placeholder]="'variation.inherit' | translate"
-          styleClass="w-full"
-        />
       </div>
       <div class="field">
         <label>{{ 'variation.notes' | translate }}</label>

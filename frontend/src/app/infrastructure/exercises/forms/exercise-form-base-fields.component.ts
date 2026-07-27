@@ -71,14 +71,14 @@ import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
 
       .fields-compact-row {
         display: grid;
-        grid-template-columns: auto auto 1fr;
+        grid-template-columns: auto auto auto 1fr;
         gap: 16px;
         align-items: end;
       }
 
       .fields-advanced-row {
         display: grid;
-        grid-template-columns: 180px auto auto auto auto 220px;
+        grid-template-columns: 180px auto auto auto auto;
         gap: 16px;
         align-items: start;
       }
@@ -132,6 +132,22 @@ import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
           <div class="field">
             <label for="field-bpm">{{ 'exercise.field.bpm' | translate }}</label>
             <app-bpm-input inputId="field-bpm" [formControl]="ctrl('bpm')" />
+          </div>
+
+          <div class="field">
+            <label for="field-metronome-preset">{{
+              'exercise.field.metronome_preset' | translate
+            }}</label>
+            <p-select
+              id="field-metronome-preset"
+              [options]="metronomePresets()"
+              [formControl]="ctrl('metronomePresetId')"
+              optionLabel="name"
+              optionValue="id"
+              [showClear]="true"
+              [placeholder]="'exercise.field.metronome_preset_placeholder' | translate"
+              styleClass="w-full"
+            />
           </div>
 
           <div class="field field--grow">
@@ -238,22 +254,6 @@ import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
                       dateFormat="dd/mm/yy"
                       appendTo="body"
                       [inputStyle]="{ width: '110px' }"
-                    />
-                  </div>
-
-                  <div class="field">
-                    <label for="field-metronome-preset">{{
-                      'exercise.field.metronome_preset' | translate
-                    }}</label>
-                    <p-select
-                      id="field-metronome-preset"
-                      [options]="metronomePresets()"
-                      [formControl]="ctrl('metronomePresetId')"
-                      optionLabel="name"
-                      optionValue="id"
-                      [showClear]="true"
-                      [placeholder]="'exercise.field.metronome_preset_placeholder' | translate"
-                      styleClass="w-full"
                     />
                   </div>
                 </div>

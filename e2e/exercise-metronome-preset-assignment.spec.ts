@@ -8,7 +8,8 @@ import {
 } from './helpers/api'
 
 // Coverage for issue #452 (ADR-0064): assigning a MetronomePreset to an
-// Exercise via the shared ExerciseFormBaseFieldsComponent picker, and
+// Exercise via the shared ExerciseFormBaseFieldsComponent picker (next to
+// BPM, not under "Opciones avanzadas" — see the UI layout follow-up), and
 // overriding it on a Variation via the shared VariationFormComponent —
 // resolvedMetronomePresetId (Variation override, falling back to Exercise)
 // mirrors the existing bpm/resolvedBpm pattern exactly.
@@ -27,7 +28,7 @@ test('assigns a Metronome Preset to an exercise via the form, and a Variation ov
   const presetB = await createMetronomePreset(presetBName)
 
   try {
-    // Assign presetA to a new free exercise via the "Avanzado" picker
+    // Assign presetA to a new free exercise via the picker next to BPM
     await page.goto('/exercises/new/free')
     await page.locator('#field-name').fill(exerciseName)
     // p-rating: 5 star options, clicking the 3rd sets difficulty=3.
@@ -37,9 +38,16 @@ test('assigns a Metronome Preset to an exercise via the form, and a Variation ov
       .locator('li[role="treeitem"]', { hasText: categoryName })
       .locator('.p-tree-node-content')
       .click()
+    // A blind Escape doesn't close this multi-select treeselect's overlay —
+    // it only works once the combobox itself is focused first (verified
+    // directly: aria-expanded flips to "false" and the panel fully detaches
+    // ~300-400ms later). Its overlay covers the top of the page while open,
+    // so closing it deterministically here matters before anything below it
+    // (the metronome preset picker, Guardar) can be reliably clicked.
+    await page.locator('#field-categories [role="combobox"]').focus()
     await page.keyboard.press('Escape')
+    await expect(page.getByRole('tree')).toBeHidden()
 
-    await page.getByText('Opciones avanzadas').click()
     await page.locator('#field-metronome-preset').click()
     await page.getByRole('option', { name: presetAName }).click()
 
