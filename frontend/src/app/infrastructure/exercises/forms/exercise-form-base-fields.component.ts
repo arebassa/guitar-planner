@@ -25,9 +25,11 @@ import { ToggleSwitch } from 'primeng/toggleswitch'
 import { TreeSelect } from 'primeng/treeselect'
 import type { TreeNode } from 'primeng/api'
 import { CategoryService } from '../../../application/category.service'
+import { MetronomePresetService } from '../../../application/metronome-preset.service'
 import { ExerciseAttachmentPanelComponent } from '../exercise-attachment-panel.component'
 import { ExerciseBooksSectionComponent } from '../exercise-books-section.component'
 import type { Exercise } from '../../../domain/exercise'
+import type { MetronomePreset } from '../../../domain/metronome-preset'
 import { SuccessCriterionFieldComponent } from './success-criterion-field.component'
 import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
 import { RichTextEditorComponent } from '../../shared/rich-text-editor.component'
@@ -76,7 +78,7 @@ import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
 
       .fields-advanced-row {
         display: grid;
-        grid-template-columns: 180px auto auto auto auto;
+        grid-template-columns: 180px auto auto auto auto 220px;
         gap: 16px;
         align-items: start;
       }
@@ -238,6 +240,22 @@ import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
                       [inputStyle]="{ width: '110px' }"
                     />
                   </div>
+
+                  <div class="field">
+                    <label for="field-metronome-preset">{{
+                      'exercise.field.metronome_preset' | translate
+                    }}</label>
+                    <p-select
+                      id="field-metronome-preset"
+                      [options]="metronomePresets()"
+                      [formControl]="ctrl('metronomePresetId')"
+                      optionLabel="name"
+                      optionValue="id"
+                      [showClear]="true"
+                      [placeholder]="'exercise.field.metronome_preset_placeholder' | translate"
+                      styleClass="w-full"
+                    />
+                  </div>
                 </div>
 
                 <p-floatlabel>
@@ -276,9 +294,11 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
   @ViewChild('bookRefsPanel') private readonly bookRefsPanel?: ExerciseBooksSectionComponent
 
   private readonly categoryService = inject(CategoryService)
+  private readonly metronomePresetService = inject(MetronomePresetService)
   private readonly t = inject(TranslateService)
   private readonly _exerciseToFill = signal<Exercise | null>(null)
   readonly categoryTreeNodes = signal<TreeNode[]>([])
+  readonly metronomePresets = signal<MetronomePreset[]>([])
 
   readonly today = new Date()
 
@@ -314,6 +334,7 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const cats = await this.categoryService.getAll()
     this.categoryTreeNodes.set(toTreeNodes(cats))
+    this.metronomePresets.set(await this.metronomePresetService.getAll())
   }
 
   ctrl(name: string): FormControl {
@@ -364,5 +385,6 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
     )
     this.ctrl('physicalIntensity').setValue(ex.physicalIntensity ?? 3)
     this.ctrl('isWarmup').setValue(ex.isWarmup ?? false)
+    this.ctrl('metronomePresetId').setValue(ex.metronomePresetId ?? null)
   }
 }

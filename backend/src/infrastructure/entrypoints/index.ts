@@ -382,7 +382,7 @@ registerStrummingPatternRoutes(app, {
 registerMetronomePresetRoutes(app, {
   create: new CreateMetronomePreset(metronomePresetRepo),
   update: new UpdateMetronomePreset(metronomePresetRepo),
-  delete: new DeleteMetronomePreset(metronomePresetRepo),
+  delete: new DeleteMetronomePreset(metronomePresetRepo, exerciseRepo),
   getAll: new GetMetronomePresets(metronomePresetRepo),
   getOne: new GetMetronomePreset(metronomePresetRepo),
 })

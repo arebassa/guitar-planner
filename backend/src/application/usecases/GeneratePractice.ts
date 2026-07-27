@@ -70,6 +70,9 @@ export class GeneratePractice {
             snapshotVariationName: pinned.acceptedVariation?.name ?? null,
             snapshotVariationBpm: pinned.acceptedVariation?.bpm ?? null,
             snapshotVariationDifficulty: pinned.acceptedVariation?.difficulty ?? null,
+            snapshotMetronomePresetId:
+              pinned.acceptedVariation?.metronomePresetId ?? pinned.metronomePresetId,
+            snapshotVariationMetronomePresetId: pinned.acceptedVariation?.metronomePresetId ?? null,
             snapshotPhysicalIntensity: pinned.physicalIntensity,
             snapshotIsWarmup: pinned.isWarmup,
             snapshotExerciseType: pinned.type,
@@ -153,6 +156,9 @@ export class GeneratePractice {
             snapshotVariationName: ex.acceptedVariation?.name ?? null,
             snapshotVariationBpm: ex.acceptedVariation?.bpm ?? null,
             snapshotVariationDifficulty: ex.acceptedVariation?.difficulty ?? null,
+            snapshotMetronomePresetId:
+              ex.acceptedVariation?.metronomePresetId ?? ex.metronomePresetId,
+            snapshotVariationMetronomePresetId: ex.acceptedVariation?.metronomePresetId ?? null,
             snapshotPhysicalIntensity: ex.physicalIntensity,
             snapshotIsWarmup: ex.isWarmup,
             snapshotExerciseType: ex.type,

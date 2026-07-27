@@ -261,7 +261,9 @@
       "favorite_on": "Favorito",
       "favorite_off": "Favorito",
       "physical_intensity": "Intensidad física",
-      "is_warmup": "Calentamiento"
+      "is_warmup": "Calentamiento",
+      "metronome_preset": "Preset de metrónomo",
+      "metronome_preset_placeholder": "Ninguno"
     },
     "priority": {
       "low": "Baja",

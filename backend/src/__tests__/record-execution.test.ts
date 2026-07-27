@@ -25,6 +25,8 @@ function makePe(overrides: Partial<PlannedExercise> = {}): PlannedExercise {
     snapshotVariationDifficulty: null,
     snapshotExerciseType: null,
     snapshotPayload: null,
+    snapshotMetronomePresetId: null,
+    snapshotVariationMetronomePresetId: null,
     execution: null,
     createdAt: new Date(),
     updatedAt: new Date(),

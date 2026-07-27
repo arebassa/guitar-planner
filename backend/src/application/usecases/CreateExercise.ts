@@ -27,6 +27,7 @@ export interface CreateExerciseInput {
   temporaryBlockUntil?: Date | null
   physicalIntensity?: number
   isWarmup?: boolean
+  metronomePresetId?: string | null
   type?: ExerciseType
   payload?: Record<string, unknown>
   url?: string | null
@@ -93,6 +94,7 @@ export class CreateExercise {
       temporaryBlockUntil: input.temporaryBlockUntil,
       physicalIntensity: input.physicalIntensity,
       isWarmup: input.isWarmup,
+      metronomePresetId: input.metronomePresetId,
       type,
       payload: input.payload ?? plugin.defaultPayload(),
       url: input.url,

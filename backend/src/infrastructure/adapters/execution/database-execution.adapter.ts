@@ -216,6 +216,8 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       snapshotVariationDifficulty: number | null
       snapshotExerciseType: string | null
       snapshotPayload: unknown
+      snapshotMetronomePresetId: string | null
+      snapshotVariationMetronomePresetId: string | null
       execution: {
         id: string
         plannedExerciseId: string
@@ -270,6 +272,8 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
           snapshotVariationDifficulty: pe.snapshotVariationDifficulty,
           snapshotExerciseType: pe.snapshotExerciseType ?? null,
           snapshotPayload: (pe.snapshotPayload as Record<string, unknown> | null) ?? null,
+          snapshotMetronomePresetId: pe.snapshotMetronomePresetId,
+          snapshotVariationMetronomePresetId: pe.snapshotVariationMetronomePresetId,
           execution: pe.execution
             ? ({
                 id: pe.execution.id,

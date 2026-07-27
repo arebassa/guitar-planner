@@ -1,4 +1,13 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core'
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  computed,
+  inject,
+  signal,
+} from '@angular/core'
 import { NgComponentOutlet } from '@angular/common'
 import { HttpErrorResponse } from '@angular/common/http'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
@@ -9,12 +18,14 @@ import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { VariationService } from '../../application/variation.service'
+import { MetronomePresetService } from '../../application/metronome-preset.service'
 import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 import { VariationListComponent } from './variation-list.component'
 import { VariationFormComponent } from './variation-form.component'
 import { ExerciseAttachmentPanelComponent } from './exercise-attachment-panel.component'
 import type { Exercise } from '../../domain/exercise'
 import type { Variation, CreateVariationInput, UpdateVariationInput } from '../../domain/variation'
+import type { MetronomePreset } from '../../domain/metronome-preset'
 
 @Component({
   selector: 'app-exercise-detail',
@@ -185,6 +196,13 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
         </div>
       }
 
+      @if (metronomePresetName()) {
+        <div class="prop-row">
+          <span class="prop-label">{{ 'exercise.field.metronome_preset' | translate }}</span>
+          <span class="prop-value">{{ metronomePresetName() }}</span>
+        </div>
+      }
+
       @if (exercise.manualPriority) {
         <div class="prop-row">
           <span class="prop-label">{{ 'exercise.manual_priority' | translate }}</span>
@@ -316,6 +334,7 @@ import type { Variation, CreateVariationInput, UpdateVariationInput } from '../.
 
       <app-variation-list
         [variations]="variations()"
+        [metronomePresets]="metronomePresets()"
         (editRequested)="onEditVariation($event)"
         (archived)="confirmArchive($event)"
         (deleted)="confirmDelete($event)"
@@ -328,6 +347,7 @@ export class ExerciseDetailComponent implements OnInit {
   @Output() closed = new EventEmitter<void>()
 
   private readonly variationSvc = inject(VariationService)
+  private readonly metronomePresetSvc = inject(MetronomePresetService)
   private readonly registry = inject(ExerciseTypeRegistryService)
   private readonly confirmationService = inject(ConfirmationService)
   private readonly messageService = inject(MessageService)
@@ -339,10 +359,16 @@ export class ExerciseDetailComponent implements OnInit {
   showForm = signal(false)
   showArchived = signal(false)
   variationBeingEdited = signal<Variation | null>(null)
+  metronomePresets = signal<MetronomePreset[]>([])
+  metronomePresetName = computed(
+    () =>
+      this.metronomePresets().find((p) => p.id === this.exercise.metronomePresetId)?.name ?? null,
+  )
 
   async ngOnInit(): Promise<void> {
     const plugin = this.registry.resolve(this.exercise.type)
     this.screenComponent.set(plugin?.screenComponent ?? null)
+    this.metronomePresets.set(await this.metronomePresetSvc.getAll())
     await this.loadVariations()
   }
 

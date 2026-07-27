@@ -68,7 +68,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       include: {
         variations: {
           where: { state: 'accepted', archived: false },
-          select: { id: true, name: true, difficulty: true, bpm: true },
+          select: { id: true, name: true, difficulty: true, bpm: true, metronomePresetId: true },
           take: 1,
         },
       },
@@ -86,6 +86,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       temporaryBlockUntil: ex.temporaryBlockUntil,
       physicalIntensity: ex.physicalIntensity,
       isWarmup: ex.isWarmup,
+      metronomePresetId: ex.metronomePresetId,
       acceptedVariation: ex.variations[0] ?? null,
       successCriteria:
         (ex.successCriteria as
@@ -100,7 +101,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       include: {
         variations: {
           where: { state: 'accepted', archived: false },
-          select: { id: true, name: true, difficulty: true, bpm: true },
+          select: { id: true, name: true, difficulty: true, bpm: true, metronomePresetId: true },
           take: 1,
         },
         categories: {
@@ -121,6 +122,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       temporaryBlockUntil: ex.temporaryBlockUntil,
       physicalIntensity: ex.physicalIntensity,
       isWarmup: ex.isWarmup,
+      metronomePresetId: ex.metronomePresetId,
       acceptedVariation: ex.variations[0] ?? null,
       successCriteria:
         (ex.successCriteria as
@@ -221,6 +223,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
               pe.snapshotPayload != null
                 ? (pe.snapshotPayload as unknown as Prisma.InputJsonValue)
                 : Prisma.DbNull,
+            snapshotMetronomePresetId: pe.snapshotMetronomePresetId,
+            snapshotVariationMetronomePresetId: pe.snapshotVariationMetronomePresetId,
           })),
         },
       },
@@ -360,6 +364,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       snapshotVariationDifficulty: number | null
       snapshotExerciseType: string | null
       snapshotPayload: unknown
+      snapshotMetronomePresetId: string | null
+      snapshotVariationMetronomePresetId: string | null
       execution: {
         id: string
         plannedExerciseId: string
@@ -414,6 +420,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           snapshotVariationDifficulty: pe.snapshotVariationDifficulty,
           snapshotExerciseType: pe.snapshotExerciseType ?? null,
           snapshotPayload: (pe.snapshotPayload as Record<string, unknown> | null) ?? null,
+          snapshotMetronomePresetId: pe.snapshotMetronomePresetId,
+          snapshotVariationMetronomePresetId: pe.snapshotVariationMetronomePresetId,
           execution: pe.execution
             ? ({
                 id: pe.execution.id,

@@ -17,6 +17,7 @@ const baseVariation: Variation = {
   notes: null,
   payload: { version: 1 },
   archived: false,
+  metronomePresetId: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 }

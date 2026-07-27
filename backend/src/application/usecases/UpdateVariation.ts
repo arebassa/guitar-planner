@@ -12,6 +12,7 @@ export interface UpdateVariationInput {
   fingering?: string | null
   notes?: string | null
   payload?: Record<string, unknown>
+  metronomePresetId?: string | null
 }
 
 export class UpdateVariation {

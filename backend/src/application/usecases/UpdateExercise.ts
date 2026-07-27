@@ -59,6 +59,7 @@ export class UpdateExercise {
       temporaryBlockUntil: input.temporaryBlockUntil,
       physicalIntensity: input.physicalIntensity,
       isWarmup: input.isWarmup,
+      metronomePresetId: input.metronomePresetId,
       payload: input.payload,
       url: input.url,
       categoryIds: input.categoryIds,

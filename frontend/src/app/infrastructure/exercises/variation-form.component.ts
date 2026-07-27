@@ -1,13 +1,25 @@
-import { Component, EventEmitter, Input, OnInit, Output, ViewChild, inject } from '@angular/core'
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core'
 import { FormsModule, NgForm } from '@angular/forms'
 import { TranslateService, TranslatePipe } from '@ngx-translate/core'
 import { InputText } from 'primeng/inputtext'
 import { InputNumber } from 'primeng/inputnumber'
+import { Select } from 'primeng/select'
 import { Button } from 'primeng/button'
 import { Tooltip } from 'primeng/tooltip'
 import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
+import { MetronomePresetService } from '../../application/metronome-preset.service'
 import type { CreateVariationInput, Variation } from '../../domain/variation'
+import type { MetronomePreset } from '../../domain/metronome-preset'
 
 @Component({
   selector: 'app-variation-form',
@@ -17,6 +29,7 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
     TranslatePipe,
     InputText,
     InputNumber,
+    Select,
     Button,
     Tooltip,
     ValidationSummaryComponent,
@@ -102,6 +115,22 @@ import type { CreateVariationInput, Variation } from '../../domain/variation'
         <input pInputText [(ngModel)]="fingering" name="fingering" />
       </div>
       <div class="field">
+        <label for="field-var-metronome-preset">{{
+          'exercise.field.metronome_preset' | translate
+        }}</label>
+        <p-select
+          id="field-var-metronome-preset"
+          [options]="metronomePresets()"
+          [(ngModel)]="metronomePresetId"
+          name="metronomePresetId"
+          optionLabel="name"
+          optionValue="id"
+          [showClear]="true"
+          [placeholder]="'variation.inherit' | translate"
+          styleClass="w-full"
+        />
+      </div>
+      <div class="field">
         <label>{{ 'variation.notes' | translate }}</label>
         <app-rich-text-editor [(ngModel)]="notes" name="notes" height="110px" />
       </div>
@@ -132,6 +161,8 @@ export class VariationFormComponent implements OnInit {
 
   @ViewChild(NgForm) protected ngForm?: NgForm
   private readonly t = inject(TranslateService)
+  private readonly metronomePresetService = inject(MetronomePresetService)
+  readonly metronomePresets = signal<MetronomePreset[]>([])
 
   get pendingValidations(): ValidationItem[] {
     const shouldShow = (this.ngForm?.dirty ?? false) || !!this.variationToEdit
@@ -155,8 +186,10 @@ export class VariationFormComponent implements OnInit {
   pattern = ''
   fingering = ''
   notes = ''
+  metronomePresetId: string | null = null
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    this.metronomePresets.set(await this.metronomePresetService.getAll())
     if (this.variationToEdit) {
       const v = this.variationToEdit
       this.name = v.name
@@ -167,6 +200,7 @@ export class VariationFormComponent implements OnInit {
       this.pattern = v.pattern ?? ''
       this.fingering = v.fingering ?? ''
       this.notes = v.notes ?? ''
+      this.metronomePresetId = v.metronomePresetId
     }
   }
 
@@ -181,6 +215,7 @@ export class VariationFormComponent implements OnInit {
       pattern: this.pattern || null,
       fingering: this.fingering || null,
       notes: this.editorValue(this.notes),
+      metronomePresetId: this.metronomePresetId,
     })
     if (!this.variationToEdit) this.reset()
   }
@@ -199,5 +234,6 @@ export class VariationFormComponent implements OnInit {
     this.pattern = ''
     this.fingering = ''
     this.notes = ''
+    this.metronomePresetId = null
   }
 }

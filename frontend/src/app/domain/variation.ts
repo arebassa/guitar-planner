@@ -14,8 +14,10 @@ export interface Variation {
   notes: string | null
   payload: Record<string, unknown>
   archived: boolean
+  metronomePresetId: string | null
   resolvedDifficulty: number
   resolvedBpm: number | null
+  resolvedMetronomePresetId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -30,6 +32,7 @@ export interface CreateVariationInput {
   fingering?: string | null
   notes?: string | null
   payload?: Record<string, unknown>
+  metronomePresetId?: string | null
 }
 
 export interface UpdateVariationInput extends Partial<CreateVariationInput> {}
