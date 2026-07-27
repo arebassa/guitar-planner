@@ -10,6 +10,7 @@ import {
   transposeCagedShape,
   type CagedStringState,
 } from './caged-shapes.js'
+import { STRUMMING_COMBOS, buildStrummingPatterns } from './strumming-pattern-generator.js'
 
 const require = createRequire(import.meta.url)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -1097,91 +1098,6 @@ const tipDefs: TipDef[] = [
 
 // ─── Main ──────────────────────────────────────────────────────────────────────
 
-// ─── Strumming pattern generator ───────────────────────────────────────────────
-
-type TSig = '4/4' | '3/4' | '2/4' | '6/8'
-type Sub = 'eighth' | 'sixteenth'
-
-const POS_COUNT: Record<string, number> = {
-  '4/4:eighth': 8,
-  '4/4:sixteenth': 16,
-  '3/4:eighth': 6,
-  '3/4:sixteenth': 12,
-  '2/4:eighth': 4,
-  '2/4:sixteenth': 8,
-  '6/8:eighth': 6,
-  '6/8:sixteenth': 12,
-}
-
-// Positions that fall on metric downbeats (tend to have down strokes)
-const DOWNBEATS: Record<string, Set<number>> = {
-  '4/4:eighth': new Set([0, 2, 4, 6]),
-  '4/4:sixteenth': new Set([0, 4, 8, 12]),
-  '3/4:eighth': new Set([0, 2, 4]),
-  '3/4:sixteenth': new Set([0, 4, 8]),
-  '2/4:eighth': new Set([0, 2]),
-  '2/4:sixteenth': new Set([0, 4]),
-  '6/8:eighth': new Set([0, 3]),
-  '6/8:sixteenth': new Set([0, 6]),
-}
-
-// Deterministic LCG — produces the same sequence for the same seed
-function makeLcg(seed: number) {
-  let s = seed >>> 0
-  return () => {
-    s = Math.imul(s, 1664525) + 1013904223
-    return (s >>> 0) / 0xffffffff
-  }
-}
-
-function buildStrummingPatterns(ts: TSig, sub: Sub, count: number) {
-  const key = `${ts}:${sub}`
-  const posCount = POS_COUNT[key]
-  const downbeats = DOWNBEATS[key]
-  const subLabel = sub === 'eighth' ? 'Corcheas' : 'Semicorcheas'
-
-  return Array.from({ length: count }, (_, idx) => {
-    // Unique deterministic seed per combination + index
-    const rng = makeLcg(idx * 997 + ts.charCodeAt(0) * 31 + (sub === 'eighth' ? 0 : 1999))
-
-    const pattern: { beat: number; stroke: string }[] = []
-
-    // Beat 0 always present; use accent on every 10th pattern for variety
-    pattern.push({ beat: 0, stroke: idx % 10 === 0 ? 'accent_down' : 'down' })
-
-    for (let pos = 1; pos < posCount; pos++) {
-      const isDown = downbeats.has(pos)
-      // Downbeats appear more often than offbeats
-      if (rng() < (isDown ? 0.55 : 0.38)) {
-        const r = rng()
-        let stroke: string
-        if (isDown) {
-          stroke = r < 0.08 ? 'accent_down' : r < 0.14 ? 'muted' : 'down'
-        } else {
-          stroke = r < 0.08 ? 'accent_up' : r < 0.18 ? 'muted' : 'up'
-        }
-        pattern.push({ beat: pos, stroke })
-      }
-    }
-
-    // Guarantee at least 2 active cells so the pattern isn't trivial
-    if (pattern.length < 2) {
-      const fallback = [...downbeats].find((p) => p !== 0) ?? 2
-      pattern.push({ beat: fallback, stroke: 'down' })
-    }
-
-    return {
-      name: `${ts} ${subLabel} — Patrón ${String(idx + 1).padStart(2, '0')}`,
-      timeSignature: ts,
-      subdivision: sub,
-      bars: 1,
-      generationMode: 'fixed',
-      pattern,
-      randomConstraints: null,
-    }
-  })
-}
-
 // ─── Metronome presets (ADR-0064) ──────────────────────────────────────────────
 
 const metronomePresetDefs = [
@@ -1218,35 +1134,28 @@ async function seedMetronomePresets(): Promise<void> {
 // Per-item by name (each generated pattern has a deterministic unique name,
 // e.g. "4/4 Corcheas — Patrón 01") — fetches existing names once rather than
 // querying per item, since this can generate up to 400 rows.
+// Initial Content keeps only a small representative sample (1 per
+// time-signature/subdivision combo — the same first, deterministic pattern
+// dev-fixtures.ts's fuller set would also generate) so the library page
+// isn't empty on a fresh install. The full 400-pattern combinatorial set is
+// Dev Fixtures (ADR-0065) — see dev-fixtures.ts.
 async function seedStrummingPatterns(): Promise<void> {
-  const combos: Array<[TSig, Sub]> = [
-    ['4/4', 'eighth'],
-    ['4/4', 'sixteenth'],
-    ['3/4', 'eighth'],
-    ['3/4', 'sixteenth'],
-    ['2/4', 'eighth'],
-    ['2/4', 'sixteenth'],
-    ['6/8', 'eighth'],
-    ['6/8', 'sixteenth'],
-  ]
-
   const existingNames = new Set(
     (await prisma.strummingPattern.findMany({ select: { name: true } })).map((p) => p.name),
   )
 
   let total = 0
-  for (const [ts, sub] of combos) {
-    const patterns = buildStrummingPatterns(ts, sub, 50).filter((p) => !existingNames.has(p.name))
+  for (const [ts, sub] of STRUMMING_COMBOS) {
+    const patterns = buildStrummingPatterns(ts, sub, 1).filter((p) => !existingNames.has(p.name))
     if (patterns.length === 0) continue
     await prisma.strummingPattern.createMany({
       data: patterns.map((p) => ({ ...p, source: 'seed' })),
     })
     total += patterns.length
-    console.log(`  ✓ ${patterns.length} patterns — ${ts} ${sub}`)
   }
   console.log(
     total > 0
-      ? `✓ ${total} strumming patterns total`
+      ? `✓ ${total} strumming patterns created (representative sample)`
       : '✓ Strumming patterns already seeded — skipping',
   )
 }
@@ -2275,10 +2184,11 @@ async function main() {
   // exercise each — kept as a single unit gated on the template's own
   // existence (rather than per-block), matching ensureOneOfEachTemplateUsesFixedDurations()'s
   // job of fixing it up on every later run without recreating it from
-  // scratch. The daily-calendar Practice rows this also creates are
-  // dev-fixture-scale content (issue #467 moves them out of this script
-  // entirely) — they intentionally aren't part of the source-tracked,
-  // per-item idempotent Initial Content set.
+  // scratch. This is Initial Content — the template itself is small and
+  // curated. The calendar-filling daily Practice rows built from it are
+  // dev-fixture-scale content and live in dev-fixtures.ts instead (ADR-0065,
+  // issue #467) — they intentionally aren't part of this source-tracked,
+  // per-item idempotent set, and must never run against Real Use.
   const oneOfEachTemplateExists = await prisma.practiceTemplate.findFirst({
     where: { name: 'Un ejercicio de cada' },
     select: { id: true },
@@ -2311,7 +2221,7 @@ async function main() {
       const baseBlockDurationSeconds = Math.floor(totalDurationSeconds / pinnedIds.length)
       const durationRemainderSeconds =
         totalDurationSeconds - baseBlockDurationSeconds * pinnedIds.length
-      const oneOfEachTemplate = await prisma.practiceTemplate.create({
+      await prisma.practiceTemplate.create({
         data: {
           name: 'Un ejercicio de cada',
           totalDurationMinutes: 60,
@@ -2334,93 +2244,6 @@ async function main() {
         },
       })
       console.log(`✓ template "Un ejercicio de cada" (${pinnedIds.length} pinned blocks)`)
-
-      // Build the pinned-block snapshots once (deterministic — identical every day),
-      // mirroring GeneratePractice's pinned path (inclusionReasonKey 'pinned').
-      const blockSnapshots: Array<Record<string, unknown>> = []
-      for (let i = 0; i < pinnedIds.length; i++) {
-        const durationSeconds = baseBlockDurationSeconds + (i < durationRemainderSeconds ? 1 : 0)
-        const ex = await prisma.exercise.findUnique({
-          where: { id: pinnedIds[i] },
-          include: { categories: { include: { category: true } } },
-        })
-        if (!ex) continue
-        let snapshotPayload = ex.payload as Record<string, unknown> | null
-        if (
-          ex.type === 'fretboard_notes' &&
-          snapshotPayload &&
-          typeof snapshotPayload['fretboardDrillId'] === 'string'
-        ) {
-          const drill = await prisma.fretboardDrill.findUnique({
-            where: { id: snapshotPayload['fretboardDrillId'] as string },
-          })
-          if (drill) {
-            snapshotPayload = {
-              version: 1,
-              fretFrom: drill.fretFrom,
-              fretTo: drill.fretTo,
-              strings: drill.strings,
-              allowedNotes: drill.allowedNotes,
-              noteCount: drill.noteCount ?? null,
-              timer: drill.timer,
-              answerMode: drill.answerMode,
-              onWrongAnswer: drill.onWrongAnswer,
-            }
-          }
-        }
-        blockSnapshots.push({
-          exerciseId: ex.id,
-          order: i + 1,
-          snapshotExerciseName: ex.name,
-          snapshotDifficulty: ex.difficulty,
-          snapshotBpm: ex.bpm,
-          snapshotCategoryName: ex.categories[0]?.category.name ?? null,
-          snapshotSuccessCriteria: ex.successCriteria ?? undefined,
-          snapshotExerciseType: ex.type,
-          snapshotPayload: snapshotPayload ?? undefined,
-          durationSeconds,
-        })
-      }
-
-      // One scheduled practice per day of the current month (fills the calendar).
-      const today = new Date()
-      const y = today.getFullYear()
-      const mo = today.getMonth()
-      const daysInMonth = new Date(y, mo + 1, 0).getDate()
-      let dailyCount = 0
-      for (let day = 1; day <= daysInMonth; day++) {
-        await prisma.practice.create({
-          data: {
-            templateId: oneOfEachTemplate.id,
-            state: 'pending',
-            type: 'normal',
-            totalDurationMinutes: 60,
-            scheduledDate: new Date(Date.UTC(y, mo, day)),
-            plannedExercises: {
-              create: blockSnapshots.map((b) => ({
-                exerciseId: b['exerciseId'] as string,
-                variationId: null,
-                state: 'pending',
-                inclusionReasonKey: 'pinned',
-                order: b['order'] as number,
-                plannedDurationSeconds: b['durationSeconds'] as number,
-                snapshotExerciseName: b['snapshotExerciseName'] as string,
-                snapshotDifficulty: b['snapshotDifficulty'] as number,
-                snapshotBpm: b['snapshotBpm'] as number | null,
-                snapshotCategoryName: b['snapshotCategoryName'] as string | null,
-                snapshotSuccessCriteria: b['snapshotSuccessCriteria'] as object | undefined,
-                snapshotVariationName: null,
-                snapshotVariationBpm: null,
-                snapshotVariationDifficulty: null,
-                snapshotExerciseType: b['snapshotExerciseType'] as string,
-                snapshotPayload: b['snapshotPayload'] as object | undefined,
-              })),
-            },
-          },
-        })
-        dailyCount++
-      }
-      console.log(`✓ ${dailyCount} daily practices for the current month (Un ejercicio de cada)`)
     }
   } else {
     // Already exists — just make sure its blocks are in fixed-duration mode
