@@ -28,4 +28,12 @@ export class UserSettingsService {
   ): Promise<UserSettings> {
     return firstValueFrom(this.http.patch<UserSettings>('/settings', { guitarProDisplay }))
   }
+
+  updateMetronomeSettings(data: {
+    defaultMetronomePresetId: string | null
+    metronomeVolume: number
+    metronomeMuted: boolean
+  }): Promise<UserSettings> {
+    return firstValueFrom(this.http.patch<UserSettings>('/settings', data))
+  }
 }
