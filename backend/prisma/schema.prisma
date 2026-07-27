@@ -18,6 +18,10 @@ model UserSettings {
   defaultOptimalTemplate    PracticeTemplate? @relation(fields: [defaultOptimalTemplateId], references: [id], onDelete: SetNull)
   keybindings               Json?
   guitarProDisplay          Json?
+  defaultMetronomePresetId  String?
+  defaultMetronomePreset    MetronomePreset?  @relation(fields: [defaultMetronomePresetId], references: [id], onDelete: SetNull)
+  metronomeVolume           Int               @default(70)
+  metronomeMuted            Boolean           @default(false)
   createdAt                 DateTime          @default(now())
   updatedAt                 DateTime          @updatedAt
 }
@@ -361,8 +365,9 @@ model MetronomePreset {
   rampInterval     Int?
   rampIncrementBpm Int?
 
-  exercises  Exercise[]
-  variations Variation[]
+  exercises     Exercise[]
+  variations    Variation[]
+  userSettings  UserSettings[]
 
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt

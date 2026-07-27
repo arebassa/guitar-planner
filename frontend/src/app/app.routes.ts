@@ -45,6 +45,7 @@ import { ChecklistTemplateFormPageComponent } from './infrastructure/library/che
 import { SettingsPageComponent } from './infrastructure/settings/settings-page.component'
 import { MetronomePresetsPageComponent } from './infrastructure/metronome/metronome-presets-page.component'
 import { MetronomePresetFormPageComponent } from './infrastructure/metronome/metronome-preset-form-page.component'
+import { MetronomeSettingsPageComponent } from './infrastructure/metronome/metronome-settings-page.component'
 
 export const routes: Routes = [
   {
@@ -278,6 +279,7 @@ export const routes: Routes = [
               { path: ':id/edit', component: MetronomePresetFormPageComponent },
             ],
           },
+          { path: 'settings', component: MetronomeSettingsPageComponent },
         ],
       },
     ],

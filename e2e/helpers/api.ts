@@ -243,6 +243,9 @@ export interface GuitarProDisplayPreferences {
 
 export interface TestSettings {
   guitarProDisplay: GuitarProDisplayPreferences | null
+  defaultMetronomePresetId: string | null
+  metronomeVolume: number
+  metronomeMuted: boolean
 }
 
 export async function getSettings(): Promise<TestSettings> {
@@ -256,6 +259,14 @@ export async function updateGuitarProDisplay(
     method: 'PATCH',
     body: { guitarProDisplay: partial },
   })
+}
+
+export async function updateMetronomeSettings(data: {
+  defaultMetronomePresetId: string | null
+  metronomeVolume: number
+  metronomeMuted: boolean
+}): Promise<TestSettings> {
+  return api<TestSettings>('/settings', { method: 'PATCH', body: data })
 }
 
 export interface PracticeFixture {

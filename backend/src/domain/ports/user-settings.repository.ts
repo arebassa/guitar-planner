@@ -7,6 +7,9 @@ import type {
 export interface UpdateSettingsData {
   keybindings?: Partial<ExecutionKeybindings>
   guitarProDisplay?: Partial<GuitarProDisplayPreferences>
+  defaultMetronomePresetId?: string | null
+  metronomeVolume?: number
+  metronomeMuted?: boolean
 }
 
 export interface UserSettingsRepository {

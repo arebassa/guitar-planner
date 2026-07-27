@@ -67,6 +67,9 @@ export interface UserSettings {
   defaultOptimalTemplateId: string | null
   keybindings: ExecutionKeybindings | null
   guitarProDisplay: GuitarProDisplayPreferences | null
+  defaultMetronomePresetId: string | null
+  metronomeVolume: number
+  metronomeMuted: boolean
   createdAt: Date
   updatedAt: Date
 }

@@ -137,4 +137,94 @@ describe('Settings routes (integration)', () => {
     expect(res.json().guitarProDisplay.showChordDiagrams).toBe(false)
     expect(res.json().keybindings.skip).toBe('x')
   })
+
+  describe('Metronome settings (issue #453, ADR-0064)', () => {
+    it('GET /settings creates default settings with metronomeVolume 70 and metronomeMuted false', async () => {
+      const app = await buildApp()
+      const res = await app.inject({ method: 'GET', url: '/settings' })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().metronomeVolume).toBe(70)
+      expect(res.json().metronomeMuted).toBe(false)
+    })
+
+    it('GET /settings seeds defaultMetronomePresetId from the "Click básico" preset when one exists', async () => {
+      const preset = await p.metronomePreset.create({
+        data: {
+          name: 'Click básico',
+          mode: 'basic',
+          timeSignature: '4/4',
+          beats: [{ subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] }],
+        },
+      })
+      try {
+        await p.userSettings.deleteMany()
+        const app = await buildApp()
+        const res = await app.inject({ method: 'GET', url: '/settings' })
+        expect(res.statusCode).toBe(200)
+        expect(res.json().defaultMetronomePresetId).toBe(preset.id)
+      } finally {
+        await p.userSettings.deleteMany()
+        await p.metronomePreset.delete({ where: { id: preset.id } })
+      }
+    })
+
+    it('PATCH /settings sets defaultMetronomePresetId, metronomeVolume and metronomeMuted together', async () => {
+      const preset = await p.metronomePreset.create({
+        data: {
+          name: 'E2E metronome settings preset',
+          mode: 'basic',
+          timeSignature: '4/4',
+          beats: [{ subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] }],
+        },
+      })
+      try {
+        const app = await buildApp()
+        const res = await app.inject({
+          method: 'PATCH',
+          url: '/settings',
+          payload: {
+            defaultMetronomePresetId: preset.id,
+            metronomeVolume: 35,
+            metronomeMuted: true,
+          },
+        })
+        expect(res.statusCode).toBe(200)
+        expect(res.json().defaultMetronomePresetId).toBe(preset.id)
+        expect(res.json().metronomeVolume).toBe(35)
+        expect(res.json().metronomeMuted).toBe(true)
+      } finally {
+        await p.userSettings.updateMany({ data: { defaultMetronomePresetId: null } })
+        await p.metronomePreset.delete({ where: { id: preset.id } })
+      }
+    })
+
+    it('PATCH /settings can set defaultMetronomePresetId back to null', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/settings',
+        payload: { defaultMetronomePresetId: null, metronomeVolume: 50, metronomeMuted: false },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().defaultMetronomePresetId).toBeNull()
+    })
+
+    it('PATCH /settings updating keybindings does not affect the metronome fields', async () => {
+      const app = await buildApp()
+      await app.inject({
+        method: 'PATCH',
+        url: '/settings',
+        payload: { metronomeVolume: 42, metronomeMuted: true },
+      })
+
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/settings',
+        payload: { keybindings: { skip: 'y' } },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().metronomeVolume).toBe(42)
+      expect(res.json().metronomeMuted).toBe(true)
+    })
+  })
 })
