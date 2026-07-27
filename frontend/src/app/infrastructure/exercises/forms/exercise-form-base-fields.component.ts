@@ -34,6 +34,7 @@ import { SuccessCriterionFieldComponent } from './success-criterion-field.compon
 import { findNodesByIds, toTreeNodes } from './exercise-form-base.utils'
 import { RichTextEditorComponent } from '../../shared/rich-text-editor.component'
 import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
+import { TreeSelectReliableCloseDirective } from '../../shared/tree-select-reliable-close.directive'
 
 @Component({
   selector: 'app-exercise-form-base-fields',
@@ -46,6 +47,7 @@ import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
     InputText,
     Rating,
     TreeSelect,
+    TreeSelectReliableCloseDirective,
     InputNumber,
     BpmInputComponent,
     Accordion,
@@ -153,6 +155,7 @@ import { isToggleSwitchTarget } from '../../shared/toggle-switch.util'
           <div class="field field--grow">
             <label for="field-categories">{{ 'exercise.field.categories' | translate }}</label>
             <p-treeselect
+              appTreeSelectReliableClose
               id="field-categories"
               [options]="categoryTreeNodes()"
               [formControl]="ctrl('categoryIds')"

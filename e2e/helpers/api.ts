@@ -26,10 +26,13 @@ export interface TestCategory {
   type: string
 }
 
-export async function createCategory(name: string): Promise<TestCategory> {
+export async function createCategory(
+  name: string,
+  parentId: string | null = null,
+): Promise<TestCategory> {
   return api<TestCategory>('/categories', {
     method: 'POST',
-    body: { name, type: 'exercise', parentId: null },
+    body: { name, type: 'exercise', parentId },
   })
 }
 

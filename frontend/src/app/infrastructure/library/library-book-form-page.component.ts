@@ -14,6 +14,7 @@ import { BookService } from '../../application/book.service'
 import { CategoryService } from '../../application/category.service'
 import { toTreeNodes, findNodesByIds } from '../exercises/forms/exercise-form-base.utils'
 import type { Book } from '../../domain/book'
+import { TreeSelectReliableCloseDirective } from '../shared/tree-select-reliable-close.directive'
 
 @Component({
   selector: 'app-library-book-form-page',
@@ -27,6 +28,7 @@ import type { Book } from '../../domain/book'
     Textarea,
     InputNumber,
     TreeSelect,
+    TreeSelectReliableCloseDirective,
   ],
   providers: [MessageService],
   styles: [
@@ -239,6 +241,7 @@ import type { Book } from '../../domain/book'
       <div class="field">
         <label for="book-categories">{{ 'library.book.field.categories' | translate }}</label>
         <p-treeselect
+          appTreeSelectReliableClose
           inputId="book-categories"
           [(ngModel)]="selectedCategoryNodes"
           [options]="categoryTreeNodes()"
