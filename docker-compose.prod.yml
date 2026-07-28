@@ -44,8 +44,12 @@ services:
   seed:
     image: guitar-planner-migrate:latest
     env_file: .env.production
+    environment:
+      UPLOADS_ROOT: /app/uploads
     working_dir: /app/backend
     command: ['npx', 'prisma', 'db', 'seed']
+    volumes:
+      - uploads_data:/app/uploads
     depends_on:
       db:
         condition: service_healthy
