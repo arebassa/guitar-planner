@@ -1796,6 +1796,107 @@ async function ensureOneOfEachTemplateUsesFixedDurations(): Promise<void> {
   console.log(`✓ template "Un ejercicio de cada" updated to fixed block durations`)
 }
 
+// Walks up an Exercise's tagged Categories' parent chain looking for
+// rootCategoryName — true whether the exercise is tagged directly on the
+// root or on a descendant subcategory (issue #470's "directly or via
+// subcategory" requirement).
+async function exerciseBelongsToRootCategory(
+  exerciseId: string,
+  rootCategoryName: string,
+): Promise<boolean> {
+  const ex = await prisma.exercise.findUnique({
+    where: { id: exerciseId },
+    include: { categories: { include: { category: true } } },
+  })
+  if (!ex) return false
+
+  for (const ec of ex.categories) {
+    let current: { id: string; name: string; parentId: string | null } | null = ec.category
+    while (current) {
+      if (current.name === rootCategoryName) return true
+      if (!current.parentId) break
+      current = await prisma.category.findUnique({
+        where: { id: current.parentId },
+        select: { id: true, name: true, parentId: true },
+      })
+    }
+  }
+  return false
+}
+
+// One PINNED block per root Category (issue #470), each pinning a specific
+// curated Exercise. Every pick is verified against the live category tree
+// via exerciseBelongsToRootCategory() rather than just trusted — a pick
+// that no longer belongs to its target root (e.g. after a future edit)
+// fails loudly here instead of silently shipping a mismatched template.
+const ROOT_CATEGORY_SHOWCASE_PICKS: Array<[rootCategoryName: string, exerciseName: string]> = [
+  ['Técnica', 'Ligados ascendentes y descendentes'],
+  ['Escalas y arpegios', 'Escala Do Mayor — posición 1'],
+  ['Acordes', 'Progresión I-IV-V-I en mayor'],
+  ['Rasgueo', 'Rasgueo básico D-DU-UDU'],
+  ['Fingerstyle', 'Patrón fingerstyle p-i-m-a básico'],
+  ['Repertorio', 'Repertorio — pieza de ejemplo'],
+  ['Teoría y lectura', 'Notas naturales en todo el mástil (0–12)'],
+]
+const CATEGORY_SHOWCASE_TEMPLATE_NAME = 'Un ejercicio de cada categoría'
+
+async function seedCategoryShowcaseTemplate(): Promise<void> {
+  const existing = await prisma.practiceTemplate.findFirst({
+    where: { name: CATEGORY_SHOWCASE_TEMPLATE_NAME },
+  })
+  if (existing) {
+    console.log('✓ Category showcase template already seeded — skipping')
+    return
+  }
+
+  const pinnedIds: string[] = []
+  for (const [rootCategoryName, exerciseName] of ROOT_CATEGORY_SHOWCASE_PICKS) {
+    const ex = await prisma.exercise.findFirst({
+      where: { name: exerciseName },
+      select: { id: true },
+    })
+    if (!ex) {
+      console.log(`⚠ Exercise "${exerciseName}" not found — skipping category showcase template`)
+      return
+    }
+    if (!(await exerciseBelongsToRootCategory(ex.id, rootCategoryName))) {
+      console.log(
+        `⚠ Exercise "${exerciseName}" no longer belongs to category "${rootCategoryName}" — skipping category showcase template`,
+      )
+      return
+    }
+    pinnedIds.push(ex.id)
+  }
+
+  const totalDurationSeconds = 45 * 60
+  const baseBlockDurationSeconds = Math.floor(totalDurationSeconds / pinnedIds.length)
+  const durationRemainderSeconds =
+    totalDurationSeconds - baseBlockDurationSeconds * pinnedIds.length
+  await prisma.practiceTemplate.create({
+    data: {
+      name: CATEGORY_SHOWCASE_TEMPLATE_NAME,
+      totalDurationMinutes: 45,
+      restBetweenExercises: true,
+      restDurationSeconds: 30,
+      source: 'seed',
+      blocks: {
+        create: pinnedIds.map((exerciseId, i) => ({
+          mode: 'pinned',
+          exerciseId,
+          durationMode: 'fixed',
+          durationPercent: null,
+          durationSeconds: baseBlockDurationSeconds + (i < durationRemainderSeconds ? 1 : 0),
+          minExercises: 1,
+          maxExercises: 1,
+          inheritSubcategories: false,
+          order: i + 1,
+        })),
+      },
+    },
+  })
+  console.log(`✓ template "${CATEGORY_SHOWCASE_TEMPLATE_NAME}" (${pinnedIds.length} pinned blocks)`)
+}
+
 // ─── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -2274,6 +2375,16 @@ async function main() {
     // (repairs older instances created before that was the convention).
     await ensureOneOfEachTemplateUsesFixedDurations()
   }
+
+  // 4b-sexies. Second validation template: one PINNED block per root
+  // Category rather than per ExerciseType (issue #470) — pinned mode, not
+  // category mode, so the same representative exercises always appear
+  // regardless of the Selection Algorithm. Each pick is verified at seed
+  // time to actually belong to (or under, via a subcategory) its target
+  // root — not just trusted by inspection — so a future change to any of
+  // these exercises' categories fails loudly here instead of silently
+  // shipping a mismatched template.
+  await seedCategoryShowcaseTemplate()
 
   // 4c. ChordProgression library (examples for the library) — per item by name.
   const chordProgressionLibDefs = [
