@@ -1,6 +1,9 @@
 import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { createRequire } from 'node:module'
+import { randomUUID } from 'node:crypto'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import {
   CAGED_MAJOR_TEMPLATES,
   CAGED_MINOR_TEMPLATES,
@@ -19,6 +22,11 @@ const chordsDb = require('@tombatossals/chords-db/lib/guitar.json') as unknown
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
 })
+
+// Mirrors infrastructure/entrypoints/app.ts's own UPLOADS_ROOT fallback —
+// deliberately not imported from there (that module also pulls in Fastify
+// and friends, which this plain Prisma script has no reason to depend on).
+const UPLOADS_ROOT = process.env['UPLOADS_ROOT'] ?? join(process.cwd(), 'uploads')
 
 // ─── Catalog values ────────────────────────────────────────────────────────────
 
@@ -381,6 +389,7 @@ type SeedExerciseType =
   | 'sight_reading'
   | 'repertoire'
   | 'caged'
+  | 'looper'
 
 function buildSeedSuccessCriteria(ex: ExDef): SeedSuccessCriteria {
   if (ex.successCriterionType === 'bpm_target') {
@@ -436,6 +445,8 @@ function defaultExerciseInstructions(ex: {
       return '<p>Toca la pieza o fragmento de principio a fin. Marca después los compases inseguros para trabajarlos por separado.</p>'
     case 'caged':
       return `<p>Toca cada forma CAGED cuando aparezca su letra, manteniendo el mismo acorde en todo el mástil.${tempo} Antes de pulsar "Pista", intenta recordar la digitación de memoria.</p>`
+    case 'looper':
+      return '<p>Toca junto a la grabación durante todo el segmento en bucle. Escucha primero una vuelta completa antes de tocar, y usa "Siguiente segmento" cuando quieras avanzar.</p>'
     case 'free':
     default:
       return `<p>Trabaja "${ex.name}" con atención al sonido, postura relajada y tempo estable.${tempo} Detente si aparece tensión y repite en bloques cortos.</p>`
@@ -1080,6 +1091,56 @@ const tipDefs: TipDef[] = [
 
 // ─── Main ──────────────────────────────────────────────────────────────────────
 
+// All 13 current ExerciseTypes — single source of truth for the "Un
+// ejercicio de cada" template's pinned blocks, used both when building it
+// fresh and when repairing an existing one. Previously duplicated in two
+// places and had drifted out of sync (missing 'looper' in both — issue
+// #469); keeping exactly one list here is the actual fix, not just adding
+// the missing entry.
+const ONE_OF_EACH_TYPES = [
+  'free',
+  'strumming',
+  'scales',
+  'chord_progression',
+  'chord_changes',
+  'repertoire',
+  'fretboard_notes',
+  'fretboard_sweep',
+  'degree_changes',
+  'sight_reading',
+  'spiderwalk',
+  'caged',
+  'looper',
+]
+
+// Prefers a seed-created (source: 'seed') exercise of this type over any
+// other match, before falling back to "oldest of this type" — a dev/test
+// instance routinely accumulates its own exercises of the same type (E2E
+// fixtures, manual testing), and picking merely "the oldest one" can pin a
+// stray non-curated exercise into this template instead of the intended
+// Initial Content example (confirmed happening in practice for 'looper' —
+// issue #469).
+async function findOneOfEachPinCandidate(type: string): Promise<{ id: string } | null> {
+  // id as a secondary sort key: several seed exercises of the same type
+  // (e.g. the 5 fretboard_notes examples) share an identical createdAt down
+  // to the millisecond from the bulk-creation loop, and Postgres doesn't
+  // guarantee a stable tie order — without this, "the oldest of this type"
+  // could resolve to a different row on every run, making this template
+  // spuriously look "changed" and get rebuilt every time (breaks the true
+  // no-op re-run guarantee, ADR-0065).
+  const seedExercise = await prisma.exercise.findFirst({
+    where: { type, source: 'seed' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true },
+  })
+  if (seedExercise) return seedExercise
+  return prisma.exercise.findFirst({
+    where: { type },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true },
+  })
+}
+
 // ─── Metronome presets (ADR-0064) ──────────────────────────────────────────────
 
 const metronomePresetDefs = [
@@ -1660,26 +1721,9 @@ async function seedPracticeTemplates(): Promise<void> {
 }
 
 async function ensureOneOfEachTemplateUsesFixedDurations(): Promise<void> {
-  const oneOfEachTypes = [
-    'free',
-    'strumming',
-    'scales',
-    'chord_progression',
-    'chord_changes',
-    'repertoire',
-    'fretboard_notes',
-    'fretboard_sweep',
-    'degree_changes',
-    'sight_reading',
-    'spiderwalk',
-    'caged',
-  ]
   const pinnedIds: string[] = []
-  for (const type of oneOfEachTypes) {
-    const ex = await prisma.exercise.findFirst({
-      where: { type },
-      orderBy: { createdAt: 'asc' },
-    })
+  for (const type of ONE_OF_EACH_TYPES) {
+    const ex = await findOneOfEachPinCandidate(type)
     if (ex) pinnedIds.push(ex.id)
   }
   if (pinnedIds.length === 0) return
@@ -2162,6 +2206,10 @@ async function main() {
   // 4b-quater. Caged exercise (needs chord "g" + its 5 tagged CAGED shapes from seedCagedShapes()).
   await seedCagedExercise()
 
+  // 4b-quater-bis. Looper exercise (needs a real Media Source — writes a
+  // generated silent WAV to disk, see seedLooperExercise()).
+  await seedLooperExercise()
+
   // 4b-quinquies. Validation template: one PINNED block per exercise type, 1
   // exercise each — kept as a single unit gated on the template's own
   // existence (rather than per-block), matching ensureOneOfEachTemplateUsesFixedDurations()'s
@@ -2176,26 +2224,9 @@ async function main() {
     select: { id: true },
   })
   if (!oneOfEachTemplateExists) {
-    const oneOfEachTypes = [
-      'free',
-      'strumming',
-      'scales',
-      'chord_progression',
-      'chord_changes',
-      'repertoire',
-      'fretboard_notes',
-      'fretboard_sweep',
-      'degree_changes',
-      'sight_reading',
-      'spiderwalk',
-      'caged',
-    ]
     const pinnedIds: string[] = []
-    for (const t of oneOfEachTypes) {
-      const ex = await prisma.exercise.findFirst({
-        where: { type: t },
-        orderBy: { createdAt: 'asc' },
-      })
+    for (const t of ONE_OF_EACH_TYPES) {
+      const ex = await findOneOfEachPinCandidate(t)
       if (ex) pinnedIds.push(ex.id)
     }
     if (pinnedIds.length > 0) {
@@ -2608,6 +2639,89 @@ async function seedCagedExercise(): Promise<void> {
     },
   })
   console.log('✓ 1 caged exercise')
+}
+
+// A minimal valid WAV file (44-byte header + PCM16 mono silence) generated
+// in memory rather than shipped as a committed binary fixture — self
+// contained, no external URL to keep alive, works identically in dev and
+// prod. Long enough (12s) to fit a real Loop Segment inside it.
+function generateSilentWav(durationSeconds: number): Buffer {
+  const sampleRate = 8000
+  const bytesPerSample = 2
+  const dataSize = sampleRate * durationSeconds * bytesPerSample
+  const buffer = Buffer.alloc(44 + dataSize)
+  buffer.write('RIFF', 0)
+  buffer.writeUInt32LE(36 + dataSize, 4)
+  buffer.write('WAVE', 8)
+  buffer.write('fmt ', 12)
+  buffer.writeUInt32LE(16, 16)
+  buffer.writeUInt16LE(1, 20) // PCM
+  buffer.writeUInt16LE(1, 22) // mono
+  buffer.writeUInt32LE(sampleRate, 24)
+  buffer.writeUInt32LE(sampleRate * bytesPerSample, 28)
+  buffer.writeUInt16LE(bytesPerSample, 32)
+  buffer.writeUInt16LE(16, 34)
+  buffer.write('data', 36)
+  buffer.writeUInt32LE(dataSize, 40)
+  // PCM samples stay zeroed (silence) — Buffer.alloc already zero-fills.
+  return buffer
+}
+
+// Completes the "one exercise per type" set (issue #469) — the looper type
+// needs a real, playable Media Source, unlike every other type here. Writes
+// a generated silent WAV directly via the same uploadsRoot/exercises/{id}/
+// convention DiskFileStorageAdapter.save() uses, so the resulting
+// mediaSource.filePath resolves through the app's normal /uploads/* static
+// route with no extra wiring.
+async function seedLooperExercise(): Promise<void> {
+  const name = 'Looper — pista de ejemplo'
+  // By name, not "does any looper exercise exist" — dev/test instances
+  // routinely accumulate their own looper Exercises from E2E fixtures, and
+  // a type-wide check would wrongly treat one of those as covering this
+  // curated example, silently skipping it forever.
+  const existing = await prisma.exercise.findFirst({ where: { name } })
+  if (existing) {
+    console.log('✓ Looper exercise already seeded — skipping')
+    return
+  }
+
+  const category = await prisma.category.findFirst({ where: { name: 'Repertorio' } })
+  if (!category) {
+    console.log('⚠ Category "Repertorio" not found — skipping looper exercise seeding')
+    return
+  }
+
+  const exerciseId = randomUUID()
+  const filename = 'silencio.wav'
+  const dir = join(UPLOADS_ROOT, 'exercises', exerciseId)
+  await mkdir(dir, { recursive: true })
+  const filePath = join(dir, filename)
+  await writeFile(filePath, generateSilentWav(12))
+
+  await prisma.exercise.create({
+    data: {
+      id: exerciseId,
+      name,
+      difficulty: 2,
+      physicalIntensity: 2,
+      isWarmup: false,
+      successCriteria: {
+        version: 1,
+        type: 'free',
+        content: 'Toca todo el segmento en bucle sin perder el sitio.',
+      },
+      instructions: defaultExerciseInstructions({ name, type: 'looper' }),
+      type: 'looper',
+      payload: {
+        version: 1,
+        mediaSource: { origin: 'uploaded', mediaKind: 'audio', filePath },
+        segments: [{ label: 'Ejemplo', start: 2, end: 8, repeatCount: 3, playbackRate: 1 }],
+      },
+      source: 'seed',
+      categories: { create: [{ categoryId: category.id }] },
+    },
+  })
+  console.log('✓ 1 looper exercise')
 }
 
 // Idempotency guard is per chord (does THIS chord already have generic,
