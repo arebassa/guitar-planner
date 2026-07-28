@@ -73,6 +73,12 @@ export interface ScheduledClick {
   readonly cell: MetronomeCell
   /** Same clock as the `now`/`until` values passed to the scheduler. */
   readonly time: number
+  /** The currently-effective BPM (ADR-0064's Ramp, or just the base BPM
+   *  when no Ramp is active) at the moment this click was scheduled — the
+   *  same value already computed to place the click, exposed so callers can
+   *  show a live "what's actually playing" readout (ADR-0066) without a
+   *  second, redundant BPM computation on their own clock. */
+  readonly bpm: number
 }
 
 /**
@@ -129,10 +135,10 @@ export class MetronomeScheduler {
     const due: ScheduledClick[] = []
     while (this.nextClickTime < until) {
       const flat = this.flatCells[this.cellCursor]!
-      due.push({ cell: flat.cell, time: this.nextClickTime })
 
       const elapsedSeconds = this.nextClickTime - this.startTime - this.pausedElapsedSeconds
       const bpm = computeEffectiveBpm(this.preset, this.baseBpm, this.barsElapsed, elapsedSeconds)
+      due.push({ cell: flat.cell, time: this.nextClickTime, bpm })
       this.nextClickTime += cellDurationSeconds(bpm, flat.subdivisionCount)
 
       this.cellCursor++

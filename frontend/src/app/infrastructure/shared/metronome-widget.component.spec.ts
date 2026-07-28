@@ -208,7 +208,7 @@ describe('MetronomeWidgetComponent', () => {
       const comp = setup()
       expect(comp.pulsing()).toBe(false)
 
-      mockEngine.beat$.next({ accent: true })
+      mockEngine.beat$.next({ accent: true, bpm: 100 })
       expect(comp.pulsing()).toBe(true)
 
       vi.advanceTimersByTime(99)
@@ -220,15 +220,56 @@ describe('MetronomeWidgetComponent', () => {
 
     it('a new beat before the previous pulse finished resets the 100ms window', () => {
       const comp = setup()
-      mockEngine.beat$.next({ accent: false })
+      mockEngine.beat$.next({ accent: false, bpm: 100 })
       vi.advanceTimersByTime(60)
-      mockEngine.beat$.next({ accent: false })
+      mockEngine.beat$.next({ accent: false, bpm: 100 })
       vi.advanceTimersByTime(60)
       // 120ms since the first beat, but only 60ms since the second — still pulsing
       expect(comp.pulsing()).toBe(true)
 
       vi.advanceTimersByTime(40)
       expect(comp.pulsing()).toBe(false)
+    })
+  })
+
+  describe('currentBpm (ADR-0066)', () => {
+    it('starts at 0 before any bpm Input change has been processed by ngOnChanges', () => {
+      const comp = setup()
+      expect(comp.currentBpm()).toBe(0)
+    })
+
+    it('ngOnChanges sets currentBpm from the bpm Input, even on the very first change', () => {
+      const comp = setup()
+      comp.ngOnChanges({
+        bpm: makeSimpleChange(undefined, 100, true),
+      } as unknown as SimpleChanges)
+
+      expect(comp.currentBpm()).toBe(100)
+    })
+
+    it('a beat$ emission updates currentBpm to the effective bpm carried on the event', () => {
+      const comp = setup()
+      comp.ngOnChanges({ bpm: makeSimpleChange(undefined, 100, true) } as unknown as SimpleChanges)
+
+      mockEngine.beat$.next({ accent: true, bpm: 100 })
+      expect(comp.currentBpm()).toBe(100)
+
+      // A Ramp has climbed past the base bpm by the time of a later click.
+      mockEngine.beat$.next({ accent: false, bpm: 140 })
+      expect(comp.currentBpm()).toBe(140)
+    })
+
+    it('a later bpm Input change resets currentBpm, even after a Ramp had raised it — the widget is reused across PlannedExercises', () => {
+      const comp = setup()
+      comp.ngOnChanges({ bpm: makeSimpleChange(undefined, 100, true) } as unknown as SimpleChanges)
+      mockEngine.beat$.next({ accent: true, bpm: 140 }) // Ramp elevated it for the previous exercise
+      expect(comp.currentBpm()).toBe(140)
+
+      // Shell moves to the next PlannedExercise — same component instance, new bpm Input.
+      comp.ngOnChanges({
+        bpm: makeSimpleChange(100, 80, false),
+      } as unknown as SimpleChanges)
+      expect(comp.currentBpm()).toBe(80)
     })
   })
 

@@ -130,13 +130,41 @@ describe('MetronomeClickEngine', () => {
     // First tick: currentTime=0, lookahead 0.1s -> only the t=0 click is due.
     engine.fakeWorker.tick()
     vi.advanceTimersByTime(0)
-    expect(received).toEqual([{ accent: true }])
+    expect(received).toEqual([{ accent: true, bpm: 60 }])
 
     // Advance the fake audio clock to just past the second click's due time.
     engine.fakeAudioContext.currentTime = 1.05
     engine.fakeWorker.tick()
     vi.advanceTimersByTime(0)
-    expect(received).toEqual([{ accent: true }, { accent: false }])
+    expect(received).toEqual([
+      { accent: true, bpm: 60 },
+      { accent: false, bpm: 60 },
+    ])
+  })
+
+  it('emits the Ramp-elevated effective bpm, not the base bpm, once a Ramp climbs (ADR-0066)', () => {
+    const preset = makePreset({
+      rampEnabled: true,
+      rampMode: 'ceiling',
+      rampOffsetBpm: 40,
+      rampTrigger: 'bars',
+      rampInterval: 1,
+      rampIncrementBpm: 40,
+    })
+    const engine = new TestableEngine()
+    engine.start(preset, 60) // starts at 20 bpm (3s/click), climbs to 60 after bar 0 (4 clicks)
+
+    const received: MetronomeBeatEvent[] = []
+    engine.beat$.subscribe((e) => received.push(e))
+
+    engine.fakeWorker.tick() // t=0, still bar 0 -> bpm 20
+    vi.advanceTimersByTime(0)
+    expect(received).toEqual([{ accent: true, bpm: 20 }])
+
+    engine.fakeAudioContext.currentTime = 12.05 // bar 1's first click, bpm now held at 60
+    engine.fakeWorker.tick()
+    vi.advanceTimersByTime(0)
+    expect(received[received.length - 1]).toEqual({ accent: true, bpm: 60 })
   })
 
   it('does not emit beat$ (or synthesize) for a silent cell', () => {
@@ -158,7 +186,7 @@ describe('MetronomeClickEngine', () => {
 
     // Only the second (click) cell produced a beat — the silent first cell
     // (t=0) never does, and createOscillator is only called for the click.
-    expect(received).toEqual([{ accent: false }])
+    expect(received).toEqual([{ accent: false, bpm: 60 }])
     expect(engine.fakeAudioContext.createOscillator).toHaveBeenCalledTimes(1)
   })
 
