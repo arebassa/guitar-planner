@@ -2,8 +2,9 @@ import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, writeFile, readFile } from 'node:fs/promises'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   CAGED_MAJOR_TEMPLATES,
   CAGED_MINOR_TEMPLATES,
@@ -27,6 +28,8 @@ const prisma = new PrismaClient({
 // deliberately not imported from there (that module also pulls in Fastify
 // and friends, which this plain Prisma script has no reason to depend on).
 const UPLOADS_ROOT = process.env['UPLOADS_ROOT'] ?? join(process.cwd(), 'uploads')
+
+const FIXTURES_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 
 // ─── Catalog values ────────────────────────────────────────────────────────────
 
@@ -390,6 +393,7 @@ type SeedExerciseType =
   | 'repertoire'
   | 'caged'
   | 'looper'
+  | 'guitar_pro'
 
 function buildSeedSuccessCriteria(ex: ExDef): SeedSuccessCriteria {
   if (ex.successCriterionType === 'bpm_target') {
@@ -447,6 +451,8 @@ function defaultExerciseInstructions(ex: {
       return `<p>Toca cada forma CAGED cuando aparezca su letra, manteniendo el mismo acorde en todo el mástil.${tempo} Antes de pulsar "Pista", intenta recordar la digitación de memoria.</p>`
     case 'looper':
       return '<p>Toca junto a la grabación durante todo el segmento en bucle. Escucha primero una vuelta completa antes de tocar, y usa "Siguiente segmento" cuando quieras avanzar.</p>'
+    case 'guitar_pro':
+      return '<p>Sigue la tablatura de principio a fin. Escucha primero la pista completa antes de tocar, y marca después los compases que necesiten trabajo por separado.</p>'
     case 'free':
     default:
       return `<p>Trabaja "${ex.name}" con atención al sonido, postura relajada y tempo estable.${tempo} Detente si aparece tensión y repite en bloques cortos.</p>`
@@ -1111,6 +1117,7 @@ const ONE_OF_EACH_TYPES = [
   'spiderwalk',
   'caged',
   'looper',
+  'guitar_pro',
 ]
 
 // Prefers a seed-created (source: 'seed') exercise of this type over any
@@ -2210,6 +2217,10 @@ async function main() {
   // generated silent WAV to disk, see seedLooperExercise()).
   await seedLooperExercise()
 
+  // 4b-quater-ter. Guitar Pro exercise (needs a real, parseable .gp file —
+  // copies a committed fixture to disk, see seedGuitarProExercise()).
+  await seedGuitarProExercise()
+
   // 4b-quinquies. Validation template: one PINNED block per exercise type, 1
   // exercise each — kept as a single unit gated on the template's own
   // existence (rather than per-block), matching ensureOneOfEachTemplateUsesFixedDurations()'s
@@ -2722,6 +2733,71 @@ async function seedLooperExercise(): Promise<void> {
     },
   })
   console.log('✓ 1 looper exercise')
+}
+
+// Completes the "one exercise per type" set (issue #481) — the guitar_pro
+// type needs a real, parseable Guitar Pro file (AlphaTab renders it in the
+// execution screen), unlike types whose payload is self-contained data. A
+// hand-rolled minimal file wouldn't be a valid Guitar Pro binary, so this
+// copies the same real fixture already used by the guitar_pro E2E specs
+// (`e2e/fixtures/12-bar-blues.gp`) — committed a second time under
+// `backend/prisma/fixtures/` because `e2e/` isn't mounted into the backend
+// container (see docker-compose.yml). Written to disk via the same
+// uploadsRoot/exercises/{id}/ convention DiskFileStorageAdapter.save() uses,
+// so payload.filePath resolves through the app's normal /uploads/* static
+// route with no extra wiring.
+async function seedGuitarProExercise(): Promise<void> {
+  const name = 'Guitar Pro — pista de ejemplo'
+  // By name, not "does any guitar_pro exercise exist" — dev/test instances
+  // routinely accumulate their own guitar_pro Exercises from E2E fixtures,
+  // and a type-wide check would wrongly treat one of those as covering this
+  // curated example, silently skipping it forever.
+  const existing = await prisma.exercise.findFirst({ where: { name } })
+  if (existing) {
+    console.log('✓ Guitar Pro exercise already seeded — skipping')
+    return
+  }
+
+  const category = await prisma.category.findFirst({ where: { name: 'Repertorio' } })
+  if (!category) {
+    console.log('⚠ Category "Repertorio" not found — skipping guitar_pro exercise seeding')
+    return
+  }
+
+  const exerciseId = randomUUID()
+  const originalFilename = '12-bar-blues.gp'
+  const fixtureBytes = await readFile(join(FIXTURES_ROOT, originalFilename))
+  const dir = join(UPLOADS_ROOT, 'exercises', exerciseId)
+  await mkdir(dir, { recursive: true })
+  const filePath = join(dir, originalFilename)
+  await writeFile(filePath, fixtureBytes)
+
+  await prisma.exercise.create({
+    data: {
+      id: exerciseId,
+      name,
+      difficulty: 2,
+      physicalIntensity: 2,
+      isWarmup: false,
+      successCriteria: {
+        version: 1,
+        type: 'free',
+        content: 'Toca la pista de principio a fin siguiendo la tablatura.',
+      },
+      instructions: defaultExerciseInstructions({ name, type: 'guitar_pro' }),
+      type: 'guitar_pro',
+      payload: {
+        version: 1,
+        filePath,
+        originalFilename,
+        trackIndex: 0,
+        artist: null,
+      },
+      source: 'seed',
+      categories: { create: [{ categoryId: category.id }] },
+    },
+  })
+  console.log('✓ 1 guitar_pro exercise')
 }
 
 // Idempotency guard is per chord (does THIS chord already have generic,
