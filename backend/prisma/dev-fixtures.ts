@@ -143,6 +143,7 @@ async function seedCalendarPractices(): Promise<void> {
         state: 'pending',
         type: 'normal',
         totalDurationMinutes: template.totalDurationMinutes,
+        snapshotTemplateName: template.name,
         scheduledDate,
         plannedExercises: {
           create: blockSnapshots.map((b) => ({
