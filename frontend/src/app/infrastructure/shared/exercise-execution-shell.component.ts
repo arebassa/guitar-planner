@@ -185,7 +185,9 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
       .exercise-shell__mini-timer {
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
+        width: 102px;
         padding: 6px 12px;
         border-radius: 999px;
         background: var(--surface-card);

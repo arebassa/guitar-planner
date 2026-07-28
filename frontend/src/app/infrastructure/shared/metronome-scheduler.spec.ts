@@ -187,6 +187,30 @@ describe('MetronomeScheduler', () => {
     expect(due[5]!.time).toBe(13)
   })
 
+  it('exposes the currently-effective bpm on each returned click (ADR-0066)', () => {
+    const preset = makePreset({
+      rampEnabled: true,
+      rampMode: 'ceiling',
+      rampOffsetBpm: 40,
+      rampTrigger: 'bars',
+      rampInterval: 1,
+      rampIncrementBpm: 40,
+    })
+    const scheduler = new MetronomeScheduler(preset, 60, 0)
+    const due = scheduler.collectDue(50)
+    // bar 0 (4 cells): still at the ramp's starting bpm (20)
+    expect(due.slice(0, 4).map((d) => d.bpm)).toEqual([20, 20, 20, 20])
+    // bar 1 onward: ramp has climbed to (and holds at) the ceiling, 60
+    expect(due[4]!.bpm).toBe(60)
+    expect(due[5]!.bpm).toBe(60)
+  })
+
+  it('reports a constant bpm equal to baseBpm when no Ramp is enabled', () => {
+    const scheduler = new MetronomeScheduler(makePreset({ rampEnabled: false }), 60, 0)
+    const due = scheduler.collectDue(3.5)
+    expect(due.map((d) => d.bpm)).toEqual([60, 60, 60, 60])
+  })
+
   it('collectDue is incremental — calling it repeatedly with growing `until` never re-returns past clicks', () => {
     const scheduler = new MetronomeScheduler(makePreset(), 60, 0)
     const first = scheduler.collectDue(1.5)

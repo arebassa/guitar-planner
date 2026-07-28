@@ -36,7 +36,7 @@ const PULSE_DURATION_MS = 100
         background: var(--surface-card);
         border: 1px solid var(--surface-border);
         border-radius: 8px;
-        padding: 16px;
+        padding: 6px 16px 4px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -44,35 +44,53 @@ const PULSE_DURATION_MS = 100
       }
 
       .metronome-widget__ring {
-        width: 48px;
-        height: 48px;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
+        background: var(--surface-ground);
+        border: 3px solid var(--surface-border);
+        color: var(--text-color);
+        font-size: 28px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        transition:
+          background-color 0.1s ease,
+          border-color 0.1s ease,
+          color 0.1s ease;
       }
 
-      .metronome-widget__ring i {
-        font-size: 48px;
-        color: var(--surface-border);
-        transition: color 0.1s ease;
-      }
-
-      .metronome-widget__ring--pulsing i {
-        color: var(--primary-color);
+      .metronome-widget__ring--pulsing {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+        color: var(--primary-color-text);
       }
 
       .metronome-widget__ring--paused {
         opacity: 0.5;
       }
 
+      .metronome-widget__footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+      }
+
       .metronome-widget__name {
         font-size: var(--text-sm);
+        line-height: 1;
+        padding: 0;
+        margin: 0;
         color: var(--text-color-secondary);
-        text-align: center;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        max-width: 100%;
+        flex: 1;
+        min-width: 0;
       }
 
       .metronome-widget__volume-panel {
@@ -92,7 +110,7 @@ const PULSE_DURATION_MS = 100
       }
 
       .metronome-widget--compact {
-        width: auto;
+        width: 102px;
         flex-direction: row;
         align-items: center;
         gap: 8px;
@@ -101,12 +119,10 @@ const PULSE_DURATION_MS = 100
       }
 
       .metronome-widget--compact .metronome-widget__ring {
-        width: 24px;
-        height: 24px;
-      }
-
-      .metronome-widget--compact .metronome-widget__ring i {
-        font-size: 24px;
+        width: 32px;
+        height: 32px;
+        border-width: 2px;
+        font-size: var(--text-xs);
       }
 
       @media (max-width: 767px) {
@@ -124,24 +140,35 @@ const PULSE_DURATION_MS = 100
         [class.metronome-widget__ring--idle]="!started"
         [class.metronome-widget__ring--paused]="paused"
       >
-        <i class="pi pi-circle-fill"></i>
+        <span class="metronome-widget__bpm">{{ currentBpm() }}</span>
       </div>
 
       @if (!compact) {
-        <span class="metronome-widget__name">{{ preset.name }}</span>
+        <div class="metronome-widget__footer">
+          <span class="metronome-widget__name">{{ preset.name }}</span>
+          <p-button
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            size="small"
+            [icon]="volumeIcon()"
+            [ariaLabel]="'execution.metronome.volume' | translate"
+            [pTooltip]="'execution.metronome.volume' | translate"
+            tooltipPosition="bottom"
+            (onClick)="volumePanel.toggle($event)"
+          />
+        </div>
+      } @else {
+        <p-button
+          [text]="true"
+          [rounded]="true"
+          severity="secondary"
+          size="small"
+          [icon]="volumeIcon()"
+          [ariaLabel]="'execution.metronome.volume' | translate"
+          (onClick)="volumePanel.toggle($event)"
+        />
       }
-
-      <p-button
-        [text]="true"
-        [rounded]="true"
-        severity="secondary"
-        [size]="compact ? 'small' : undefined"
-        [icon]="volumeIcon()"
-        [ariaLabel]="'execution.metronome.volume' | translate"
-        [pTooltip]="!compact ? ('execution.metronome.volume' | translate) : undefined"
-        tooltipPosition="bottom"
-        (onClick)="volumePanel.toggle($event)"
-      />
 
       <p-popover #volumePanel>
         <div class="metronome-widget__volume-panel">
@@ -175,6 +202,10 @@ export class MetronomeWidgetComponent implements OnInit, OnChanges, OnDestroy {
   readonly muted = signal(false)
   readonly volume = signal(70)
   readonly pulsing = signal(false)
+  /** Starts at 0 — immediately overwritten by `ngOnChanges`'s first `bpm`
+   *  change, which fires before `ngOnInit` (standard Angular lifecycle
+   *  order), so the badge never actually renders this placeholder. */
+  readonly currentBpm = signal(0)
   private pulseTimeoutId: ReturnType<typeof setTimeout> | null = null
 
   readonly volumeIcon = computed(() => {
@@ -183,8 +214,9 @@ export class MetronomeWidgetComponent implements OnInit, OnChanges, OnDestroy {
   })
 
   constructor() {
-    this.engine.beat$.pipe(takeUntilDestroyed()).subscribe(() => {
+    this.engine.beat$.pipe(takeUntilDestroyed()).subscribe((event) => {
       this.pulsing.set(true)
+      this.currentBpm.set(event.bpm)
       if (this.pulseTimeoutId) clearTimeout(this.pulseTimeoutId)
       this.pulseTimeoutId = setTimeout(() => this.pulsing.set(false), PULSE_DURATION_MS)
     })
@@ -212,6 +244,16 @@ export class MetronomeWidgetComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    // Unlike started/paused, this is not gated on !firstChange — it must
+    // also run on the very first assignment so the badge shows the real
+    // bpm instead of the 0 placeholder before the first beat$ emission.
+    // The shell reuses one widget instance across every PlannedExercise in
+    // a Practice, so `bpm` genuinely changes again later too (ADR-0066) —
+    // without resetting here, the badge would carry over the previous
+    // exercise's last-clicked (possibly Ramp-elevated) bpm.
+    if (changes['bpm']) {
+      this.currentBpm.set(changes['bpm'].currentValue)
+    }
     if (changes['started'] && !changes['started'].firstChange) {
       if (changes['started'].currentValue === true) {
         this.engine.start(this.preset, this.bpm)

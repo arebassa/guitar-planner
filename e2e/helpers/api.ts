@@ -650,7 +650,10 @@ export interface TestMetronomePreset {
   name: string
 }
 
-export async function createMetronomePreset(name: string): Promise<TestMetronomePreset> {
+export async function createMetronomePreset(
+  name: string,
+  overrides: Record<string, unknown> = {},
+): Promise<TestMetronomePreset> {
   return api<TestMetronomePreset>('/metronome/presets', {
     method: 'POST',
     body: {
@@ -658,6 +661,7 @@ export async function createMetronomePreset(name: string): Promise<TestMetronome
       mode: 'basic',
       timeSignature: '4/4',
       beats: [{ subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] }],
+      ...overrides,
     },
   })
 }
