@@ -820,13 +820,7 @@
         "met": "✓ Objetivo alcanzado",
         "not_met": "✗ Objetivo no alcanzado"
       },
-      "repetitions": {
-        "target": "Objetivo: {{count}} repeticiones",
-        "reached": "¡Objetivo alcanzado!"
-      },
       "consecutive": {
-        "target": "Objetivo: {{count}} series sin fallo",
-        "reached": "¡Objetivo alcanzado!",
         "fail": "Fallo"
       },
       "btn": {
