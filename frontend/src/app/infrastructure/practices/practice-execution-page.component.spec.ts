@@ -601,16 +601,32 @@ describe('PracticeExecutionPageComponent', () => {
       })
 
       it('is true once started and not yet completed', () => {
+        comp.practice.set(practice()) // plannedDurationSeconds: 120, elapsed still 0 — not expired
         comp.exerciseStarted.set(true)
         expect(comp.metronomeRunning()).toBe(true)
       })
 
       it('goes false immediately once dynamicExecutionCompleted is set (Terminar), independent of exerciseStarted', () => {
+        comp.practice.set(practice())
         comp.exerciseStarted.set(true)
         comp.dynamicExecutionCompleted.set(true)
         expect(comp.metronomeRunning()).toBe(false)
         // exerciseStarted itself is untouched — the footer's done/register
         // button visibility must not be affected by this.
+        expect(comp.exerciseStarted()).toBe(true)
+      })
+
+      it('goes false once the exercise duration countdown reaches zero, even though the exercise itself keeps running', () => {
+        comp.practice.set(practice()) // plannedDurationSeconds: 120
+        comp.exerciseStarted.set(true)
+        comp.exerciseElapsedSeconds.set(119)
+        expect(comp.metronomeRunning()).toBe(true)
+
+        comp.exerciseElapsedSeconds.set(120)
+        expect(comp.metronomeRunning()).toBe(false)
+        // Only the metronome mutes — dynamicExecutionCompleted (Terminar)
+        // and exerciseStarted are untouched, the exercise keeps running.
+        expect(comp.dynamicExecutionCompleted()).toBe(false)
         expect(comp.exerciseStarted()).toBe(true)
       })
     })

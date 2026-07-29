@@ -1245,9 +1245,16 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   /** Stops the click immediately on Terminar, independent of `exerciseStarted`
    *  (which must stay `true` through the rating phase for the footer's own
    *  button visibility — see ExerciseExecutionShellComponent's
-   *  `metronomeRunning` input doc). */
+   *  `metronomeRunning` input doc). Also mutes once the exercise's own
+   *  duration countdown reaches zero — the countdown itself is otherwise
+   *  purely visual (many types loop past it until Terminar is pressed), but
+   *  a click that keeps playing past the allotted time with no way to know
+   *  it's overrunning is confusing, especially in Maximized Mode where the
+   *  countdown shrinks to a small corner widget. The exercise itself keeps
+   *  running — this only silences the metronome, it doesn't auto-finish. */
   readonly metronomeRunning = computed(
-    () => this.exerciseStarted() && !this.dynamicExecutionCompleted(),
+    () =>
+      this.exerciseStarted() && !this.dynamicExecutionCompleted() && !this.exerciseTimerExpired(),
   )
 
   // Registry-driven execution component (ADR-0042). A type opts into this path
