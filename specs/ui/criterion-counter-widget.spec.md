@@ -63,7 +63,8 @@ No changes. `increment()`, `reset()`, `fail()` (consecutive only), keyboard shor
 - `.criterion-ring__value` (the "current" number): inherits the display's `--text-xl`, `color: var(--text-color)` unchanged, switches to `var(--success-color)` when `--reached` unchanged.
 - `.criterion-ring__separator`/`.criterion-ring__goal` ("/" and the goal number): `font-size` **`var(--text-base)`** (was `var(--text-xl)`) — kept visually secondary to the current-count value, same hierarchy as before, just scaled down.
 - The `@media (max-width: 479px)` override (previously shrinking the ring to 130px on narrow phones) is **removed entirely** — it no longer makes sense once desktop's own "normal" size is 96px (smaller than that override's 130px would have been). 96px applies uniformly at every viewport width now.
-- `.criterion-ring--compact` (72px, used only by the Maximized Mode floating widget) is **completely unchanged** — out of scope for this spec.
+- **Backdrop fill (follow-up, matching the metronome widget's ring)**: a new `<circle class="criterion-ring__backdrop" cx="60" cy="60" r="57" />`, `fill: var(--surface-ground); stroke: none`, rendered first (underneath the track/fill circles) inside the same `<svg>`. `r="57"` — the track's own `r="54"` plus half its `stroke-width: 6` — so the fill reaches exactly the track's outer edge. Two things that don't work were tried and rejected first: (1) a `background`/`border-radius: 50%` on the outer `.criterion-ring` div — that div is a 96px **square**, while the SVG's track circle (per its `viewBox="0 0 120 120"`/`r=54` geometry) only fills about 90% of it, so a background there left a visible extra ring of `--surface-ground` outside the actual track stroke; (2) a fill circle at the track's own `r=54` — its edge sits exactly on the stroke's centerline, so the outer half of the stroke width (3px) would still show against the page background instead of the fill. `r=57` avoids both.
+- `.criterion-ring--compact` (72px, used only by the Maximized Mode floating widget) inherits the same backdrop circle (it's in the shared SVG markup, not gated by size) — same `--surface-ground` fill, visually consistent at both sizes. Everything else about the compact variant is **unchanged** — out of scope for this spec.
 
 ### `CriterionCounterComponent`/`CriterionConsecutiveComponent` — `.criterion-counter` (non-compact)
 
@@ -97,6 +98,10 @@ N/A — unchanged; `criterion.count` always has a value by the time these compon
   position: relative;
   width: 96px;
   height: 96px;
+}
+.criterion-ring__backdrop {
+  fill: var(--surface-ground);
+  stroke: none;
 }
 .criterion-ring__svg {
   width: 96px;

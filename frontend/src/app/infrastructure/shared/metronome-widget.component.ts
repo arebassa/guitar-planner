@@ -30,7 +30,20 @@ const PULSE_DURATION_MS = 100
   imports: [FormsModule, TranslatePipe, Button, Popover, Slider, ToggleSwitch, Tooltip],
   styles: [
     `
+      /* Without this, the <app-metronome-widget> host element (not the
+         inner .metronome-widget div) is the actual flex item inside
+         .exercise-shell__criterion-row — align-items: stretch grows the
+         host's own box, but the inner div's height stays auto/content-
+         driven, so the visible card border never reflects the stretch.
+         display: contents removes the host's own box, promoting
+         .metronome-widget to be the direct flex item instead. */
+      :host {
+        display: contents;
+      }
+    `,
+    `
       .metronome-widget {
+        position: relative;
         flex-shrink: 0;
         width: 160px;
         background: var(--surface-card);
@@ -40,8 +53,25 @@ const PULSE_DURATION_MS = 100
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: space-between;
         gap: 8px;
+      }
+
+      /* Absorbs all the extra height .exercise-shell__criterion-row's
+         align-items: stretch gives this card, centering the ring within it
+         — simpler and more predictable than a justify-content/auto-margin
+         combination on .metronome-widget itself, which fought with having
+         a p-popover as an extra (invisible) flex child. display: contents
+         in compact mode makes this fully transparent to that variant's own
+         horizontal row layout, unaffected. */
+      .metronome-widget__ring-wrap {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .metronome-widget--compact .metronome-widget__ring-wrap {
+        display: contents;
       }
 
       .metronome-widget__ring {
@@ -52,7 +82,9 @@ const PULSE_DURATION_MS = 100
         align-items: center;
         justify-content: center;
         background: var(--surface-ground);
-        border: 3px solid var(--surface-border);
+        /* Matches app-criterion-progress-ring's normal-size stroke-width
+           (6) now that this card has room for it — was 3px. */
+        border: 6px solid var(--surface-border);
         color: var(--text-color);
         font-size: 28px;
         font-weight: 700;
@@ -132,17 +164,31 @@ const PULSE_DURATION_MS = 100
           width: 100%;
         }
       }
+
+      /* p-popover renders its host element in place even though its actual
+         panel is teleported to an overlay elsewhere — left alone, it's an
+         invisible third flex child of .metronome-widget, competing with
+         .metronome-widget__ring-wrap for the flex: 1 free space instead of
+         leaving all of it to the ring. Positioning is driven by the click
+         event's target (see (onClick)="volumePanel.toggle($event)"), not
+         by this host element's own position, so removing it from flow
+         doesn't affect where the panel actually opens. */
+      .metronome-widget > p-popover {
+        position: absolute;
+      }
     `,
   ],
   template: `
     <div class="metronome-widget" [class.metronome-widget--compact]="compact">
-      <div
-        class="metronome-widget__ring"
-        [class.metronome-widget__ring--pulsing]="pulsing()"
-        [class.metronome-widget__ring--idle]="!started"
-        [class.metronome-widget__ring--paused]="paused"
-      >
-        <span class="metronome-widget__bpm">{{ currentBpm() }}</span>
+      <div class="metronome-widget__ring-wrap">
+        <div
+          class="metronome-widget__ring"
+          [class.metronome-widget__ring--pulsing]="pulsing()"
+          [class.metronome-widget__ring--idle]="!started"
+          [class.metronome-widget__ring--paused]="paused"
+        >
+          <span class="metronome-widget__bpm">{{ currentBpm() }}</span>
+        </div>
       </div>
 
       @if (!compact) {

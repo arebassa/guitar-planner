@@ -19,6 +19,10 @@ import { PracticeExecutionOrchestrator } from '../practices/practice-execution-o
         width: 96px;
         height: 96px;
       }
+      .criterion-ring__backdrop {
+        fill: var(--surface-ground);
+        stroke: none;
+      }
       .criterion-ring__svg {
         width: 96px;
         height: 96px;
@@ -91,6 +95,13 @@ import { PracticeExecutionOrchestrator } from '../practices/practice-execution-o
       [class.criterion-ring--compact]="size === 'compact'"
     >
       <svg class="criterion-ring__svg" viewBox="0 0 120 120">
+        <!-- r=57 (track's r=54 + half its 6 stroke-width) so this filled
+             backdrop reaches exactly the track's outer edge — matching it
+             precisely avoids the halo of page background peeking through
+             between the backdrop and the stroke that an equal-radius fill
+             (or a background on the outer div, which doesn't line up with
+             the SVG's inset circle geometry at all) would leave visible. -->
+        <circle class="criterion-ring__backdrop" cx="60" cy="60" r="57" />
         <circle class="criterion-ring__track" cx="60" cy="60" r="54" />
         <circle
           class="criterion-ring__fill"

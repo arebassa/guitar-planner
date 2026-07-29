@@ -90,19 +90,25 @@ Inside the existing `@if (maximized) { div.exercise-shell__mini-widgets ... }` b
 
 ```
 div.metronome-widget [class.metronome-widget--compact]="compact"
-  div.metronome-widget__ring [class.metronome-widget__ring--pulsing]="pulsing()" [class.metronome-widget__ring--idle]="!started" [class.metronome-widget__ring--paused]="paused"
-    span.metronome-widget__bpm: currentBpm()
+  div.metronome-widget__ring-wrap
+    div.metronome-widget__ring [class.metronome-widget__ring--pulsing]="pulsing()" [class.metronome-widget__ring--idle]="!started" [class.metronome-widget__ring--paused]="paused"
+      span.metronome-widget__bpm: currentBpm()
 
   @if (!compact) {
-    span.metronome-widget__name: preset.name
+    div.metronome-widget__footer
+      span.metronome-widget__name: preset.name
+      p-button [text] [rounded] severity="secondary" size="small"
+        [icon]: volumeIcon()
+        [ariaLabel]: 'execution.metronome.volume' | translate
+        [pTooltip]: 'execution.metronome.volume' | translate
+        tooltipPosition: bottom
+        (onClick): volumePanel.toggle($event)
+  } @else {
+    p-button [text] [rounded] severity="secondary" size="small"
+      [icon]: volumeIcon()
+      [ariaLabel]: 'execution.metronome.volume' | translate
+      (onClick): volumePanel.toggle($event)
   }
-
-  p-button [text] [rounded] severity="secondary"
-    [icon]: volumeIcon()
-    [ariaLabel]: 'execution.metronome.volume' | translate
-    [pTooltip]: !compact ? ('execution.metronome.volume' | translate) : undefined
-    tooltipPosition: bottom
-    (onClick): volumePanel.toggle($event)
 
   p-popover #volumePanel
     div.metronome-widget__volume-panel
@@ -137,21 +143,29 @@ div.metronome-widget [class.metronome-widget--compact]="compact"
 
 ### Shared row (normal mode)
 
-`.exercise-shell__criterion-row`: `display: flex; gap: 16px; align-items: stretch` (changed from `flex-start` — the criterion card and the metronome widget previously sized independently and ended up visibly mismatched heights side by side; `stretch` makes both fill the row's height, set by whichever is naturally taller). The criterion `<section>` takes `flex: 1; min-width: 0` (unchanged internal styling otherwise). The widget is a fixed-width sibling: `flex-shrink: 0; width: 160px`. Since `.metronome-widget`'s own content (ring + footer) is shorter than the criterion card in the common case, `.metronome-widget` needs its own `justify-content: space-between` (see below) so the extra stretched height pushes its footer down to the bottom edge instead of leaving a gap after it while the ring stays pinned near the top.
+`.exercise-shell__criterion-row`: `display: flex; gap: 16px; align-items: stretch` (changed from `flex-start` — the criterion card and the metronome widget previously sized independently and ended up visibly mismatched heights side by side; `stretch` makes both fill the row's height, set by whichever is naturally taller).
+
+Making that actually work took two follow-up fixes, both worth calling out since they're easy to reintroduce by accident:
+
+1. **The host element, not the inner div, is the real flex item.** `<app-metronome-widget>` is a component — Angular doesn't make its host element `display: block` by default, and even blockified as a flex item (per the CSS spec, flex items are always blockified regardless of their own `display`), the _inner_ `.metronome-widget` div doesn't inherit the host's stretched height on its own; it stays auto/content-height, so the visible card border never actually reflected the stretch. Fix: `:host { display: contents; }` on `MetronomeWidgetComponent` — this removes the host's own box from the layout tree entirely, promoting `.metronome-widget` itself to be the direct flex item of `.exercise-shell__criterion-row`.
+2. **`p-popover`'s host element is an invisible extra flex child.** Its actual panel content is teleported to a CDK overlay elsewhere, but the `<p-popover>` tag itself still renders in place as a normal (empty, but real) flex participant — see `.metronome-widget > p-popover { position: absolute; }` in the CSS block below.
+
+The criterion `<section>` takes `flex: 1; min-width: 0` (unchanged internal styling otherwise). The widget is a fixed-width sibling: `flex-shrink: 0; width: 160px`.
 
 ### `.metronome-widget` (normal, non-compact)
 
-Same card treatment as the criterion section it sits beside: `background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: 8px; padding: 6px 16px 4px` (top/bottom padding trimmed from an original `16px` uniform, screenshot-driven — see below). Internal layout: `display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px` — `justify-content: space-between` (not the original `flex-start`) is the height-equalization fix: since `.exercise-shell__criterion-row` now stretches both cards to the same height (see "Shared row" above), and this card's own content is naturally shorter than the criterion card's, the ring stays pinned near the top while the footer gets pushed down to the bottom edge, filling whatever extra height stretch gives it.
+Same card treatment as the criterion section it sits beside: `background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: 8px; padding: 6px 16px 4px` (top/bottom padding trimmed from an original `16px` uniform, screenshot-driven). Internal layout: `display: flex; flex-direction: column; align-items: center; gap: 8px` — no `justify-content` on this element itself; see the ring-wrap note below for how the extra stretched height actually gets distributed (an earlier `justify-content: space-between` attempt on this element fought with `p-popover`'s invisible extra flex-child slot, above).
 
-- **Ring (redesigned, ADR-0066; resized twice more since, screenshot-driven)**: a 100px circular badge (`border-radius: 50%`), not the previous `pi-circle-fill` icon — at rest, `background: var(--surface-ground); border: 3px solid var(--surface-border); color: var(--text-color)`. Contains `currentBpm()` as text, centered (`display: flex; align-items: center; justify-content: center`), `font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums` (tabular figures so the badge doesn't jitter in width as digits change during a Ramp, same reasoning as the mini-timer's own `tabular-nums`).
+- **Ring-wrap** (`.metronome-widget__ring-wrap`, wraps the ring): `flex: 1; display: flex; align-items: center; justify-content: center`. Absorbs all the extra height stretch gives this card and centers the ring within it — simpler and more predictable than a `justify-content`/auto-margin combination directly on `.metronome-widget`. In compact mode, `display: contents` makes this wrapper fully transparent to that variant's own horizontal row layout (the ring behaves exactly as if it were a direct child of `.metronome-widget--compact`, unaffected).
+- **Ring (redesigned, ADR-0066; resized/rewrapped several times more since, screenshot-driven)**: a 100px circular badge (`border-radius: 50%`), not the previous `pi-circle-fill` icon — at rest, `background: var(--surface-ground); border: 6px solid var(--surface-border); color: var(--text-color)` (border matches `app-criterion-progress-ring`'s normal-size `stroke-width: 6`, once there was room for it). Contains `currentBpm()` as text, centered (`display: flex; align-items: center; justify-content: center`), `font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums` (tabular figures so the badge doesn't jitter in width as digits change during a Ramp, same reasoning as the mini-timer's own `tabular-nums`).
   - `--idle` (before Empezar): same rest styling, no animation — `currentBpm()` already shows the static `bpm` Input value (see State).
   - Once `started`, each pulse (`--pulsing`) transitions `background`/`border-color` to `var(--primary-color)` and `color` to `var(--primary-color-text)` (dark-on-cyan, per DESIGN.md's token for text on primary backgrounds) over the 100ms window (`transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease`) — a flash, not a persistent color change.
   - `--paused`: `opacity: 0.5` on the whole `.metronome-widget__ring`, no pulsing (the `beat$` subscription is inert while paused since the engine itself doesn't emit during pause). The number stays frozen at its last value, same as the rest of the badge.
-- **Footer** (`.metronome-widget__footer`, new): the preset name and the volume button share a single row (`display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%`), replacing an earlier version that stacked them as two separate rows with more padding — this is what let the ring grow to 100px while keeping the whole card compact. `.metronome-widget__name` — `font-size: var(--text-sm); line-height: 1; padding: 0; margin: 0; color: var(--text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0` (`line-height: 1` strips the default font line-height's extra vertical space — the earlier version visibly had "padding" the `<span>` itself never declared). Volume button: `p-button [text] [rounded] size="small"`.
+- **Footer** (`.metronome-widget__footer`): the preset name and the volume button share a single row (`display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%`), replacing an earlier version that stacked them as two separate rows with more padding — this is what let the ring grow to 100px while keeping the whole card compact. Sits naturally sized right after the ring-wrap, flush at the bottom (since the ring-wrap's `flex: 1` already absorbed all the spare height). `.metronome-widget__name` — `font-size: var(--text-sm); line-height: 1; padding: 0; margin: 0; color: var(--text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0` (`line-height: 1` strips the default font line-height's extra vertical space — an earlier version visibly had "padding" the `<span>` itself never declared). Volume button: `p-button [text] [rounded] size="small"`.
 
 ### `.metronome-widget--compact` (maximized)
 
-Same card treatment as the other floating widgets (`var(--surface-card)` + border + `box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3)`, matching `.exercise-shell__mini-timer`/the compact criterion widget), `padding: 8px 12px`, `width: 102px` (screenshot-driven — matches the mini-timer and the compact criterion ring, all three floating widgets now a consistent width), `flex-direction: row; align-items: center; justify-content: flex-start` (explicit override — see CSS block for why), `gap: 8px` (horizontal, not stacked — matches the pill-shaped mini-timer's horizontal layout rather than the card-shaped compact criterion). Ring grows from the pre-ADR-0066 24px to **32px** (up from a plain 24px icon — legibility for a 3-digit number at this size needs the extra room; confirmed exact value, not the 36px alternative), `border-width: 2px` (explicit override — the base ring's border grew to 3px for the 100px normal variant, compact stays at its original 2px), font-size `var(--text-xs)` with `font-weight: 700` (the token's default 400 is too light to read at this size) and the same `tabular-nums`. Name is not rendered (`@if (!compact)` gate in the template). Volume button uses PrimeNG `size="small"`.
+Same card treatment as the other floating widgets (`var(--surface-card)` + border + `box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3)`, matching `.exercise-shell__mini-timer`/the compact criterion widget), `padding: 8px 12px`, `width: 102px` (screenshot-driven — matches the mini-timer and the compact criterion ring, all three floating widgets now a consistent width), `flex-direction: row; align-items: center; justify-content: flex-start` (explicit override of the base rule — this pill never stretches, since it lives in the Maximized Mode floating stack rather than the criterion row, so its ring+button must stay tightly grouped rather than spread apart), `gap: 8px` (horizontal, not stacked — matches the pill-shaped mini-timer's horizontal layout rather than the card-shaped compact criterion). Ring grows from the pre-ADR-0066 24px to **32px** (up from a plain 24px icon — legibility for a 3-digit number at this size needs the extra room; confirmed exact value, not the 36px alternative), `border-width: 2px` (explicit override — the base ring's border grew to 6px for the 100px normal variant, compact stays at its original 2px), font-size `var(--text-xs)` with `font-weight: 700` (the token's default 400 is too light to read at this size) and the same `tabular-nums`. Name is not rendered (`@if (!compact)` gate in the template). Volume button uses PrimeNG `size="small"`.
 
 ### Volume popover
 
@@ -199,9 +213,17 @@ N/A — per ADR-0064, `resolvedMetronomePresetId` always resolves to a real pres
 
 ```css
 /* metronome-widget.component.ts — synced to the shipped component; see
-   ADR-0066 (BPM badge redesign, screenshot-driven sizing) and the height-
-   equalization fix below for how these values were arrived at. */
+   ADR-0066 (BPM badge redesign) and the "Shared row"/height-equalization
+   notes above for how these values were arrived at. */
+
+/* See point 1 in "Shared row" above — without this, .metronome-widget
+   never actually reflects .exercise-shell__criterion-row's stretch. */
+:host {
+  display: contents;
+}
+
 .metronome-widget {
+  position: relative;
   flex-shrink: 0;
   width: 160px;
   background: var(--surface-card);
@@ -211,14 +233,18 @@ N/A — per ADR-0064, `resolvedMetronomePresetId` always resolves to a real pres
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Pushes .metronome-widget__footer to the bottom edge when
-     .exercise-shell__criterion-row's `align-items: stretch` (below) makes
-     this card taller than its own natural content height — without this,
-     the footer would just sit right under the ring with a growing gap
-     after it instead of hugging the bottom like the criterion card's own
-     content does. */
-  justify-content: space-between;
   gap: 8px;
+}
+
+.metronome-widget__ring-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.metronome-widget--compact .metronome-widget__ring-wrap {
+  display: contents;
 }
 
 .metronome-widget__ring {
@@ -229,7 +255,7 @@ N/A — per ADR-0064, `resolvedMetronomePresetId` always resolves to a real pres
   align-items: center;
   justify-content: center;
   background: var(--surface-ground);
-  border: 3px solid var(--surface-border);
+  border: 6px solid var(--surface-border);
   color: var(--text-color);
   font-size: 28px;
   font-weight: 700;
@@ -291,10 +317,6 @@ N/A — per ADR-0064, `resolvedMetronomePresetId` always resolves to a real pres
   width: 102px;
   flex-direction: row;
   align-items: center;
-  /* Overrides the base rule's space-between — this pill never stretches
-     (it lives in the Maximized Mode floating stack, not the criterion
-     row), so its ring+button must stay tightly grouped, not spread to the
-     pill's opposite edges. */
   justify-content: flex-start;
   gap: 8px;
   padding: 8px 12px;
@@ -312,6 +334,11 @@ N/A — per ADR-0064, `resolvedMetronomePresetId` always resolves to a real pres
   .metronome-widget:not(.metronome-widget--compact) {
     width: 100%;
   }
+}
+
+/* See point 2 in "Shared row" above. */
+.metronome-widget > p-popover {
+  position: absolute;
 }
 ```
 
