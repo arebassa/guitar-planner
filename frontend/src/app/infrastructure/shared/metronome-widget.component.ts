@@ -40,6 +40,7 @@ const PULSE_DURATION_MS = 100
         display: flex;
         flex-direction: column;
         align-items: center;
+        justify-content: space-between;
         gap: 8px;
       }
 
@@ -113,6 +114,7 @@ const PULSE_DURATION_MS = 100
         width: 102px;
         flex-direction: row;
         align-items: center;
+        justify-content: flex-start;
         gap: 8px;
         padding: 8px 12px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);

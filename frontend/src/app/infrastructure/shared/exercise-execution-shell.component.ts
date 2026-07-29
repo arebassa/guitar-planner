@@ -126,7 +126,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
       .exercise-shell__criterion-row {
         display: flex;
         gap: 16px;
-        align-items: flex-start;
+        align-items: stretch;
       }
 
       .exercise-shell__criterion-row .exercise-shell__criterion {
