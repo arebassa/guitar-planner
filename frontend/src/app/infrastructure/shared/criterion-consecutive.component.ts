@@ -42,17 +42,6 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
         align-items: center;
         gap: 12px;
       }
-      .criterion-counter__target {
-        font-size: var(--text-sm);
-        color: var(--text-color-secondary);
-        margin: 0;
-      }
-      .criterion-counter__reached-msg {
-        font-size: var(--text-sm);
-        font-weight: 600;
-        color: var(--success-color);
-        margin: 0;
-      }
       .criterion-counter__buttons {
         display: flex;
         gap: 12px;
@@ -93,24 +82,12 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
       [class.criterion-counter--reached]="reached()"
       [class.criterion-counter--compact]="compact"
     >
-      @if (!compact) {
-        <p class="criterion-counter__target">
-          {{ 'execution.criterion.consecutive.target' | translate: { count: criterion.count } }}
-        </p>
-      }
-
       <app-criterion-progress-ring
         [current]="count()"
         [goal]="criterion.count ?? 0"
         [reached]="reached()"
         [size]="compact ? 'compact' : 'normal'"
       />
-
-      @if (reached() && !compact) {
-        <p class="criterion-counter__reached-msg">
-          {{ 'execution.criterion.consecutive.reached' | translate }}
-        </p>
-      }
 
       <div class="criterion-counter__buttons">
         <div class="btn-wrap">

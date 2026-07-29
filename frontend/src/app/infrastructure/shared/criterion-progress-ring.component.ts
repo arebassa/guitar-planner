@@ -16,23 +16,27 @@ import { PracticeExecutionOrchestrator } from '../practices/practice-execution-o
     `
       .criterion-ring {
         position: relative;
-        width: 160px;
-        height: 160px;
+        width: 96px;
+        height: 96px;
+      }
+      .criterion-ring__backdrop {
+        fill: var(--surface-ground);
+        stroke: none;
       }
       .criterion-ring__svg {
-        width: 160px;
-        height: 160px;
+        width: 96px;
+        height: 96px;
         transform: rotate(-90deg);
       }
       .criterion-ring__track {
         fill: none;
         stroke: var(--surface-border);
-        stroke-width: 8;
+        stroke-width: 6;
       }
       .criterion-ring__fill {
         fill: none;
         stroke: var(--primary-color);
-        stroke-width: 8;
+        stroke-width: 6;
         stroke-linecap: round;
         stroke-dasharray: 339.3;
         transition:
@@ -50,7 +54,7 @@ import { PracticeExecutionOrchestrator } from '../practices/practice-execution-o
         display: flex;
         align-items: baseline;
         gap: 6px;
-        font-size: var(--text-2xl);
+        font-size: var(--text-xl);
         font-weight: 700;
       }
       .criterion-ring__value {
@@ -63,14 +67,7 @@ import { PracticeExecutionOrchestrator } from '../practices/practice-execution-o
       .criterion-ring__separator,
       .criterion-ring__goal {
         color: var(--text-color-secondary);
-        font-size: var(--text-xl);
-      }
-      @media (max-width: 479px) {
-        .criterion-ring,
-        .criterion-ring__svg {
-          width: 130px;
-          height: 130px;
-        }
+        font-size: var(--text-base);
       }
 
       .criterion-ring--compact,
@@ -98,6 +95,13 @@ import { PracticeExecutionOrchestrator } from '../practices/practice-execution-o
       [class.criterion-ring--compact]="size === 'compact'"
     >
       <svg class="criterion-ring__svg" viewBox="0 0 120 120">
+        <!-- r=57 (track's r=54 + half its 6 stroke-width) so this filled
+             backdrop reaches exactly the track's outer edge — matching it
+             precisely avoids the halo of page background peeking through
+             between the backdrop and the stroke that an equal-radius fill
+             (or a background on the outer div, which doesn't line up with
+             the SVG's inset circle geometry at all) would leave visible. -->
+        <circle class="criterion-ring__backdrop" cx="60" cy="60" r="57" />
         <circle class="criterion-ring__track" cx="60" cy="60" r="54" />
         <circle
           class="criterion-ring__fill"
