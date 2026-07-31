@@ -11,6 +11,8 @@ import type {
 } from '../../domain/ports/exercise-scoring.port.js'
 import type { FretboardDrillRepository } from '../../domain/ports/fretboard-drill.repository.js'
 import type { FileStoragePort } from '../../domain/ports/file-storage.port.js'
+import { buildSnapshotPayload } from '../../domain/services/planned-exercise-snapshot.service.js'
+import { PLANNED_EXERCISE_DURATION_MODE } from '../../domain/model/planned-exercise-duration-mode.js'
 
 export class GeneratePractice {
   constructor(
@@ -62,6 +64,7 @@ export class GeneratePractice {
             inclusionReasonKey: 'pinned',
             order: 0,
             plannedDurationSeconds: Math.max(1, blockDurationSeconds),
+            plannedDurationMode: PLANNED_EXERCISE_DURATION_MODE.TIMED,
             snapshotExerciseName: pinned.name,
             snapshotDifficulty: pinned.acceptedVariation?.difficulty ?? pinned.difficulty,
             snapshotBpm: pinned.acceptedVariation?.bpm ?? pinned.bpm,
@@ -76,7 +79,10 @@ export class GeneratePractice {
             snapshotPhysicalIntensity: pinned.physicalIntensity,
             snapshotIsWarmup: pinned.isWarmup,
             snapshotExerciseType: pinned.type,
-            snapshotPayload: await this.buildSnapshotPayload(pinned.type, pinned.payload),
+            snapshotPayload: await buildSnapshotPayload(pinned.type, pinned.payload, {
+              fretboardDrillRepo: this.fretboardDrillRepo,
+              storage: this.storage,
+            }),
           })
           continue
         }
@@ -137,7 +143,10 @@ export class GeneratePractice {
         const remainderSeconds = blockDurationSeconds % selected.length
 
         for (const [index, { result, ex }] of selected.entries()) {
-          const snapshotPayload = await this.buildSnapshotPayload(ex.type, ex.payload)
+          const snapshotPayload = await buildSnapshotPayload(ex.type, ex.payload, {
+            fretboardDrillRepo: this.fretboardDrillRepo,
+            storage: this.storage,
+          })
 
           plannedExercises.push({
             exerciseId: ex.id,
@@ -148,6 +157,7 @@ export class GeneratePractice {
               1,
               baseExerciseSeconds + (index < remainderSeconds ? 1 : 0),
             ),
+            plannedDurationMode: PLANNED_EXERCISE_DURATION_MODE.TIMED,
             snapshotExerciseName: ex.name,
             snapshotDifficulty: ex.acceptedVariation?.difficulty ?? ex.difficulty,
             snapshotBpm: ex.acceptedVariation?.bpm ?? ex.bpm,
@@ -205,69 +215,5 @@ export class GeneratePractice {
   ): number {
     if (block.durationMode === 'fixed') return block.durationSeconds ?? 0
     return Math.round(totalDurationMinutes * 60 * ((block.durationPercent ?? 0) / 100))
-  }
-
-  /**
-   * Builds the snapshot payload for an exercise. For `fretboard_notes` it expands
-   * the FretboardDrill reference into the full inline config (functional snapshot,
-   * ADR-0004). Other types (incl. `fretboard_sweep`, which loads its drill live at
-   * execution) keep their payload as-is.
-   */
-  private async buildSnapshotPayload(
-    type: string,
-    payload: Record<string, unknown> | undefined,
-  ): Promise<Record<string, unknown> | undefined> {
-    if (
-      type === 'fretboard_notes' &&
-      payload &&
-      typeof payload.fretboardDrillId === 'string' &&
-      this.fretboardDrillRepo
-    ) {
-      const drill = await this.fretboardDrillRepo.findById(payload.fretboardDrillId)
-      if (drill) {
-        return {
-          version: 1,
-          fretFrom: drill.fretFrom,
-          fretTo: drill.fretTo,
-          strings: drill.strings,
-          allowedNotes: drill.allowedNotes,
-          noteCount: drill.noteCount ?? null,
-          timer: drill.timer as Record<string, unknown>,
-          answerMode: drill.answerMode as Record<string, unknown>,
-          onWrongAnswer: drill.onWrongAnswer,
-        }
-      }
-    }
-
-    // guitar_pro's filePath is a raw filesystem path — never fetchable by the
-    // browser directly (see exercise.routes.ts's withGuitarProUrl). The
-    // Functional Snapshot needs the same computed public url, since the
-    // execution component only ever sees snapshotPayload, not a live GET
-    // /exercises/:id response.
-    if (type === 'guitar_pro' && payload && this.storage) {
-      const filePath = payload['filePath']
-      if (typeof filePath === 'string' && filePath) {
-        return { ...payload, url: this.storage.buildPublicUrl(filePath) }
-      }
-    }
-
-    // Same reasoning as guitar_pro above, but the filePath lives one level
-    // deeper on 'uploaded' Media Sources (see exercise.routes.ts's
-    // withLooperUrl) — external_url/youtube already carry a directly usable
-    // url, nothing to compute for those.
-    if (type === 'looper' && payload && this.storage) {
-      const mediaSource = payload['mediaSource'] as Record<string, unknown> | undefined
-      if (mediaSource?.['origin'] === 'uploaded') {
-        const filePath = mediaSource['filePath']
-        if (typeof filePath === 'string' && filePath) {
-          return {
-            ...payload,
-            mediaSource: { ...mediaSource, url: this.storage.buildPublicUrl(filePath) },
-          }
-        }
-      }
-    }
-
-    return payload ?? undefined
   }
 }

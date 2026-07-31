@@ -40,6 +40,7 @@ import { GetTemplates } from '../../application/usecases/GetTemplates.js'
 import { GetTemplate } from '../../application/usecases/GetTemplate.js'
 import { GetBlockWarnings } from '../../application/usecases/GetBlockWarnings.js'
 import { GeneratePractice } from '../../application/usecases/GeneratePractice.js'
+import { StartQuickPractice } from '../../application/usecases/StartQuickPractice.js'
 import { GetPractices } from '../../application/usecases/GetPractices.js'
 import { GetPracticeHistory } from '../../application/usecases/GetPracticeHistory.js'
 import { GetPracticeById } from '../../application/usecases/GetPracticeById.js'
@@ -273,6 +274,7 @@ const generatePractice = new GeneratePractice(
   fretboardDrillRepo,
   fileStorage,
 )
+const startQuickPractice = new StartQuickPractice(practiceRepo, fretboardDrillRepo, fileStorage)
 
 const app = await createApp()
 
@@ -328,6 +330,7 @@ registerTipRoutes(app, {
 
 registerPracticeRoutes(app, {
   generate: generatePractice,
+  startQuick: startQuickPractice,
   getPending: new GetPractices(practiceRepo),
   getPracticesByDate: new GetPracticesByDate(practiceRepo),
   getUnscheduled: new GetUnscheduledPractices(practiceRepo),

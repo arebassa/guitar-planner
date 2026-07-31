@@ -31,6 +31,7 @@ export interface PlannedExercise {
   readonly inclusionReasonKey: string
   readonly order: number
   readonly plannedDurationSeconds: number
+  readonly plannedDurationMode: string
   readonly snapshotExerciseName: string
   readonly snapshotDifficulty: number
   readonly snapshotBpm: number | null

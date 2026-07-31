@@ -212,6 +212,7 @@ model PlannedExercise {
   inclusionReasonKey     String // CatalogValue key in 'inclusion_reason'
   order                  Int
   plannedDurationSeconds Int
+  plannedDurationMode    String @default("timed") // 'timed' | 'indefinite' (ADR-0067) — timed requires plannedDurationSeconds > 0, indefinite requires exactly 0
 
   // Functional snapshot (ADR-0004): source of truth during execution
   snapshotExerciseName        String

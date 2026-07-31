@@ -193,7 +193,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       data: {
         id: data.id,
         templateId: data.templateId,
-        state: 'pending',
+        state: data.state ?? 'pending',
+        startedAt: data.startedAt ?? null,
         type: data.type,
         totalDurationMinutes: data.totalDurationMinutes,
         regeneratedFromId: data.regeneratedFromId ?? null,
@@ -207,6 +208,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
             inclusionReasonKey: pe.inclusionReasonKey,
             order: pe.order,
             plannedDurationSeconds: pe.plannedDurationSeconds,
+            plannedDurationMode: pe.plannedDurationMode,
             snapshotExerciseName: pe.snapshotExerciseName,
             snapshotDifficulty: pe.snapshotDifficulty,
             snapshotBpm: pe.snapshotBpm,
@@ -354,6 +356,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       inclusionReasonKey: string
       order: number
       plannedDurationSeconds: number
+      plannedDurationMode: string
       snapshotExerciseName: string
       snapshotDifficulty: number
       snapshotBpm: number | null
@@ -409,6 +412,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
           inclusionReasonKey: pe.inclusionReasonKey,
           order: pe.order,
           plannedDurationSeconds: pe.plannedDurationSeconds,
+          plannedDurationMode: pe.plannedDurationMode,
           snapshotExerciseName: pe.snapshotExerciseName,
           snapshotDifficulty: pe.snapshotDifficulty,
           snapshotBpm: pe.snapshotBpm,

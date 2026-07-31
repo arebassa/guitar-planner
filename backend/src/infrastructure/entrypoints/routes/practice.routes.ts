@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import type { GeneratePractice } from '../../../application/usecases/GeneratePractice.js'
+import type { StartQuickPractice } from '../../../application/usecases/StartQuickPractice.js'
 import type { GetPractices } from '../../../application/usecases/GetPractices.js'
 import type { GetPracticesByDate } from '../../../application/usecases/GetPracticesByDate.js'
 import type { GetUnscheduledPractices } from '../../../application/usecases/GetUnscheduledPractices.js'
@@ -26,6 +27,7 @@ import type { ExecuteData, CompleteData } from '../../../domain/ports/execution.
 
 export interface PracticeUseCases {
   generate: GeneratePractice
+  startQuick: StartQuickPractice
   getPending: GetPractices
   getPracticesByDate: GetPracticesByDate
   getUnscheduled: GetUnscheduledPractices
@@ -62,6 +64,32 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
       }
     },
   )
+
+  app.post<{
+    Body: { exerciseId: string; plannedDurationMode: string; plannedDurationSeconds: number }
+  }>('/practices/quick', async (request, reply) => {
+    try {
+      const { exerciseId, plannedDurationMode, plannedDurationSeconds } = request.body
+      if (!exerciseId) {
+        return reply.status(400).send({ error: 'exerciseId is required' })
+      }
+      if (plannedDurationMode !== 'timed' && plannedDurationMode !== 'indefinite') {
+        return reply
+          .status(400)
+          .send({ error: "plannedDurationMode must be 'timed' or 'indefinite'" })
+      }
+      const practice = await useCases.startQuick.execute(
+        exerciseId,
+        plannedDurationMode,
+        plannedDurationSeconds,
+      )
+      return reply.status(201).send(practice)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      const status = (err as { status?: number }).status ?? 400
+      return reply.status(status).send({ error: msg })
+    }
+  })
 
   app.post<{ Body: { slots: BulkSlot[] } }>('/practices/bulk-generate', async (request, reply) => {
     try {

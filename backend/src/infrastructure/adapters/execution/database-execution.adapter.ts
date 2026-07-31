@@ -206,6 +206,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       inclusionReasonKey: string
       order: number
       plannedDurationSeconds: number
+      plannedDurationMode: string
       snapshotExerciseName: string
       snapshotDifficulty: number
       snapshotBpm: number | null
@@ -261,6 +262,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
           inclusionReasonKey: pe.inclusionReasonKey,
           order: pe.order,
           plannedDurationSeconds: pe.plannedDurationSeconds,
+          plannedDurationMode: pe.plannedDurationMode,
           snapshotExerciseName: pe.snapshotExerciseName,
           snapshotDifficulty: pe.snapshotDifficulty,
           snapshotBpm: pe.snapshotBpm,

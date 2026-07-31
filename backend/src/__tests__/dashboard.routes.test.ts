@@ -15,6 +15,7 @@ import { WeightedScoringAdapter } from '../infrastructure/adapters/scoring/weigh
 import { DEFAULT_SCORING_CONFIG } from '../infrastructure/adapters/scoring/ScoringConfig.js'
 import { GetDashboard } from '../application/usecases/GetDashboard.js'
 import { GeneratePractice } from '../application/usecases/GeneratePractice.js'
+import { StartQuickPractice } from '../application/usecases/StartQuickPractice.js'
 import { GetPractices } from '../application/usecases/GetPractices.js'
 import { GetPracticeHistory } from '../application/usecases/GetPracticeHistory.js'
 import { GetPracticeById } from '../application/usecases/GetPracticeById.js'
@@ -124,6 +125,7 @@ describe('Dashboard routes (integration)', () => {
     })
     registerPracticeRoutes(app, {
       generate,
+      startQuick: new StartQuickPractice(practiceRepo),
       getPending: new GetPractices(practiceRepo),
       getHistory: new GetPracticeHistory(practiceRepo),
       getById: new GetPracticeById(practiceRepo),

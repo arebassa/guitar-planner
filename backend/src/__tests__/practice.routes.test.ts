@@ -18,6 +18,7 @@ import { GetTemplate } from '../application/usecases/GetTemplate.js'
 import { GetBlockWarnings } from '../application/usecases/GetBlockWarnings.js'
 import { DatabaseExecutionAdapter } from '../infrastructure/adapters/execution/database-execution.adapter.js'
 import { GeneratePractice } from '../application/usecases/GeneratePractice.js'
+import { StartQuickPractice } from '../application/usecases/StartQuickPractice.js'
 import { GetPractices } from '../application/usecases/GetPractices.js'
 import { GetPracticeHistory } from '../application/usecases/GetPracticeHistory.js'
 import { GetPracticeById } from '../application/usecases/GetPracticeById.js'
@@ -57,6 +58,7 @@ describe('Practice routes (integration)', () => {
   const p = prisma
   let categoryId: string
   let templateId: string
+  let exerciseId: string
 
   beforeAll(async () => {
     await p.plannedExercise.deleteMany()
@@ -78,6 +80,7 @@ describe('Practice routes (integration)', () => {
       },
     })
     expect(ex.id).toBeTruthy()
+    exerciseId = ex.id
   })
 
   afterAll(async () => {
@@ -115,6 +118,7 @@ describe('Practice routes (integration)', () => {
     })
     registerPracticeRoutes(app, {
       generate,
+      startQuick: new StartQuickPractice(practiceRepo),
       getPending: new GetPractices(practiceRepo),
       getHistory: new GetPracticeHistory(practiceRepo),
       getById: new GetPracticeById(practiceRepo),
@@ -346,5 +350,105 @@ describe('Practice routes (integration)', () => {
     const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/practices/nonexistent' })
     expect(res.statusCode).toBe(404)
+  })
+
+  it('POST /practices/quick creates a template-less, already in_progress Practice (ADR-0067)', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: { exerciseId, plannedDurationMode: 'timed', plannedDurationSeconds: 300 },
+    })
+    expect(res.statusCode).toBe(201)
+    const practice = res.json()
+    expect(practice.templateId).toBeNull()
+    expect(practice.scheduledDate).toBeNull()
+    expect(practice.state).toBe('in_progress')
+    expect(practice.startedAt).toBeTruthy()
+    expect(practice.plannedExercises).toHaveLength(1)
+    expect(practice.plannedExercises[0].plannedDurationMode).toBe('timed')
+    expect(practice.plannedExercises[0].plannedDurationSeconds).toBe(300)
+  })
+
+  it('POST /practices/quick accepts an indefinite duration (plannedDurationSeconds: 0)', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: { exerciseId, plannedDurationMode: 'indefinite', plannedDurationSeconds: 0 },
+    })
+    expect(res.statusCode).toBe(201)
+    const pe = res.json().plannedExercises[0]
+    expect(pe.plannedDurationMode).toBe('indefinite')
+    expect(pe.plannedDurationSeconds).toBe(0)
+  })
+
+  it('POST /practices/quick can be created while another Practice is already active (no exclusivity check)', async () => {
+    const app = await buildApp()
+    const first = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: { exerciseId, plannedDurationMode: 'timed', plannedDurationSeconds: 300 },
+    })
+    expect(first.statusCode).toBe(201)
+
+    const second = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: { exerciseId, plannedDurationMode: 'timed', plannedDurationSeconds: 300 },
+    })
+    expect(second.statusCode).toBe(201)
+    expect(second.json().id).not.toBe(first.json().id)
+  })
+
+  it('POST /practices/quick returns 404 for an unknown exerciseId', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: {
+        exerciseId: 'nonexistent',
+        plannedDurationMode: 'timed',
+        plannedDurationSeconds: 300,
+      },
+    })
+    expect(res.statusCode).toBe(404)
+  })
+
+  it('POST /practices/quick returns 400 for an invalid plannedDurationMode', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: { exerciseId, plannedDurationMode: 'bogus', plannedDurationSeconds: 300 },
+    })
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('POST /practices/quick returns 400 for a timed duration of 0 seconds', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: { exerciseId, plannedDurationMode: 'timed', plannedDurationSeconds: 0 },
+    })
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('POST /practices/quick returns 409 for an archived Exercise', async () => {
+    const archived = await p.exercise.create({
+      data: { name: 'Ejercicio archivado', difficulty: 2, archived: true },
+    })
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: {
+        exerciseId: archived.id,
+        plannedDurationMode: 'timed',
+        plannedDurationSeconds: 300,
+      },
+    })
+    expect(res.statusCode).toBe(409)
   })
 })

@@ -1,0 +1,76 @@
+import type { FretboardDrillRepository } from '../ports/fretboard-drill.repository.js'
+import type { FileStoragePort } from '../ports/file-storage.port.js'
+
+export interface SnapshotPayloadDeps {
+  fretboardDrillRepo?: FretboardDrillRepository
+  storage?: FileStoragePort
+}
+
+/**
+ * Resolves an Exercise's stored payload into the fully self-contained form a
+ * PlannedExercise's Functional Snapshot needs — denormalizing a referenced
+ * library entity (fretboard_notes) or computing a public URL for a stored
+ * file (guitar_pro, looper), since the execution shell only ever sees
+ * snapshotPayload, never a live GET /exercises/:id response. Shared by
+ * GeneratePractice and StartQuickPractice (ADR-0067) — every path that
+ * creates a PlannedExercise needs the same resolution, not just Template
+ * generation.
+ */
+export async function buildSnapshotPayload(
+  type: string,
+  payload: Record<string, unknown> | undefined,
+  deps: SnapshotPayloadDeps,
+): Promise<Record<string, unknown> | undefined> {
+  if (
+    type === 'fretboard_notes' &&
+    payload &&
+    typeof payload.fretboardDrillId === 'string' &&
+    deps.fretboardDrillRepo
+  ) {
+    const drill = await deps.fretboardDrillRepo.findById(payload.fretboardDrillId)
+    if (drill) {
+      return {
+        version: 1,
+        fretFrom: drill.fretFrom,
+        fretTo: drill.fretTo,
+        strings: drill.strings,
+        allowedNotes: drill.allowedNotes,
+        noteCount: drill.noteCount ?? null,
+        timer: drill.timer as Record<string, unknown>,
+        answerMode: drill.answerMode as Record<string, unknown>,
+        onWrongAnswer: drill.onWrongAnswer,
+      }
+    }
+  }
+
+  // guitar_pro's filePath is a raw filesystem path — never fetchable by the
+  // browser directly (see exercise.routes.ts's withGuitarProUrl). The
+  // Functional Snapshot needs the same computed public url, since the
+  // execution component only ever sees snapshotPayload, not a live GET
+  // /exercises/:id response.
+  if (type === 'guitar_pro' && payload && deps.storage) {
+    const filePath = payload['filePath']
+    if (typeof filePath === 'string' && filePath) {
+      return { ...payload, url: deps.storage.buildPublicUrl(filePath) }
+    }
+  }
+
+  // Same reasoning as guitar_pro above, but the filePath lives one level
+  // deeper on 'uploaded' Media Sources (see exercise.routes.ts's
+  // withLooperUrl) — external_url/youtube already carry a directly usable
+  // url, nothing to compute for those.
+  if (type === 'looper' && payload && deps.storage) {
+    const mediaSource = payload['mediaSource'] as Record<string, unknown> | undefined
+    if (mediaSource?.['origin'] === 'uploaded') {
+      const filePath = mediaSource['filePath']
+      if (typeof filePath === 'string' && filePath) {
+        return {
+          ...payload,
+          mediaSource: { ...mediaSource, url: deps.storage.buildPublicUrl(filePath) },
+        }
+      }
+    }
+  }
+
+  return payload ?? undefined
+}

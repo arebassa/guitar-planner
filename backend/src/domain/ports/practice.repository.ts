@@ -48,6 +48,7 @@ export interface CreatePlannedExerciseData {
   inclusionReasonKey: string
   order: number
   plannedDurationSeconds: number
+  plannedDurationMode: string // PlannedExerciseDurationMode: timed | indefinite (ADR-0067)
   snapshotExerciseName: string
   snapshotDifficulty: number
   snapshotBpm: number | null
@@ -72,6 +73,12 @@ export interface CreatePracticeData {
   regeneratedFromId?: string | null
   snapshotTemplateName?: string | null
   plannedExercises: CreatePlannedExerciseData[]
+  // ADR-0067 — Quick Practice creates a Practice directly in_progress,
+  // skipping StartPractice's "only one active Practice" check entirely.
+  // Omitted (undefined) preserves the existing GeneratePractice behavior:
+  // state 'pending', startedAt null.
+  state?: string
+  startedAt?: Date | null
 }
 
 export interface UpdateScheduleData {

@@ -15,6 +15,7 @@ function makePe(overrides: Partial<PlannedExercise> = {}): PlannedExercise {
     inclusionReasonKey: 'low_recent_practice',
     order: 1,
     plannedDurationSeconds: 1200,
+    plannedDurationMode: 'timed',
     snapshotExerciseName: 'Escala mayor',
     snapshotDifficulty: 3,
     snapshotBpm: null,
