@@ -626,6 +626,42 @@ export async function teardownPracticeFixture(f: PracticeFixture): Promise<void>
   await archiveCategory(f.categoryId)
 }
 
+export interface QuickPracticeExerciseFixture {
+  categoryId: string
+  exerciseId: string
+  exerciseName: string
+}
+
+/** A bare category + `free` Exercise, no Template/Practice — Quick Practice
+ *  (ADR-0067, issue #492) creates its own Practice directly from the UI
+ *  flow at /practices/quick, unlike every other exercise type here which is
+ *  pre-wired to a pinned Template + generated Practice. */
+export async function createQuickPracticeExercise(
+  namePrefix: string,
+): Promise<QuickPracticeExerciseFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const exerciseName = `${namePrefix} exercise`
+  const exercise = await createExercise({
+    name: exerciseName,
+    type: 'free',
+    categoryIds: [category.id],
+  })
+  return { categoryId: category.id, exerciseId: exercise.id, exerciseName }
+}
+
+/** Unlike `teardownPracticeFixture`, there is no Practice to delete here —
+ *  a Quick Practice is created (and, in these tests, completed) through the
+ *  real UI flow, and a completed Practice cannot be deleted at all (only a
+ *  `pending` one can, via DiscardPractice) — matching production semantics,
+ *  where completed history is permanent. The Exercise/Category are still
+ *  archivable: ArchiveExercise only blocks on *pending* Practices. */
+export async function teardownQuickPracticeExercise(
+  f: QuickPracticeExerciseFixture,
+): Promise<void> {
+  await archiveExercise(f.exerciseId)
+  await archiveCategory(f.categoryId)
+}
+
 export interface TestChordFull {
   id: string
   name: string
