@@ -359,6 +359,20 @@ hr,
   font-style: italic;
 }
 
+/* ── TOOLTIPS ── */
+/* PrimeNG computes an explicit pixel width for the tooltip overlay from the
+ * space available near its target. When that squeeze puts less width than
+ * the label's natural width (a right-edge action button, a narrow window, a
+ * zoomed-in page), the default wrapping breaks the text near every
+ * character instead of keeping it on one line — a tall single-letter
+ * column instead of a short tooltip. Our tooltip labels are always short,
+ * fixed strings (icon-button hints), never long enough that wrapping helps
+ * readability, so force a single line always: it can overflow its
+ * squeezed box visually, which reads far better than the vertical stack. */
+.p-tooltip .p-tooltip-text {
+  white-space: nowrap;
+}
+
 /* ── APP MENUBAR ── */
 .app-menubar.p-menubar {
   background: var(--surface-card);

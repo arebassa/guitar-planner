@@ -86,4 +86,47 @@ test.describe('Quick Practice (issue #492, ADR-0067)', () => {
       await teardownQuickPracticeExercise(fixture)
     }
   })
+
+  test('the "Practicar ahora" tooltip stays on one line, not a vertical single-letter stack, when squeezed near the viewport edge', async ({
+    page,
+  }) => {
+    // Bug report: the tooltip on the rightmost row action (closest to the
+    // viewport edge) rendered as a tall single-column stack of individual
+    // letters instead of "Practicar ahora" on one line. Root cause:
+    // PrimeNG's Tooltip computes an explicit pixel width for the overlay
+    // based on available space near the target; when that squeezes below
+    // the text's natural width, `.p-tooltip-text`'s default `white-space`
+    // lets it wrap — repeatedly, since even a single word doesn't fit,
+    // it wraps at nearly every character. `document.body.style.zoom`
+    // reproduces the squeeze deterministically in a headless run (a
+    // narrower real viewport, high page zoom, or just being the last
+    // action in a full-width row can all trigger the same underlying
+    // squeeze in a real browser).
+    const suffix = Date.now()
+    const fixture = await createQuickPracticeExercise(`E2E tooltip squeeze ${suffix}`)
+
+    try {
+      await page.goto('/practices/quick')
+
+      const row = page.locator('app-row-card', { hasText: fixture.exerciseName })
+      await expect(row).toBeVisible()
+
+      await page.evaluate(() => {
+        document.body.style.zoom = '2'
+      })
+
+      await row.getByRole('button', { name: 'Practicar ahora' }).hover()
+      const tooltip = page.locator('.p-tooltip').first()
+      await expect(tooltip).toBeVisible()
+
+      const box = await tooltip.boundingBox()
+      // A single line of this text is ~35-40px tall unzoomed — the
+      // bounding box reflects on-screen (zoomed) pixels, so ~2x that at
+      // zoom:2. A vertical letter-per-line stack (the bug) comes out
+      // several hundred px tall regardless — nowhere near this threshold.
+      expect(box!.height).toBeLessThan(150)
+    } finally {
+      await teardownQuickPracticeExercise(fixture)
+    }
+  })
 })
