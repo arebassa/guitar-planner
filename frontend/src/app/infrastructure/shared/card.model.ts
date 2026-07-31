@@ -10,7 +10,7 @@ export interface CardAction {
   icon: string
   ariaLabel: string
   onClick: () => void
-  severity?: 'secondary' | 'danger'
+  severity?: 'secondary' | 'success' | 'danger'
   disabled?: boolean
   tooltip?: string | null
 }

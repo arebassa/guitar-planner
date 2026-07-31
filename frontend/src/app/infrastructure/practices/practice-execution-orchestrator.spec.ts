@@ -11,6 +11,7 @@ const planned = (overrides: Partial<PlannedExercise> = {}): PlannedExercise => (
   inclusionReasonKey: 'manual',
   order: 1,
   plannedDurationSeconds: 120,
+  plannedDurationMode: 'timed',
   snapshotExerciseName: 'Exercise',
   snapshotDifficulty: 3,
   snapshotBpm: 90,
@@ -72,6 +73,15 @@ describe('PracticeExecutionOrchestrator', () => {
     expect(orchestrator.exerciseCountdownSeconds(current, 40)).toBe(50)
     expect(orchestrator.exerciseCountdownSeconds(current, 120)).toBe(0)
     expect(orchestrator.exerciseTimerExpired(current, 90)).toBe(true)
+  })
+
+  it('never counts down or expires an indefinite Planned Exercise (ADR-0067)', () => {
+    const indefinite = planned({ plannedDurationSeconds: 0, plannedDurationMode: 'indefinite' })
+
+    expect(orchestrator.exerciseCountdownSeconds(indefinite, 0)).toBe(0)
+    expect(orchestrator.exerciseCountdownSeconds(indefinite, 99_999)).toBe(0)
+    expect(orchestrator.exerciseTimerExpired(indefinite, 0)).toBe(false)
+    expect(orchestrator.exerciseTimerExpired(indefinite, 99_999)).toBe(false)
   })
 
   it('resolves criteria from the right source', () => {

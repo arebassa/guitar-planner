@@ -14,6 +14,7 @@
     "dashboard": "Inicio",
     "practice": "Practicar",
     "session": "Sesión",
+    "quick_practice": "Ejercicio",
     "history_stats": "Historial y estadísticas",
     "plan": "Planificar",
     "templates": "Plantillas",
@@ -780,6 +781,35 @@
     "regenerate": "Regenerar",
     "discard": "Descartar",
     "blocked_by_active": "Hay una práctica activa en curso:"
+  },
+  "quick_practice": {
+    "title": "Practicar un ejercicio",
+    "subtitle": "Elige un ejercicio y empieza a practicarlo ahora mismo, sin necesidad de una rutina.",
+    "search_placeholder": "Buscar ejercicio...",
+    "empty": "No hay ejercicios disponibles para practicar ahora mismo.",
+    "empty_filtered": "Ningún ejercicio coincide con los filtros aplicados.",
+    "filter": {
+      "clear": "Limpiar filtros"
+    },
+    "view_grid": "Ver en cuadrícula",
+    "view_list": "Ver en lista",
+    "play": "Practicar ahora",
+    "start_error": "No se pudo iniciar la práctica",
+    "list_load_error": "No se pudieron cargar los ejercicios",
+    "duration_dialog": {
+      "title": "¿Cuánto quieres practicar?",
+      "duration_label": "Duración",
+      "preset_5": "5 min",
+      "preset_10": "10 min",
+      "preset_15": "15 min",
+      "preset_30": "30 min",
+      "custom": "Personalizado",
+      "indefinite": "Sin límite",
+      "custom_label": "Minutos",
+      "custom_invalid": "Introduce una duración válida",
+      "cancel": "Cancelar",
+      "confirm": "Empezar"
+    }
   },
   "execution": {
     "title": "Ejecutando práctica",
