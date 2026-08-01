@@ -368,6 +368,38 @@ describe('Practice routes (integration)', () => {
     expect(practice.plannedExercises).toHaveLength(1)
     expect(practice.plannedExercises[0].plannedDurationMode).toBe('timed')
     expect(practice.plannedExercises[0].plannedDurationSeconds).toBe(300)
+    expect(practice.preStartCountdownSeconds).toBe(0)
+  })
+
+  it('POST /practices/quick accepts and stores a preStartCountdownSeconds', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: {
+        exerciseId,
+        plannedDurationMode: 'timed',
+        plannedDurationSeconds: 300,
+        preStartCountdownSeconds: 5,
+      },
+    })
+    expect(res.statusCode).toBe(201)
+    expect(res.json().preStartCountdownSeconds).toBe(5)
+  })
+
+  it('POST /practices/quick returns 400/422 for a preStartCountdownSeconds outside 0-10', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/practices/quick',
+      payload: {
+        exerciseId,
+        plannedDurationMode: 'timed',
+        plannedDurationSeconds: 300,
+        preStartCountdownSeconds: 11,
+      },
+    })
+    expect([400, 422]).toContain(res.statusCode)
   })
 
   it('POST /practices/quick accepts an indefinite duration (plannedDurationSeconds: 0)', async () => {

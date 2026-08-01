@@ -199,6 +199,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
         totalDurationMinutes: data.totalDurationMinutes,
         regeneratedFromId: data.regeneratedFromId ?? null,
         snapshotTemplateName: data.snapshotTemplateName ?? null,
+        preStartCountdownSeconds: data.preStartCountdownSeconds ?? 0,
         plannedExercises: {
           create: data.plannedExercises.map((pe) => ({
             id: randomUUID(),
@@ -342,6 +343,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     scheduledDate: Date | null
     label: string | null
     snapshotTemplateName: string | null
+    preStartCountdownSeconds: number
     startedAt: Date | null
     completedAt: Date | null
     createdAt: Date
@@ -397,6 +399,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       scheduledDate: row.scheduledDate,
       label: row.label,
       snapshotTemplateName: row.snapshotTemplateName,
+      preStartCountdownSeconds: row.preStartCountdownSeconds,
       startedAt: row.startedAt,
       completedAt: row.completedAt,
       createdAt: row.createdAt,

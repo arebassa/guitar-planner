@@ -194,6 +194,11 @@ model Practice {
   scheduledDate        DateTime?           @db.Date
   label                String?
   snapshotTemplateName String?
+  // Quick Practice only (ADR-0067) — templateId is null, so there is no
+  // Template to fetch this from at execution time. Template-generated
+  // Practices ignore this column entirely; the execution page still reads
+  // preStartCountdownSeconds live from the Template in that case.
+  preStartCountdownSeconds Int              @default(0)
   startedAt            DateTime?
   completedAt          DateTime?
   createdAt            DateTime            @default(now())

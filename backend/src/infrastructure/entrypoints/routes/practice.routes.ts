@@ -66,10 +66,16 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
   )
 
   app.post<{
-    Body: { exerciseId: string; plannedDurationMode: string; plannedDurationSeconds: number }
+    Body: {
+      exerciseId: string
+      plannedDurationMode: string
+      plannedDurationSeconds: number
+      preStartCountdownSeconds?: number
+    }
   }>('/practices/quick', async (request, reply) => {
     try {
-      const { exerciseId, plannedDurationMode, plannedDurationSeconds } = request.body
+      const { exerciseId, plannedDurationMode, plannedDurationSeconds, preStartCountdownSeconds } =
+        request.body
       if (!exerciseId) {
         return reply.status(400).send({ error: 'exerciseId is required' })
       }
@@ -82,6 +88,7 @@ export function registerPracticeRoutes(app: FastifyInstance, useCases: PracticeU
         exerciseId,
         plannedDurationMode,
         plannedDurationSeconds,
+        preStartCountdownSeconds ?? 0,
       )
       return reply.status(201).send(practice)
     } catch (err: unknown) {

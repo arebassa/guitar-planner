@@ -79,6 +79,10 @@ export interface CreatePracticeData {
   // state 'pending', startedAt null.
   state?: string
   startedAt?: Date | null
+  // Quick Practice only (ADR-0067) — see Practice.preStartCountdownSeconds.
+  // Omitted preserves the default (0) for Template-generated Practices,
+  // which ignore this column and read the Template's own value instead.
+  preStartCountdownSeconds?: number
 }
 
 export interface UpdateScheduleData {

@@ -16,6 +16,7 @@ const basePractice: Practice = {
   scheduledDate: null,
   label: null,
   snapshotTemplateName: null,
+  preStartCountdownSeconds: 0,
   startedAt: new Date(),
   completedAt: null,
   createdAt: new Date(),
@@ -107,6 +108,31 @@ describe('StartQuickPractice', () => {
     expect(pe.plannedDurationMode).toBe('indefinite')
     expect(pe.plannedDurationSeconds).toBe(0)
     expect(createdArg(practiceRepo).totalDurationMinutes).toBe(0)
+  })
+
+  it('defaults preStartCountdownSeconds to 0 when omitted', async () => {
+    const practiceRepo = makePracticeRepo()
+
+    await new StartQuickPractice(practiceRepo).execute('ex-1', 'timed', 300)
+
+    expect(createdArg(practiceRepo).preStartCountdownSeconds).toBe(0)
+  })
+
+  it('passes a given preStartCountdownSeconds through to the created Practice', async () => {
+    const practiceRepo = makePracticeRepo()
+
+    await new StartQuickPractice(practiceRepo).execute('ex-1', 'timed', 300, 5)
+
+    expect(createdArg(practiceRepo).preStartCountdownSeconds).toBe(5)
+  })
+
+  it('rejects a preStartCountdownSeconds outside 0-10', async () => {
+    const practiceRepo = makePracticeRepo()
+
+    await expect(
+      new StartQuickPractice(practiceRepo).execute('ex-1', 'timed', 300, 11),
+    ).rejects.toThrow(/preStartCountdownSeconds/)
+    expect(practiceRepo.create).not.toHaveBeenCalled()
   })
 
   it('tags the PlannedExercise with the quick_practice inclusion reason', async () => {

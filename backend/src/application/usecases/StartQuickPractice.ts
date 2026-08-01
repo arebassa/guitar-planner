@@ -6,6 +6,7 @@ import type { FileStoragePort } from '../../domain/ports/file-storage.port.js'
 import { buildSnapshotPayload } from '../../domain/services/planned-exercise-snapshot.service.js'
 import { validatePlannedExerciseDuration } from '../../domain/services/planned-exercise-duration.service.js'
 import type { PlannedExerciseDurationMode } from '../../domain/model/planned-exercise-duration-mode.js'
+import { validatePreStartCountdownSeconds } from '../../domain/model/template.entity.js'
 
 /**
  * Creates a Quick Practice (ADR-0067) — a Practice for a single Exercise,
@@ -24,8 +25,10 @@ export class StartQuickPractice {
     exerciseId: string,
     plannedDurationMode: PlannedExerciseDurationMode,
     plannedDurationSeconds: number,
+    preStartCountdownSeconds = 0,
   ): Promise<Practice> {
     validatePlannedExerciseDuration(plannedDurationMode, plannedDurationSeconds)
+    validatePreStartCountdownSeconds(preStartCountdownSeconds)
 
     const exercise = await this.practiceRepo.findExerciseForPinning(exerciseId)
     if (!exercise) {
@@ -50,6 +53,7 @@ export class StartQuickPractice {
       totalDurationMinutes: Math.round(plannedDurationSeconds / 60),
       state: 'in_progress',
       startedAt: new Date(),
+      preStartCountdownSeconds,
       plannedExercises: [
         {
           // No Variation offered for Quick Practice (grilling session decision) —

@@ -16,6 +16,7 @@ function makeHistoryItem(state: string, completedAt: Date): PracticeWithDuration
     scheduledDate: null,
     label: null,
     snapshotTemplateName: null,
+    preStartCountdownSeconds: 0,
     plannedExercises: [],
     startedAt: new Date(completedAt.getTime() - 3600_000),
     completedAt,
