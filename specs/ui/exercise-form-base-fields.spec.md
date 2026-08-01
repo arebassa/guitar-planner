@@ -70,8 +70,12 @@ In create mode, the parent calls both after `exerciseService.create()`: uploads 
 - `_exerciseToFill = signal<Exercise | null>(null)` — fed by the `exerciseToFill` setter input
 - `effect()` in constructor: when both `_exerciseToFill` and `categoryTreeNodes` are set, calls `doFill(ex, nodes)`
 - `panelHeaderName` — plain getter (not a signal/computed) reading `form.get('name').value.trim()`, evaluated on every change-detection pass — drives the collapsible header
-- `readonly instructionsValue = toSignal(this.form.controls.instructions.valueChanges, { initialValue: null })` — needed so `hasInstructions` reacts to typing, not just to `ngOnInit`'s one-time fill (matches `free-exercise-form.component.ts`'s own `toSignal(this.form.valueChanges, ...)` pattern for `pendingValidations`, scoped down to just this one control here since nothing else in this component needs a live view of the whole form).
-- `readonly hasInstructions = computed(() => { const v = this.instructionsValue(); return !!v && v !== '<p><br></p>' })` — same "is this rich-text field actually empty" check already used identically in `exercise-form.component.ts`, `variation-form.component.ts`, `success-criterion-field.component.ts`, `template-form-page.component.ts`, `checklist-template-form-page.component.ts` (Quill emits `<p><br></p>` for a cleared editor, not `null`).
+- `readonly instructionsValue = signal<string | null>(null)`, populated in `ngOnInit()` — **not** `toSignal(this.form.controls.instructions.valueChanges, ...)` as a field initializer: `form` is an `@Input`, not yet bound at construction time (field initializers and the constructor body both run before Angular assigns `@Input`-bound properties), so `this.form` would be `undefined` there. `ngOnInit()` sets the initial value and subscribes to `valueChanges`:
+  ```ts
+  this.instructionsValue.set(this.ctrl('instructions').value as string | null)
+  this.ctrl('instructions').valueChanges.subscribe((v) => this.instructionsValue.set(v))
+  ```
+- `readonly hasInstructions = computed(() => { const v = this.instructionsValue(); if (!v) return false; return v.replace(/<[^>]*>/g, '').trim().length > 0 })` — a stripped-text check, **not** the `!html || html === '<p><br></p>'` idiom used elsewhere (`exercise-form.component.ts`, `variation-form.component.ts`, `success-criterion-field.component.ts`, `template-form-page.component.ts`, `checklist-template-form-page.component.ts`) for "is this rich-text field empty". Verified against a real browser: clearing an already-populated `p-editor` can settle on `<p></p>` (no `<br>`) depending on how it was cleared, not just the `<p><br></p>` that idiom checks for — an exact-match check misses that case, silently leaving `instructionsGateRecommended` stuck `true` with nothing to gate on. The stripped-text check handles both (and any other empty variant) uniformly.
 - **New `effect()` in constructor** (Instructions Gate auto-reset, ADR-0068): forces `instructionsGateRecommended` back to `false` the instant `instructions` becomes empty while it was `true` — so the invalid combination (`instructionsGateRecommended: true` with empty `instructions`) is never reachable from the UI, not even transiently by clearing the rich text editor after having enabled the toggle:
   ```ts
   effect(() => {
@@ -153,9 +157,14 @@ div.base-fields
 
   // Instructions Gate (ADR-0068) — directly below Instrucciones, not
   // Opciones avanzadas: it's coupled to that field's content, not a
-  // general-purpose flag like Favorito/Calentamiento.
+  // general-purpose flag like Favorito/Calentamiento. The <label> has NO
+  // `for` attribute — same as Favorito/Calentamiento above, deliberately
+  // (ADR-0062): a `for` pointing at the p-toggleswitch's id triggers native
+  // label→control click forwarding, which double-fires against this row's
+  // own (click) handler and cancels out (confirmed via E2E: the row's own
+  // toggle handler never observed a state change when `for` was present).
   div.field (click)="onInstructionsGateToggleRowClick($event)"
-    label for="field-instructions-gate": i18n: 'exercise.field.instructions_gate_recommended'
+    label: i18n: 'exercise.field.instructions_gate_recommended'
     span [pTooltip]="hasInstructions() ? null : ('exercise.field.instructions_gate_disabled_hint' | translate)"
       p-toggleswitch id="field-instructions-gate"
         [formControl]: ctrl('instructionsGateRecommended')
@@ -433,4 +442,4 @@ No `ValidationItem`/`pendingValidations` entry — unlike `name`/`difficulty`/`c
 
 ## Additional imports required
 
-`primeng/tooltip`'s `Tooltip` (for `pTooltip` on the toggle's wrapper) and `@angular/core/rxjs-interop`'s `toSignal` (for `instructionsValue`) — neither is imported in the component today.
+`primeng/tooltip`'s `Tooltip` (for `pTooltip` on the toggle's wrapper) — not imported in the component today.

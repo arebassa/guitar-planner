@@ -48,6 +48,7 @@ const EXERCISE: Exercise = {
   temporaryBlockUntil: null,
   physicalIntensity: 3,
   isWarmup: false,
+  instructionsGateRecommended: false,
   metronomePresetId: 'mp-1',
   type: 'free',
   payload: {},
@@ -121,5 +122,118 @@ describe('ExerciseFormBaseFieldsComponent', () => {
     comp.exerciseToFill = { ...EXERCISE, metronomePresetId: null }
     TestBed.flushEffects()
     expect(comp.ctrl('metronomePresetId').value).toBeNull()
+  })
+
+  describe('Instructions Gate (ADR-0068, issue #498)', () => {
+    it('hasInstructions is false when the instructions control is empty', async () => {
+      const comp = setup()
+      await comp.ngOnInit()
+      expect(comp.hasInstructions()).toBe(false)
+    })
+
+    it('hasInstructions is false for the Quill empty-editor placeholder', async () => {
+      const comp = setup()
+      await comp.ngOnInit()
+      comp.ctrl('instructions').setValue('<p><br></p>')
+      expect(comp.hasInstructions()).toBe(false)
+    })
+
+    // Regression guard: a real browser showed PrimeNG's p-editor can settle
+    // on `<p></p>` (no `<br>`) after clearing already-populated content,
+    // which the exact-match `<p><br></p>` idiom used elsewhere in the
+    // codebase misses — verified live via Playwright before this test was
+    // written (see git history / issue #498).
+    it('hasInstructions is false for a <p></p> with no <br> (no exact-match assumption)', async () => {
+      const comp = setup()
+      await comp.ngOnInit()
+      comp.ctrl('instructions').setValue('<p></p>')
+      expect(comp.hasInstructions()).toBe(false)
+    })
+
+    it('hasInstructions becomes true once real instructions are typed', async () => {
+      const comp = setup()
+      await comp.ngOnInit()
+      comp.ctrl('instructions').setValue('<p>Configura el capo en el traste 3.</p>')
+      expect(comp.hasInstructions()).toBe(true)
+    })
+
+    it('fills instructionsGateRecommended from an existing exercise', async () => {
+      const comp = setup()
+      await comp.ngOnInit()
+      comp.exerciseToFill = {
+        ...EXERCISE,
+        instructions: '<p>Instrucciones.</p>',
+        instructionsGateRecommended: true,
+      }
+      TestBed.flushEffects()
+      expect(comp.ctrl('instructionsGateRecommended').value).toBe(true)
+    })
+
+    describe('onInstructionsGateToggleRowClick', () => {
+      it('toggles the flag when the click is outside the switch itself and instructions exist', async () => {
+        const comp = setup()
+        await comp.ngOnInit()
+        comp.ctrl('instructions').setValue('<p>Instrucciones.</p>')
+
+        const event = { target: document.createElement('span') } as unknown as MouseEvent
+        comp.onInstructionsGateToggleRowClick(event)
+
+        expect(comp.ctrl('instructionsGateRecommended').value).toBe(true)
+      })
+
+      it('does nothing when the click landed on the switch itself (avoids double-toggle)', async () => {
+        const comp = setup()
+        await comp.ngOnInit()
+        comp.ctrl('instructions').setValue('<p>Instrucciones.</p>')
+
+        const switchEl = document.createElement('p-toggleswitch')
+        const inner = document.createElement('span')
+        switchEl.appendChild(inner)
+        const event = { target: inner } as unknown as MouseEvent
+
+        comp.onInstructionsGateToggleRowClick(event)
+
+        expect(comp.ctrl('instructionsGateRecommended').value).toBe(false)
+      })
+
+      it('does nothing when instructions are empty, even though the switch renders disabled', async () => {
+        const comp = setup()
+        await comp.ngOnInit()
+
+        const event = { target: document.createElement('span') } as unknown as MouseEvent
+        comp.onInstructionsGateToggleRowClick(event)
+
+        expect(comp.ctrl('instructionsGateRecommended').value).toBe(false)
+      })
+    })
+
+    describe('auto-reset effect', () => {
+      it('forces instructionsGateRecommended back to false the instant instructions is cleared', async () => {
+        const comp = setup()
+        await comp.ngOnInit()
+        comp.ctrl('instructions').setValue('<p>Instrucciones.</p>')
+        comp.ctrl('instructionsGateRecommended').setValue(true)
+        TestBed.flushEffects()
+        expect(comp.ctrl('instructionsGateRecommended').value).toBe(true)
+
+        comp.ctrl('instructions').setValue(null)
+        TestBed.flushEffects()
+
+        expect(comp.ctrl('instructionsGateRecommended').value).toBe(false)
+      })
+
+      it('forces instructionsGateRecommended back to false when instructions is cleared to the Quill empty placeholder', async () => {
+        const comp = setup()
+        await comp.ngOnInit()
+        comp.ctrl('instructions').setValue('<p>Instrucciones.</p>')
+        comp.ctrl('instructionsGateRecommended').setValue(true)
+        TestBed.flushEffects()
+
+        comp.ctrl('instructions').setValue('<p><br></p>')
+        TestBed.flushEffects()
+
+        expect(comp.ctrl('instructionsGateRecommended').value).toBe(false)
+      })
+    })
   })
 })

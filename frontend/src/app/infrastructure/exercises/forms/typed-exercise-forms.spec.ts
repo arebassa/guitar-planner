@@ -63,6 +63,7 @@ const EXERCISE: Exercise = {
   temporaryBlockUntil: null,
   physicalIntensity: 3,
   isWarmup: false,
+  instructionsGateRecommended: false,
   type: 'free',
   payload: { version: 1 },
   url: null,

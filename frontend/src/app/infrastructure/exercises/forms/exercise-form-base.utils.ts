@@ -17,6 +17,7 @@ export interface BaseFormControls {
   temporaryBlockUntil: FormControl<Date | null>
   physicalIntensity: FormControl<number>
   isWarmup: FormControl<boolean>
+  instructionsGateRecommended: FormControl<boolean>
   metronomePresetId: FormControl<string | null>
 }
 
@@ -47,6 +48,7 @@ export function createBaseExerciseFormControls(): BaseFormControls {
     temporaryBlockUntil: new FormControl<Date | null>(null),
     physicalIntensity: new FormControl(3, { nonNullable: true }),
     isWarmup: new FormControl(false, { nonNullable: true }),
+    instructionsGateRecommended: new FormControl(false, { nonNullable: true }),
     metronomePresetId: new FormControl<string | null>(null),
   }
 }
@@ -67,6 +69,8 @@ export function extractBaseExercisePayload(form: FormGroup) {
     temporaryBlockUntil: tempBlock ? tempBlock.toISOString() : null,
     physicalIntensity: (form.get('physicalIntensity')?.value as number) ?? 3,
     isWarmup: (form.get('isWarmup')?.value as boolean) ?? false,
+    instructionsGateRecommended:
+      (form.get('instructionsGateRecommended')?.value as boolean) ?? false,
     metronomePresetId: (form.get('metronomePresetId')?.value as string | null) ?? null,
     url: (form.get('url')?.value as string | null) ?? null,
     categoryIds,
