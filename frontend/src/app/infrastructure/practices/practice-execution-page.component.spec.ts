@@ -52,6 +52,8 @@ const practice = (plannedExercises: PlannedExercise[] = [PLANNED_BASE]): Practic
   regeneratedFromId: null,
   scheduledDate: null,
   label: null,
+  snapshotTemplateName: null,
+  preStartCountdownSeconds: 0,
   startedAt: '2026-07-05T10:00:00.000Z',
   completedAt: null,
   createdAt: '2026-07-05T10:00:00.000Z',

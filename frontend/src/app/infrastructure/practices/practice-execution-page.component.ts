@@ -658,6 +658,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               [keybindings]="keybindings()"
               [showDoneButton]="!hasDynamicExecutionComponent() || dynamicExecutionCompleted()"
               [showFinishButton]="hasDynamicExecutionComponent() && !dynamicExecutionCompleted()"
+              [showSkipButton]="!isQuickPractice()"
               [showPauseButton]="showPauseExecutionButton()"
               [paused]="executionPaused()"
               [maximized]="maximized()"
@@ -1003,6 +1004,16 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
           this.onGuitarProDisplayChange(partial),
         ) ?? null
       this.dynamicComponentRef.set(ref)
+
+      // Quick Practice (ADR-0067): the duration dialog's own "Empezar" was
+      // already the moment of intent to start — a second "Empezar" click
+      // here would be pure friction for a session that's just one exercise.
+      // Auto-start the instant the dynamic component exists (still shows
+      // the Pre-Start Countdown overlay first if one was configured).
+      if (this.isQuickPractice() && !this.hasAutoStartedQuickPractice) {
+        this.hasAutoStartedQuickPractice = true
+        this.onStartClicked()
+      }
     })
 
     // Maximized Execution Mode is scoped to a single exercise (issue #373) —
@@ -1165,6 +1176,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
    *  or is skipped). */
   readonly exerciseStarted = signal(false)
   private preStartCountdownSeconds = 0
+  private hasAutoStartedQuickPractice = false
   readonly preStartCountdownActive = signal(false)
   readonly preStartCountdownRemaining = signal(0)
   readonly preStartCountdownTotal = signal(0)
@@ -1363,7 +1375,13 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       void this.loadBookRefs(
         p.plannedExercises.map((pe) => pe.exerciseId).filter((id): id is string => id !== null),
       )
-      if (p.templateId) void this.loadPreStartCountdownSeconds(p.templateId)
+      if (p.templateId) {
+        void this.loadPreStartCountdownSeconds(p.templateId)
+      } else {
+        // Quick Practice (ADR-0067) has no Template to fetch this from —
+        // the Practice itself carries it (set from the duration dialog).
+        this.preStartCountdownSeconds = p.preStartCountdownSeconds
+      }
     } catch {
       this.error.set('load-failed')
       this.loading.set(false)
@@ -1592,7 +1610,9 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     if (matchKey(kb.register)) {
       e.preventDefault()
       void this.registerExecution()
-    } else if (matchKey(kb.skip)) {
+    } else if (matchKey(kb.skip) && !this.isQuickPractice()) {
+      // ADR-0067 — Saltar is removed from Quick Practice's UI entirely; the
+      // keyboard shortcut must not be a back door around that.
       e.preventDefault()
       void this.skipExercise()
     }
