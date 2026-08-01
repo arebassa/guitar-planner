@@ -37,7 +37,7 @@ export class DatabaseDashboardAdapter implements DashboardRepository {
           orderBy: { order: 'asc' },
           include: {
             execution: true,
-            exercise: { select: { instructions: true } },
+            exercise: { select: { instructions: true, instructionsGateRecommended: true } },
           },
         },
         timeEvents: true,

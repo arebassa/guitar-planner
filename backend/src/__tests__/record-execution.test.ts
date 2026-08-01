@@ -10,6 +10,7 @@ function makePe(overrides: Partial<PlannedExercise> = {}): PlannedExercise {
     practiceId: 'p-1',
     exerciseId: 'ex-1',
     exerciseInstructions: null,
+    exerciseInstructionsGateRecommended: false,
     variationId: null,
     state: 'pending',
     inclusionReasonKey: 'low_recent_practice',
