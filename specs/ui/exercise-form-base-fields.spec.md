@@ -33,25 +33,26 @@ form = new FormGroup({
 
 `createBaseExerciseFormControls()` returns:
 
-| Control               | Type                            | Validators              | Notes                                                                                           |
-| --------------------- | ------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------- |
-| `name`                | `FormControl<string>`           | `Validators.required`   |                                                                                                 |
-| `difficulty`          | `FormControl<number\|null>`     | `Validators.required`   | Rendered as `p-rating`                                                                          |
-| `categoryIds`         | `FormControl<TreeNode[]>`       | `atLeastOneValidator()` |                                                                                                 |
-| `bpm`                 | `FormControl<number\|null>`     | —                       | Rendered via `app-bpm-input`                                                                    |
-| `metronomePresetId`   | `FormControl<string\|null>`     | —                       | Next to BPM (ADR-0064) — mirrors BPM's own resolution pattern, not tucked in Opciones avanzadas |
-| `successCriteria`     | `FormControl<SuccessCriterion>` | —                       | Default: `{version:1,type:'free',content:null}`                                                 |
-| `instructions`        | `FormControl<string\|null>`     | —                       | Rich text (`app-rich-text-editor`)                                                              |
-| `url`                 | `FormControl<string\|null>`     | —                       | In Opciones avanzadas                                                                           |
-| `manualPriority`      | `FormControl<string\|null>`     | —                       | In Opciones avanzadas                                                                           |
-| `favorite`            | `FormControl<boolean>`          | —                       | In Opciones avanzadas                                                                           |
-| `isWarmup`            | `FormControl<boolean>`          | —                       | In Opciones avanzadas, default false                                                            |
-| `physicalIntensity`   | `FormControl<number>`           | —                       | In Opciones avanzadas, 0–5, default 3                                                           |
-| `temporaryBlockUntil` | `FormControl<Date\|null>`       | —                       | In Opciones avanzadas                                                                           |
+| Control                       | Type                            | Validators              | Notes                                                                                                                   |
+| ----------------------------- | ------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `name`                        | `FormControl<string>`           | `Validators.required`   |                                                                                                                         |
+| `difficulty`                  | `FormControl<number\|null>`     | `Validators.required`   | Rendered as `p-rating`                                                                                                  |
+| `categoryIds`                 | `FormControl<TreeNode[]>`       | `atLeastOneValidator()` |                                                                                                                         |
+| `bpm`                         | `FormControl<number\|null>`     | —                       | Rendered via `app-bpm-input`                                                                                            |
+| `metronomePresetId`           | `FormControl<string\|null>`     | —                       | Next to BPM (ADR-0064) — mirrors BPM's own resolution pattern, not tucked in Opciones avanzadas                         |
+| `successCriteria`             | `FormControl<SuccessCriterion>` | —                       | Default: `{version:1,type:'free',content:null}`                                                                         |
+| `instructions`                | `FormControl<string\|null>`     | —                       | Rich text (`app-rich-text-editor`)                                                                                      |
+| `instructionsGateRecommended` | `FormControl<boolean>`          | —                       | Directly below Instrucciones (not Opciones avanzadas) — see "Instructions Gate field" below, ADR-0068. Default `false`. |
+| `url`                         | `FormControl<string\|null>`     | —                       | In Opciones avanzadas                                                                                                   |
+| `manualPriority`              | `FormControl<string\|null>`     | —                       | In Opciones avanzadas                                                                                                   |
+| `favorite`                    | `FormControl<boolean>`          | —                       | In Opciones avanzadas                                                                                                   |
+| `isWarmup`                    | `FormControl<boolean>`          | —                       | In Opciones avanzadas, default false                                                                                    |
+| `physicalIntensity`           | `FormControl<number>`           | —                       | In Opciones avanzadas, 0–5, default 3                                                                                   |
+| `temporaryBlockUntil`         | `FormControl<Date\|null>`       | —                       | In Opciones avanzadas                                                                                                   |
 
 There is no separate `notes` control on this component — free-text goes in `instructions`.
 
-`extractBaseExercisePayload(form)` maps these controls to the REST payload shape, including `metronomePresetId`.
+`extractBaseExercisePayload(form)` maps these controls to the REST payload shape, including `metronomePresetId` and, as of ADR-0068, `instructionsGateRecommended` (`(form.get('instructionsGateRecommended')?.value as boolean) ?? false`).
 
 ## Public API
 
@@ -69,6 +70,16 @@ In create mode, the parent calls both after `exerciseService.create()`: uploads 
 - `_exerciseToFill = signal<Exercise | null>(null)` — fed by the `exerciseToFill` setter input
 - `effect()` in constructor: when both `_exerciseToFill` and `categoryTreeNodes` are set, calls `doFill(ex, nodes)`
 - `panelHeaderName` — plain getter (not a signal/computed) reading `form.get('name').value.trim()`, evaluated on every change-detection pass — drives the collapsible header
+- `readonly instructionsValue = toSignal(this.form.controls.instructions.valueChanges, { initialValue: null })` — needed so `hasInstructions` reacts to typing, not just to `ngOnInit`'s one-time fill (matches `free-exercise-form.component.ts`'s own `toSignal(this.form.valueChanges, ...)` pattern for `pendingValidations`, scoped down to just this one control here since nothing else in this component needs a live view of the whole form).
+- `readonly hasInstructions = computed(() => { const v = this.instructionsValue(); return !!v && v !== '<p><br></p>' })` — same "is this rich-text field actually empty" check already used identically in `exercise-form.component.ts`, `variation-form.component.ts`, `success-criterion-field.component.ts`, `template-form-page.component.ts`, `checklist-template-form-page.component.ts` (Quill emits `<p><br></p>` for a cleared editor, not `null`).
+- **New `effect()` in constructor** (Instructions Gate auto-reset, ADR-0068): forces `instructionsGateRecommended` back to `false` the instant `instructions` becomes empty while it was `true` — so the invalid combination (`instructionsGateRecommended: true` with empty `instructions`) is never reachable from the UI, not even transiently by clearing the rich text editor after having enabled the toggle:
+  ```ts
+  effect(() => {
+    if (!this.hasInstructions() && this.ctrl('instructionsGateRecommended').value) {
+      this.ctrl('instructionsGateRecommended').setValue(false)
+    }
+  })
+  ```
 
 ## Template
 
@@ -139,6 +150,16 @@ div.base-fields
     app-rich-text-editor id="field-instructions"
       [formControl]: ctrl('instructions')
       height: "180px"
+
+  // Instructions Gate (ADR-0068) — directly below Instrucciones, not
+  // Opciones avanzadas: it's coupled to that field's content, not a
+  // general-purpose flag like Favorito/Calentamiento.
+  div.field (click)="onInstructionsGateToggleRowClick($event)"
+    label for="field-instructions-gate": i18n: 'exercise.field.instructions_gate_recommended'
+    span [pTooltip]="hasInstructions() ? null : ('exercise.field.instructions_gate_disabled_hint' | translate)"
+      p-toggleswitch id="field-instructions-gate"
+        [formControl]: ctrl('instructionsGateRecommended')
+        [disabled]: !hasInstructions()
 
   // Opciones avanzadas (collapsible)
   p-accordion [value]="null"
@@ -226,27 +247,39 @@ readonly priorityOptions = [
 
 ## Row-click affordance for toggles (ADR-0062)
 
-`favorite` and `isWarmup` are each wrapped in a `div.field` with a `(click)` handler (`onFavoriteToggleRowClick` / `onWarmupToggleRowClick`) instead of a native `<label>`. Both handlers early-return via `isToggleSwitchTarget(event)` when the click already landed on the `p-toggleswitch` itself, so its own host click listener isn't double-fired. This lets the user click the label text _or_ the switch interchangeably, without the native-`<label>`-forwarding bug documented in ADR-0062 (a physical click on a `p-toggleswitch` wrapped in `<label>` fires twice and cancels itself out — confirmed via `aria-checked` never changing on click, only via keyboard Space).
+`favorite`, `isWarmup`, and `instructionsGateRecommended` are each wrapped in a `div.field` with a `(click)` handler (`onFavoriteToggleRowClick` / `onWarmupToggleRowClick` / `onInstructionsGateToggleRowClick`) instead of a native `<label>`. Each handler early-returns via `isToggleSwitchTarget(event)` when the click already landed on the `p-toggleswitch` itself, so its own host click listener isn't double-fired. This lets the user click the label text _or_ the switch interchangeably, without the native-`<label>`-forwarding bug documented in ADR-0062 (a physical click on a `p-toggleswitch` wrapped in `<label>` fires twice and cancels itself out — confirmed via `aria-checked` never changing on click, only via keyboard Space).
+
+```ts
+onInstructionsGateToggleRowClick(event: MouseEvent): void {
+  if (isToggleSwitchTarget(event)) return
+  if (!this.hasInstructions()) return // disabled — row-click must not bypass that
+  const c = this.ctrl('instructionsGateRecommended')
+  c.setValue(!c.value)
+}
+```
+
+The extra `hasInstructions()` guard (absent from the other two toggles) matters here specifically because `[disabled]` on the inner `p-toggleswitch` only blocks clicks landing directly on the switch — the row-click handler is a separate listener on the outer `div.field` and would otherwise still fire and flip the value even while the switch renders disabled.
 
 ## Form fill on edit
 
 When `exerciseToFill` is set (edit mode), `doFill()` populates:
 
-| Control               | Source                                                           |
-| --------------------- | ---------------------------------------------------------------- |
-| `name`                | `ex.name`                                                        |
-| `difficulty`          | `ex.difficulty`                                                  |
-| `categoryIds`         | `findNodesByIds(nodes, ex.categories[].id)`                      |
-| `bpm`                 | `ex.bpm`                                                         |
-| `metronomePresetId`   | `ex.metronomePresetId ?? null`                                   |
-| `successCriteria`     | `ex.successCriteria ?? { version:1, type:'free', content:null }` |
-| `instructions`        | `ex.instructions`                                                |
-| `url`                 | `ex.url`                                                         |
-| `manualPriority`      | `ex.manualPriority`                                              |
-| `favorite`            | `ex.favorite`                                                    |
-| `temporaryBlockUntil` | `new Date(ex.temporaryBlockUntil)` or null                       |
-| `physicalIntensity`   | `ex.physicalIntensity ?? 3`                                      |
-| `isWarmup`            | `ex.isWarmup ?? false`                                           |
+| Control                       | Source                                                           |
+| ----------------------------- | ---------------------------------------------------------------- |
+| `name`                        | `ex.name`                                                        |
+| `difficulty`                  | `ex.difficulty`                                                  |
+| `categoryIds`                 | `findNodesByIds(nodes, ex.categories[].id)`                      |
+| `bpm`                         | `ex.bpm`                                                         |
+| `metronomePresetId`           | `ex.metronomePresetId ?? null`                                   |
+| `successCriteria`             | `ex.successCriteria ?? { version:1, type:'free', content:null }` |
+| `instructions`                | `ex.instructions`                                                |
+| `instructionsGateRecommended` | `ex.instructionsGateRecommended ?? false`                        |
+| `url`                         | `ex.url`                                                         |
+| `manualPriority`              | `ex.manualPriority`                                              |
+| `favorite`                    | `ex.favorite`                                                    |
+| `temporaryBlockUntil`         | `new Date(ex.temporaryBlockUntil)` or null                       |
+| `physicalIntensity`           | `ex.physicalIntensity ?? 3`                                      |
+| `isWarmup`                    | `ex.isWarmup ?? false`                                           |
 
 ## Layout
 
@@ -363,31 +396,41 @@ async onSave(): Promise<void> {
 
 ## i18n keys
 
-| Key                                           | Spanish                   |
-| --------------------------------------------- | ------------------------- |
-| `exercise.field.name`                         | Nombre                    |
-| `exercise.field.name_placeholder`             | Nuevo ejercicio           |
-| `exercise.field.difficulty`                   | Dificultad                |
-| `exercise.field.bpm`                          | BPM                       |
-| `exercise.field.metronome_preset`             | Preset de metrónomo       |
-| `exercise.field.metronome_preset_placeholder` | Ninguno                   |
-| `exercise.field.categories`                   | Categorías                |
-| `exercise.field.categories_placeholder`       | Seleccionar categorías... |
-| `exercise.field.instructions`                 | Instrucciones             |
-| `exercise.field.manual_priority`              | Prioridad                 |
-| `exercise.field.favorite`                     | Favorito                  |
-| `exercise.field.is_warmup`                    | Calentamiento             |
-| `exercise.field.physical_intensity`           | Intensidad física         |
-| `exercise.field.temporary_block_until`        | Bloqueado hasta           |
-| `exercise.field.url`                          | URL de referencia         |
-| `exercise.section.advanced`                   | Opciones avanzadas        |
-| `exercise.section.attachments`                | Archivos adjuntos         |
-| `exercise.priority.low`                       | Baja                      |
-| `exercise.priority.normal`                    | Normal                    |
-| `exercise.priority.high`                      | Alta                      |
-| `exercise.physical_intensity.0`               | Sin carga                 |
-| `exercise.physical_intensity.1`               | Muy ligera                |
-| `exercise.physical_intensity.2`               | Ligera                    |
-| `exercise.physical_intensity.3`               | Moderada                  |
-| `exercise.physical_intensity.4`               | Intensa                   |
-| `exercise.physical_intensity.5`               | Máxima                    |
+| Key                                              | Spanish                                                    |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| `exercise.field.name`                            | Nombre                                                     |
+| `exercise.field.name_placeholder`                | Nuevo ejercicio                                            |
+| `exercise.field.difficulty`                      | Dificultad                                                 |
+| `exercise.field.bpm`                             | BPM                                                        |
+| `exercise.field.metronome_preset`                | Preset de metrónomo                                        |
+| `exercise.field.metronome_preset_placeholder`    | Ninguno                                                    |
+| `exercise.field.categories`                      | Categorías                                                 |
+| `exercise.field.categories_placeholder`          | Seleccionar categorías...                                  |
+| `exercise.field.instructions`                    | Instrucciones                                              |
+| `exercise.field.instructions_gate_recommended`   | Recomendar leer instrucciones antes de empezar             |
+| `exercise.field.instructions_gate_disabled_hint` | Añade instrucciones primero para poder activar esta opción |
+| `exercise.field.manual_priority`                 | Prioridad                                                  |
+| `exercise.field.favorite`                        | Favorito                                                   |
+| `exercise.field.is_warmup`                       | Calentamiento                                              |
+| `exercise.field.physical_intensity`              | Intensidad física                                          |
+| `exercise.field.temporary_block_until`           | Bloqueado hasta                                            |
+| `exercise.field.url`                             | URL de referencia                                          |
+| `exercise.section.advanced`                      | Opciones avanzadas                                         |
+| `exercise.section.attachments`                   | Archivos adjuntos                                          |
+| `exercise.priority.low`                          | Baja                                                       |
+| `exercise.priority.normal`                       | Normal                                                     |
+| `exercise.priority.high`                         | Alta                                                       |
+| `exercise.physical_intensity.0`                  | Sin carga                                                  |
+| `exercise.physical_intensity.1`                  | Muy ligera                                                 |
+| `exercise.physical_intensity.2`                  | Ligera                                                     |
+| `exercise.physical_intensity.3`                  | Moderada                                                   |
+| `exercise.physical_intensity.4`                  | Intensa                                                    |
+| `exercise.physical_intensity.5`                  | Máxima                                                     |
+
+## Validation
+
+No `ValidationItem`/`pendingValidations` entry — unlike `name`/`difficulty`/`categoryIds`, this field has no invalid state reachable through the UI to summarize. Enforcement is structural instead: the `[disabled]` binding on the toggle (driven by `hasInstructions()`) prevents turning it on without instructions in the first place, and the constructor `effect()` (see `## State (internal)`) forces it back to `false` if `instructions` is cleared afterward. `form.invalid` is never affected by this field — `Validators` on `instructionsGateRecommended` are unnecessary (the disabled/auto-reset pair already guarantees `instructionsGateRecommended === true` implies non-empty `instructions` at every point in the form's lifecycle, not just at submit time).
+
+## Additional imports required
+
+`primeng/tooltip`'s `Tooltip` (for `pTooltip` on the toggle's wrapper) and `@angular/core/rxjs-interop`'s `toSignal` (for `instructionsValue`) — neither is imported in the component today.
