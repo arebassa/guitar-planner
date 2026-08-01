@@ -491,6 +491,20 @@ model TriadShape {
   @@unique([quality, stringSet, inversion])
 }
 
+model TriadShapeDrill {
+  id         String   @id @default(uuid())
+  name       String
+  roots      Json     @db.JsonB // string[] — subset of the 12 chromatic sharps, at least 1
+  qualities  Json     @db.JsonB // string[] — subset of major/minor/diminished/augmented, at least 1
+  stringSets Json     @db.JsonB // string[] — subset of the 4 adjacent string-set groups, at least 1
+  inversions Json     @db.JsonB // string[] — subset of root/first/second, at least 1
+  fretFrom   Int      @default(0) // 0–22
+  fretTo     Int      @default(12) // 0–22, must be > fretFrom
+  timer      Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'metronome', bpm: number }
+  source     String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
+  createdAt  DateTime @default(now())
+}
+
 model ImportOperation {
   id            String        @id @default(uuid())
   filename      String

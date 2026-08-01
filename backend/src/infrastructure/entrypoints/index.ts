@@ -89,6 +89,7 @@ import { GuitarProExerciseTypePlugin } from '../adapters/exercise-type/guitar-pr
 import { SpiderwalkExerciseTypePlugin } from '../adapters/exercise-type/spiderwalk-exercise-type.plugin.js'
 import { LooperExerciseTypePlugin } from '../adapters/exercise-type/looper-exercise-type.plugin.js'
 import { CagedExerciseTypePlugin } from '../adapters/exercise-type/caged-exercise-type.plugin.js'
+import { TriadShapesExerciseTypePlugin } from '../adapters/exercise-type/triad-shapes-exercise-type.plugin.js'
 import { SuccessCriterionRegistryAdapter } from '../adapters/success-criterion/success-criterion-registry.adapter.js'
 import { FreeCriterionPlugin } from '../adapters/success-criterion/free-criterion.plugin.js'
 import { BpmTargetCriterionPlugin } from '../adapters/success-criterion/bpm-target-criterion.plugin.js'
@@ -177,6 +178,13 @@ import { GetAllTriadShapes } from '../../application/usecases/GetAllTriadShapes.
 import { GetTriadShape } from '../../application/usecases/GetTriadShape.js'
 import { UpdateTriadShape } from '../../application/usecases/UpdateTriadShape.js'
 import { RestoreTriadShape } from '../../application/usecases/RestoreTriadShape.js'
+import { registerTriadShapeDrillRoutes } from './routes/triad-shape-drill.routes.js'
+import { DatabaseTriadShapeDrillAdapter } from '../adapters/triad-shape-drill/database-triad-shape-drill.adapter.js'
+import { CreateTriadShapeDrill } from '../../application/usecases/CreateTriadShapeDrill.js'
+import { UpdateTriadShapeDrill } from '../../application/usecases/UpdateTriadShapeDrill.js'
+import { DeleteTriadShapeDrill } from '../../application/usecases/DeleteTriadShapeDrill.js'
+import { GetTriadShapeDrills } from '../../application/usecases/GetTriadShapeDrills.js'
+import { GetTriadShapeDrill } from '../../application/usecases/GetTriadShapeDrill.js'
 import { registerBookReferenceRoutes } from './routes/book-reference.routes.js'
 import { DatabaseBookAdapter } from '../adapters/book/database-book.adapter.js'
 import { DatabaseBookReferenceAdapter } from '../adapters/book/database-book-reference.adapter.js'
@@ -236,6 +244,7 @@ const sweepDrillRepo = new DatabaseSweepDrillAdapter(prisma)
 const degreesDrillRepo = new DatabaseDegreesDrillAdapter(prisma)
 const spiderwalkDrillRepo = new DatabaseSpiderwalkDrillAdapter(prisma)
 const triadShapeRepo = new DatabaseTriadShapeAdapter(prisma)
+const triadShapeDrillRepo = new DatabaseTriadShapeDrillAdapter(prisma)
 const scaleRepo = new DatabaseScaleAdapter(prisma)
 const scaleTypeRepo = new DatabaseScaleTypeAdapter(prisma)
 
@@ -257,6 +266,7 @@ exerciseTypeRegistry.register(new GuitarProExerciseTypePlugin())
 exerciseTypeRegistry.register(new SpiderwalkExerciseTypePlugin())
 exerciseTypeRegistry.register(new LooperExerciseTypePlugin())
 exerciseTypeRegistry.register(new CagedExerciseTypePlugin())
+exerciseTypeRegistry.register(new TriadShapesExerciseTypePlugin())
 
 const criterionRegistry = new SuccessCriterionRegistryAdapter()
 criterionRegistry.register(new FreeCriterionPlugin())
@@ -458,6 +468,14 @@ registerTriadShapeRoutes(app, {
   getOne: new GetTriadShape(triadShapeRepo),
   update: new UpdateTriadShape(triadShapeRepo),
   restore: new RestoreTriadShape(triadShapeRepo),
+})
+
+registerTriadShapeDrillRoutes(app, {
+  create: new CreateTriadShapeDrill(triadShapeDrillRepo),
+  update: new UpdateTriadShapeDrill(triadShapeDrillRepo),
+  delete: new DeleteTriadShapeDrill(triadShapeDrillRepo),
+  getAll: new GetTriadShapeDrills(triadShapeDrillRepo),
+  getOne: new GetTriadShapeDrill(triadShapeDrillRepo),
 })
 
 registerScaleTypeRoutes(app, {

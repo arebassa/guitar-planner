@@ -13,6 +13,7 @@ export const EXERCISE_TYPE = {
   SPIDERWALK: 'spiderwalk',
   LOOPER: 'looper',
   CAGED: 'caged',
+  TRIAD_SHAPES: 'triad_shapes',
 } as const
 
 export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE]
