@@ -29,6 +29,7 @@ export interface Exercise {
   temporaryBlockUntil: string | null
   physicalIntensity: number
   isWarmup: boolean
+  instructionsGateRecommended: boolean
   metronomePresetId: string | null
   type: string
   payload: Record<string, unknown>

@@ -1,5 +1,8 @@
 import { randomUUID } from 'crypto'
-import { validateExercise } from '../../domain/model/exercise.entity.js'
+import {
+  validateExercise,
+  validateInstructionsGateRecommended,
+} from '../../domain/model/exercise.entity.js'
 import type { Exercise } from '../../domain/model/exercise.entity.js'
 import { EXERCISE_TYPE } from '../../domain/model/exercise-type.js'
 import type { ExerciseType } from '../../domain/model/exercise-type.js'
@@ -27,6 +30,7 @@ export interface CreateExerciseInput {
   temporaryBlockUntil?: Date | null
   physicalIntensity?: number
   isWarmup?: boolean
+  instructionsGateRecommended?: boolean
   metronomePresetId?: string | null
   type?: ExerciseType
   payload?: Record<string, unknown>
@@ -50,6 +54,7 @@ export class CreateExercise {
 
   async execute(input: CreateExerciseInput): Promise<Exercise> {
     validateExercise(input.difficulty, input.categoryIds)
+    validateInstructionsGateRecommended(input.instructionsGateRecommended, input.instructions)
 
     const type = input.type ?? EXERCISE_TYPE.FREE
     const plugin = this.registry.resolve(type)
@@ -94,6 +99,7 @@ export class CreateExercise {
       temporaryBlockUntil: input.temporaryBlockUntil,
       physicalIntensity: input.physicalIntensity,
       isWarmup: input.isWarmup,
+      instructionsGateRecommended: input.instructionsGateRecommended,
       metronomePresetId: input.metronomePresetId,
       type,
       payload: input.payload ?? plugin.defaultPayload(),

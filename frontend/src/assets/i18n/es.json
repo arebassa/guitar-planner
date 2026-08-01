@@ -257,6 +257,8 @@
       "bpm": "BPM",
       "url": "URL de referencia",
       "instructions": "Instrucciones",
+      "instructions_gate_recommended": "Recomendar leer instrucciones antes de empezar",
+      "instructions_gate_disabled_hint": "Añade instrucciones primero para poder activar esta opción",
       "temporary_block_until": "Bloqueado hasta",
       "favorite": "Favorito",
       "favorite_on": "Favorito",

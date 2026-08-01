@@ -22,6 +22,7 @@ import { Panel } from 'primeng/panel'
 import { Rating } from 'primeng/rating'
 import { Select } from 'primeng/select'
 import { ToggleSwitch } from 'primeng/toggleswitch'
+import { Tooltip } from 'primeng/tooltip'
 import { TreeSelect } from 'primeng/treeselect'
 import type { TreeNode } from 'primeng/api'
 import { CategoryService } from '../../../application/category.service'
@@ -56,6 +57,7 @@ import { TreeSelectReliableCloseDirective } from '../../shared/tree-select-relia
     AccordionContent,
     Select,
     ToggleSwitch,
+    Tooltip,
     DatePicker,
     ExerciseAttachmentPanelComponent,
     ExerciseBooksSectionComponent,
@@ -181,6 +183,24 @@ import { TreeSelectReliableCloseDirective } from '../../shared/tree-select-relia
             [formControl]="ctrl('instructions')"
             height="180px"
           />
+        </div>
+
+        <!-- Instructions Gate (ADR-0068) -->
+        <div class="field" (click)="onInstructionsGateToggleRowClick($event)">
+          <label>{{ 'exercise.field.instructions_gate_recommended' | translate }}</label>
+          <span
+            [pTooltip]="
+              hasInstructions()
+                ? null
+                : ('exercise.field.instructions_gate_disabled_hint' | translate)
+            "
+          >
+            <p-toggleswitch
+              id="field-instructions-gate"
+              [formControl]="ctrl('instructionsGateRecommended')"
+              [disabled]="!hasInstructions()"
+            />
+          </span>
         </div>
 
         <!-- Opciones avanzadas -->
@@ -316,6 +336,11 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
     { value: 'high', label: 'exercise.priority.high', icon: '▲', color: 'var(--warning-color)' },
   ]
 
+  // Populated from ngOnInit (not a field initializer / constructor) — `form`
+  // is an @Input, not yet bound at construction time; toSignal() itself
+  // needs an injection context anyway, which lifecycle hooks provide.
+  readonly instructionsValue = signal<string | null>(null)
+
   constructor() {
     effect(() => {
       const ex = this._exerciseToFill()
@@ -324,7 +349,30 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
         this.doFill(ex, nodes)
       }
     })
+
+    // ADR-0068: the invalid combination (instructionsGateRecommended: true
+    // with empty instructions) must never be reachable — if instructions
+    // gets cleared after the flag was enabled, force it back off instead of
+    // leaving a stale true value the [disabled] toggle can no longer touch.
+    effect(() => {
+      if (!this.hasInstructions() && this.ctrl('instructionsGateRecommended')?.value) {
+        this.ctrl('instructionsGateRecommended').setValue(false)
+      }
+    })
   }
+
+  // Stripped-text check, not the `!html || html === '<p><br></p>'` idiom
+  // used elsewhere for "is this rich-text field empty" (exercise-form,
+  // variation-form, success-criterion-field, template-form-page,
+  // checklist-template-form-page) — verified via a real browser that
+  // clearing an already-populated p-editor can also settle on `<p></p>`
+  // (no `<br>`), which that exact-match idiom misses, silently leaving
+  // instructionsGateRecommended stuck true with nothing to gate on.
+  readonly hasInstructions = computed(() => {
+    const v = this.instructionsValue()
+    if (!v) return false
+    return v.replace(/<[^>]*>/g, '').trim().length > 0
+  })
 
   get panelHeaderName(): string {
     return ((this.form?.get('name')?.value as string) ?? '').trim()
@@ -338,6 +386,9 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
     const cats = await this.categoryService.getAll()
     this.categoryTreeNodes.set(toTreeNodes(cats))
     this.metronomePresets.set(await this.metronomePresetService.getAll())
+
+    this.instructionsValue.set(this.ctrl('instructions').value as string | null)
+    this.ctrl('instructions').valueChanges.subscribe((v) => this.instructionsValue.set(v))
   }
 
   ctrl(name: string): FormControl {
@@ -353,6 +404,13 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
   onWarmupToggleRowClick(event: MouseEvent): void {
     if (isToggleSwitchTarget(event)) return
     const c = this.ctrl('isWarmup')
+    c.setValue(!c.value)
+  }
+
+  onInstructionsGateToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    if (!this.hasInstructions()) return // disabled — row-click must not bypass that
+    const c = this.ctrl('instructionsGateRecommended')
     c.setValue(!c.value)
   }
 
@@ -381,6 +439,7 @@ export class ExerciseFormBaseFieldsComponent implements OnInit {
     )
     this.ctrl('url').setValue(ex.url)
     this.ctrl('instructions').setValue(ex.instructions)
+    this.ctrl('instructionsGateRecommended').setValue(ex.instructionsGateRecommended ?? false)
     this.ctrl('manualPriority').setValue(ex.manualPriority)
     this.ctrl('favorite').setValue(ex.favorite)
     this.ctrl('temporaryBlockUntil').setValue(

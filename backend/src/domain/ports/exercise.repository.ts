@@ -20,6 +20,7 @@ export interface CreateExerciseData {
   temporaryBlockUntil?: Date | null
   physicalIntensity?: number
   isWarmup?: boolean
+  instructionsGateRecommended?: boolean
   metronomePresetId?: string | null
   type?: string
   payload?: Record<string, unknown>
@@ -50,6 +51,7 @@ export interface UpdateExerciseData {
   temporaryBlockUntil?: Date | null
   physicalIntensity?: number
   isWarmup?: boolean
+  instructionsGateRecommended?: boolean
   metronomePresetId?: string | null
   payload?: Record<string, unknown>
   url?: string | null

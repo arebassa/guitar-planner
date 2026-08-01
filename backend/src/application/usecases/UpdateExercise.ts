@@ -1,4 +1,7 @@
-import { validateExercise } from '../../domain/model/exercise.entity.js'
+import {
+  validateExercise,
+  validateInstructionsGateRecommended,
+} from '../../domain/model/exercise.entity.js'
 import type { Exercise } from '../../domain/model/exercise.entity.js'
 import type {
   ExerciseRepository,
@@ -22,6 +25,13 @@ export class UpdateExercise {
       const difficulty = input.difficulty ?? exercise.difficulty
       const categoryIds = input.categoryIds ?? exercise.categories.map((c) => c.id)
       validateExercise(difficulty, categoryIds)
+    }
+
+    if (input.instructionsGateRecommended !== undefined || input.instructions !== undefined) {
+      const recommended = input.instructionsGateRecommended ?? exercise.instructionsGateRecommended
+      const instructions =
+        input.instructions !== undefined ? input.instructions : exercise.instructions
+      validateInstructionsGateRecommended(recommended, instructions)
     }
 
     if (
@@ -59,6 +69,7 @@ export class UpdateExercise {
       temporaryBlockUntil: input.temporaryBlockUntil,
       physicalIntensity: input.physicalIntensity,
       isWarmup: input.isWarmup,
+      instructionsGateRecommended: input.instructionsGateRecommended,
       metronomePresetId: input.metronomePresetId,
       payload: input.payload,
       url: input.url,

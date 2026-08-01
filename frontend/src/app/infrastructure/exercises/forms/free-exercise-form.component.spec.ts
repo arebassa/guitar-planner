@@ -29,6 +29,7 @@ const EXERCISE: Exercise = {
   temporaryBlockUntil: null,
   physicalIntensity: 0,
   isWarmup: false,
+  instructionsGateRecommended: false,
   type: 'free',
   payload: { version: 1 },
   url: null,

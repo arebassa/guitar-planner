@@ -62,6 +62,7 @@ model Exercise {
   temporaryBlockUntil   DateTime?
   physicalIntensity     Int       @default(3) // 0–5: muscular/tendon load (ADR-0030)
   isWarmup              Boolean   @default(false) // session-opening material (ADR-0031)
+  instructionsGateRecommended Boolean @default(false) // recommend reading instructions before starting (ADR-0068)
   type                  String    @default("free") // ExerciseType: free | repertoire (plugin-based, ADR-0017)
   payload               Json      @default("{}") @db.JsonB
   url                   String?
