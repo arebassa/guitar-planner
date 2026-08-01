@@ -268,4 +268,83 @@ test.describe('Quick Practice (issue #492, ADR-0067)', () => {
       await teardownQuickPracticeExercise(fixture)
     }
   })
+
+  test('filtering by type keeps a matching exercise visible and Play still works on it (issue #493)', async ({
+    page,
+  }) => {
+    const suffix = Date.now()
+    const fixture = await createQuickPracticeExercise(`E2E filter type ${suffix}`)
+
+    try {
+      await page.goto('/practices/quick')
+
+      const row = page.locator('app-row-card', { hasText: fixture.exerciseName })
+      await expect(row).toBeVisible()
+
+      // createQuickPracticeExercise always creates a 'free' exercise — the
+      // "Libre" type chip must keep it visible (AND-combines with any other
+      // active filter, none here) instead of hiding it.
+      await page.getByRole('button', { name: 'Libre' }).click()
+      await expect(row).toBeVisible()
+
+      await row.getByRole('button', { name: 'Practicar ahora' }).click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.getByText('¿Cuánto quieres practicar?')).toBeVisible()
+      await expect(dialog.getByText(fixture.exerciseName)).toBeVisible()
+    } finally {
+      await teardownQuickPracticeExercise(fixture)
+    }
+  })
+
+  test('the grid/list view toggle switches between app-row-card and app-grid-card (issue #493)', async ({
+    page,
+  }) => {
+    const suffix = Date.now()
+    const fixture = await createQuickPracticeExercise(`E2E grid view ${suffix}`)
+
+    try {
+      await page.goto('/practices/quick')
+
+      const row = page.locator('app-row-card', { hasText: fixture.exerciseName })
+      await expect(row).toBeVisible()
+
+      await page.getByRole('button', { name: 'Ver en cuadrícula' }).click()
+
+      const card = page.locator('app-grid-card', { hasText: fixture.exerciseName })
+      await expect(card).toBeVisible()
+      await expect(row).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'Ver en lista' }).click()
+      await expect(row).toBeVisible()
+      await expect(card).toHaveCount(0)
+    } finally {
+      await teardownQuickPracticeExercise(fixture)
+    }
+  })
+
+  test('"Limpiar filtros" resets the category/difficulty/type/favorites filters and the search query (issue #493)', async ({
+    page,
+  }) => {
+    const suffix = Date.now()
+    const fixture = await createQuickPracticeExercise(`E2E clear filters ${suffix}`)
+
+    try {
+      await page.goto('/practices/quick')
+
+      const row = page.locator('app-row-card', { hasText: fixture.exerciseName })
+      await expect(row).toBeVisible()
+
+      // A type that does not match the 'free' fixture — combined with the
+      // search query, both must be lifted by "Limpiar filtros" for the row
+      // to reappear.
+      await page.getByRole('button', { name: 'Rasgueo' }).click()
+      await page.locator('.index-shell__search-input').fill(fixture.exerciseName)
+      await expect(row).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'Limpiar filtros' }).click()
+      await expect(row).toBeVisible()
+    } finally {
+      await teardownQuickPracticeExercise(fixture)
+    }
+  })
 })
