@@ -28,6 +28,7 @@
     "sweep_drills": "Sweep drills",
     "degrees_drills": "Degrees drills",
     "spiderwalk_drills": "Spiderwalk drills",
+    "triad_shapes": "Formas de tríada",
     "scale_types": "Tipos de escala",
     "scales": "Escalas",
     "books": "Libros",
@@ -1466,6 +1467,37 @@
         "empty": "Añade steps para ver el preview",
         "error": "Error al renderizar el preview"
       }
+    },
+    "triad_shape": {
+      "title": "Formas de tríada",
+      "subtitle": "Digitaciones movibles de las 48 combinaciones de calidad, juego de cuerdas e inversión",
+      "load_error": "Error al cargar las formas de tríada",
+      "save_success": "Forma guardada",
+      "save_error": "Error al guardar la forma",
+      "restore": "Restaurar original",
+      "restore_success": "Forma restaurada a su valor original",
+      "restore_error": "Error al restaurar la forma",
+      "quality": {
+        "major": "Mayor",
+        "minor": "Menor",
+        "diminished": "Disminuida",
+        "augmented": "Aumentada"
+      },
+      "inversion": {
+        "root": "Raíz",
+        "first": "1ª inversión",
+        "second": "2ª inversión"
+      },
+      "string_set": {
+        "6-5-4": "Cuerdas 6-5-4",
+        "5-4-3": "Cuerdas 5-4-3",
+        "4-3-2": "Cuerdas 4-3-2",
+        "3-2-1": "Cuerdas 3-2-1"
+      }
+    },
+    "triad_shape_editor": {
+      "hint": "Clic en una celda: fija el traste relativo de esa cuerda",
+      "preview": "Vista previa"
     },
     "sweep_drill": {
       "title": "Sweep Drills",

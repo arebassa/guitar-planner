@@ -889,3 +889,33 @@ export async function teardownCagedPractice(f: CagedPracticeFixture): Promise<vo
   await teardownPracticeFixture(f)
   await deleteChord(f.chordId)
 }
+
+export interface TestTriadShapeNote {
+  string: number
+  fretOffset: number
+}
+
+export interface TestTriadShape {
+  id: string
+  quality: string
+  stringSet: string
+  inversion: string
+  notes: TestTriadShapeNote[]
+}
+
+/** TriadShape rows are fixed Initial Content (48 combos, no create/delete —
+ *  see ADR-0070) — there's nothing to create or tear down. Picks the one
+ *  deterministic combo (major/4-3-2/root) rather than "the first one found",
+ *  so tests can rely on which quality tab and grid cell it lives under. */
+export async function getMajorTriadShape(): Promise<TestTriadShape> {
+  const shapes = await api<TestTriadShape[]>('/library/triad-shapes')
+  const shape = shapes.find(
+    (s) => s.quality === 'major' && s.stringSet === '4-3-2' && s.inversion === 'root',
+  )
+  if (!shape) throw new Error('major/4-3-2/root TriadShape not found in this dev instance')
+  return shape
+}
+
+export async function restoreTriadShape(id: string): Promise<TestTriadShape> {
+  return api<TestTriadShape>(`/library/triad-shapes/${id}/restore`, { method: 'POST' })
+}

@@ -130,6 +130,7 @@ export class AppShellComponent implements OnInit, OnDestroy {
           { label: i('nav.sweep_drills'), routerLink: '/library/sweep-drills' },
           { label: i('nav.degrees_drills'), routerLink: '/library/degrees-drills' },
           { label: i('nav.spiderwalk_drills'), routerLink: '/library/spiderwalk-drills' },
+          { label: i('nav.triad_shapes'), routerLink: '/library/triad-shapes' },
           { label: i('nav.scale_types'), routerLink: '/library/scale-types' },
           { label: i('nav.scales'), routerLink: '/library/scales' },
           { label: i('nav.books'), routerLink: '/library/books' },
