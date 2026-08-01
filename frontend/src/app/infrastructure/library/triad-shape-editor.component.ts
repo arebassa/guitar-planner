@@ -65,16 +65,22 @@ const CELL_H = FS - 4
   template: `
     <div class="editor-wrap">
       <div class="editor-grid-wrap">
-        <svg class="editor-grid" [attr.viewBox]="'0 0 ' + svgW + ' ' + svgH">
+        <svg
+          class="editor-grid"
+          [attr.viewBox]="'0 0 ' + svgW + ' ' + svgH"
+          [attr.width]="svgW"
+          [attr.height]="svgH"
+        >
           @for (string of strings(); track string; let i = $index) {
             <line
               [attr.x1]="stringX(i)"
               [attr.y1]="0"
               [attr.x2]="stringX(i)"
               [attr.y2]="svgH"
-              stroke="var(--text-color-secondary)"
-              stroke-width="1"
-              opacity="0.9"
+              stroke="var(--text-color)"
+              stroke-width="1.5"
+              vector-effect="non-scaling-stroke"
+              opacity="0.85"
             />
           }
           @for (row of fretRows; track row) {
@@ -83,9 +89,10 @@ const CELL_H = FS - 4
               [attr.y1]="offsetY(row)"
               [attr.x2]="svgW"
               [attr.y2]="offsetY(row)"
-              stroke="var(--text-color-secondary)"
-              stroke-width="1"
-              opacity="0.5"
+              stroke="var(--text-color)"
+              stroke-width="1.5"
+              vector-effect="non-scaling-stroke"
+              opacity="0.4"
             />
             <text
               [attr.x]="ml - 6"

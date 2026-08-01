@@ -88,8 +88,7 @@ import {
       }
 
       .shape-cell {
-        width: min(96px, 100%);
-        aspect-ratio: 1;
+        width: min(180px, 100%);
         border: 1px solid var(--surface-border);
         border-radius: 8px;
         background: var(--surface-card);

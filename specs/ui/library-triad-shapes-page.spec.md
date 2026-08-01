@@ -113,7 +113,7 @@ div.page-header
 
 ### Shape cell
 
-`.shape-cell`: `width: min(96px, 100%); aspect-ratio: 1; border: 1px solid var(--surface-border); border-radius: 8px; background: var(--surface-card); display: flex; align-items: center; justify-content: center; padding: 8px; cursor: pointer; transition: border-color 0.15s, background 0.15s;` — the `width: min(96px, 100%)` caps the cell at a compact 96px square on desktop (an unconstrained `1fr` column would otherwise stretch the cell, and the `app-triad-shape-diagram` filling it, to ~270px — far too large for a preview grid) while still shrinking to fit narrower mobile columns. On hover, `border-color: var(--primary-color); background: var(--surface-hover)`. Contains only the `app-triad-shape-diagram` (small size) — no text label inside the cell (the row/column headers already say what it is).
+`.shape-cell`: `width: min(180px, 100%); border: 1px solid var(--surface-border); border-radius: 8px; background: var(--surface-card); display: flex; align-items: center; justify-content: center; padding: 8px; cursor: pointer; transition: border-color 0.15s, background 0.15s;` — the `width: min(180px, 100%)` caps the cell at a legible ~180px on desktop (an unconstrained `1fr` column would otherwise stretch the cell, and the `app-triad-shape-diagram` filling it, to ~270px) while still shrinking to fit narrower mobile columns. No `aspect-ratio` — `app-triad-shape-diagram`'s `small` size wraps `app-fretboard-svg`'s `sm` preset, whose natural shape is landscape (~173×140), not square; forcing a square box would either clip it or waste space. On hover, `border-color: var(--primary-color); background: var(--surface-hover)`. Contains only the `app-triad-shape-diagram` (small size) — no text label inside the cell (the row/column headers already say what it is).
 
 ## Responsive
 
@@ -184,8 +184,7 @@ N/A — the 48 shapes always exist (seeded as Initial Content, ADR-0070); there 
 }
 
 .shape-cell {
-  width: min(96px, 100%);
-  aspect-ratio: 1;
+  width: min(180px, 100%);
   border: 1px solid var(--surface-border);
   border-radius: 8px;
   background: var(--surface-card);

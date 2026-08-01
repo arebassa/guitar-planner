@@ -30,10 +30,11 @@ Interactive grid editor for one `TriadShape`'s 3 relative fret offsets — click
 div.editor-wrap
   div.editor-grid-wrap
     svg.editor-grid [viewBox]="'0 0 ' + SVG_W + ' ' + SVG_H"
-      // 3 vertical string lines, full height — stroke: var(--text-color-secondary), opacity: 0.9
-      //   (not var(--surface-border) — that divider tone is near-invisible against the page
-      //   background for a grid meant to be read at a glance, see app-triad-shape-diagram's spec)
-      // FRET_ROWS (5) horizontal offset-row lines — same stroke, opacity: 0.5
+      // 3 vertical string lines, full height — stroke: var(--text-color), stroke-width: 1.5,
+      //   vector-effect: non-scaling-stroke, opacity: 0.85 (not var(--surface-border), and not
+      //   var(--text-color-secondary) either — both proved too low-contrast against the page
+      //   background for a grid meant to be read at a glance)
+      // FRET_ROWS (5) horizontal offset-row lines — same stroke/width/vector-effect, opacity: 0.4
       // left-margin text labels "+0".."+4", one per row
       // 3 note circles at each note's (string column, fretOffset row) — same visual language as
       // app-triad-shape-diagram's 'normal' size, in-circle offset number included
@@ -62,7 +63,7 @@ div.editor-wrap
 
 ## Geometry
 
-Same per-cell constants as `app-triad-shape-diagram` (`ML = 24, SS = 40, FS = 36, NR = 9, FRET_ROWS = 5`) — this component's own SVG is the interactive counterpart of that diagram's read-only rendering, deliberately kept visually identical cell-for-cell. The two differ only in string count: this grid is only ever the editable 3 strings (`strings()`, from `shape.stringSet`) since editing a string this shape doesn't use is meaningless, while the shared diagram it feeds (`previewShape()`, `normal` size) always draws all 6 — so `SVG_W` here is `ML + 2 * SS + 20` (3 strings, narrower than the preview's own `SVG_W`), not shared between the two.
+`ML = 24, SS = 40, FS = 36, NR = 9, FRET_ROWS = 5` — `SVG_W = ML + 2 * SS + 20` (3 strings, 2 gaps), `SVG_H = FRET_ROWS * FS + 12`. This is now the **only** place these constants exist: `app-triad-shape-diagram` no longer hand-draws its own grid (it wraps the shared `app-fretboard-svg`, ADR-0041, with its own internal `sm`/`md` presets — see that component's spec), so there is nothing left to keep visually identical to. This grid stays hand-drawn, and stays deliberately narrower (3 columns, not 6), because it needs click targets, which the read-only shared component doesn't support — editing a string this shape doesn't use is meaningless anyway, so there's no reason to show more than the editable 3.
 
 Click-target rects: one per `(string column, offset row)` cell, `width: SS - 4, height: FS - 4`, centered on that cell, `fill: transparent`, `cursor: pointer` — rendered last (top z-order) so they always receive the click regardless of what's drawn underneath (same "clickable layer last" discipline as `ChordFingeringEditorComponent`'s own render order).
 
@@ -121,5 +122,5 @@ Coverage:
 - `setOffset` with the currently-active value is a harmless no-op (same resulting array shape)
 - `extractNotes()` returns the live `notes()` value
 - `previewShape()` combines the input `shape`'s identity fields with live `notes()`
-- Geometry helpers (`stringX`, `offsetY`) — pure math, same as `triad-shape-diagram.component.spec.ts`'s own coverage
+- Geometry helpers (`stringX`, `offsetY`) — pure math, given a string index or offset, returns the expected SVG coordinate (this component's own grid, no longer shared with `app-triad-shape-diagram`, which delegates its geometry to `app-fretboard-svg`)
 - Switching to a different `shape` Input (dialog reused for a second shape without being destroyed) resets `notes()` to the new shape's own values, not a merge with the previous edit

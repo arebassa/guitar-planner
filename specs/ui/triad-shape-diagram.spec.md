@@ -8,72 +8,53 @@
 
 ## Purpose
 
-Read-only SVG rendering of one `TriadShape`'s 3 relative fret offsets — a lightweight, custom-drawn diagram (not `svguitar`, unlike `ChordFingeringEditor`'s preview), since a triad shape has no barre, no open/muted states, and always exactly 3 sounding notes — `svguitar`'s full chord-grid feature set would be overkill. Used both as the small, non-interactive thumbnail inside each `library-triad-shapes-page` grid cell and as the live preview alongside `app-triad-shape-editor`'s own interactive grid.
+Read-only rendering of one `TriadShape`'s 3 relative fret offsets — a thin wrapper around the shared `app-fretboard-svg` (`FretboardSvgComponent`, ADR-0041), not a hand-drawn SVG: `FretboardSvgComponent` already renders a real 6-string neck, string names, fret markers, and note labels, and is the same component every other fretboard-based diagram in the app (scale fingerings, `fretboard_notes`, sweep drills) uses — there's no reason for a triad shape to look inconsistent with them, or for this component to reimplement neck-drawing logic the app already has. (An earlier version of this component hand-drew its own SVG grid — replaced after review; see git history if that geometry is ever needed again for reference.)
 
-Always draws **all 6 strings of the neck**, not just the shape's own 3 — showing only 3 abstract lines read as a disconnected mini-grid with no relationship to a real fretboard; drawing all 6 (with the 3 the shape doesn't use dimmed) lets the shape read as "these 3 strings out of 6, positioned here."
+Used both as the small, non-interactive thumbnail inside each `library-triad-shapes-page` grid cell and as the live preview alongside `app-triad-shape-editor`'s own interactive grid.
+
+Always shows **all 6 strings of the neck** (`ALL_STRINGS = [1, 2, 3, 4, 5, 6]`), not just the shape's own 3 — a 3-string diagram reads as a disconnected mini-grid with no relationship to a real fretboard; showing all 6, with markers only on the 3 the shape actually uses, lets it read as "these 3 strings out of 6." Unlike an earlier iteration, the 3 unused strings are **not** specially dimmed — `FretboardSvgComponent` has no such concept, and the absence of a marker already makes "not used" clear, the same convention scale fingering diagrams already use for strings a scale doesn't touch.
+
+Purely relative — there is no root note involved. `fretOffset` values (`0`, `1`, `2`...) are passed straight through as each marker's `fret`, so the numbers `FretboardSvgComponent` draws along the bottom are relative offsets, not real fret positions.
 
 ## Inputs
 
-- `@Input({ required: true }) shape!: TriadShape`
-- `@Input() size: 'small' | 'normal' = 'normal'` — `small` is the grid-cell thumbnail (no fret-offset numbers drawn, dots only); `normal` is the editor dialog's live preview (fret-offset numbers shown next to each dot).
+- `shape = input.required<TriadShape>()`
+- `size = input<'small' | 'normal'>('normal')` — `small` is the grid-cell thumbnail (`FretboardSvgComponent`'s `sm` preset, no string names, no marker labels); `normal` is the editor dialog's live preview (`md` preset, string names shown, each marker labeled with its own offset number).
 
-## Geometry
+## Derived state
 
-Purely relative — there is no root note involved, so no absolute fret numbers are ever drawn, only offsets (`+0`, `+1`, `+2`...). 6 string columns, left→right = string 6 (lowest pitch) → string 1 (highest pitch) — same low-to-high pitch convention `ChordFingeringEditor` already uses — always in this fixed order regardless of the shape's own `stringSet`. `FRET_ROWS = 5` relative-offset rows (`+0` through `+4` — covers every seeded shape, whose offsets are all ≤ 4; a shape edited to use a larger offset still renders, rows simply extend, this constant is a display default not a hard cap).
-
-```typescript
-const ALL_STRINGS = [6, 5, 4, 3, 2, 1]
-const ML = 24 // left margin (offset-row labels)
-const SS = 40 // string spacing
-const FS = 36 // fret-row spacing
-const NR = 9 // note circle radius
-const FRET_ROWS = 5
-const SVG_W = ML + (ALL_STRINGS.length - 1) * SS + 20 // 6 strings = 5 gaps
-const SVG_H = FRET_ROWS * FS + 12
-```
-
-The `<svg>` always carries explicit `[attr.width]="svgW"` and `[attr.height]="svgH"` (in addition to `viewBox`) so it has a well-defined intrinsic size in every flex/grid context it's dropped into — without them, a flex-item `<svg>` with only a `viewBox` can collapse to zero width in some browsers (this bit the `normal`-size preview inside `app-triad-shape-editor`'s `.editor-wrap` flex row once the viewBox grew to fit 6 strings). `small` size then overrides those attributes back down via CSS (`width: 100%; height: 100%` — see CSS classes below), so the two sizing mechanisms don't conflict.
+- `fretTo = computed(() => Math.max(4, ...shape().notes.map(n => n.fretOffset)))` — `MIN_FRET_TO = 4` covers every seeded shape (max span 4); a shape edited past that still renders correctly, the grid simply extends. Always passed as `app-fretboard-svg`'s `fretTo`, with `fretFrom` hardcoded to `0`.
+- `markers = computed<FretboardMarker[]>(() => shape().notes.map(n => ({ string: n.string, fret: n.fretOffset, label: size() === 'normal' ? String(n.fretOffset) : undefined })))`
 
 ## Template
 
 ```
-svg.triad-shape-diagram [class.triad-shape-diagram--small]="size === 'small'" [viewBox]="'0 0 ' + SVG_W + ' ' + SVG_H" [width]="SVG_W" [height]="SVG_H"
-  // 6 vertical string lines, full height, one per ALL_STRINGS entry
-  //   opacity 0.9 if this string is in the shape's own stringSet, else 0.3 (dimmed)
-  // FRET_ROWS horizontal offset-row lines
-  @if (size !== 'small') {
-    // left-margin text labels: "+0", "+1", "+2", "+3", "+4" beside each row
-  }
-  // 3 note circles, one per shape.notes entry, positioned at (that string's fixed column in
-  // ALL_STRINGS, fretOffset row) — never at a column computed from the shape's own 3-string set
-  @if (size !== 'small') {
-    // small numeric label centered inside each circle showing its own fretOffset (redundant with
-    // the row it's on, but confirms at a glance while editing — matches the editor's own grid cells,
-    // which show the same number)
-  }
+app-fretboard-svg
+  [fretFrom]="0"
+  [fretTo]="fretTo()"
+  [strings]="allStrings"        // always [1, 2, 3, 4, 5, 6]
+  [showStringNames]="size() === 'normal'"
+  [showNut]="false"             // a relative offset of 0 is not a real open string/nut — see below
+  [size]="size() === 'small' ? 'sm' : 'md'"
+  [markers]="markers()"
 ```
 
-Note circles: `fill: var(--primary-color); stroke: none` (always — a triad shape has no accent/non-accent distinction, unlike `MetronomeCell`; every note is equally essential). Lines (both string and fret-row): `stroke: var(--text-color-secondary)` — **not** `var(--surface-border)` (`#1E2530`, a divider/border tone that reads as near-invisible against the `#0F172A` page background for a grid meant to be read at a glance; `--text-color-secondary` is the same lighter gray used for labels/metadata elsewhere in the app, per `DESIGN.md`). String lines: `opacity: 0.9` for the shape's own 3 strings, `opacity: 0.3` for the other 3. Fret-row lines: `opacity: 0.5` (always — there's no active/inactive distinction between rows). Text labels (row labels and in-circle numbers, `normal` size only): `font-size: 10px; fill: var(--text-color-secondary)` for row labels, `font-size: 9px; fill: var(--primary-color-text); font-weight: 700` for in-circle numbers (matches the dark-on-cyan convention for text on a primary-colored fill).
+`showNut` is forced `false`: every `TriadShape` normalizes so at least one note has `fretOffset === 0` (see `library-triad-shapes-page.spec.md`'s Purpose section for why "open" doesn't generalize to a movable shape), and `fretFrom={0}` always triggers `FretboardSvgComponent`'s open-string gutter for that note (`hasOpenGutter`, ADR-0041) — unavoidable, since a fret-0 note must always be representable. Forcing `showNut = false` at least avoids drawing the thick nut nut bar that would otherwise visually claim "this is a real open string," which would be wrong for a relative offset.
 
-## CSS classes
+## CSS
 
 ```css
-.triad-shape-diagram {
+:host {
   display: block;
-  overflow: visible;
-}
-
-.triad-shape-diagram--small {
   width: 100%;
-  height: 100%;
 }
 ```
 
-`normal` (non-small) renders at its explicit `SVG_W × SVG_H` pixel size (the `[width]`/`[height]` attributes above, at 1:1 with the `viewBox` — no CSS override).
+`width: 100%` (not a fixed size) — the host must establish a real containing-block width for `app-fretboard-svg`'s own inner `<svg style="max-width: 100%">` to scale down against in a narrow context (e.g. `library-triad-shapes-page`'s `.shape-cell`); without it, percentage resolution has nothing concrete to resolve against and the SVG renders at its unclamped natural pixel size regardless of the container.
 
 ## i18n keys
 
-None — purely numeric/graphical, no text requiring translation (offset numbers and row labels are digits and a literal `+`, not translatable strings).
+None — purely numeric/graphical, no text requiring translation.
 
 ## Tests
 
@@ -81,9 +62,9 @@ File: `frontend/src/app/infrastructure/library/triad-shape-diagram.component.spe
 
 Coverage:
 
-- Geometry helpers (`stringX`, `offsetY`, `stringIndex`) — pure math, given a string number or index, returns the expected fixed-6-string SVG coordinate
-- `isActiveString` — true only for the shape's own 3 strings
-- Renders exactly 3 note circles regardless of `shape.notes` order
-- Always renders exactly 6 string lines, 3 at opacity 0.9 and 3 at opacity 0.3
-- `small` variant omits offset-row labels and in-circle numbers; `normal` variant includes both
-- Updates when `shape` input changes (e.g. inside the editor dialog, where the preview must reflect live edits) — both the active/dimmed string split and the note positions
+- `allStrings` is always `[1, 2, 3, 4, 5, 6]`, regardless of the shape's own `stringSet`
+- `markers()` maps each `shape.notes` entry to `{ string, fret: fretOffset }`, with `label: undefined` at `small` size and `label: String(fretOffset)` at `normal` size
+- `fretTo()` is at least `4` even when every note is below it, and grows to cover a shape edited past offset 4
+- The rendered `app-fretboard-svg` receives `fretFrom: 0`, `showNut: false`, `strings: [1..6]`, and this component's own `markers()`/`fretTo()` (queried via `DebugElement`, asserting on the child component instance's own signals — not just DOM structure)
+- `size` maps `small → 'sm'` (no string names) and `normal → 'md'` (string names shown)
+- Updates when `shape` input changes

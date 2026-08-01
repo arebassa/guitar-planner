@@ -1,136 +1,64 @@
-import { Component, Input } from '@angular/core'
-import { stringsOfSet, type TriadShape } from '../../domain/triad-shape'
+import { Component, computed, input } from '@angular/core'
+import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
+import type { TriadShape } from '../../domain/triad-shape'
 
-const ALL_STRINGS = [6, 5, 4, 3, 2, 1]
-const ML = 24 // left margin (offset-row labels)
-const SS = 40 // string spacing
-const FS = 36 // fret-row spacing
-const NR = 9 // note circle radius
-const FRET_ROWS = 5
-const SVG_W = ML + (ALL_STRINGS.length - 1) * SS + 20
-const SVG_H = FRET_ROWS * FS + 12
+const ALL_STRINGS = [1, 2, 3, 4, 5, 6]
+const MIN_FRET_TO = 4 // covers every seeded shape (max span 4) — a display default, not a cap
 
 /**
- * Read-only rendering of one TriadShape's 3 relative fret offsets — a
- * lightweight custom SVG, not `svguitar` (unlike ChordFingeringEditor's
- * preview): a triad shape has no barre, no open/muted states, and always
- * exactly 3 sounding notes, so svguitar's full chord-grid feature set would
- * be overkill. Purely relative — there is no root note involved, so no
- * absolute fret numbers are ever drawn, only offsets (+0, +1, +2...).
+ * Read-only rendering of one TriadShape's 3 relative fret offsets — a thin
+ * wrapper around the shared `FretboardSvgComponent` (ADR-0041), reused as-is
+ * rather than hand-drawn: it already renders a real 6-string neck, string
+ * names, fret markers, and note labels, and is the same component every
+ * other fretboard-based diagram in the app (scales, fretboard_notes, sweep
+ * drills) uses — no reason for triad shapes to look inconsistent with them.
  *
- * Always draws all 6 strings of the neck (not just the shape's own 3) so the
- * shape reads as "these 3 strings out of 6", not as an abstract 3-line grid
- * — the strings the shape doesn't touch are dimmed rather than omitted.
+ * Always shows all 6 strings (`ALL_STRINGS`, not the shape's own 3) so the
+ * shape reads against a real neck — "these 3 strings out of 6" — rather than
+ * as an abstract 3-line grid. Purely relative: `fretOffset` values (0, 1,
+ * 2...) are passed straight through as the marker's `fret`, so the numbers
+ * along the bottom are relative offsets, not real fret positions — there is
+ * no root note involved, so no absolute fret ever applies.
  */
 @Component({
   selector: 'app-triad-shape-diagram',
   standalone: true,
+  imports: [FretboardSvgComponent],
   styles: [
     `
-      .triad-shape-diagram {
+      :host {
         display: block;
-        overflow: visible;
-      }
-
-      .triad-shape-diagram--small {
         width: 100%;
-        height: 100%;
       }
     `,
   ],
   template: `
-    <svg
-      class="triad-shape-diagram"
-      [class.triad-shape-diagram--small]="size === 'small'"
-      [attr.viewBox]="'0 0 ' + svgW + ' ' + svgH"
-      [attr.width]="svgW"
-      [attr.height]="svgH"
-    >
-      @for (string of allStrings; track string; let i = $index) {
-        <line
-          [attr.x1]="stringX(i)"
-          [attr.y1]="0"
-          [attr.x2]="stringX(i)"
-          [attr.y2]="svgH"
-          stroke="var(--text-color-secondary)"
-          stroke-width="1"
-          [attr.opacity]="isActiveString(string) ? 0.9 : 0.3"
-        />
-      }
-      @for (row of fretRows; track row) {
-        <line
-          [attr.x1]="ml"
-          [attr.y1]="offsetY(row)"
-          [attr.x2]="svgW"
-          [attr.y2]="offsetY(row)"
-          stroke="var(--text-color-secondary)"
-          stroke-width="1"
-          opacity="0.5"
-        />
-        @if (size !== 'small') {
-          <text
-            [attr.x]="ml - 6"
-            [attr.y]="offsetY(row) + 3"
-            text-anchor="end"
-            font-size="10"
-            fill="var(--text-color-secondary)"
-          >
-            +{{ row }}
-          </text>
-        }
-      }
-      @for (note of shape.notes; track note.string) {
-        <circle
-          [attr.cx]="stringX(stringIndex(note.string))"
-          [attr.cy]="offsetY(note.fretOffset)"
-          [attr.r]="nr"
-          fill="var(--primary-color)"
-          stroke="none"
-        />
-        @if (size !== 'small') {
-          <text
-            [attr.x]="stringX(stringIndex(note.string))"
-            [attr.y]="offsetY(note.fretOffset) + 3"
-            text-anchor="middle"
-            font-size="9"
-            font-weight="700"
-            fill="var(--primary-color-text)"
-          >
-            {{ note.fretOffset }}
-          </text>
-        }
-      }
-    </svg>
+    <app-fretboard-svg
+      [fretFrom]="0"
+      [fretTo]="fretTo()"
+      [strings]="allStrings"
+      [showStringNames]="size() === 'normal'"
+      [showNut]="false"
+      [size]="size() === 'small' ? 'sm' : 'md'"
+      [markers]="markers()"
+    />
   `,
 })
 export class TriadShapeDiagramComponent {
-  @Input({ required: true }) shape!: TriadShape
-  @Input() size: 'small' | 'normal' = 'normal'
+  readonly shape = input.required<TriadShape>()
+  readonly size = input<'small' | 'normal'>('normal')
 
-  readonly ml = ML
-  readonly nr = NR
-  readonly svgW = SVG_W
-  readonly svgH = SVG_H
   readonly allStrings = ALL_STRINGS
-  readonly fretRows = Array.from({ length: FRET_ROWS }, (_, i) => i)
 
-  get strings(): number[] {
-    return stringsOfSet(this.shape.stringSet)
-  }
+  readonly fretTo = computed(() =>
+    Math.max(MIN_FRET_TO, ...this.shape().notes.map((n) => n.fretOffset)),
+  )
 
-  isActiveString(string: number): boolean {
-    return this.strings.includes(string)
-  }
-
-  stringIndex(string: number): number {
-    return this.allStrings.indexOf(string)
-  }
-
-  stringX(index: number): number {
-    return ML + index * SS
-  }
-
-  offsetY(offset: number): number {
-    return offset * FS + FS / 2
-  }
+  readonly markers = computed<FretboardMarker[]>(() =>
+    this.shape().notes.map((n) => ({
+      string: n.string,
+      fret: n.fretOffset,
+      label: this.size() === 'normal' ? String(n.fretOffset) : undefined,
+    })),
+  )
 }
