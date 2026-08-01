@@ -30,12 +30,12 @@ function setup(): {
 
 describe('TriadShapeDiagramComponent', () => {
   describe('geometry helpers', () => {
-    it('stringX places columns left-to-right in stringsOfSet order (high string number first)', () => {
+    it('always exposes all 6 strings, low-to-high left-to-right, regardless of the shape', () => {
       const { comp } = setup()
-      expect(comp.strings).toEqual([4, 3, 2])
+      expect(comp.allStrings).toEqual([6, 5, 4, 3, 2, 1])
       expect(comp.stringX(0)).toBe(24)
       expect(comp.stringX(1)).toBe(64)
-      expect(comp.stringX(2)).toBe(104)
+      expect(comp.stringX(5)).toBe(224)
     })
 
     it('offsetY places row +0 above row +1', () => {
@@ -44,11 +44,23 @@ describe('TriadShapeDiagramComponent', () => {
       expect(comp.offsetY(1) - comp.offsetY(0)).toBe(36)
     })
 
-    it('stringIndex resolves a string number to its column index', () => {
+    it('stringIndex resolves a string number to its fixed 6-string column index', () => {
       const { comp } = setup()
-      expect(comp.stringIndex(4)).toBe(0)
-      expect(comp.stringIndex(3)).toBe(1)
-      expect(comp.stringIndex(2)).toBe(2)
+      expect(comp.stringIndex(6)).toBe(0)
+      expect(comp.stringIndex(4)).toBe(2)
+      expect(comp.stringIndex(3)).toBe(3)
+      expect(comp.stringIndex(2)).toBe(4)
+      expect(comp.stringIndex(1)).toBe(5)
+    })
+
+    it('isActiveString is true only for the shape’s own 3 strings', () => {
+      const { comp } = setup()
+      expect(comp.isActiveString(4)).toBe(true)
+      expect(comp.isActiveString(3)).toBe(true)
+      expect(comp.isActiveString(2)).toBe(true)
+      expect(comp.isActiveString(6)).toBe(false)
+      expect(comp.isActiveString(5)).toBe(false)
+      expect(comp.isActiveString(1)).toBe(false)
     })
   })
 
@@ -56,6 +68,17 @@ describe('TriadShapeDiagramComponent', () => {
     const { fixture } = setup()
     const circles = fixture.nativeElement.querySelectorAll('circle')
     expect(circles.length).toBe(3)
+  })
+
+  it('always renders all 6 string lines, dimming the ones this shape does not use', () => {
+    const { fixture } = setup()
+    const lines = [...fixture.nativeElement.querySelectorAll('line')].filter(
+      (l: Element) => l.getAttribute('x1') === l.getAttribute('x2'),
+    )
+    expect(lines.length).toBe(6)
+    const opacities = lines.map((l: Element) => l.getAttribute('opacity'))
+    expect(opacities.filter((o) => o === '0.9').length).toBe(3)
+    expect(opacities.filter((o) => o === '0.3').length).toBe(3)
   })
 
   it('small variant omits offset-row labels and in-circle numbers', () => {

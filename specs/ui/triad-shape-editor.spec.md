@@ -30,8 +30,10 @@ Interactive grid editor for one `TriadShape`'s 3 relative fret offsets — click
 div.editor-wrap
   div.editor-grid-wrap
     svg.editor-grid [viewBox]="'0 0 ' + SVG_W + ' ' + SVG_H"
-      // 3 vertical string lines, full height
-      // FRET_ROWS (5) horizontal offset-row lines
+      // 3 vertical string lines, full height — stroke: var(--text-color-secondary), opacity: 0.9
+      //   (not var(--surface-border) — that divider tone is near-invisible against the page
+      //   background for a grid meant to be read at a glance, see app-triad-shape-diagram's spec)
+      // FRET_ROWS (5) horizontal offset-row lines — same stroke, opacity: 0.5
       // left-margin text labels "+0".."+4", one per row
       // 3 note circles at each note's (string column, fretOffset row) — same visual language as
       // app-triad-shape-diagram's 'normal' size, in-circle offset number included
@@ -52,7 +54,7 @@ div.editor-wrap
 
 ## Layout
 
-`.editor-wrap`: `display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap` — same two-column (grid + preview) layout `ChordFingeringEditorComponent` uses, minus its `start-fret-row`/`barre-info` blocks (not applicable here).
+`.editor-wrap`: `display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap` — same two-column (grid + preview) layout `ChordFingeringEditorComponent` uses, minus its `start-fret-row`/`barre-info` blocks (not applicable here). In the 420px-wide dialog this renders in, the preview (wider than the editable grid, since it always draws all 6 strings — see `app-triad-shape-diagram`'s spec) has no room to sit beside the grid and wraps onto its own row below it; `flex-wrap: wrap` is there specifically for this, not just as a generic safety net.
 
 `.editor-grid-wrap`: `display: flex; flex-direction: column; gap: 8px`.
 
@@ -60,7 +62,7 @@ div.editor-wrap
 
 ## Geometry
 
-Same constants and column convention as `app-triad-shape-diagram`'s `normal` size (`ML = 24, SS = 40, FS = 36, NR = 9, FRET_ROWS = 5`) — this component's own SVG is the interactive counterpart of that diagram's read-only rendering, deliberately kept visually identical so the live preview beside it looks like a direct copy, just non-interactive.
+Same per-cell constants as `app-triad-shape-diagram` (`ML = 24, SS = 40, FS = 36, NR = 9, FRET_ROWS = 5`) — this component's own SVG is the interactive counterpart of that diagram's read-only rendering, deliberately kept visually identical cell-for-cell. The two differ only in string count: this grid is only ever the editable 3 strings (`strings()`, from `shape.stringSet`) since editing a string this shape doesn't use is meaningless, while the shared diagram it feeds (`previewShape()`, `normal` size) always draws all 6 — so `SVG_W` here is `ML + 2 * SS + 20` (3 strings, narrower than the preview's own `SVG_W`), not shared between the two.
 
 Click-target rects: one per `(string column, offset row)` cell, `width: SS - 4, height: FS - 4`, centered on that cell, `fill: transparent`, `cursor: pointer` — rendered last (top z-order) so they always receive the click regardless of what's drawn underneath (same "clickable layer last" discipline as `ChordFingeringEditorComponent`'s own render order).
 

@@ -72,8 +72,9 @@ const CELL_H = FS - 4
               [attr.y1]="0"
               [attr.x2]="stringX(i)"
               [attr.y2]="svgH"
-              stroke="var(--surface-border)"
+              stroke="var(--text-color-secondary)"
               stroke-width="1"
+              opacity="0.9"
             />
           }
           @for (row of fretRows; track row) {
@@ -82,8 +83,9 @@ const CELL_H = FS - 4
               [attr.y1]="offsetY(row)"
               [attr.x2]="svgW"
               [attr.y2]="offsetY(row)"
-              stroke="var(--surface-border)"
+              stroke="var(--text-color-secondary)"
               stroke-width="1"
+              opacity="0.5"
             />
             <text
               [attr.x]="ml - 6"

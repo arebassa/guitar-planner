@@ -69,6 +69,7 @@ import {
         display: grid;
         grid-template-columns: 120px repeat(3, 1fr);
         gap: 8px;
+        justify-items: center;
       }
 
       .shape-grid__corner {
@@ -87,6 +88,7 @@ import {
       }
 
       .shape-cell {
+        width: min(96px, 100%);
         aspect-ratio: 1;
         border: 1px solid var(--surface-border);
         border-radius: 8px;

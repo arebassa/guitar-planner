@@ -109,11 +109,11 @@ div.page-header
 
 ### Shape grid
 
-`div.shape-grid`: CSS grid, `grid-template-columns: 120px repeat(3, 1fr); gap: 8px` — first column is the row-header (string set names), remaining 3 columns are the inversions. `.shape-grid__corner` is an empty cell (grid position [1,1]). Header cells (`.shape-grid__col-header`, `.shape-grid__row-header`) are centered, `font-weight: 600; font-size: var(--text-sm); color: var(--text-color-secondary)`.
+`div.shape-grid`: CSS grid, `grid-template-columns: 120px repeat(3, 1fr); gap: 8px; justify-items: center` — first column is the row-header (string set names), remaining 3 columns are the inversions. `justify-items: center` keeps each `.shape-cell` compact and centered within its (wide, responsive) column instead of stretching to fill it. `.shape-grid__corner` is an empty cell (grid position [1,1]). Header cells (`.shape-grid__col-header`, `.shape-grid__row-header`) are centered, `font-weight: 600; font-size: var(--text-sm); color: var(--text-color-secondary)`.
 
 ### Shape cell
 
-`.shape-cell`: `aspect-ratio: 1; border: 1px solid var(--surface-border); border-radius: 8px; background: var(--surface-card); display: flex; align-items: center; justify-content: center; padding: 8px; cursor: pointer; transition: border-color 0.15s, background 0.15s;` — on hover, `border-color: var(--primary-color); background: var(--surface-hover)`. Contains only the `app-triad-shape-diagram` (small size) — no text label inside the cell (the row/column headers already say what it is).
+`.shape-cell`: `width: min(96px, 100%); aspect-ratio: 1; border: 1px solid var(--surface-border); border-radius: 8px; background: var(--surface-card); display: flex; align-items: center; justify-content: center; padding: 8px; cursor: pointer; transition: border-color 0.15s, background 0.15s;` — the `width: min(96px, 100%)` caps the cell at a compact 96px square on desktop (an unconstrained `1fr` column would otherwise stretch the cell, and the `app-triad-shape-diagram` filling it, to ~270px — far too large for a preview grid) while still shrinking to fit narrower mobile columns. On hover, `border-color: var(--primary-color); background: var(--surface-hover)`. Contains only the `app-triad-shape-diagram` (small size) — no text label inside the cell (the row/column headers already say what it is).
 
 ## Responsive
 
@@ -165,6 +165,7 @@ N/A — the 48 shapes always exist (seeded as Initial Content, ADR-0070); there 
   display: grid;
   grid-template-columns: 120px repeat(3, 1fr);
   gap: 8px;
+  justify-items: center;
 }
 
 .shape-grid__corner {
@@ -183,6 +184,7 @@ N/A — the 48 shapes always exist (seeded as Initial Content, ADR-0070); there 
 }
 
 .shape-cell {
+  width: min(96px, 100%);
   aspect-ratio: 1;
   border: 1px solid var(--surface-border);
   border-radius: 8px;
