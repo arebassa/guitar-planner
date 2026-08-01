@@ -116,20 +116,22 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp
     <div class="attachment-panel">
       <div class="attachment-header">
         <h4 class="attachment-title">{{ 'attachment.title' | translate }}</h4>
-        <p-button
-          [label]="'attachment.upload' | translate"
-          severity="secondary"
-          size="small"
-          [loading]="uploading()"
-          (click)="fileInput.click()"
-        />
-        <input
-          #fileInput
-          type="file"
-          class="upload-input"
-          accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,application/pdf"
-          (change)="onFileSelected($event)"
-        />
+        @if (!readOnly) {
+          <p-button
+            [label]="'attachment.upload' | translate"
+            severity="secondary"
+            size="small"
+            [loading]="uploading()"
+            (click)="fileInput.click()"
+          />
+          <input
+            #fileInput
+            type="file"
+            class="upload-input"
+            accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,application/pdf"
+            (change)="onFileSelected($event)"
+          />
+        }
       </div>
 
       @if (error()) {
@@ -155,13 +157,15 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp
               </div>
               <div class="attachment-meta">{{ formatSize(attachment.size) }}</div>
             </div>
-            <p-button
-              icon="pi pi-trash"
-              severity="danger"
-              [text]="true"
-              size="small"
-              (click)="onDelete(attachment)"
-            />
+            @if (!readOnly) {
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                size="small"
+                (click)="onDelete(attachment)"
+              />
+            }
           </div>
         }
       </div>
@@ -170,6 +174,12 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp
 })
 export class ExerciseAttachmentPanelComponent implements OnInit, OnDestroy {
   @Input() exerciseId: string | null = null
+  /** `exercise-detail`'s own `readOnly` cascades here (Quick Practice,
+   *  ADR-0067) — hides the upload button and each attachment's delete
+   *  button. Existing attachments stay visible/clickable: viewing a
+   *  reference image or PDF isn't a change. Defaults to `false` so the
+   *  existing exercise form / detail consumers are unaffected. */
+  @Input() readOnly = false
 
   private readonly svc = inject(AttachmentService)
 

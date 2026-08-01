@@ -163,7 +163,7 @@ app-index-shell
 
   ng-container[index-content]
     @if (selectedExercise(); as ex) {
-      app-exercise-detail [exercise]="ex" (closed)="selectedExercise.set(null)"
+      app-exercise-detail [exercise]="ex" [readOnly]="true" (closed)="selectedExercise.set(null)"
     } @else if (viewMode() === 'list') {
       div.exercise-list
         @for (ex of filteredExercises(); track ex.id) {

@@ -16,6 +16,7 @@ Muestra el detalle completo de un Exercise seleccionado (propiedades, payload es
 ## State — ExerciseDetailComponent
 
 - `@Input() exercise!: Exercise`
+- `@Input() readOnly = false` — see "Delta — readOnly (Quick Practice, ADR-0067)" below
 - `@Output() closed = new EventEmitter<void>()`
 - `variationSvc = inject(VariationService)`
 - `registry = inject(ExerciseTypeRegistryService)`
@@ -280,3 +281,22 @@ ng-template #body let-v
 ```
 
 Reutiliza `exercise.field.metronome_preset` (ya definida en `exercise-form-base-fields.spec.md`) — no se añade una clave `variation.*` nueva para esto.
+
+## Delta — readOnly (Quick Practice, ADR-0067)
+
+`quick-practice-page` reutiliza este mismo componente para su propia acción "Ver" (en vez de navegar a `/exercises/:id/edit`, que además rompía el botón atrás del navegador — no había cambio de URL que "volver" pudiera deshacer, así que el navegador volvía a la última URL real, `/exercises`). Ver `specs/ui/quick-practice-page.spec.md`.
+
+### State (adición)
+
+- `@Input() readOnly = false` — cuando es `true`, toda la sección de Variations (cabecera, toggle de archivadas, botón añadir, formulario, listado) queda fuera del árbol, no solo oculta visualmente. `ngOnInit()` tampoco llama a `loadVariations()` en ese caso — ninguna petición de red innecesaria. Por defecto `false`: `exercises-page` (el único consumidor previo) no cambia de comportamiento.
+- El mismo `readOnly` se pasa a `app-exercise-attachment-panel` (`[readOnly]="readOnly"`) — oculta también el botón "Subir" y el botón de borrar de cada adjunto existente. Los adjuntos ya subidos siguen visibles/enlazables: ver o abrir una imagen o PDF de referencia no es una modificación. Ver `specs/ui/exercise-attachment-panel.spec.md` si existe, o el propio componente (`exercise-attachment-panel.component.ts`) — no hay spec dedicado todavía.
+
+### Template (delta)
+
+El bloque completo desde `hr.section-divider` hasta el final (`app-variation-list`) queda envuelto en `@if (!readOnly) { ... }`.
+
+`app-exercise-attachment-panel` recibe `[readOnly]="readOnly"` además de `[exerciseId]="exercise.id"`.
+
+### Razón
+
+Quick Practice siempre practica el Exercise base, nunca ofrece elegir una Variation (decisión de la sesión de grilling original, ver ADR-0067) — mostrar gestión de Variations (o cualquier botón para crear/modificar una) en este contexto ofrecería una elección que este flujo nunca usa. Por el mismo motivo, tampoco se puede subir ni borrar adjuntos: la vista de Quick Practice es "mirar, no tocar" — no una pantalla de gestión. `quick-practice-page` pasa `[readOnly]="true"`.

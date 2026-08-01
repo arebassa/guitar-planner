@@ -8,6 +8,7 @@ import { PracticeService } from '../../application/practice.service'
 import { IndexShellComponent } from '../shared/index-shell.component'
 import { RowCardComponent } from '../shared/row-card.component'
 import type { CardAction, MetaChip, TitleIcon } from '../shared/card.model'
+import { ExerciseDetailComponent } from '../exercises/exercise-detail.component'
 import {
   QuickPracticeDurationDialogComponent,
   type QuickPracticeDuration,
@@ -20,11 +21,24 @@ import type { Exercise } from '../../domain/exercise'
  * (issue #492): search only, list view only. Category/difficulty/type/
  * favorite filters and the grid view toggle land in a follow-up issue —
  * see specs/ui/quick-practice-page.spec.md.
+ *
+ * "Ver" opens the same inline app-exercise-detail panel exercises-page
+ * uses (no URL change, so no back-button surprise landing on /exercises) —
+ * with [readOnly]="true": no Variation management (Quick Practice always
+ * practices the base Exercise, never a Variation, ADR-0067) and no
+ * Attachment upload/delete (this is a look-don't-touch view, not a
+ * management screen).
  */
 @Component({
   selector: 'app-quick-practice-page',
   standalone: true,
-  imports: [Toast, IndexShellComponent, RowCardComponent, QuickPracticeDurationDialogComponent],
+  imports: [
+    Toast,
+    IndexShellComponent,
+    RowCardComponent,
+    ExerciseDetailComponent,
+    QuickPracticeDurationDialogComponent,
+  ],
   providers: [MessageService],
   styles: [
     `
@@ -55,24 +69,32 @@ import type { Exercise } from '../../domain/exercise'
       [showViewToggle]="false"
       [showClearFilters]="false"
       [loading]="loading()"
-      [hasItems]="filteredExercises().length > 0"
+      [hasItems]="filteredExercises().length > 0 || !!selectedExercise()"
       [hasActiveFilters]="false"
       [searchQuery]="searchQuery()"
       skeletonHeight="56px"
       (searchQueryChange)="searchQuery.set($event)"
     >
       <ng-container index-content>
-        <div class="exercise-list">
-          @for (ex of filteredExercises(); track ex.id) {
-            <app-row-card
-              [title]="ex.name"
-              [titleIcon]="exerciseTitleIcon(ex)"
-              [metaChips]="exerciseMetaChips(ex)"
-              [actions]="exerciseActions(ex)"
-              (rowClick)="onView(ex)"
-            />
-          }
-        </div>
+        @if (selectedExercise(); as ex) {
+          <app-exercise-detail
+            [exercise]="ex"
+            [readOnly]="true"
+            (closed)="selectedExercise.set(null)"
+          />
+        } @else {
+          <div class="exercise-list">
+            @for (ex of filteredExercises(); track ex.id) {
+              <app-row-card
+                [title]="ex.name"
+                [titleIcon]="exerciseTitleIcon(ex)"
+                [metaChips]="exerciseMetaChips(ex)"
+                [actions]="exerciseActions(ex)"
+                (rowClick)="onView(ex)"
+              />
+            }
+          </div>
+        }
       </ng-container>
     </app-index-shell>
   `,
@@ -89,6 +111,7 @@ export class QuickPracticePageComponent implements OnInit {
   readonly searchQuery = signal('')
   readonly exerciseForDuration = signal<Exercise | null>(null)
   readonly showDurationDialog = signal(false)
+  readonly selectedExercise = signal<Exercise | null>(null)
 
   readonly filteredExercises = computed<Exercise[]>(() => {
     const q = this.searchQuery().trim().toLowerCase()
@@ -135,7 +158,7 @@ export class QuickPracticePageComponent implements OnInit {
   }
 
   onView(ex: Exercise): void {
-    void this.router.navigate(['/exercises', ex.id, 'edit'])
+    this.selectedExercise.set(ex)
   }
 
   onPlay(ex: Exercise): void {
