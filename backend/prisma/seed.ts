@@ -15,6 +15,12 @@ import {
   type CagedStringState,
 } from './caged-shapes.js'
 import { STRUMMING_COMBOS, buildStrummingPatterns } from './strumming-pattern-generator.js'
+import {
+  TRIAD_QUALITIES,
+  TRIAD_STRING_SETS,
+  TRIAD_INVERSIONS,
+} from '../src/domain/model/triad-shape.entity.js'
+import { computeCanonicalTriadShapeNotes } from '../src/domain/services/triad-shape-math.js'
 
 const require = createRequire(import.meta.url)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -2082,6 +2088,36 @@ async function main() {
     spiderwalkDrillsCreated > 0
       ? `✓ ${spiderwalkDrillsCreated} spiderwalk drills created`
       : '✓ Spiderwalk drills already seeded',
+  )
+
+  // 3c-bis. TriadShape — the 48 canonical movable fingerings (4 qualities ×
+  // 4 string sets × 3 inversions, ADR-0070/issue #507), keyed by that triple
+  // rather than by name (TriadShape has no name field — the combination
+  // itself is the identity, enforced by a DB unique constraint).
+  const existingTriadShapes = await prisma.triadShape.findMany({
+    select: { quality: true, stringSet: true, inversion: true },
+  })
+  const existingTriadShapeKeys = new Set(
+    existingTriadShapes.map((s) => `${s.quality}|${s.stringSet}|${s.inversion}`),
+  )
+  let triadShapesCreated = 0
+  for (const quality of TRIAD_QUALITIES) {
+    for (const stringSet of TRIAD_STRING_SETS) {
+      for (const inversion of TRIAD_INVERSIONS) {
+        const key = `${quality}|${stringSet}|${inversion}`
+        if (existingTriadShapeKeys.has(key)) continue
+        const notes = computeCanonicalTriadShapeNotes(quality, stringSet, inversion)
+        await prisma.triadShape.create({
+          data: { quality, stringSet, inversion, notes, source: 'seed' },
+        })
+        triadShapesCreated++
+      }
+    }
+  }
+  console.log(
+    triadShapesCreated > 0
+      ? `✓ ${triadShapesCreated} triad shapes created`
+      : '✓ Triad shapes already seeded',
   )
 
   // 3d. DegreesDrill library entity (referenced by degree_changes exercises) — per item by name.
