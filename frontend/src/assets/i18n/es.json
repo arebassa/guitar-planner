@@ -29,6 +29,7 @@
     "degrees_drills": "Degrees drills",
     "spiderwalk_drills": "Spiderwalk drills",
     "triad_shapes": "Formas de tríada",
+    "triad_shape_drills": "Ejercicios de fluidez de tríadas",
     "scale_types": "Tipos de escala",
     "scales": "Escalas",
     "books": "Libros",
@@ -304,6 +305,7 @@
     "type_spiderwalk": "Spiderwalk",
     "type_looper": "Looper",
     "type_caged": "CAGED",
+    "type_triad_shapes": "Tríadas por el mástil",
     "type_not_supported": "Tipo de ejercicio no soportado",
     "form_coming_soon": "Formulario en construcción",
     "not_found": "Ejercicio no encontrado",
@@ -321,6 +323,7 @@
     "type_desc_spiderwalk": "Independencia de dedos con un patrón de steps definido",
     "type_desc_looper": "Practica en bucle fragmentos de un audio o vídeo externo",
     "type_desc_caged": "Practica las 5 formas móviles del sistema CAGED sobre un acorde",
+    "type_desc_triad_shapes": "Fluidez de tríadas por todo el mástil, sin contexto de tonalidad",
     "sight_reading": {
       "new_title": "Nuevo ejercicio — Lectura a primera vista",
       "section": {
@@ -594,6 +597,21 @@
         "no": "No",
         "countdown_expired": "¡Tiempo!"
       }
+    },
+    "triad_shapes": {
+      "new_title": "Nuevo ejercicio — Tríadas por el mástil",
+      "section_config": "Configuración del ejercicio",
+      "drill_label": "Ejercicio de fluidez de tríadas",
+      "drill_placeholder": "Selecciona un ejercicio de fluidez de tríadas",
+      "new_drill": "Nuevo ejercicio de fluidez de tríadas",
+      "edit_drill": "Editar ejercicio",
+      "fret_window": "Trastes",
+      "roots": "Raíces",
+      "qualities": "Calidades",
+      "string_sets": "Juegos de cuerdas",
+      "inversions": "Inversiones",
+      "timer_mode": "Temporizador",
+      "drill_required": "Selecciona un ejercicio de fluidez de tríadas"
     },
     "scales": {
       "new_title": "Nuevo ejercicio — Escalas",
@@ -1499,6 +1517,41 @@
       "hint": "Clic en una celda: fija el traste relativo de esa cuerda",
       "preview": "Vista previa"
     },
+    "triad_shape_drill": {
+      "title": "Ejercicios de fluidez de tríadas",
+      "subtitle": "Configuraciones para practicar tríadas por el mástil",
+      "new": "Nuevo ejercicio de fluidez de tríadas",
+      "view_title": "Ver ejercicio de fluidez de tríadas",
+      "search_placeholder": "Buscar ejercicio...",
+      "empty": "No hay ejercicios de fluidez de tríadas. Crea el primero.",
+      "empty_filtered": "No hay ejercicios que coincidan con los filtros.",
+      "load_error": "Error al cargar los ejercicios de fluidez de tríadas",
+      "save_error": "Error al guardar el ejercicio",
+      "delete_confirm": "¿Eliminar el ejercicio «{{name}}»?",
+      "delete_error": "Error al eliminar el ejercicio",
+      "filter": {
+        "clear": "Limpiar filtros",
+        "timer_mode": "Temporizador"
+      },
+      "timer": {
+        "countdown": "Cuenta atrás",
+        "metronome": "Metrónomo",
+        "free": "Libre"
+      },
+      "field": {
+        "name": "Nombre",
+        "fret_from": "Traste inicial",
+        "fret_to": "Traste final",
+        "roots": "Raíces",
+        "all_roots": "Todas las raíces",
+        "qualities": "Calidades",
+        "string_sets": "Juegos de cuerdas",
+        "inversions": "Inversiones",
+        "timer_mode": "Modo temporizador",
+        "countdown_seconds": "Segundos",
+        "metronome_bpm": "BPM"
+      }
+    },
     "sweep_drill": {
       "title": "Sweep Drills",
       "subtitle": "Configuraciones para practicar la localización de notas en todas las cuerdas",
@@ -1832,6 +1885,15 @@
         "correct": "Aciertos",
         "best_streak": "Mejor racha"
       }
+    }
+  },
+  "triad_shapes": {
+    "execution": {
+      "draw_counter": "Tríada {{current}}",
+      "seconds_label": "s",
+      "next": "Siguiente",
+      "bpm_reference": "Objetivo BPM:",
+      "drill_load_error": "Error al cargar el ejercicio de fluidez de tríadas"
     }
   },
   "exercise_picker": {

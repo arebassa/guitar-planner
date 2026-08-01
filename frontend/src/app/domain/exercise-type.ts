@@ -16,6 +16,7 @@ export const EXERCISE_TYPES = [
   'spiderwalk',
   'looper',
   'caged',
+  'triad_shapes',
 ] as const
 
 export type ExerciseType = (typeof EXERCISE_TYPES)[number]

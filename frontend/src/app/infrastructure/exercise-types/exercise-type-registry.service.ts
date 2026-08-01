@@ -14,6 +14,7 @@ import { GuitarProExerciseTypePlugin } from './guitar-pro-exercise-type.plugin'
 import { SpiderwalkExerciseTypePlugin } from './spiderwalk-exercise-type.plugin'
 import { LooperExerciseTypePlugin } from './looper-exercise-type.plugin'
 import { CagedExerciseTypePlugin } from './caged-exercise-type.plugin'
+import { TriadShapesExerciseTypePlugin } from './triad-shapes-exercise-type.plugin'
 
 @Injectable({ providedIn: 'root' })
 export class ExerciseTypeRegistryService implements ExerciseTypeRegistry {
@@ -34,6 +35,7 @@ export class ExerciseTypeRegistryService implements ExerciseTypeRegistry {
     this.register(new SpiderwalkExerciseTypePlugin())
     this.register(new LooperExerciseTypePlugin())
     this.register(new CagedExerciseTypePlugin())
+    this.register(new TriadShapesExerciseTypePlugin())
   }
 
   register(plugin: ExerciseTypePlugin): void {

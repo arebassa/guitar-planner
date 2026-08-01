@@ -17,6 +17,7 @@ import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form
 import { SpiderwalkExerciseFormComponent } from './forms/spiderwalk-exercise-form.component'
 import { LooperExerciseFormComponent } from './forms/looper-exercise-form.component'
 import { CagedExerciseFormComponent } from './forms/caged-exercise-form.component'
+import { TriadShapesExerciseFormComponent } from './forms/triad-shapes-exercise-form.component'
 import type { Exercise } from '../../domain/exercise'
 
 const KNOWN_TYPES = new Set([
@@ -34,6 +35,7 @@ const KNOWN_TYPES = new Set([
   'spiderwalk',
   'looper',
   'caged',
+  'triad_shapes',
 ])
 
 @Component({
@@ -56,6 +58,7 @@ const KNOWN_TYPES = new Set([
     SpiderwalkExerciseFormComponent,
     LooperExerciseFormComponent,
     CagedExerciseFormComponent,
+    TriadShapesExerciseFormComponent,
   ],
   template: `
     @if (loading()) {
@@ -113,6 +116,9 @@ const KNOWN_TYPES = new Set([
         }
         @case ('caged') {
           <app-caged-exercise-form [exerciseInput]="exercise()" />
+        }
+        @case ('triad_shapes') {
+          <app-triad-shapes-exercise-form [exerciseInput]="exercise()" />
         }
       }
     }

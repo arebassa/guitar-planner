@@ -270,6 +270,7 @@ export class QuickPracticePageComponent implements OnInit {
     { value: 'spiderwalk', labelKey: 'exercise.type_spiderwalk', icon: 'pi-directions' },
     { value: 'looper', labelKey: 'exercise.type_looper', icon: 'pi-replay' },
     { value: 'caged', labelKey: 'exercise.type_caged', icon: 'pi-th-large' },
+    { value: 'triad_shapes', labelKey: 'exercise.type_triad_shapes', icon: 'pi-compass' },
   ]
 
   readonly selectedCategoryIds = computed<Set<string>>(() => {

@@ -16,6 +16,7 @@ import { GuitarProExerciseFormComponent } from './forms/guitar-pro-exercise-form
 import { SpiderwalkExerciseFormComponent } from './forms/spiderwalk-exercise-form.component'
 import { LooperExerciseFormComponent } from './forms/looper-exercise-form.component'
 import { CagedExerciseFormComponent } from './forms/caged-exercise-form.component'
+import { TriadShapesExerciseFormComponent } from './forms/triad-shapes-exercise-form.component'
 
 @Component({
   selector: 'app-exercise-new-page',
@@ -37,6 +38,7 @@ import { CagedExerciseFormComponent } from './forms/caged-exercise-form.componen
     SpiderwalkExerciseFormComponent,
     LooperExerciseFormComponent,
     CagedExerciseFormComponent,
+    TriadShapesExerciseFormComponent,
   ],
   template: `
     @switch (exerciseType()) {
@@ -81,6 +83,9 @@ import { CagedExerciseFormComponent } from './forms/caged-exercise-form.componen
       }
       @case ('caged') {
         <app-caged-exercise-form />
+      }
+      @case ('triad_shapes') {
+        <app-triad-shapes-exercise-form />
       }
       @default {
         <div class="page-content">
