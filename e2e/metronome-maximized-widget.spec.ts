@@ -91,9 +91,13 @@ test('shows the compact metronome widget in the floating stack when maximized, a
     await expect(compactWidget.locator('.metronome-widget__ring')).not.toHaveClass(
       /metronome-widget__ring--idle/,
     )
-    // ADR-0066: the compact ring shows the live bpm too, not just the
-    // normal variant — no Ramp on this preset, so it's the exercise's bpm.
-    await expect(compactWidget.locator('.metronome-widget__bpm')).toHaveText('90')
+    // ADR-0069: the compact ring shows the pulse position too, not just the
+    // normal variant — this fixture's single-pulse preset means beatsPerBar
+    // is 1. No BPM shown at all in compact mode — no room for the line, and
+    // the header's own static BPM label already disappears in Maximized
+    // Mode (ADR-0066).
+    await expect(compactWidget.locator('.metronome-widget__pulse')).toHaveText('1/1')
+    await expect(compactWidget.locator('.metronome-widget__bpm-label')).toHaveCount(0)
     // The compact stack also shows the interactive repetitions ring.
     await expect(page.locator('.exercise-shell__mini-widgets .criterion-ring__value')).toBeVisible()
 

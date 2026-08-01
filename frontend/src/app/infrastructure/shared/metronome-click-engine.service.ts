@@ -9,6 +9,10 @@ export interface MetronomeBeatEvent {
    *  passed to `start()` when the preset has no Ramp (ADR-0064), or the
    *  Ramp-computed value once one is active. */
   readonly bpm: number
+  /** 0-based index into `preset.beats[]` of the pulse this click belongs to
+   *  (ADR-0069) — stable across every subdivision click within the same
+   *  pulse, only advances on that pulse's first cell. */
+  readonly beatIndex: number
 }
 
 /** How far ahead of `AudioContext.currentTime` a scheduling pass looks —
@@ -130,19 +134,25 @@ export class MetronomeClickEngine implements OnDestroy {
   private onTick(): void {
     if (!this.scheduler || !this.audioContext) return
     const due = this.scheduler.collectDue(this.audioContext.currentTime + LOOKAHEAD_SECONDS)
-    for (const { cell, time, bpm } of due) {
-      this.scheduleClick(cell.sound, cell.accent, time, bpm)
+    for (const { cell, time, bpm, beatIndex } of due) {
+      this.scheduleClick(cell.sound, cell.accent, time, bpm, beatIndex)
     }
   }
 
-  private scheduleClick(sound: CellSound, accent: boolean, time: number, bpm: number): void {
+  private scheduleClick(
+    sound: CellSound,
+    accent: boolean,
+    time: number,
+    bpm: number,
+    beatIndex: number,
+  ): void {
     if (sound === 'silent' || !this.audioContext) return
     this.synthesize(sound, accent, time)
     // Visual pulse mirrors audio timing but stays on the JS-timer clock (a
     // few ms of jitter here is harmless — only the actual sound needs
     // audio-clock precision). Never fires for a configured rest.
     const delayMs = Math.max(0, (time - this.audioContext.currentTime) * 1000)
-    setTimeout(() => this.beatSubject.next({ accent, bpm }), delayMs)
+    setTimeout(() => this.beatSubject.next({ accent, bpm, beatIndex }), delayMs)
   }
 
   private synthesize(sound: CellSound, accent: boolean, time: number): void {

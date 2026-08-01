@@ -144,15 +144,15 @@ describe('MetronomeClickEngine', () => {
     // First tick: currentTime=0, lookahead 0.1s -> only the t=0 click is due.
     engine.fakeWorker.tick()
     vi.advanceTimersByTime(0)
-    expect(received).toEqual([{ accent: true, bpm: 60 }])
+    expect(received).toEqual([{ accent: true, bpm: 60, beatIndex: 0 }])
 
     // Advance the fake audio clock to just past the second click's due time.
     engine.fakeAudioContext.currentTime = 1.05
     engine.fakeWorker.tick()
     vi.advanceTimersByTime(0)
     expect(received).toEqual([
-      { accent: true, bpm: 60 },
-      { accent: false, bpm: 60 },
+      { accent: true, bpm: 60, beatIndex: 0 },
+      { accent: false, bpm: 60, beatIndex: 1 },
     ])
   })
 
@@ -173,12 +173,13 @@ describe('MetronomeClickEngine', () => {
 
     engine.fakeWorker.tick() // t=0, still bar 0 -> bpm 20
     vi.advanceTimersByTime(0)
-    expect(received).toEqual([{ accent: true, bpm: 20 }])
+    expect(received).toEqual([{ accent: true, bpm: 20, beatIndex: 0 }])
 
     engine.fakeAudioContext.currentTime = 12.05 // bar 1's first click, bpm now held at 60
     engine.fakeWorker.tick()
     vi.advanceTimersByTime(0)
-    expect(received[received.length - 1]).toEqual({ accent: true, bpm: 60 })
+    // beatIndex wraps back to 0 — bar 1's first click is pulse 0 again.
+    expect(received[received.length - 1]).toEqual({ accent: true, bpm: 60, beatIndex: 0 })
   })
 
   it('does not emit beat$ (or synthesize) for a silent cell', () => {
@@ -200,7 +201,9 @@ describe('MetronomeClickEngine', () => {
 
     // Only the second (click) cell produced a beat — the silent first cell
     // (t=0) never does, and createOscillator is only called for the click.
-    expect(received).toEqual([{ accent: false, bpm: 60 }])
+    // beatIndex 1 — it's the second entry in `beats[]`, even though it's the
+    // first cell to ever emit a beat$ event.
+    expect(received).toEqual([{ accent: false, bpm: 60, beatIndex: 1 }])
     expect(engine.fakeAudioContext.createOscillator).toHaveBeenCalledTimes(1)
   })
 

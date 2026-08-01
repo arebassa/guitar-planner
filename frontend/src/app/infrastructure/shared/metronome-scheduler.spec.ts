@@ -47,9 +47,9 @@ describe('flattenBeats', () => {
       },
     ]
     expect(flattenBeats(beats)).toEqual([
-      { cell: { sound: 'click', accent: true }, subdivisionCount: 1 },
-      { cell: { sound: 'click', accent: false }, subdivisionCount: 2 },
-      { cell: { sound: 'silent', accent: false }, subdivisionCount: 2 },
+      { cell: { sound: 'click', accent: true }, subdivisionCount: 1, beatIndex: 0 },
+      { cell: { sound: 'click', accent: false }, subdivisionCount: 2, beatIndex: 1 },
+      { cell: { sound: 'silent', accent: false }, subdivisionCount: 2, beatIndex: 1 },
     ])
   })
 
@@ -165,6 +165,27 @@ describe('MetronomeScheduler', () => {
     const scheduler = new MetronomeScheduler(makePreset(), 60, 0)
     const due = scheduler.collectDue(4.5)
     expect(due.map((d) => d.time)).toEqual([0, 1, 2, 3, 4])
+  })
+
+  it('reports beatIndex per click, cycling 0..cellsPerBar-1 and staying flat within a subdivided pulse (ADR-0069)', () => {
+    const preset = makePreset({
+      beats: [
+        {
+          subdivisionCount: 2,
+          cells: [
+            { sound: 'click', accent: true },
+            { sound: 'click', accent: false },
+          ],
+        },
+        { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+      ],
+    })
+    const scheduler = new MetronomeScheduler(preset, 60, 0)
+    const due = scheduler.collectDue(3.5)
+    // pulse 0 (2 subdivisions, 0.5s each): both cells report beatIndex 0.
+    // pulse 1 (1 cell, 1s): beatIndex 1. Bar repeats at t=2.
+    expect(due.map((d) => d.time)).toEqual([0, 0.5, 1, 2, 2.5, 3])
+    expect(due.map((d) => d.beatIndex)).toEqual([0, 0, 1, 0, 0, 1])
   })
 
   it('wraps back to the first pulse after a full bar and increments barsElapsed', () => {

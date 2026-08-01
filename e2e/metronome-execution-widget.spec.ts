@@ -74,9 +74,13 @@ test('renders the metronome widget, mute/volume popover, paused state, and stops
     await expect(widget.locator('.metronome-widget__ring')).not.toHaveClass(
       /metronome-widget__ring--paused/,
     )
-    // ADR-0066: the ring shows the currently-effective bpm — no Ramp on
-    // this preset, so it matches the exercise's configured bpm.
-    await expect(widget.locator('.metronome-widget__bpm')).toHaveText('80')
+    // ADR-0069: the ring shows the current pulse position within the bar —
+    // this preset's default single-pulse basic template is 1 pulse (4/4
+    // shown as a single click at every quarter, so `beatsPerBar` here is 1).
+    await expect(widget.locator('.metronome-widget__pulse')).toHaveText('1/1')
+    // BPM is now its own line, below the ring — no Ramp on this preset, so
+    // it matches the exercise's configured bpm.
+    await expect(widget.locator('.metronome-widget__bpm-label')).toHaveText('80 BPM')
 
     // Volume popover: guarded mute row + slider.
     await widget.getByRole('button', { name: 'Volumen del metrónomo' }).click()
@@ -118,7 +122,8 @@ test('renders the metronome widget, mute/volume popover, paused state, and stops
     await expect(widget.locator('.metronome-widget__ring')).toHaveClass(
       /metronome-widget__ring--idle/,
     )
-    await expect(widget.locator('.metronome-widget__bpm')).toHaveText('80')
+    await expect(widget.locator('.metronome-widget__pulse')).toHaveText('1/1')
+    await expect(widget.locator('.metronome-widget__bpm-label')).toHaveText('80 BPM')
   } finally {
     // The widget's own mute/volume popover persists to the same shared
     // UserSettings row that /metronome/settings reads and writes (issue
@@ -138,13 +143,13 @@ test('renders the metronome widget, mute/volume popover, paused state, and stops
   }
 })
 
-// Coverage for issue #486 (ADR-0066): the ring's bpm readout is the engine's
-// currently-effective bpm, not the exercise's static configured bpm — the
-// two only diverge once a Ramp is active. `rampMode: 'floor'` starts the
-// Ramp exactly at the exercise's own bpm (easy to assert as the initial
-// value) and climbs `rampOffsetBpm` above it after `rampInterval` seconds of
-// real playing time.
-test('the ring shows the ramp-elevated bpm, not the static exercise bpm, once a Ramp climbs', async ({
+// Coverage for issue #486 (ADR-0066) and issue #504 (ADR-0069): the BPM
+// line's readout is the engine's currently-effective bpm, not the exercise's
+// static configured bpm — the two only diverge once a Ramp is active.
+// `rampMode: 'floor'` starts the Ramp exactly at the exercise's own bpm
+// (easy to assert as the initial value) and climbs `rampOffsetBpm` above it
+// after `rampInterval` seconds of real playing time.
+test('the BPM line shows the ramp-elevated bpm, not the static exercise bpm, once a Ramp climbs', async ({
   page,
 }) => {
   const suffix = Date.now()
@@ -190,12 +195,14 @@ test('the ring shows the ramp-elevated bpm, not the static exercise bpm, once a 
 
     const widget = page.locator('.metronome-widget')
     // Ramp starts exactly at the exercise's bpm in floor mode.
-    await expect(widget.locator('.metronome-widget__bpm')).toHaveText('60')
+    await expect(widget.locator('.metronome-widget__bpm-label')).toHaveText('60 BPM')
 
     // After rampInterval (3s) of real playing time, the ramp climbs to
     // (and holds at) baseBpm + rampOffsetBpm — Playwright polls this
     // assertion until it passes rather than a fixed sleep.
-    await expect(widget.locator('.metronome-widget__bpm')).toHaveText('100', { timeout: 8000 })
+    await expect(widget.locator('.metronome-widget__bpm-label')).toHaveText('100 BPM', {
+      timeout: 8000,
+    })
   } finally {
     await updateMetronomeSettings({
       defaultMetronomePresetId: originalSettings.defaultMetronomePresetId,
@@ -207,6 +214,68 @@ test('the ring shows the ramp-elevated bpm, not the static exercise bpm, once a 
     await deleteExercise(exercise.id)
     await archiveCategory(category.id)
     await deleteChord(chord.id)
+    await deleteMetronomePreset(preset.id)
+  }
+})
+
+// Coverage for issue #504 (ADR-0069): the ring shows the current pulse's
+// position within the bar, cycling as pulses advance — a fast bpm (180, 3
+// clicks/second) keeps this test quick without needing a fixed sleep,
+// relying on Playwright's own assertion polling instead.
+test('the ring shows the current pulse position within the bar, cycling as pulses advance', async ({
+  page,
+}) => {
+  const suffix = Date.now()
+  const categoryName = `E2E metronome pulse category ${suffix}`
+  const exerciseName = `E2E metronome pulse exercise ${suffix}`
+  const presetName = `E2E metronome pulse preset ${suffix}`
+
+  const originalSettings = await getSettings()
+  const category = await createCategory(categoryName)
+  const preset = await createMetronomePreset(presetName, {
+    beats: [
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+      { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+    ],
+  })
+  const exercise = await createExercise({
+    name: exerciseName,
+    type: 'free',
+    categoryIds: [category.id],
+    bpm: 180,
+    metronomePresetId: preset.id,
+    successCriteria: { version: 1, type: 'free', content: null },
+  })
+  const template = await createPinnedTemplate(`E2E metronome pulse template ${suffix}`, exercise.id)
+  const practice = await generatePractice(template.id)
+
+  try {
+    await page.goto(`/practices/${practice.id}/execute`)
+
+    const widget = page.locator('.metronome-widget')
+    // Before Empezar (idle) — the first pulse, per ADR-0069's placeholder.
+    await expect(widget.locator('.metronome-widget__pulse')).toHaveText('1/4')
+
+    await page.getByRole('button', { name: 'Empezar' }).click()
+
+    // Cycles through all 4 pulses and wraps back to 1/4 — each assertion
+    // polls until it passes, so exact click timing doesn't matter.
+    await expect(widget.locator('.metronome-widget__pulse')).toHaveText('2/4', { timeout: 3000 })
+    await expect(widget.locator('.metronome-widget__pulse')).toHaveText('3/4', { timeout: 3000 })
+    await expect(widget.locator('.metronome-widget__pulse')).toHaveText('4/4', { timeout: 3000 })
+    await expect(widget.locator('.metronome-widget__pulse')).toHaveText('1/4', { timeout: 3000 })
+  } finally {
+    await updateMetronomeSettings({
+      defaultMetronomePresetId: originalSettings.defaultMetronomePresetId,
+      metronomeVolume: originalSettings.metronomeVolume,
+      metronomeMuted: originalSettings.metronomeMuted,
+    })
+    await deletePractice(practice.id)
+    await archiveTemplate(template.id)
+    await deleteExercise(exercise.id)
+    await archiveCategory(category.id)
     await deleteMetronomePreset(preset.id)
   }
 })
