@@ -32,6 +32,7 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
           temporaryBlockUntil: data.temporaryBlockUntil ?? null,
           physicalIntensity: data.physicalIntensity ?? 3,
           isWarmup: data.isWarmup ?? false,
+          instructionsGateRecommended: data.instructionsGateRecommended ?? false,
           metronomePresetId: data.metronomePresetId ?? null,
           type: data.type ?? 'free',
           payload: data.payload ?? {},

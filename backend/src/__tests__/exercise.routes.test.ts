@@ -346,6 +346,150 @@ describe('Exercise routes (integration)', () => {
     expect(res.statusCode).toBe(422)
   })
 
+  describe('Instructions Gate (ADR-0068, issue #498)', () => {
+    it('defaults instructionsGateRecommended to false when not specified', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: { name: 'Sin gate', difficulty: 3, categoryIds: [categoryId] },
+      })
+      expect(res.statusCode).toBe(201)
+      expect(res.json().instructionsGateRecommended).toBe(false)
+    })
+
+    it('creates an exercise with instructionsGateRecommended: true when instructions are present', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Con gate',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          instructions: '<p>Configura el capo en el traste 3.</p>',
+          instructionsGateRecommended: true,
+        },
+      })
+      expect(res.statusCode).toBe(201)
+      expect(res.json().instructionsGateRecommended).toBe(true)
+    })
+
+    it('rejects instructionsGateRecommended: true with no instructions', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Gate sin instrucciones',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          instructionsGateRecommended: true,
+        },
+      })
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('rejects instructionsGateRecommended: true with whitespace-only instructions', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Gate con instrucciones vacías',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          instructions: '   ',
+          instructionsGateRecommended: true,
+        },
+      })
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('PATCH allows enabling instructionsGateRecommended when instructions already exist', async () => {
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Ya tiene instrucciones',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          instructions: '<p>Paso 1, paso 2.</p>',
+        },
+      })
+      const { id } = created.json()
+
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/exercises/${id}`,
+        payload: { instructionsGateRecommended: true },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().instructionsGateRecommended).toBe(true)
+    })
+
+    it('PATCH rejects enabling instructionsGateRecommended with no instructions on the existing exercise', async () => {
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: { name: 'Sin instrucciones', difficulty: 3, categoryIds: [categoryId] },
+      })
+      const { id } = created.json()
+
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/exercises/${id}`,
+        payload: { instructionsGateRecommended: true },
+      })
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('PATCH rejects clearing instructions while instructionsGateRecommended is already true', async () => {
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Con gate activo',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          instructions: '<p>Instrucciones.</p>',
+          instructionsGateRecommended: true,
+        },
+      })
+      const { id } = created.json()
+
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/exercises/${id}`,
+        payload: { instructions: null },
+      })
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('POST /exercises/:id/duplicate copies instructionsGateRecommended', async () => {
+      const app = await buildApp()
+      const created = await app.inject({
+        method: 'POST',
+        url: '/exercises',
+        payload: {
+          name: 'Original con gate',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          instructions: '<p>Instrucciones.</p>',
+          instructionsGateRecommended: true,
+        },
+      })
+      const { id } = created.json()
+
+      const res = await app.inject({ method: 'POST', url: `/exercises/${id}/duplicate` })
+      expect(res.statusCode).toBe(201)
+      expect(res.json().instructionsGateRecommended).toBe(true)
+    })
+  })
+
   it('POST /exercises/:id/duplicate copies repertoire fields', async () => {
     const app = await buildApp()
     const created = await app.inject({

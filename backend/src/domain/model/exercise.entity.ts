@@ -22,6 +22,7 @@ export interface Exercise {
   readonly temporaryBlockUntil: Date | null
   readonly physicalIntensity: number
   readonly isWarmup: boolean
+  readonly instructionsGateRecommended: boolean
   readonly metronomePresetId: string | null
   readonly type: ExerciseType
   readonly payload: Record<string, unknown>
@@ -47,5 +48,18 @@ export function validateExercise(difficulty: number | undefined, categoryIds: st
   }
   if (categoryIds.length === 0) {
     throw new Error('Exercise must belong to at least one category')
+  }
+}
+
+// ADR-0068: instructionsGateRecommended is a recommendation the Exercise's
+// author sets, not a hard requirement — but it can only recommend reading
+// instructions that actually exist.
+export function validateInstructionsGateRecommended(
+  recommended: boolean | undefined,
+  instructions: string | null | undefined,
+): void {
+  if (!recommended) return
+  if (!instructions || !instructions.trim()) {
+    throw new Error('instructionsGateRecommended requires non-empty instructions')
   }
 }

@@ -23,6 +23,7 @@ function makeExercise(id = 'ex-1'): Exercise {
     temporaryBlockUntil: null,
     physicalIntensity: 3,
     isWarmup: false,
+    instructionsGateRecommended: false,
     metronomePresetId: null,
     type: 'free',
     payload: { version: 1 },

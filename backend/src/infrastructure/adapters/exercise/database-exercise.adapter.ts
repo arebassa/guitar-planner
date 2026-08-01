@@ -29,6 +29,7 @@ type PrismaExercise = {
   temporaryBlockUntil: Date | null
   physicalIntensity: number
   isWarmup: boolean
+  instructionsGateRecommended: boolean
   metronomePresetId: string | null
   type: string
   payload: unknown
@@ -111,6 +112,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         temporaryBlockUntil: data.temporaryBlockUntil,
         physicalIntensity: data.physicalIntensity ?? 3,
         isWarmup: data.isWarmup ?? false,
+        instructionsGateRecommended: data.instructionsGateRecommended ?? false,
         metronomePresetId: data.metronomePresetId,
         type: data.type ?? 'free',
         payload: (data.payload ?? {}) as Prisma.InputJsonValue,
@@ -159,6 +161,8 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     if (data.physicalIntensity !== undefined)
       updateData['physicalIntensity'] = data.physicalIntensity
     if (data.isWarmup !== undefined) updateData['isWarmup'] = data.isWarmup
+    if (data.instructionsGateRecommended !== undefined)
+      updateData['instructionsGateRecommended'] = data.instructionsGateRecommended
     if (data.metronomePresetId !== undefined)
       updateData['metronomePresetId'] = data.metronomePresetId
     if (data.payload !== undefined) updateData['payload'] = data.payload as Prisma.InputJsonValue
@@ -217,6 +221,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
         favorite: false,
         physicalIntensity: original.physicalIntensity,
         isWarmup: original.isWarmup,
+        instructionsGateRecommended: original.instructionsGateRecommended,
         metronomePresetId: original.metronomePresetId,
         type: original.type,
         payload: original.payload as Prisma.InputJsonValue,
@@ -368,6 +373,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
       temporaryBlockUntil: row.temporaryBlockUntil,
       physicalIntensity: row.physicalIntensity,
       isWarmup: row.isWarmup,
+      instructionsGateRecommended: row.instructionsGateRecommended,
       metronomePresetId: row.metronomePresetId,
       type: row.type as Exercise['type'],
       payload: (row.payload as Record<string, unknown>) ?? {},
