@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs'
 import type {
   ExecutionKeybindings,
   GuitarProDisplayPreferences,
+  InstructionsGatePreference,
   UserSettings,
 } from '../domain/user-settings'
 
@@ -19,8 +20,14 @@ export class UserSettingsService {
     return firstValueFrom(this.http.get<UserSettings>('/settings'))
   }
 
-  updateKeybindings(keybindings: Partial<ExecutionKeybindings>): Promise<UserSettings> {
-    return firstValueFrom(this.http.patch<UserSettings>('/settings', { keybindings }))
+  /** The Ajustes page's single combined save — keybindings and the
+   *  Instructions Gate preference are unrelated settings, but the page has
+   *  one Guardar button for both, so one PATCH covers both. */
+  updateSettingsPage(data: {
+    keybindings: Partial<ExecutionKeybindings>
+    instructionsGatePreference: InstructionsGatePreference
+  }): Promise<UserSettings> {
+    return firstValueFrom(this.http.patch<UserSettings>('/settings', data))
   }
 
   updateGuitarProDisplay(

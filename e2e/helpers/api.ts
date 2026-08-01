@@ -253,6 +253,7 @@ export interface TestSettings {
   defaultMetronomePresetId: string | null
   metronomeVolume: number
   metronomeMuted: boolean
+  instructionsGatePreference: 'respect_exercise' | 'always' | 'never'
 }
 
 export async function getSettings(): Promise<TestSettings> {
@@ -274,6 +275,15 @@ export async function updateMetronomeSettings(data: {
   metronomeMuted: boolean
 }): Promise<TestSettings> {
   return api<TestSettings>('/settings', { method: 'PATCH', body: data })
+}
+
+export async function updateInstructionsGatePreference(
+  instructionsGatePreference: 'respect_exercise' | 'always' | 'never',
+): Promise<TestSettings> {
+  return api<TestSettings>('/settings', {
+    method: 'PATCH',
+    body: { instructionsGatePreference },
+  })
 }
 
 export interface PracticeFixture {

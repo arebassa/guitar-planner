@@ -1909,6 +1909,7 @@
   "settings": {
     "title": "Ajustes",
     "subtitle": "Personaliza tu experiencia de práctica",
+    "saved": "Ajustes guardados",
     "keybindings": {
       "title": "Atajos de teclado",
       "subtitle": "Personaliza los controles del modo ejecución (solo en escritorio)",
@@ -1919,8 +1920,14 @@
       "skip": "Saltar ejercicio",
       "next_note": "Siguiente nota (sweep)",
       "capture_hint": "Presiona una tecla...",
-      "change": "Cambiar",
-      "saved": "Ajustes guardados"
+      "change": "Cambiar"
+    },
+    "instructions_gate": {
+      "title": "Instrucciones antes de empezar",
+      "subtitle": "Cuándo mostrar las instrucciones completas de un ejercicio antes de empezarlo.",
+      "option_respect_exercise": "Solo si el ejercicio lo recomienda",
+      "option_always": "Siempre",
+      "option_never": "Nunca"
     }
   },
   "practice_template": {

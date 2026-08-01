@@ -234,7 +234,10 @@ describe('application HTTP services', () => {
     await flush(TestBed.inject(DashboardService).get(), 'GET', '/dashboard')
     await flush(TestBed.inject(UserSettingsService).get(), 'GET', '/settings')
     await flush(
-      TestBed.inject(UserSettingsService).updateKeybindings({ register: 'Enter' }),
+      TestBed.inject(UserSettingsService).updateSettingsPage({
+        keybindings: { register: 'Enter' },
+        instructionsGatePreference: 'respect_exercise',
+      }),
       'PATCH',
       '/settings',
     )
