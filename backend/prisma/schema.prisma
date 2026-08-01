@@ -407,6 +407,7 @@ model Scale {
   scaleType     ScaleType        @relation(fields: [scaleTypeId], references: [id])
   fingerings    ScaleFingering[]
   degreesDrills DegreesDrill[]
+  triadDrills   TriadDrill[]
   source        String           @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
@@ -503,6 +504,23 @@ model TriadShapeDrill {
   timer      Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'metronome', bpm: number }
   source     String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt  DateTime @default(now())
+}
+
+model TriadDrill {
+  id              String   @id @default(uuid())
+  name            String
+  scaleId         String
+  scale           Scale    @relation(fields: [scaleId], references: [id], onDelete: Cascade)
+  selectedDegrees Int[] // 0-based indices into Scale.scaleType.intervals — at least 1
+  stringSets      Json     @db.JsonB // string[] — subset of the 4 adjacent string-set groups, at least 1
+  inversionMode   String   @default("fixed") // 'fixed' | 'all_three' ('closest' added in a follow-up issue)
+  inversion       String? // 'root' | 'first' | 'second' — required when inversionMode is 'fixed', null otherwise
+  fretFrom        Int      @default(0) // 0–22
+  fretTo          Int      @default(12) // 0–22, must be > fretFrom
+  advanceMode     String   @default("bpm") // 'bpm' | 'manual'
+  beatsPerChord   Int      @default(4)
+  source          String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
+  createdAt       DateTime @default(now())
 }
 
 model ImportOperation {

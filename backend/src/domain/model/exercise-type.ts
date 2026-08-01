@@ -14,6 +14,7 @@ export const EXERCISE_TYPE = {
   LOOPER: 'looper',
   CAGED: 'caged',
   TRIAD_SHAPES: 'triad_shapes',
+  TRIAD_CHANGES: 'triad_changes',
 } as const
 
 export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE]
