@@ -45,6 +45,8 @@ export const DEFAULT_GUITAR_PRO_DISPLAY: GuitarProDisplayPreferences = {
   heatmapManualRoot: 'C',
 }
 
+export type InstructionsGatePreference = 'respect_exercise' | 'always' | 'never'
+
 export interface UserSettings {
   id: string
   level: string
@@ -59,6 +61,7 @@ export interface UserSettings {
   defaultMetronomePresetId: string | null
   metronomeVolume: number
   metronomeMuted: boolean
+  instructionsGatePreference: InstructionsGatePreference
   createdAt: string
   updatedAt: string
 }

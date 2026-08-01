@@ -22,6 +22,7 @@ model UserSettings {
   defaultMetronomePreset    MetronomePreset?  @relation(fields: [defaultMetronomePresetId], references: [id], onDelete: SetNull)
   metronomeVolume           Int               @default(70)
   metronomeMuted            Boolean           @default(false)
+  instructionsGatePreference String           @default("respect_exercise") // InstructionsGatePreference: respect_exercise | always | never (ADR-0068)
   createdAt                 DateTime          @default(now())
   updatedAt                 DateTime          @updatedAt
 }

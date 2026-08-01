@@ -7,12 +7,18 @@ import {
   computed,
   ChangeDetectorRef,
 } from '@angular/core'
+import { FormsModule } from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
+import { SelectButton } from 'primeng/selectbutton'
 import { Toast } from 'primeng/toast'
 import { MessageService } from 'primeng/api'
 import { UserSettingsService } from '../../application/user-settings.service'
-import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
+import {
+  DEFAULT_KEYBINDINGS,
+  type ExecutionKeybindings,
+  type InstructionsGatePreference,
+} from '../../domain/user-settings'
 
 type KeybindingKey = keyof ExecutionKeybindings
 
@@ -46,7 +52,7 @@ function displayKey(key: string): string {
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [TranslatePipe, Button, Toast],
+  imports: [FormsModule, TranslatePipe, Button, SelectButton, Toast],
   providers: [MessageService],
   styles: [
     `
@@ -179,16 +185,42 @@ function displayKey(key: string): string {
               </tr>
             }
           </table>
+        </div>
 
-          <div style="margin-top:20px;display:flex;justify-content:flex-end">
-            <p-button
-              [label]="'action.save' | translate"
-              severity="primary"
-              [loading]="saving()"
-              [disabled]="!dirty() || capturing() !== null"
-              (onClick)="save()"
-            />
+        <div class="card">
+          <div style="margin-bottom:16px">
+            <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:4px">
+              {{ 'settings.instructions_gate.title' | translate }}
+            </h2>
+            <p style="color:var(--text-color-secondary);font-size:var(--text-sm)">
+              {{ 'settings.instructions_gate.subtitle' | translate }}
+            </p>
           </div>
+
+          <div class="field">
+            <p-selectbutton
+              [options]="instructionsGateOptions"
+              optionLabel="label"
+              optionValue="value"
+              [allowEmpty]="false"
+              [ngModel]="instructionsGateDraft()"
+              (ngModelChange)="instructionsGateDraft.set($event)"
+            >
+              <ng-template #item let-opt>
+                <span>{{ opt.label | translate }}</span>
+              </ng-template>
+            </p-selectbutton>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end">
+          <p-button
+            [label]="'action.save' | translate"
+            severity="primary"
+            [loading]="saving()"
+            [disabled]="!dirty() || capturing() !== null"
+            (onClick)="save()"
+          />
         </div>
       }
     </div>
@@ -209,11 +241,28 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   protected readonly draft = signal<ExecutionKeybindings>({ ...DEFAULT_KEYBINDINGS })
   protected readonly original = signal<ExecutionKeybindings>({ ...DEFAULT_KEYBINDINGS })
 
+  protected readonly instructionsGateDraft = signal<InstructionsGatePreference>('respect_exercise')
+  protected readonly instructionsGateOriginal =
+    signal<InstructionsGatePreference>('respect_exercise')
+
+  // One shared dirty/save for the whole page — keybindings and the
+  // Instructions Gate preference are unrelated settings, but the page has a
+  // single Guardar button covering both, not one per section.
   protected readonly dirty = computed(() => {
     const d = this.draft()
     const o = this.original()
-    return (Object.keys(d) as KeybindingKey[]).some((k) => d[k] !== o[k])
+    const keybindingsDirty = (Object.keys(d) as KeybindingKey[]).some((k) => d[k] !== o[k])
+    return keybindingsDirty || this.instructionsGateDraft() !== this.instructionsGateOriginal()
   })
+
+  protected readonly instructionsGateOptions: {
+    label: string
+    value: InstructionsGatePreference
+  }[] = [
+    { label: 'settings.instructions_gate.option_respect_exercise', value: 'respect_exercise' },
+    { label: 'settings.instructions_gate.option_always', value: 'always' },
+    { label: 'settings.instructions_gate.option_never', value: 'never' },
+  ]
 
   private boundKeydown: ((e: KeyboardEvent) => void) | null = null
 
@@ -223,6 +272,10 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
       const resolved = settings.keybindings ?? DEFAULT_KEYBINDINGS
       this.draft.set({ ...resolved })
       this.original.set({ ...resolved })
+
+      const gatePref = settings.instructionsGatePreference ?? 'respect_exercise'
+      this.instructionsGateDraft.set(gatePref)
+      this.instructionsGateOriginal.set(gatePref)
     } finally {
       this.loading.set(false)
     }
@@ -246,13 +299,19 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   protected async save(): Promise<void> {
     this.saving.set(true)
     try {
-      const settings = await this.svc.updateKeybindings(this.draft())
-      const resolved = settings.keybindings ?? DEFAULT_KEYBINDINGS
-      this.draft.set({ ...resolved })
-      this.original.set({ ...resolved })
+      const settings = await this.svc.updateSettingsPage({
+        keybindings: this.draft(),
+        instructionsGatePreference: this.instructionsGateDraft(),
+      })
+      const resolvedKeybindings = settings.keybindings ?? DEFAULT_KEYBINDINGS
+      this.draft.set({ ...resolvedKeybindings })
+      this.original.set({ ...resolvedKeybindings })
+      const resolvedGatePref = settings.instructionsGatePreference ?? 'respect_exercise'
+      this.instructionsGateDraft.set(resolvedGatePref)
+      this.instructionsGateOriginal.set(resolvedGatePref)
       this.msg.add({
         severity: 'success',
-        summary: this.t.instant('settings.keybindings.saved'),
+        summary: this.t.instant('settings.saved'),
         life: 3000,
       })
     } catch {

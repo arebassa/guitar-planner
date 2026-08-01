@@ -1,6 +1,7 @@
 import type {
   ExecutionKeybindings,
   GuitarProDisplayPreferences,
+  InstructionsGatePreference,
   UserSettings,
 } from '../model/user-settings.entity.js'
 
@@ -10,6 +11,7 @@ export interface UpdateSettingsData {
   defaultMetronomePresetId?: string | null
   metronomeVolume?: number
   metronomeMuted?: boolean
+  instructionsGatePreference?: InstructionsGatePreference
 }
 
 export interface UserSettingsRepository {

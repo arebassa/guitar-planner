@@ -43,6 +43,7 @@ const SETTINGS: UserSettings = {
   defaultMetronomePresetId: 'mp-a',
   metronomeVolume: 70,
   metronomeMuted: false,
+  instructionsGatePreference: 'respect_exercise',
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: '2024-01-01T00:00:00Z',
 }
