@@ -61,6 +61,7 @@ export interface Practice {
   scheduledDate: string | null
   label: string | null
   snapshotTemplateName: string | null
+  preStartCountdownSeconds: number
   startedAt: string | null
   completedAt: string | null
   isOutdated?: boolean

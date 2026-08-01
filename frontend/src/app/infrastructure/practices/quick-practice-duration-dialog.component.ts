@@ -3,9 +3,11 @@ import { FormsModule } from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Dialog } from 'primeng/dialog'
 import { SelectButton } from 'primeng/selectbutton'
-import { InputNumber } from 'primeng/inputnumber'
 import { Button } from 'primeng/button'
-import { Message } from 'primeng/message'
+import { InputNumber } from 'primeng/inputnumber'
+import { ToggleSwitch } from 'primeng/toggleswitch'
+import { DurationStepperInputComponent } from '../shared/duration-stepper-input.component'
+import { isToggleSwitchTarget } from '../shared/toggle-switch.util'
 import type { Exercise } from '../../domain/exercise'
 
 export type DurationChoice = 5 | 10 | 15 | 30 | 'custom' | 'indefinite'
@@ -13,6 +15,7 @@ export type DurationChoice = 5 | 10 | 15 | 30 | 'custom' | 'indefinite'
 export interface QuickPracticeDuration {
   mode: 'timed' | 'indefinite'
   seconds: number
+  preStartCountdownSeconds: number
 }
 
 const PRESETS: { value: 5 | 10 | 15 | 30; labelKey: string }[] = [
@@ -32,7 +35,16 @@ const PRESETS: { value: 5 | 10 | 15 | 30; labelKey: string }[] = [
 @Component({
   selector: 'app-quick-practice-duration-dialog',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, Dialog, SelectButton, InputNumber, Button, Message],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    Dialog,
+    SelectButton,
+    Button,
+    InputNumber,
+    ToggleSwitch,
+    DurationStepperInputComponent,
+  ],
   styles: [
     `
       .duration-dialog__body {
@@ -60,6 +72,30 @@ const PRESETS: { value: 5 | 10 | 15 | 30; labelKey: string }[] = [
         color: var(--text-color-secondary);
       }
 
+      .countdown-toggle-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .countdown-toggle-row__label {
+        font-size: var(--text-sm);
+        color: var(--text-color);
+      }
+
+      /* The preset group used to shrink every option (including
+       * "Personalizado", the longest label) to fit one row in a 420px-wide
+       * dialog, clipping text that didn't fit even after shrinking. The
+       * dialog is now wide enough (680px) for all 6 options at their
+       * natural width on one row; flex-wrap stays as a safety net so a
+       * narrow viewport (maxWidth: 95vw caps the dialog below 680px there)
+       * wraps to a second row instead of squeezing/clipping again. */
+      :host ::ng-deep .p-selectbutton {
+        flex-wrap: wrap;
+      }
+
       :host ::ng-deep .p-dialog-footer {
         display: flex;
         gap: 8px;
@@ -82,7 +118,7 @@ const PRESETS: { value: 5 | 10 | 15 | 30; labelKey: string }[] = [
       (visibleChange)="onVisibleChange($event)"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: '420px', maxWidth: '95vw' }"
+      [style]="{ width: '680px', maxWidth: '95vw' }"
       [header]="'quick_practice.duration_dialog.title' | translate"
     >
       <div class="duration-dialog__body">
@@ -105,26 +141,46 @@ const PRESETS: { value: 5 | 10 | 15 | 30; labelKey: string }[] = [
 
         @if (durationChoice() === 'custom') {
           <div class="field">
-            <label class="form-label" for="field-custom-minutes">{{
+            <label class="form-label">{{
               'quick_practice.duration_dialog.custom_label' | translate
             }}</label>
-            <p-inputnumber
-              inputId="field-custom-minutes"
-              [ngModel]="customMinutes()"
-              (ngModelChange)="customMinutes.set($event)"
+            <app-duration-stepper-input
+              [seconds]="customSeconds()"
+              (secondsChange)="customSeconds.set($event)"
+              [stepSeconds]="60"
               [min]="1"
-              [max]="180"
-              suffix=" min"
-              [showButtons]="true"
-              buttonLayout="stacked"
+              [tooltip]="'quick_practice.duration_dialog.custom_label' | translate"
+              [inputAriaLabel]="'quick_practice.duration_dialog.custom_label' | translate"
+              [decreaseAriaLabel]="'quick_practice.duration_dialog.custom_decrease' | translate"
+              [increaseAriaLabel]="'quick_practice.duration_dialog.custom_increase' | translate"
             />
-            @if (!isCustomValid() && customMinutes() !== null) {
-              <p-message severity="error">{{
-                'quick_practice.duration_dialog.custom_invalid' | translate
-              }}</p-message>
-            }
           </div>
         }
+
+        <div class="field">
+          <div class="countdown-toggle-row" (click)="onCountdownToggleRowClick($event)">
+            <p-toggleswitch
+              [ngModel]="preStartCountdownEnabled()"
+              (ngModelChange)="preStartCountdownEnabled.set($event)"
+              [ariaLabel]="'quick_practice.duration_dialog.pre_start_countdown_toggle' | translate"
+            />
+            <span class="countdown-toggle-row__label">{{
+              'quick_practice.duration_dialog.pre_start_countdown_toggle' | translate
+            }}</span>
+          </div>
+          @if (preStartCountdownEnabled()) {
+            <p-inputnumber
+              [ngModel]="preStartCountdownSeconds()"
+              (ngModelChange)="preStartCountdownSeconds.set($event)"
+              [min]="1"
+              [max]="10"
+              suffix=" s"
+              [showButtons]="true"
+              buttonLayout="stacked"
+              [ariaLabel]="'quick_practice.duration_dialog.pre_start_countdown_toggle' | translate"
+            />
+          }
+        </div>
       </div>
 
       <ng-template #footer>
@@ -153,7 +209,9 @@ export class QuickPracticeDurationDialogComponent {
   readonly confirmed = output<QuickPracticeDuration>()
 
   readonly durationChoice = signal<DurationChoice>(15)
-  readonly customMinutes = signal<number | null>(null)
+  readonly customSeconds = signal<number>(300)
+  readonly preStartCountdownEnabled = signal(false)
+  readonly preStartCountdownSeconds = signal(3)
 
   readonly selectButtonOptions = computed(() => [
     ...PRESETS.map((p) => ({
@@ -170,14 +228,18 @@ export class QuickPracticeDurationDialogComponent {
     },
   ])
 
-  readonly isCustomValid = computed(() => {
-    const m = this.customMinutes()
-    return m !== null && Number.isInteger(m) && m > 0
-  })
-
-  readonly canConfirm = computed(() =>
-    this.durationChoice() === 'custom' ? this.isCustomValid() : true,
+  // app-duration-stepper-input enforces its own [min] internally (never
+  // emits below it), so a 'custom' choice is only ever invalid before the
+  // signal's initial default resolves — kept as a computed guard anyway,
+  // not assumed, since nothing stops a future change from breaking that.
+  readonly canConfirm = computed(
+    () => this.durationChoice() !== 'custom' || this.customSeconds() > 0,
   )
+
+  onCountdownToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    this.preStartCountdownEnabled.update((v) => !v)
+  }
 
   onVisibleChange(value: boolean): void {
     this.visibleChange.emit(value)
@@ -192,12 +254,15 @@ export class QuickPracticeDurationDialogComponent {
   onConfirm(): void {
     if (!this.canConfirm()) return
     const choice = this.durationChoice()
-    const duration: QuickPracticeDuration =
-      choice === 'indefinite'
-        ? { mode: 'indefinite', seconds: 0 }
-        : choice === 'custom'
-          ? { mode: 'timed', seconds: this.customMinutes()! * 60 }
-          : { mode: 'timed', seconds: choice * 60 }
+    const seconds =
+      choice === 'indefinite' ? 0 : choice === 'custom' ? this.customSeconds() : choice * 60
+    const duration: QuickPracticeDuration = {
+      mode: choice === 'indefinite' ? 'indefinite' : 'timed',
+      seconds,
+      preStartCountdownSeconds: this.preStartCountdownEnabled()
+        ? this.preStartCountdownSeconds()
+        : 0,
+    }
     this.confirmed.emit(duration)
     this.visibleChange.emit(false)
     this.resetState()
@@ -205,6 +270,8 @@ export class QuickPracticeDurationDialogComponent {
 
   private resetState(): void {
     this.durationChoice.set(15)
-    this.customMinutes.set(null)
+    this.customSeconds.set(300)
+    this.preStartCountdownEnabled.set(false)
+    this.preStartCountdownSeconds.set(3)
   }
 }

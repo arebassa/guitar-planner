@@ -805,8 +805,10 @@
       "preset_30": "30 min",
       "custom": "Personalizado",
       "indefinite": "Sin límite",
-      "custom_label": "Minutos",
-      "custom_invalid": "Introduce una duración válida",
+      "custom_label": "Duración (MM:SS)",
+      "custom_decrease": "Restar un minuto",
+      "custom_increase": "Sumar un minuto",
+      "pre_start_countdown_toggle": "Activar cuenta atrás antes de empezar",
       "cancel": "Cancelar",
       "confirm": "Empezar"
     }

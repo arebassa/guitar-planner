@@ -18,13 +18,14 @@ export class PracticeService {
 
   startQuick(
     exerciseId: string,
-    data: { mode: 'timed' | 'indefinite'; seconds: number },
+    data: { mode: 'timed' | 'indefinite'; seconds: number; preStartCountdownSeconds?: number },
   ): Promise<Practice> {
     return firstValueFrom(
       this.http.post<Practice>('/practices/quick', {
         exerciseId,
         plannedDurationMode: data.mode,
         plannedDurationSeconds: data.seconds,
+        preStartCountdownSeconds: data.preStartCountdownSeconds ?? 0,
       }),
     )
   }
