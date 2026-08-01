@@ -171,6 +171,12 @@ import { UpdateSpiderwalkDrill } from '../../application/usecases/UpdateSpiderwa
 import { DeleteSpiderwalkDrill } from '../../application/usecases/DeleteSpiderwalkDrill.js'
 import { ListSpiderwalkDrills } from '../../application/usecases/ListSpiderwalkDrills.js'
 import { GetSpiderwalkDrill } from '../../application/usecases/GetSpiderwalkDrill.js'
+import { registerTriadShapeRoutes } from './routes/triad-shape.routes.js'
+import { DatabaseTriadShapeAdapter } from '../adapters/triad-shape/database-triad-shape.adapter.js'
+import { GetAllTriadShapes } from '../../application/usecases/GetAllTriadShapes.js'
+import { GetTriadShape } from '../../application/usecases/GetTriadShape.js'
+import { UpdateTriadShape } from '../../application/usecases/UpdateTriadShape.js'
+import { RestoreTriadShape } from '../../application/usecases/RestoreTriadShape.js'
 import { registerBookReferenceRoutes } from './routes/book-reference.routes.js'
 import { DatabaseBookAdapter } from '../adapters/book/database-book.adapter.js'
 import { DatabaseBookReferenceAdapter } from '../adapters/book/database-book-reference.adapter.js'
@@ -229,6 +235,7 @@ const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
 const sweepDrillRepo = new DatabaseSweepDrillAdapter(prisma)
 const degreesDrillRepo = new DatabaseDegreesDrillAdapter(prisma)
 const spiderwalkDrillRepo = new DatabaseSpiderwalkDrillAdapter(prisma)
+const triadShapeRepo = new DatabaseTriadShapeAdapter(prisma)
 const scaleRepo = new DatabaseScaleAdapter(prisma)
 const scaleTypeRepo = new DatabaseScaleTypeAdapter(prisma)
 
@@ -444,6 +451,13 @@ registerSpiderwalkDrillRoutes(app, {
   delete: new DeleteSpiderwalkDrill(spiderwalkDrillRepo),
   getAll: new ListSpiderwalkDrills(spiderwalkDrillRepo),
   getOne: new GetSpiderwalkDrill(spiderwalkDrillRepo),
+})
+
+registerTriadShapeRoutes(app, {
+  getAll: new GetAllTriadShapes(triadShapeRepo),
+  getOne: new GetTriadShape(triadShapeRepo),
+  update: new UpdateTriadShape(triadShapeRepo),
+  restore: new RestoreTriadShape(triadShapeRepo),
 })
 
 registerScaleTypeRoutes(app, {

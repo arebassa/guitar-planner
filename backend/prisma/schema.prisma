@@ -478,6 +478,19 @@ model SpiderwalkDrill {
   createdAt DateTime @default(now())
 }
 
+model TriadShape {
+  id         String   @id @default(uuid())
+  quality    String // 'major' | 'minor' | 'diminished' | 'augmented'
+  stringSet  String // '6-5-4' | '5-4-3' | '4-3-2' | '3-2-1'
+  inversion  String // 'root' | 'first' | 'second'
+  notes      Json     @db.JsonB // { string: number, fretOffset: number }[3] — relative to the shape's own lowest note (ADR-0070), not an absolute startFret like ChordFingering
+  source     String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([quality, stringSet, inversion])
+}
+
 model ImportOperation {
   id            String        @id @default(uuid())
   filename      String

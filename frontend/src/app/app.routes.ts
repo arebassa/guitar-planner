@@ -36,6 +36,7 @@ import { LibraryDegreesDrillsPageComponent } from './infrastructure/library/libr
 import { LibraryDegreesDrillFormPageComponent } from './infrastructure/library/library-degrees-drill-form-page.component'
 import { LibrarySpiderwalkDrillsPageComponent } from './infrastructure/library/library-spiderwalk-drills-page.component'
 import { LibrarySpiderwalkDrillFormPageComponent } from './infrastructure/library/library-spiderwalk-drill-form-page.component'
+import { LibraryTriadShapesPageComponent } from './infrastructure/library/library-triad-shapes-page.component'
 import { LibraryScalesPageComponent } from './infrastructure/library/library-scales-page.component'
 import { LibraryScaleFormPageComponent } from './infrastructure/library/library-scale-form-page.component'
 import { LibraryScaleDetailPageComponent } from './infrastructure/library/library-scale-detail-page.component'
@@ -226,6 +227,10 @@ export const routes: Routes = [
                 component: LibrarySpiderwalkDrillFormPageComponent,
               },
             ],
+          },
+          {
+            path: 'triad-shapes',
+            component: LibraryTriadShapesPageComponent,
           },
           {
             path: 'scale-types',
