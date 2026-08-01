@@ -227,4 +227,52 @@ describe('Settings routes (integration)', () => {
       expect(res.json().metronomeMuted).toBe(true)
     })
   })
+
+  describe('Instructions Gate preference (issue #499, ADR-0068)', () => {
+    it('GET /settings creates default settings with instructionsGatePreference respect_exercise', async () => {
+      const app = await buildApp()
+      const res = await app.inject({ method: 'GET', url: '/settings' })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().instructionsGatePreference).toBe('respect_exercise')
+    })
+
+    it('PATCH /settings sets instructionsGatePreference to always', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/settings',
+        payload: { instructionsGatePreference: 'always' },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().instructionsGatePreference).toBe('always')
+    })
+
+    it('PATCH /settings sets instructionsGatePreference to never', async () => {
+      const app = await buildApp()
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/settings',
+        payload: { instructionsGatePreference: 'never' },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().instructionsGatePreference).toBe('never')
+    })
+
+    it('PATCH /settings updating keybindings does not affect instructionsGatePreference', async () => {
+      const app = await buildApp()
+      await app.inject({
+        method: 'PATCH',
+        url: '/settings',
+        payload: { instructionsGatePreference: 'always' },
+      })
+
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/settings',
+        payload: { keybindings: { skip: 'z' } },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().instructionsGatePreference).toBe('always')
+    })
+  })
 })

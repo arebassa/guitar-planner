@@ -8,6 +8,7 @@ import {
   DEFAULT_KEYBINDINGS,
   type ExecutionKeybindings,
   type GuitarProDisplayPreferences,
+  type InstructionsGatePreference,
   type UserSettings,
 } from '../../../domain/model/user-settings.entity.js'
 
@@ -57,6 +58,8 @@ export class DatabaseSettingsAdapter implements UserSettingsRepository {
       updateData['defaultMetronomePresetId'] = data.defaultMetronomePresetId
     if (data.metronomeVolume !== undefined) updateData['metronomeVolume'] = data.metronomeVolume
     if (data.metronomeMuted !== undefined) updateData['metronomeMuted'] = data.metronomeMuted
+    if (data.instructionsGatePreference !== undefined)
+      updateData['instructionsGatePreference'] = data.instructionsGatePreference
 
     const row = await this.prisma.userSettings.update({
       where: { id: current.id },
@@ -79,6 +82,7 @@ export class DatabaseSettingsAdapter implements UserSettingsRepository {
     defaultMetronomePresetId: string | null
     metronomeVolume: number
     metronomeMuted: boolean
+    instructionsGatePreference: string
     createdAt: Date
     updatedAt: Date
   }): UserSettings {
@@ -96,6 +100,7 @@ export class DatabaseSettingsAdapter implements UserSettingsRepository {
       defaultMetronomePresetId: row.defaultMetronomePresetId,
       metronomeVolume: row.metronomeVolume,
       metronomeMuted: row.metronomeMuted,
+      instructionsGatePreference: row.instructionsGatePreference as InstructionsGatePreference,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }
