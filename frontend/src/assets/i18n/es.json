@@ -898,6 +898,10 @@
       "hint": "Toca para saltar",
       "skip": "Saltar cuenta atrás"
     },
+    "instructions_gate": {
+      "subtitle": "Lee las instrucciones antes de empezar",
+      "confirm": "He leído las instrucciones"
+    },
     "all_done": {
       "message": "Todos los ejercicios completados",
       "action": "Completar práctica"

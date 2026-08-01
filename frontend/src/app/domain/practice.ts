@@ -25,6 +25,7 @@ export interface PlannedExercise {
   practiceId: string
   exerciseId: string | null
   exerciseInstructions: string | null
+  exerciseInstructionsGateRecommended: boolean
   variationId: string | null
   state: string
   inclusionReasonKey: string

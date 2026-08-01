@@ -6,6 +6,7 @@ const planned = (overrides: Partial<PlannedExercise> = {}): PlannedExercise => (
   practiceId: 'practice-1',
   exerciseId: 'exercise-1',
   exerciseInstructions: null,
+  exerciseInstructionsGateRecommended: false,
   variationId: null,
   state: 'pending',
   inclusionReasonKey: 'manual',
@@ -112,6 +113,15 @@ describe('PracticeExecutionOrchestrator', () => {
         { actualBpm: null, criteriaMet: false, repCount: 0 },
       ),
     ).toBe(false)
+  })
+
+  it('resolves the Instructions Gate for all 3 preference values × both recommendation values (ADR-0068)', () => {
+    expect(orchestrator.instructionsGateApplies(true, 'respect_exercise')).toBe(true)
+    expect(orchestrator.instructionsGateApplies(false, 'respect_exercise')).toBe(false)
+    expect(orchestrator.instructionsGateApplies(true, 'always')).toBe(true)
+    expect(orchestrator.instructionsGateApplies(false, 'always')).toBe(true)
+    expect(orchestrator.instructionsGateApplies(true, 'never')).toBe(false)
+    expect(orchestrator.instructionsGateApplies(false, 'never')).toBe(false)
   })
 
   it('creates an empty execution draft', () => {

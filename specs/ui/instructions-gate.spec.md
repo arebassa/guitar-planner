@@ -19,12 +19,12 @@ Let a student read an Exercise's instructions in full, undistracted, before the 
 
 ## Prerequisites
 
-Domain model changes this UI depends on (not covered by this UI spec in detail — implemented per ADR-0068):
+Domain model changes this UI depends on (implemented per ADR-0068 — items 1 and 3 shipped in issues #498/#499; item 2 below is this issue's own backend delta, revised from the original draft):
 
-1. `Exercise.instructionsGateRecommended: boolean` (backend + frontend domain model), default `false`. `CreateExercise`/`UpdateExercise` validate it can only be `true` when `instructions` is non-empty.
-2. `PlannedExercise` (Functional Snapshot, ADR-0004) gains `snapshotInstructionsGateRecommended: boolean`, populated by `planned-exercise-snapshot.service.ts`'s `buildSnapshotPayload()` alongside the other `snapshot*` fields. The execution page reads this snapshot field, never the live Exercise — same pattern as `snapshotSuccessCriteria`, `snapshotDifficulty`, etc.
-3. `UserSettings.instructionsGatePreference: 'respect_exercise' | 'always' | 'never'` (backend + frontend domain model), default `'respect_exercise'`.
-4. Frontend: `frontend/src/app/domain/user-settings.ts` gains `export type InstructionsGatePreference = 'respect_exercise' | 'always' | 'never'` and `instructionsGatePreference: InstructionsGatePreference` on `UserSettings`.
+1. `Exercise.instructionsGateRecommended: boolean` (backend + frontend domain model), default `false`. `CreateExercise`/`UpdateExercise` validate it can only be `true` when `instructions` is non-empty. (Issue #498.)
+2. **Revised from the original draft**: `PlannedExercise` gains `exerciseInstructionsGateRecommended: boolean` — **live-joined from the Exercise**, not a `snapshot*` Functional Snapshot field. This mirrors the existing `exerciseInstructions: string | null` field exactly (same naming prefix, same `pe.exercise?.X ?? default` mapping in both `database-practice.adapter.ts` and `database-execution.adapter.ts`, same narrow `exercise: { select: { instructions: true, instructionsGateRecommended: true } }` include) — not a new Prisma column, no migration, no changes to `GeneratePractice`/`StartQuickPractice`. Deliberate: instructions (and whether reading them is worth gating on) are reference/guidance content, not something that needs to stay historically frozen the way `snapshotDifficulty`/`snapshotSuccessCriteria` do — if an Exercise's instructions or gate recommendation are edited after a Practice was generated but before that Exercise's turn comes up, the _current_ recommendation should apply, not a stale one from generation time. `database-dashboard.adapter.ts`'s own separate `exercise: { select: ... } }` include (used by `findActivePractice()`) needs the same widening.
+3. `UserSettings.instructionsGatePreference: 'respect_exercise' | 'always' | 'never'` (backend + frontend domain model), default `'respect_exercise'`. (Issue #499.)
+4. Frontend: `frontend/src/app/domain/user-settings.ts` gains `export type InstructionsGatePreference = 'respect_exercise' | 'always' | 'never'` and `instructionsGatePreference: InstructionsGatePreference` on `UserSettings`. `frontend/src/app/domain/practice.ts`'s `PlannedExercise` gains `exerciseInstructionsGateRecommended: boolean` right next to the existing `exerciseInstructions: string | null`.
 
 ## State
 
@@ -45,40 +45,16 @@ Pure function, unit-tested independently (`practice-execution-orchestrator.spec.
 
 ### `PracticeExecutionPageComponent` (additions)
 
-- `readonly instructionsGateActive = signal(false)` — `true` while the overlay is shown for the current exercise.
-- `readonly instructionsGateAcknowledged = signal(false)` — `true` once the gate has been confirmed for the current exercise (never set back to `false` except on exercise change). Drives whether the shell's inline instructions block starts collapsed.
+**Revised from the original draft**: implemented as a `computed()` chain, not a `signal()` reset by the shared per-exercise effect (the pattern used by `maximized`/`exerciseStarted`). Reason: the Quick Practice auto-start effect (constructor, existing) calls `onStartClicked()` the instant the dynamic exercise component is created, and that call needs `instructionsGateActive()` to be correct _synchronously_ at read time. Angular gives no ordering guarantee between two effects reacting to the same signal change in the same tick — if the gate were a signal reset by a _separate_ effect, `onStartClicked()`'s guard could read a stale (previous-exercise) value depending on which effect happens to run first. A `computed()` has no such hazard: it is always current on read, pull-based, no registration-order dependency.
+
 - `readonly instructionsGatePreference = signal<InstructionsGatePreference>('respect_exercise')` — populated from `UserSettings` in `ngOnInit()`, same fetch call already used for `keybindings`/`guitarProDisplay`/`defaultMetronomePresetId`:
   ```ts
   this.instructionsGatePreference.set(settings.instructionsGatePreference ?? 'respect_exercise')
   ```
-- `private lastInstructionsGateResetExerciseId: string | null = null` — internal bookkeeping, not template-bound. Same purpose as `lastMaximizedResetExerciseId`: the reset/resolution only fires when the current exercise actually advances, not on every `practice()` refresh for the same pending exercise.
-
-**Extends the existing per-exercise reset effect** (the same one that resets `maximized`/`exerciseStarted`/`stopPreStartCountdown()` — see `execution-maximized-mode.spec.md`'s `## State`):
-
-```ts
-effect(() => {
-  const id = this.currentExercise()?.id ?? null
-  if (id !== this.lastMaximizedResetExerciseId) {
-    this.lastMaximizedResetExerciseId = id
-    this.maximized.set(false)
-    this.exerciseStarted.set(false)
-    this.stopPreStartCountdown()
-  }
-  // New: Instructions Gate resolution + reset, tracked by its own id guard
-  // (separate from lastMaximizedResetExerciseId so this effect's two
-  // concerns stay independently readable, matching how Maximized Mode's
-  // own auto-restore effect below is also kept separate).
-  if (id !== this.lastInstructionsGateResetExerciseId) {
-    this.lastInstructionsGateResetExerciseId = id
-    this.instructionsGateAcknowledged.set(false)
-    const recommended = this.currentExercise()?.snapshotInstructionsGateRecommended ?? false
-    this.instructionsGateActive.set(
-      id !== null &&
-        this.orchestrator.instructionsGateApplies(recommended, this.instructionsGatePreference()),
-    )
-  }
-})
-```
+- `private readonly instructionsGateAcknowledgedForExerciseId = signal<string | null>(null)` — the id of the last exercise whose gate was confirmed, or `null`. Storing the id itself (rather than a plain boolean reset by an effect) is what makes "acknowledged" naturally scoped to the current exercise, with no separate reset step needed when the exercise changes.
+- `readonly instructionsGateApplies = computed<boolean>(() => { ... })` — derives from `currentExercise()?.exerciseInstructionsGateRecommended` and `instructionsGatePreference()` via `orchestrator.instructionsGateApplies()`; `false` when there is no current exercise.
+- `readonly instructionsGateAcknowledged = computed<boolean>(() => this.instructionsGateAcknowledgedForExerciseId() === (this.currentExercise()?.id ?? null))` — drives whether the shell's inline instructions block starts collapsed.
+- `readonly instructionsGateActive = computed<boolean>(() => this.instructionsGateApplies() && !this.instructionsGateAcknowledged())` — the one the template and `onStartClicked()`'s guard actually read.
 
 ## Template
 
@@ -135,13 +111,13 @@ No skip-by-tapping-the-backdrop (unlike Pre-Start Countdown's tap-anywhere-to-sk
 - **`onInstructionsGateConfirmed()`** (new, on `PracticeExecutionPageComponent`):
   ```ts
   onInstructionsGateConfirmed(): void {
-    this.instructionsGateActive.set(false)
-    this.instructionsGateAcknowledged.set(true)
+    this.instructionsGateAcknowledgedForExerciseId.set(this.currentExercise()?.id ?? null)
     if (this.isQuickPractice()) {
       this.onStartClicked()
     }
   }
   ```
+  Setting the acknowledged-exercise-id is what flips `instructionsGateActive()` to `false` on the next read — no separate "deactivate" step, since `instructionsGateActive` is derived, not stored.
   For a Template-based Practice this just reveals the shell's normal pre-start screen — the student still presses the shell's own real "Empezar" separately, same as always. For Quick Practice, ADR-0067's "no second click" guarantee means confirming the gate must itself relaunch the auto-start `onStartClicked()` immediately called once by the same constructor effect (`execution-maximized-mode.spec.md` doesn't cover this effect — see `practice-execution-page.spec.md`'s existing "Auto-start, no second Empezar" note) — that first automatic call is now a no-op (see `onStartClicked()` guard below) because the gate was active when it fired.
 - **`onInstructionsGateSkip()`** (new): calls `this.skipExercise()` directly — the exact same method the shell's own footer Saltar button calls. Not a separate skip implementation; the overlay's Saltar is a stand-in for the real one it's currently covering.
 - **`onStartClicked()`** (existing method, gains one new guard line at the top):
