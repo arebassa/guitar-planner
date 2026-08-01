@@ -283,67 +283,80 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
         </fieldset>
       }
 
-      <app-exercise-attachment-panel [exerciseId]="exercise.id" />
+      <app-exercise-attachment-panel [exerciseId]="exercise.id" [readOnly]="readOnly" />
 
-      <hr class="section-divider" />
+      @if (!readOnly) {
+        <hr class="section-divider" />
 
-      <div class="variations-header">
-        <h4 class="variations-title">{{ 'variation.title' | translate }}</h4>
-        <div style="display:flex; gap:10px; align-items:center;">
-          <div style="display:flex;align-items:center;gap:6px">
-            <p-toggleswitch
-              [ngModel]="showArchived()"
-              (onChange)="toggleArchived()"
-              inputId="varArch"
-            />
-            <label for="varArch" style="font-size:13px;color:var(--text-secondary);cursor:pointer">
-              {{ 'variation.show_archived' | translate }}
-            </label>
+        <div class="variations-header">
+          <h4 class="variations-title">{{ 'variation.title' | translate }}</h4>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <div style="display:flex;align-items:center;gap:6px">
+              <p-toggleswitch
+                [ngModel]="showArchived()"
+                (onChange)="toggleArchived()"
+                inputId="varArch"
+              />
+              <label
+                for="varArch"
+                style="font-size:13px;color:var(--text-secondary);cursor:pointer"
+              >
+                {{ 'variation.show_archived' | translate }}
+              </label>
+            </div>
+            @if (!variationBeingEdited()) {
+              <p-button
+                [label]="(showForm() ? 'variation.cancel' : 'variation.add') | translate"
+                size="small"
+                [severity]="showForm() ? 'secondary' : 'primary'"
+                [outlined]="showForm()"
+                (onClick)="showForm.set(!showForm())"
+              />
+            } @else {
+              <p-button
+                [label]="'variation.cancel' | translate"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="cancelVarForm()"
+              />
+            }
           </div>
-          @if (!variationBeingEdited()) {
-            <p-button
-              [label]="(showForm() ? 'variation.cancel' : 'variation.add') | translate"
-              size="small"
-              [severity]="showForm() ? 'secondary' : 'primary'"
-              [outlined]="showForm()"
-              (onClick)="showForm.set(!showForm())"
-            />
-          } @else {
-            <p-button
-              [label]="'variation.cancel' | translate"
-              size="small"
-              severity="secondary"
-              [outlined]="true"
-              (onClick)="cancelVarForm()"
-            />
-          }
         </div>
-      </div>
 
-      @if (showForm() && !variationBeingEdited()) {
-        <app-variation-form (saved)="onVariationSave($event)" (cancelled)="showForm.set(false)" />
-      }
+        @if (showForm() && !variationBeingEdited()) {
+          <app-variation-form (saved)="onVariationSave($event)" (cancelled)="showForm.set(false)" />
+        }
 
-      @if (variationBeingEdited()) {
-        <app-variation-form
-          [variationToEdit]="variationBeingEdited()"
-          (saved)="onVariationSave($event)"
-          (cancelled)="cancelVarForm()"
+        @if (variationBeingEdited()) {
+          <app-variation-form
+            [variationToEdit]="variationBeingEdited()"
+            (saved)="onVariationSave($event)"
+            (cancelled)="cancelVarForm()"
+          />
+        }
+
+        <app-variation-list
+          [variations]="variations()"
+          [metronomePresets]="metronomePresets()"
+          (editRequested)="onEditVariation($event)"
+          (archived)="confirmArchive($event)"
+          (deleted)="confirmDelete($event)"
         />
       }
-
-      <app-variation-list
-        [variations]="variations()"
-        [metronomePresets]="metronomePresets()"
-        (editRequested)="onEditVariation($event)"
-        (archived)="confirmArchive($event)"
-        (deleted)="confirmDelete($event)"
-      />
     </div>
   `,
 })
 export class ExerciseDetailComponent implements OnInit {
   @Input() exercise!: Exercise
+  /** `quick-practice-page` sets this to `true`: Quick Practice is a
+   *  look-don't-touch view of the Exercise, not a management screen — no
+   *  Variation management (Quick Practice always practices the base
+   *  Exercise, never a Variation, ADR-0067) and no Attachment upload/
+   *  delete (cascades to `app-exercise-attachment-panel`'s own
+   *  `[readOnly]`). Defaults to `false` so the existing `exercises-page`
+   *  consumer is unaffected. */
+  @Input() readOnly = false
   @Output() closed = new EventEmitter<void>()
 
   private readonly variationSvc = inject(VariationService)
@@ -369,7 +382,7 @@ export class ExerciseDetailComponent implements OnInit {
     const plugin = this.registry.resolve(this.exercise.type)
     this.screenComponent.set(plugin?.screenComponent ?? null)
     this.metronomePresets.set(await this.metronomePresetSvc.getAll())
-    await this.loadVariations()
+    if (!this.readOnly) await this.loadVariations()
   }
 
   toggleArchived(): void {

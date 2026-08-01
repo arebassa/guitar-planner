@@ -11,6 +11,7 @@ import { ExercisePrintComponent } from './infrastructure/exercises/exercise-prin
 import { TemplatesPageComponent } from './infrastructure/templates/templates-page.component'
 import { TemplateFormPageComponent } from './infrastructure/templates/template-form-page.component'
 import { PracticeStackComponent } from './infrastructure/practices/practice-stack.component'
+import { QuickPracticePageComponent } from './infrastructure/practices/quick-practice-page.component'
 import { CalendarPageComponent } from './infrastructure/practices/calendar-page.component'
 import { PracticeHistoryComponent } from './infrastructure/practices/practice-history.component'
 import { PracticeExecutionPageComponent } from './infrastructure/practices/practice-execution-page.component'
@@ -63,6 +64,7 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: DashboardComponent },
       { path: 'practices', component: PracticeStackComponent },
+      { path: 'practices/quick', component: QuickPracticePageComponent },
       { path: 'calendar', component: CalendarPageComponent },
       {
         path: 'exercises',

@@ -22,6 +22,8 @@ const practice = (overrides: Partial<Practice> = {}): Practice => ({
   regeneratedFromId: null,
   scheduledDate: null,
   label: null,
+  snapshotTemplateName: null,
+  preStartCountdownSeconds: 0,
   startedAt: null,
   completedAt: null,
   createdAt: '2026-07-05T00:00:00.000Z',

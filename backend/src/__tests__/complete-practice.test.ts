@@ -16,6 +16,7 @@ function makePractice(overrides: Partial<Practice> = {}): Practice {
     scheduledDate: null,
     label: null,
     snapshotTemplateName: null,
+    preStartCountdownSeconds: 0,
     startedAt: new Date(),
     completedAt: null,
     createdAt: new Date(),

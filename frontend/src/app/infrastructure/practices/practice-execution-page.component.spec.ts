@@ -22,6 +22,7 @@ const PLANNED_BASE: PlannedExercise = {
   inclusionReasonKey: 'manual',
   order: 1,
   plannedDurationSeconds: 120,
+  plannedDurationMode: 'timed',
   snapshotExerciseName: 'Chromatic warmup',
   snapshotDifficulty: 3,
   snapshotBpm: 90,
@@ -51,6 +52,8 @@ const practice = (plannedExercises: PlannedExercise[] = [PLANNED_BASE]): Practic
   regeneratedFromId: null,
   scheduledDate: null,
   label: null,
+  snapshotTemplateName: null,
+  preStartCountdownSeconds: 0,
   startedAt: '2026-07-05T10:00:00.000Z',
   completedAt: null,
   createdAt: '2026-07-05T10:00:00.000Z',
@@ -405,6 +408,82 @@ describe('PracticeExecutionPageComponent', () => {
     await comp.registerExecution()
 
     expect(comp.execError()).toBe('rating rejected')
+  })
+
+  describe('Quick Practice (ADR-0067)', () => {
+    it('isQuickPractice() is true when templateId is null, false otherwise', () => {
+      comp.practice.set(practice())
+      expect(comp.isQuickPractice()).toBe(false)
+
+      comp.practice.set({ ...practice(), templateId: null })
+      expect(comp.isQuickPractice()).toBe(true)
+    })
+
+    it('exerciseCountdownFormatted() is null for an indefinite Planned Exercise', () => {
+      comp.practice.set(
+        practice([planned({ plannedDurationMode: 'indefinite', plannedDurationSeconds: 0 })]),
+      )
+      expect(comp.exerciseCountdownFormatted()).toBeNull()
+    })
+
+    it('exerciseCountdownFormatted() still formats normally for a timed Planned Exercise', () => {
+      comp.practice.set(practice([planned({ plannedDurationMode: 'timed' })]))
+      expect(comp.exerciseCountdownFormatted()).not.toBeNull()
+    })
+
+    it('registerExecution() auto-completes and navigates to /practices/quick once the last exercise is done', async () => {
+      practiceSvc.execute.mockResolvedValueOnce({
+        ...practice([planned({ state: 'performed' })]),
+        templateId: null,
+      })
+      practiceSvc.complete.mockResolvedValueOnce({
+        ...practice([planned({ state: 'performed' })]),
+        templateId: null,
+        state: 'completed',
+      })
+      comp.practice.set({ ...practice(), templateId: null })
+      comp.rating.set(5)
+
+      await comp.registerExecution()
+
+      expect(practiceSvc.complete).toHaveBeenCalledWith('practice-1', {
+        overallRating: null,
+        notes: null,
+      })
+      expect(router.navigate).toHaveBeenCalledWith(['/practices/quick'])
+    })
+
+    it('skipExercise() auto-completes and navigates to /practices/quick once the last exercise is skipped', async () => {
+      practiceSvc.skip.mockResolvedValueOnce({
+        ...practice([planned({ state: 'skipped' })]),
+        templateId: null,
+      })
+      practiceSvc.complete.mockResolvedValueOnce({
+        ...practice([planned({ state: 'skipped' })]),
+        templateId: null,
+        state: 'partially_completed',
+      })
+      comp.practice.set({ ...practice(), templateId: null })
+
+      await comp.skipExercise()
+
+      expect(practiceSvc.complete).toHaveBeenCalledWith('practice-1', {
+        overallRating: null,
+        notes: null,
+      })
+      expect(router.navigate).toHaveBeenCalledWith(['/practices/quick'])
+    })
+
+    it('does not auto-complete a normal (Template-generated) Practice when its last exercise is done', async () => {
+      practiceSvc.execute.mockResolvedValueOnce(practice([planned({ state: 'performed' })]))
+      comp.practice.set(practice())
+      comp.rating.set(5)
+
+      await comp.registerExecution()
+
+      expect(practiceSvc.complete).not.toHaveBeenCalled()
+      expect(router.navigate).not.toHaveBeenCalledWith(['/practices/quick'])
+    })
   })
 
   describe('Maximized Execution Mode (issue #373)', () => {

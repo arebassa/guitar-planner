@@ -16,6 +16,20 @@ export interface ExecutePayload {
 export class PracticeService {
   private readonly http = inject(HttpClient)
 
+  startQuick(
+    exerciseId: string,
+    data: { mode: 'timed' | 'indefinite'; seconds: number; preStartCountdownSeconds?: number },
+  ): Promise<Practice> {
+    return firstValueFrom(
+      this.http.post<Practice>('/practices/quick', {
+        exerciseId,
+        plannedDurationMode: data.mode,
+        plannedDurationSeconds: data.seconds,
+        preStartCountdownSeconds: data.preStartCountdownSeconds ?? 0,
+      }),
+    )
+  }
+
   generate(templateId: string, count = 1): Promise<Practice[]> {
     return firstValueFrom(
       this.http.post<Practice[]>(`/templates/${templateId}/practices?count=${count}`, {}),

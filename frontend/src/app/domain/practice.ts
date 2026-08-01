@@ -30,6 +30,7 @@ export interface PlannedExercise {
   inclusionReasonKey: string
   order: number
   plannedDurationSeconds: number
+  plannedDurationMode: 'timed' | 'indefinite'
   snapshotExerciseName: string
   snapshotDifficulty: number
   snapshotBpm: number | null
@@ -60,6 +61,7 @@ export interface Practice {
   scheduledDate: string | null
   label: string | null
   snapshotTemplateName: string | null
+  preStartCountdownSeconds: number
   startedAt: string | null
   completedAt: string | null
   isOutdated?: boolean

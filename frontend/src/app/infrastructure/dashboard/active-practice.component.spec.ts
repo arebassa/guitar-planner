@@ -19,6 +19,7 @@ const practice = (overrides: Partial<Practice> = {}): Practice => ({
   scheduledDate: null,
   label: null,
   snapshotTemplateName: null,
+  preStartCountdownSeconds: 0,
   startedAt: '2026-07-26T00:00:00.000Z',
   completedAt: null,
   createdAt: '2026-07-26T00:00:00.000Z',

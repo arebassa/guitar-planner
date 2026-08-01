@@ -377,12 +377,14 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
             />
           }
         }
-        <p-button
-          [text]="true"
-          severity="secondary"
-          [label]="skipLabelKey | translate"
-          (onClick)="skip.emit()"
-        />
+        @if (showSkipButton) {
+          <p-button
+            [text]="true"
+            severity="secondary"
+            [label]="skipLabelKey | translate"
+            (onClick)="skip.emit()"
+          />
+        }
       </footer>
 
       @if (maximized) {
@@ -461,6 +463,11 @@ export class ExerciseExecutionShellComponent {
   @Input() doneDisabled = false
   @Input() doneLabelKey = 'execution.action.register'
   @Input() skipLabelKey = 'execution.action.skip'
+  /** ADR-0067 — a Quick Practice's page sets this to `false`: with only one
+   *  exercise and Terminar always leading to a rating, a separate "give up
+   *  without rating" action doesn't add anything worth the extra button.
+   *  Defaults to `true` so existing (Template-based) callers are unaffected. */
+  @Input() showSkipButton = true
   @Input() showFinishButton = false
   @Input() showPauseButton = false
   @Input() paused = false

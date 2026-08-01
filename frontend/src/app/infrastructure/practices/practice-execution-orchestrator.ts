@@ -61,12 +61,17 @@ export class PracticeExecutionOrchestrator {
     return repCount >= criterion.count
   }
 
+  // ADR-0067: an 'indefinite' PlannedExercise (Quick Practice, "sin límite")
+  // never counts down and never "expires" — the countdown UI stays hidden
+  // and, elsewhere, the Metrónomo is never auto-muted for time-expiry.
   exerciseCountdownSeconds(current: PlannedExercise | null, elapsedSeconds: number): number {
-    return Math.max(0, (current?.plannedDurationSeconds ?? 0) - elapsedSeconds)
+    if (!current || current.plannedDurationMode === 'indefinite') return 0
+    return Math.max(0, current.plannedDurationSeconds - elapsedSeconds)
   }
 
   exerciseTimerExpired(current: PlannedExercise | null, elapsedSeconds: number): boolean {
-    return elapsedSeconds >= (current?.plannedDurationSeconds ?? 0)
+    if (!current || current.plannedDurationMode === 'indefinite') return false
+    return elapsedSeconds >= current.plannedDurationSeconds
   }
 
   resolveCriteriaMet(

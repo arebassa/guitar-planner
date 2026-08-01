@@ -18,6 +18,7 @@ import { GetTemplates } from '../application/usecases/GetTemplates.js'
 import { GetTemplate } from '../application/usecases/GetTemplate.js'
 import { GetBlockWarnings } from '../application/usecases/GetBlockWarnings.js'
 import { GeneratePractice } from '../application/usecases/GeneratePractice.js'
+import { StartQuickPractice } from '../application/usecases/StartQuickPractice.js'
 import { GetPractices } from '../application/usecases/GetPractices.js'
 import { GetPracticeHistory } from '../application/usecases/GetPracticeHistory.js'
 import { GetPracticeById } from '../application/usecases/GetPracticeById.js'
@@ -118,6 +119,7 @@ describe('Execution routes (integration)', () => {
     })
     registerPracticeRoutes(app, {
       generate,
+      startQuick: new StartQuickPractice(practiceRepo),
       getPending: new GetPractices(practiceRepo),
       getHistory: new GetPracticeHistory(practiceRepo),
       getById: new GetPracticeById(practiceRepo),

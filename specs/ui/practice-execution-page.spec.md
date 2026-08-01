@@ -38,6 +38,7 @@ Before implementing, apply these model changes:
    }
    ```
 3. **DB migration**: `ALTER TABLE "UserSettings" ADD COLUMN "keybindings" JSONB;`
+4. **Frontend domain model** (`frontend/src/app/domain/practice.ts`, ADR-0067): add `plannedDurationMode: 'timed' | 'indefinite'` to `PlannedExercise` (mirrors the backend field — see `CONTEXT.md`'s **Planned Exercise**). `templateId: string | null` already exists on `Practice` — no change needed there. Add `preStartCountdownSeconds: number` to `Practice` too (mirrors the backend field — see `CONTEXT.md`'s **Pre-Start Countdown**).
 
 ## State
 
@@ -63,9 +64,9 @@ Before implementing, apply these model changes:
 - `criterionReached = computed<boolean>` — true when `repCount()` >= criterion target
 - `checklistResults = signal<{ text: string; met: boolean }[] | null>(null)` — persisted per-item results for `checklist` type; reset to null on each new exercise
 - `exerciseElapsedSeconds = signal(0)` — counts up from 0 while the current exercise is active (resets to 0 on each new exercise)
-- `exerciseCountdownSeconds = computed<number>(() => Math.max(0, (currentExercise()?.plannedDurationSeconds ?? 0) - exerciseElapsedSeconds()))` — seconds remaining for current exercise
+- `exerciseCountdownSeconds = computed<number>(() => { const pe = currentExercise(); if (!pe || pe.plannedDurationMode === 'indefinite') return 0; return Math.max(0, pe.plannedDurationSeconds - exerciseElapsedSeconds()) })` — seconds remaining for current exercise; always `0` when `indefinite` (ADR-0067 — see the Quick Practice behavior note below, not just a display concern)
 - `exerciseCountdownFormatted = computed<string>` — `MM:SS` from `exerciseCountdownSeconds()`
-- `exerciseTimerExpired = computed<boolean>(() => exerciseElapsedSeconds() >= (currentExercise()?.plannedDurationSeconds ?? 0))` — true when planned time has elapsed
+- `exerciseTimerExpired = computed<boolean>(() => { const pe = currentExercise(); if (!pe || pe.plannedDurationMode === 'indefinite') return false; return exerciseElapsedSeconds() >= pe.plannedDurationSeconds })` — true when planned time has elapsed; always `false` when `indefinite`, so the metronome-mute side effect this drives elsewhere (`metronomeRunning`) never fires for an untimed exercise
 - `overallRating = signal(0)` — for finish dialog (optional, 0 = not set)
 - `overallNotes = signal<string | null>(null)` — for finish dialog
 - `keybindings = signal<ExecutionKeybindings>(DEFAULT_KEYBINDINGS)` — loaded from UserSettings; falls back to defaults if null
@@ -115,13 +116,24 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 
 - `exerciseStarted = signal(false)` — reset alongside `maximized` in the same id-change effect (same pattern: tracks `currentExercise()?.id`, not object identity). Bound to the shell's `[started]` input.
 - `exerciseElapsedSeconds` no longer ticks unless both `!dynamicExecutionCompleted()` **and** `exerciseStarted()` — duration time never elapses before "Empezar" is pressed.
-- `onStartClicked()`: if the current Practice's Template configured `preStartCountdownSeconds > 0` (fetched once via `TemplateService.getOne(practice.templateId)` right after the practice loads, defaulting to `0` — i.e. disabled — on any fetch failure), shows the full-screen `<app-start-countdown-overlay>` first; otherwise calls `activateExercise()` directly.
+- `onStartClicked()`: if the resolved `preStartCountdownSeconds > 0`, shows the full-screen `<app-start-countdown-overlay>` first; otherwise calls `activateExercise()` directly. That value is resolved once, right after the practice loads: when `practice.templateId` is set, fetched via `TemplateService.getOne(practice.templateId)` (defaulting to `0` on fetch failure) — the pre-ADR-0067 path, unchanged; when `templateId` is `null` (Quick Practice), read directly off `practice.preStartCountdownSeconds` — no fetch, no Template to ask (see the Quick Practice behavior note below).
 - `activateExercise()`: sets `exerciseStarted.set(true)` and calls `dynamicComponentRef()?.instance.start()`.
 - `preStartCountdownActive`/`preStartCountdownRemaining`/`preStartCountdownTotal` signals drive the overlay; a `setInterval` ticks every second, calling `activateExercise()` when it reaches zero. `skipPreStartCountdown()` (tap-to-skip on the overlay) stops the interval and calls `activateExercise()` immediately.
 - Shell bindings: `[started]="exerciseStarted()"`, `(start)="onStartClicked()"`.
 - Overlay rendered at the top level of the template (sibling of the shell, not nested inside it) so it can be a true full-viewport fixed overlay: `@if (preStartCountdownActive()) { <app-start-countdown-overlay [remaining]="preStartCountdownRemaining()" [total]="preStartCountdownTotal()" (skip)="skipPreStartCountdown()" /> }`.
 
+**Quick Practice behavior (ADR-0067)**: this page has no separate Quick Practice component — it's the same execution shell, driven by data. See `CONTEXT.md`'s **Quick Practice**.
+
+- `isQuickPractice = computed(() => practice()?.templateId === null)`.
+- Pre-Start Countdown: `practice.preStartCountdownSeconds` (new field, set from the duration dialog's toggle, default `0` = disabled) is read directly when `isQuickPractice()` — see `onStartClicked()` above and `CONTEXT.md`'s **Pre-Start Countdown**.
+- The exercise-timer display (`exercise-timer` in the header, see Template) is omitted entirely — not just visually zeroed — whenever `currentExercise()?.plannedDurationMode === 'indefinite'`: `@if (currentExercise()!.plannedDurationMode === 'timed') { span.exercise-timer ... }`. A Quick Practice's single Planned Exercise is `indefinite` only when the user picked "sin límite" in the pre-execution duration modal (`quick-practice-duration-dialog`) — one picked a fixed preset/custom duration still shows the normal countdown, same as any Template-generated exercise.
+- The header's "Terminar" button (opens the Finish dialog with an overall Practice rating — see Interactions/Layout below) is hidden entirely when `isQuickPractice()`: wrapped in `@if (!isQuickPractice())` at both call sites (sticky header, "all-done" panel) rather than a new shell input, since it's this page's own top-bar button, not the shell's. A single-exercise Quick Practice has no scenario where "end the session early, rate it overall" makes sense on top of Terminar the one exercise — see Interactions' `registerExecution()`/`skipExercise()` for what replaces it.
+- **Auto-start, no second "Empezar" (feedback after shipping ADR-0067)**: the duration dialog's own "Empezar" already is the moment of intent to start — requiring a _second_ "Empezar" click on this page, just to dismiss the Unified Exercise Start gate (ADR-0049), was pure friction for a session that is by definition one exercise. The constructor effect that creates the dynamic execution component (see "registry-driven execution component" above) now also calls `onStartClicked()` itself, exactly once, the instant that component exists — guarded by a private `hasAutoStartedQuickPractice` flag so it never re-fires (Quick Practice only ever has one exercise, but the guard is explicit rather than assumed). This still shows the Pre-Start Countdown overlay first if one was configured — `onStartClicked()` is the same method a real click would have called, unaware of who invoked it. Template-generated Practices are unaffected: the guard is `isQuickPractice()`, and the effect is a no-op for them beyond component creation, same as before.
+- **No Saltar (feedback after shipping ADR-0067)**: `ExerciseExecutionShellComponent` gained `@Input() showSkipButton = true` (default preserves existing Template-based behavior), wrapping its footer's "Saltar" button in `@if (showSkipButton)`. This page binds `[showSkipButton]="!isQuickPractice()"`. With only one exercise and Terminar always leading to a rating, a separate "give up without rating" action added a button competing with Terminar for the same "I'm done with this" decision, without adding a distinct enough outcome to justify it. The `skip` keybinding (`kb.skip`, default `'s'`) is also disabled for Quick Practice in `onKeydown()` — hiding the button but leaving the shortcut live would just be a back door around the same decision. `skipExercise()`'s own Quick-Practice auto-complete branch (see Interactions) is kept as correct dead code, not deleted — nothing currently reaches it, but it's exactly what should happen if something ever does.
+
 ## Template
+
+> **ADR-0067 delta, not reflected in the pseudocode below**: the `span.exercise-timer` block (Exercise header, Section 1) only renders when `currentExercise()!.plannedDurationMode === 'timed'` — omitted entirely for `indefinite`. The "Terminar" `p-button` (both occurrences, sticky header and "All done") and the entire Finish dialog block are only reachable when `!isQuickPractice()`. See State's "Quick Practice behavior (ADR-0067)" note and Interactions' `autoCompleteQuickPractice()` for the authoritative behavior — this Template section predates both and was never rewritten for them, consistent with the "historical background only" caveat above.
 
 ### Loading state
 
@@ -453,7 +465,9 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 
 - **failRep()**: only for `consecutive_repetitions`. `repCount.set(0)`.
 
-- **registerExecution()**: guard: `if (rating() === 0) return`. Call `practiceService.execute(practice()!.id, currentExercise()!.id, { rating: rating(), actualBpm: actualBpm(), criteriaMet: resolveCriteriaMet(), notes: execNotes(), checklistResults: checklistResults() })`. On success: `practice.set(result)`. Reset form signals to initial values including `checklistResults.set(null)`. Reset `exerciseElapsedSeconds` to 0. Start rest if more exercises remain (`currentExercise() !== null` after update) using rest duration from `practice().template` (fallback: 30 seconds).
+- **registerExecution()**: guard: `if (rating() === 0) return`. Call `practiceService.execute(practice()!.id, currentExercise()!.id, { rating: rating(), actualBpm: actualBpm(), criteriaMet: resolveCriteriaMet(), notes: execNotes(), checklistResults: checklistResults() })`. On success: `practice.set(result)`. Reset form signals to initial values including `checklistResults.set(null)`. Reset `exerciseElapsedSeconds` to 0. If more exercises remain (`currentExercise() !== null` after update), start rest using rest duration from `practice().template` (fallback: 30 seconds). **Otherwise (ADR-0067)**: if `isQuickPractice()`, skip rest entirely and call `autoCompleteQuickPractice()` instead of leaving the Practice `in_progress` awaiting a manual "Terminar" — see below.
+
+- **autoCompleteQuickPractice() (ADR-0067)**: `await practiceService.complete(practice()!.id, { overallRating: null, notes: null })`, then `router.navigate(['/practices/quick'])`. No Finish dialog, no overall rating prompt — redundant with the rating just given to the Quick Practice's one exercise. Called from `registerExecution()` and `skipExercise()` whenever `isQuickPractice() && currentExercise() === null` after the update (i.e. the one Planned Exercise just left `pending`, whether performed or skipped).
 
 - **onChecklistResult(event)**: `criteriaMet.set(event.criteriaMet)`. `checklistResults.set(event.checklistResults)`.
 
@@ -463,7 +477,7 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
   - `repetitions` / `consecutive_repetitions` → `criterionReached()`
   - `checklist` → `criteriaMet()` (set by `onChecklistResult`)
 
-- **skipExercise()**: `practiceService.skip(practice()!.id, currentExercise()!.id)` → `practice.set(result)`. Reset form. No rest period after skip.
+- **skipExercise()**: `practiceService.skip(practice()!.id, currentExercise()!.id)` → `practice.set(result)`. Reset form. No rest period after skip. **ADR-0067**: if `isQuickPractice() && currentExercise() === null` after the update, call `autoCompleteQuickPractice()` (see above) instead of leaving the Practice `in_progress`.
 
 - **skipRest()**: stop rest countdown interval → `restCountdown.set(0)` → `practiceService.endRest(practice()!.id, true)`.
 
@@ -471,7 +485,7 @@ const DEFAULT_KEYBINDINGS: ExecutionKeybindings = {
 
 - **ringDashOffset()**: computed from `restRingPercent()`. Circle circumference = `2 * π * 54 ≈ 339.3`. Returns `339.3 * (1 - restRingPercent() / 100)`.
 
-- **completePractice()**: `practiceService.complete(practice()!.id, { overallRating: overallRating() || null, notes: overallNotes() })` → navigate to `/practices`.
+- **completePractice()**: called from the Finish dialog's confirm button — unreachable for a Quick Practice since that dialog is hidden entirely when `isQuickPractice()` (see State's Quick Practice behavior note). `practiceService.complete(practice()!.id, { overallRating: overallRating() || null, notes: overallNotes() })` → navigate to `/practices`. Sibling method for Quick Practice: `autoCompleteQuickPractice()` (see above) — same service call shape, `overallRating`/`notes` always `null`, navigates to `/practices/quick` instead.
 
 - **keybindingLabel(action: keyof ExecutionKeybindings)**: returns the key string from `keybindings()` for display in `aria-label`. E.g. `'Space'` → shown as `[Space]`.
 

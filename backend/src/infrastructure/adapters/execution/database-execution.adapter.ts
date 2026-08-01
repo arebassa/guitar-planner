@@ -192,6 +192,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
     scheduledDate: Date | null
     label: string | null
     snapshotTemplateName: string | null
+    preStartCountdownSeconds: number
     startedAt: Date | null
     completedAt: Date | null
     createdAt: Date
@@ -206,6 +207,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       inclusionReasonKey: string
       order: number
       plannedDurationSeconds: number
+      plannedDurationMode: string
       snapshotExerciseName: string
       snapshotDifficulty: number
       snapshotBpm: number | null
@@ -246,6 +248,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       scheduledDate: row.scheduledDate,
       label: row.label,
       snapshotTemplateName: row.snapshotTemplateName,
+      preStartCountdownSeconds: row.preStartCountdownSeconds,
       startedAt: row.startedAt,
       completedAt: row.completedAt,
       createdAt: row.createdAt,
@@ -261,6 +264,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
           inclusionReasonKey: pe.inclusionReasonKey,
           order: pe.order,
           plannedDurationSeconds: pe.plannedDurationSeconds,
+          plannedDurationMode: pe.plannedDurationMode,
           snapshotExerciseName: pe.snapshotExerciseName,
           snapshotDifficulty: pe.snapshotDifficulty,
           snapshotBpm: pe.snapshotBpm,

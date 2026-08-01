@@ -57,6 +57,7 @@ const basePractice: Practice = {
   scheduledDate: null,
   label: null,
   snapshotTemplateName: 'Rutina',
+  preStartCountdownSeconds: 0,
   startedAt: null,
   completedAt: null,
   createdAt: new Date(),
