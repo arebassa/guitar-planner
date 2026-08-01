@@ -1,4 +1,5 @@
 import type { Practice, PlannedExercise } from '../../domain/practice'
+import type { InstructionsGatePreference } from '../../domain/user-settings'
 
 export const PRACTICE_EXECUTION_RING_CIRCUMFERENCE = 2 * Math.PI * 54
 
@@ -92,6 +93,14 @@ export class PracticeExecutionOrchestrator {
       case 'consecutive_repetitions':
         return this.criterionReached(plannedExercise, draft.repCount)
     }
+  }
+
+  // ADR-0068: the Exercise's own recommendation only wins when the student's
+  // preference is 'respect_exercise' — 'always'/'never' override it either way.
+  instructionsGateApplies(recommended: boolean, preference: InstructionsGatePreference): boolean {
+    if (preference === 'always') return true
+    if (preference === 'never') return false
+    return recommended
   }
 
   emptyDraft(): PracticeExecutionDraft {

@@ -12,7 +12,7 @@ const practiceInclude = {
     orderBy: { order: 'asc' as const },
     include: {
       execution: true,
-      exercise: { select: { instructions: true } },
+      exercise: { select: { instructions: true, instructionsGateRecommended: true } },
     },
   },
 }
@@ -201,7 +201,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       id: string
       practiceId: string
       exerciseId: string | null
-      exercise: { instructions: string | null } | null
+      exercise: { instructions: string | null; instructionsGateRecommended: boolean } | null
       variationId: string | null
       state: string
       inclusionReasonKey: string
@@ -259,6 +259,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
           practiceId: pe.practiceId,
           exerciseId: pe.exerciseId,
           exerciseInstructions: pe.exercise?.instructions ?? null,
+          exerciseInstructionsGateRecommended: pe.exercise?.instructionsGateRecommended ?? false,
           variationId: pe.variationId,
           state: pe.state,
           inclusionReasonKey: pe.inclusionReasonKey,

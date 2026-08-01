@@ -186,6 +186,106 @@ describe('Practice routes (integration)', () => {
     expect(pe.plannedDurationSeconds).toBe(3600)
   })
 
+  describe('exerciseInstructionsGateRecommended (issue #500, ADR-0068)', () => {
+    it('is true on a generated Practice when the pinned Exercise recommends the gate', async () => {
+      const app = await buildApp()
+      const cat = await p.category.create({ data: { name: 'Gate cat', type: 'exercise' } })
+      const ex = await p.exercise.create({
+        data: {
+          name: 'Gate exercise',
+          difficulty: 2,
+          instructions: '<p>Configura el capo.</p>',
+          instructionsGateRecommended: true,
+          categories: { create: { categoryId: cat.id } },
+        },
+      })
+
+      try {
+        const templateRes = await app.inject({
+          method: 'POST',
+          url: '/templates',
+          payload: {
+            name: 'Gate template',
+            totalDurationMinutes: 30,
+            blocks: [
+              {
+                exerciseId: ex.id,
+                mode: 'pinned',
+                durationPercent: 100,
+                minExercises: 1,
+                maxExercises: 1,
+                order: 1,
+              },
+            ],
+          },
+        })
+        expect(templateRes.statusCode).toBe(201)
+        const gateTemplateId = templateRes.json().id
+
+        const genRes = await app.inject({
+          method: 'POST',
+          url: `/templates/${gateTemplateId}/practices`,
+        })
+        expect(genRes.statusCode).toBe(201)
+        const pe = genRes.json()[0].plannedExercises[0]
+        expect(pe.exerciseInstructionsGateRecommended).toBe(true)
+        expect(pe.exerciseInstructions).toBe('<p>Configura el capo.</p>')
+      } finally {
+        await p.plannedExercise.deleteMany({ where: { exerciseId: ex.id } })
+        await p.exerciseCategory.deleteMany({ where: { exerciseId: ex.id } })
+        await p.practiceTemplate.deleteMany({ where: { blocks: { some: { exerciseId: ex.id } } } })
+        await p.exercise.delete({ where: { id: ex.id } })
+        await p.category.delete({ where: { id: cat.id } })
+      }
+    })
+
+    it('is false on a generated Practice when the Exercise does not recommend the gate', async () => {
+      const app = await buildApp()
+      const genRes = await app.inject({
+        method: 'POST',
+        url: `/templates/${templateId}/practices`,
+      })
+      const pe = genRes.json()[0].plannedExercises[0]
+      expect(pe.exerciseInstructionsGateRecommended).toBe(false)
+    })
+
+    it('is true on a Quick Practice when the Exercise recommends the gate', async () => {
+      const app = await buildApp()
+      const cat = await p.category.create({ data: { name: 'Gate quick cat', type: 'exercise' } })
+      const ex = await p.exercise.create({
+        data: {
+          name: 'Gate quick exercise',
+          difficulty: 2,
+          instructions: '<p>Lee esto primero.</p>',
+          instructionsGateRecommended: true,
+          categories: { create: { categoryId: cat.id } },
+        },
+      })
+
+      let practiceId: string | undefined
+      try {
+        const res = await app.inject({
+          method: 'POST',
+          url: '/practices/quick',
+          payload: { exerciseId: ex.id, plannedDurationMode: 'timed', plannedDurationSeconds: 300 },
+        })
+        expect(res.statusCode).toBe(201)
+        practiceId = res.json().id
+        const pe = res.json().plannedExercises[0]
+        expect(pe.exerciseInstructionsGateRecommended).toBe(true)
+        expect(pe.exerciseInstructions).toBe('<p>Lee esto primero.</p>')
+      } finally {
+        if (practiceId) {
+          await p.plannedExercise.deleteMany({ where: { practiceId } })
+          await p.practice.delete({ where: { id: practiceId } })
+        }
+        await p.exerciseCategory.deleteMany({ where: { exerciseId: ex.id } })
+        await p.exercise.delete({ where: { id: ex.id } })
+        await p.category.delete({ where: { id: cat.id } })
+      }
+    })
+  })
+
   it('snapshotTemplateName does not change when the template is renamed afterwards (ADR-0057)', async () => {
     const app = await buildApp()
     await createTemplate(app)

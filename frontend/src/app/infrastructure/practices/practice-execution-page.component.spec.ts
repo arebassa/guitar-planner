@@ -17,6 +17,7 @@ const PLANNED_BASE: PlannedExercise = {
   practiceId: 'practice-1',
   exerciseId: 'exercise-1',
   exerciseInstructions: null,
+  exerciseInstructionsGateRecommended: false,
   variationId: null,
   state: 'pending',
   inclusionReasonKey: 'manual',
@@ -483,6 +484,116 @@ describe('PracticeExecutionPageComponent', () => {
 
       expect(practiceSvc.complete).not.toHaveBeenCalled()
       expect(router.navigate).not.toHaveBeenCalledWith(['/practices/quick'])
+    })
+  })
+
+  describe('Instructions Gate (issue #500, ADR-0068)', () => {
+    it('instructionsGateApplies() resolves for all 3 preference values × both recommendation values', () => {
+      comp.practice.set(practice([planned({ exerciseInstructionsGateRecommended: true })]))
+      comp.instructionsGatePreference.set('respect_exercise')
+      expect(comp.instructionsGateApplies()).toBe(true)
+
+      comp.instructionsGatePreference.set('never')
+      expect(comp.instructionsGateApplies()).toBe(false)
+
+      comp.practice.set(practice([planned({ exerciseInstructionsGateRecommended: false })]))
+      comp.instructionsGatePreference.set('always')
+      expect(comp.instructionsGateApplies()).toBe(true)
+
+      comp.instructionsGatePreference.set('respect_exercise')
+      expect(comp.instructionsGateApplies()).toBe(false)
+    })
+
+    it('instructionsGateActive() is true when the gate applies and has not been acknowledged yet', () => {
+      comp.practice.set(practice([planned({ exerciseInstructionsGateRecommended: true })]))
+      comp.instructionsGatePreference.set('respect_exercise')
+
+      expect(comp.instructionsGateAcknowledged()).toBe(false)
+      expect(comp.instructionsGateActive()).toBe(true)
+    })
+
+    it('onInstructionsGateConfirmed() acknowledges the current exercise and instructionsGateActive() drops', () => {
+      comp.practice.set(practice([planned({ exerciseInstructionsGateRecommended: true })]))
+      comp.instructionsGatePreference.set('respect_exercise')
+      expect(comp.instructionsGateActive()).toBe(true)
+
+      comp.onInstructionsGateConfirmed()
+
+      expect(comp.instructionsGateAcknowledged()).toBe(true)
+      expect(comp.instructionsGateActive()).toBe(false)
+    })
+
+    it('acknowledgement does not carry over to a different exercise', () => {
+      comp.practice.set(
+        practice([planned({ id: 'pe-1', exerciseInstructionsGateRecommended: true })]),
+      )
+      comp.instructionsGatePreference.set('respect_exercise')
+      comp.onInstructionsGateConfirmed()
+      expect(comp.instructionsGateActive()).toBe(false)
+
+      comp.practice.set(
+        practice([planned({ id: 'pe-2', exerciseInstructionsGateRecommended: true })]),
+      )
+      expect(comp.instructionsGateAcknowledged()).toBe(false)
+      expect(comp.instructionsGateActive()).toBe(true)
+    })
+
+    it('onStartClicked() does nothing while the gate is active — no Empezar/Pre-Start Countdown bypass', () => {
+      comp.practice.set(practice([planned({ exerciseInstructionsGateRecommended: true })]))
+      comp.instructionsGatePreference.set('always')
+      expect(comp.instructionsGateActive()).toBe(true)
+
+      comp.onStartClicked()
+
+      expect(comp.exerciseStarted()).toBe(false)
+      expect(comp.preStartCountdownActive()).toBe(false)
+    })
+
+    it('onStartClicked() proceeds normally once the gate has been confirmed', () => {
+      comp.practice.set(practice([planned({ exerciseInstructionsGateRecommended: true })]))
+      comp.instructionsGatePreference.set('always')
+      comp.onInstructionsGateConfirmed()
+
+      comp.onStartClicked()
+
+      expect(comp.exerciseStarted()).toBe(true)
+    })
+
+    it('onInstructionsGateConfirmed() relaunches Quick Practice auto-start with no second click (ADR-0067)', () => {
+      comp.practice.set({
+        ...practice([planned({ exerciseInstructionsGateRecommended: true })]),
+        templateId: null,
+      })
+      comp.instructionsGatePreference.set('always')
+      expect(comp.isQuickPractice()).toBe(true)
+      expect(comp.instructionsGateActive()).toBe(true)
+
+      comp.onInstructionsGateConfirmed()
+
+      // Confirming itself started the exercise — no separate onStartClicked()
+      // call needed from the caller, matching Quick Practice's no-second-click
+      // guarantee.
+      expect(comp.exerciseStarted()).toBe(true)
+    })
+
+    it('does not relaunch for a Template-generated Practice — the student presses the real Empezar separately', () => {
+      comp.practice.set(practice([planned({ exerciseInstructionsGateRecommended: true })]))
+      comp.instructionsGatePreference.set('always')
+      expect(comp.isQuickPractice()).toBe(false)
+
+      comp.onInstructionsGateConfirmed()
+
+      expect(comp.exerciseStarted()).toBe(false)
+    })
+
+    it('onInstructionsGateSkip() calls the same skipExercise() the shell footer uses', async () => {
+      practiceSvc.skip.mockResolvedValueOnce(practice([planned({ state: 'skipped' })]))
+      comp.practice.set(practice([planned({ exerciseInstructionsGateRecommended: true })]))
+
+      comp.onInstructionsGateSkip()
+      await nextTick()
+
+      expect(practiceSvc.skip).toHaveBeenCalled()
     })
   })
 

@@ -56,6 +56,8 @@ export async function createExercise(input: {
   favorite?: boolean
   bpm?: number
   metronomePresetId?: string | null
+  instructions?: string
+  instructionsGateRecommended?: boolean
 }): Promise<TestExercise> {
   return api<TestExercise>('/exercises', {
     method: 'POST',
@@ -69,6 +71,8 @@ export async function createExercise(input: {
       favorite: input.favorite,
       bpm: input.bpm,
       metronomePresetId: input.metronomePresetId,
+      instructions: input.instructions,
+      instructionsGateRecommended: input.instructionsGateRecommended,
     },
   })
 }
@@ -374,6 +378,31 @@ export async function createFreePractice(namePrefix: string): Promise<PracticeFi
   }
 }
 
+/** Same as `createFreePractice`, but the Exercise carries real `instructions`
+ *  HTML and `instructionsGateRecommended: true` — used to exercise the
+ *  Instructions Gate overlay (issue #500, ADR-0068) on a Template-generated
+ *  Practice. */
+export async function createFreePracticeWithInstructionsGate(
+  namePrefix: string,
+): Promise<PracticeFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'free',
+    categoryIds: [category.id],
+    instructions: '<p>Configura el capo en el traste 3 antes de empezar.</p>',
+    instructionsGateRecommended: true,
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+  }
+}
+
 /** Same as `createFreePractice`, but the template configures a Pre-Start
  *  Countdown (issue #386, ADR-0049) — for exercising the full-screen
  *  countdown overlay shown after pressing "Empezar". */
@@ -655,6 +684,26 @@ export async function createQuickPracticeExercise(
     name: exerciseName,
     type: 'free',
     categoryIds: [category.id],
+  })
+  return { categoryId: category.id, exerciseId: exercise.id, exerciseName }
+}
+
+/** Same as `createQuickPracticeExercise`, but the Exercise carries real
+ *  `instructions` HTML and `instructionsGateRecommended: true` — used to
+ *  exercise the Instructions Gate overlay (issue #500, ADR-0068) on a Quick
+ *  Practice, whose auto-start (ADR-0067) must not bypass an unconfirmed
+ *  gate. */
+export async function createQuickPracticeExerciseWithInstructionsGate(
+  namePrefix: string,
+): Promise<QuickPracticeExerciseFixture> {
+  const category = await createCategory(`${namePrefix} category`)
+  const exerciseName = `${namePrefix} exercise`
+  const exercise = await createExercise({
+    name: exerciseName,
+    type: 'free',
+    categoryIds: [category.id],
+    instructions: '<p>Afina la guitarra antes de empezar.</p>',
+    instructionsGateRecommended: true,
   })
   return { categoryId: category.id, exerciseId: exercise.id, exerciseName }
 }

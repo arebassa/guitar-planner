@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
+import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion'
 import { Button } from 'primeng/button'
 import { Tooltip } from 'primeng/tooltip'
 import { CriteriaListExecutionComponent } from './criteria-list-execution.component'
@@ -17,6 +18,10 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
   standalone: true,
   imports: [
     TranslatePipe,
+    Accordion,
+    AccordionPanel,
+    AccordionHeader,
+    AccordionContent,
     Button,
     Tooltip,
     CriteriaListExecutionComponent,
@@ -109,18 +114,6 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
 
       .exercise-shell__timer-value--expired {
         color: var(--warning-color);
-      }
-
-      .exercise-shell__instructions {
-        background: var(--surface-card);
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        color: var(--text-color);
-        font-size: var(--text-sm);
       }
 
       .exercise-shell__criterion-row {
@@ -282,12 +275,16 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
       }
 
       @if (!maximized && instructionsHtml) {
-        <section class="exercise-shell__instructions">
-          <h3 class="exercise-shell__section-title">
-            {{ 'execution.exercise.instructions' | translate }}
-          </h3>
-          <div [innerHTML]="instructionsHtml"></div>
-        </section>
+        <p-accordion [value]="instructionsExpandedByDefault ? 'instructions' : null">
+          <p-accordion-panel value="instructions">
+            <p-accordion-header>{{
+              'execution.exercise.instructions' | translate
+            }}</p-accordion-header>
+            <p-accordion-content>
+              <div class="rich-text" [innerHTML]="instructionsHtml"></div>
+            </p-accordion-content>
+          </p-accordion-panel>
+        </p-accordion>
       }
 
       @if (!maximized && successCriterion) {
@@ -446,6 +443,12 @@ export class ExerciseExecutionShellComponent {
   @Input() timeRemaining: string | null = null
   @Input() timerExpired = false
   @Input() instructionsHtml: string | null = null
+  /** Instructions Gate (issue #500, ADR-0068) — `false` once the gate has
+   *  been shown+confirmed for the current exercise, collapsing this block
+   *  instead of repeating the identical text immediately after the gate
+   *  screen. Defaults to `true` so existing callers that don't wire this up
+   *  keep today's always-expanded behavior. */
+  @Input() instructionsExpandedByDefault = true
   @Input() successCriterion: SuccessCriterionPayload | null = null
   @Input() metronomePreset: MetronomePreset | null = null
   /** Drives the metronome widget's own `started` input — deliberately

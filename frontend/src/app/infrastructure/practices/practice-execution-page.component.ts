@@ -32,6 +32,7 @@ import {
   DEFAULT_KEYBINDINGS,
   type ExecutionKeybindings,
   type GuitarProDisplayPreferences,
+  type InstructionsGatePreference,
 } from '../../domain/user-settings'
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { MetronomePreset } from '../../domain/metronome-preset'
@@ -40,6 +41,7 @@ import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator
 import { ExerciseExecutionShellComponent } from '../shared/exercise-execution-shell.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 import { StartCountdownOverlayComponent } from '../shared/start-countdown-overlay.component'
+import { InstructionsGateOverlayComponent } from '../shared/instructions-gate-overlay.component'
 import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 
@@ -61,6 +63,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
     ExerciseExecutionShellComponent,
     RichTextEditorComponent,
     StartCountdownOverlayComponent,
+    InstructionsGateOverlayComponent,
   ],
   styles: [
     `
@@ -651,6 +654,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               [timeRemaining]="exerciseCountdownFormatted()"
               [timerExpired]="exerciseTimerExpired()"
               [instructionsHtml]="currentExerciseInstructions()"
+              [instructionsExpandedByDefault]="!instructionsGateAcknowledged()"
               [successCriterion]="currentExercise()!.snapshotSuccessCriteria"
               [metronomePreset]="metronomePreset()"
               [metronomeRunning]="metronomeRunning()"
@@ -894,6 +898,15 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
             [remaining]="preStartCountdownRemaining()"
             [total]="preStartCountdownTotal()"
             (skip)="skipPreStartCountdown()"
+          />
+        }
+
+        @if (instructionsGateActive()) {
+          <app-instructions-gate-overlay
+            [exerciseName]="currentExercise()!.snapshotExerciseName"
+            [instructionsHtml]="currentExerciseInstructions()"
+            (confirmed)="onInstructionsGateConfirmed()"
+            (skip)="onInstructionsGateSkip()"
           />
         }
 
@@ -1183,6 +1196,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private preStartCountdownRef: ReturnType<typeof setInterval> | null = null
 
   onStartClicked(): void {
+    if (this.instructionsGateActive()) return
     if (this.preStartCountdownSeconds > 0) {
       this.beginPreStartCountdown(this.preStartCountdownSeconds)
     } else {
@@ -1223,6 +1237,46 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private activateExercise(): void {
     this.exerciseStarted.set(true)
     this.dynamicComponentRef()?.instance.start()
+  }
+
+  /** Instructions Gate (issue #500, ADR-0068) — a new phase before the
+   *  pre-start screen above, not merged into it. All three signals below
+   *  are `computed()`, not signal+reset-effect like `maximized`/
+   *  `exerciseStarted` — `instructionsGateActive()` must be correct the
+   *  instant it's read inside `onStartClicked()`'s guard, including when
+   *  that read happens synchronously from within the dynamic-component
+   *  creation effect's own Quick Practice auto-start call (constructor,
+   *  above) — a signal updated by a *separate* effect can't guarantee it
+   *  has already run by then, but a computed() is always current. */
+  readonly instructionsGatePreference = signal<InstructionsGatePreference>('respect_exercise')
+  private readonly instructionsGateAcknowledgedForExerciseId = signal<string | null>(null)
+
+  readonly instructionsGateApplies = computed<boolean>(() => {
+    const pe = this.currentExercise()
+    if (!pe) return false
+    return this.orchestrator.instructionsGateApplies(
+      pe.exerciseInstructionsGateRecommended,
+      this.instructionsGatePreference(),
+    )
+  })
+
+  readonly instructionsGateAcknowledged = computed<boolean>(
+    () => this.instructionsGateAcknowledgedForExerciseId() === (this.currentExercise()?.id ?? null),
+  )
+
+  readonly instructionsGateActive = computed<boolean>(
+    () => this.instructionsGateApplies() && !this.instructionsGateAcknowledged(),
+  )
+
+  onInstructionsGateConfirmed(): void {
+    this.instructionsGateAcknowledgedForExerciseId.set(this.currentExercise()?.id ?? null)
+    if (this.isQuickPractice()) {
+      this.onStartClicked()
+    }
+  }
+
+  onInstructionsGateSkip(): void {
+    void this.skipExercise()
   }
 
   readonly rating = signal(0)
@@ -1360,6 +1414,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
         this.guitarProDisplay.set(settings.guitarProDisplay)
       }
       this.defaultMetronomePresetId.set(settings.defaultMetronomePresetId ?? null)
+      this.instructionsGatePreference.set(settings.instructionsGatePreference ?? 'respect_exercise')
     } catch {
       // keep defaults
     }
