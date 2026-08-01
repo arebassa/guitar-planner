@@ -46,6 +46,13 @@ export class MetronomeClickEngine implements OnDestroy {
   start(preset: MetronomePreset, bpm: number): void {
     this.stop()
     const ctx = this.ensureAudioContext()
+    // Browsers create an AudioContext 'suspended' unless it's created (and
+    // resumed) inside a synchronous user-gesture callback — the Pre-Start
+    // Countdown and Quick Practice's auto-start both call start() from a
+    // timer/effect instead, well outside that window. Left unresumed, every
+    // node below still schedules and reports success, but produces no
+    // audible output at all — a silent failure with no error to catch.
+    if (ctx.state === 'suspended') void ctx.resume()
     this.masterGain = ctx.createGain()
     this.masterGain.gain.value = this.gainValue()
     this.masterGain.connect(ctx.destination)

@@ -49,6 +49,13 @@ function makeFakeAudioContext() {
     currentTime: 0,
     sampleRate: 44100,
     destination,
+    // Browsers create a new AudioContext 'suspended' whenever it isn't
+    // created inside a synchronous user-gesture callback (autoplay policy)
+    // — exactly what happens here whenever the metronome is started from a
+    // Pre-Start Countdown or Quick Practice's auto-start effect, both of
+    // which call engine.start() from a timer/effect, not a click handler.
+    state: 'suspended' as AudioContextState,
+    resume: vi.fn().mockResolvedValue(undefined),
     createGain: vi.fn(() => ({
       gain: makeFakeParam(1),
       connect: vi.fn(),
@@ -118,6 +125,13 @@ describe('MetronomeClickEngine', () => {
 
     expect(engine.fakeWorker.postMessage).toHaveBeenCalledWith({ type: 'start' })
     expect(engine.fakeAudioContext.createGain).toHaveBeenCalledOnce()
+  })
+
+  it('resumes a suspended AudioContext on start() — otherwise autoplay policy silently blocks all audio', () => {
+    const engine = new TestableEngine()
+    engine.start(makePreset(), 60)
+
+    expect(engine.fakeAudioContext.resume).toHaveBeenCalledOnce()
   })
 
   it('emits one beat$ per scheduled click, in order, as the worker ticks', () => {
