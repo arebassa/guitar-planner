@@ -315,6 +315,7 @@ export class ExercisesPageComponent implements OnInit {
     { value: 'looper', labelKey: 'exercise.type_looper', icon: 'pi-replay' },
     { value: 'caged', labelKey: 'exercise.type_caged', icon: 'pi-th-large' },
     { value: 'triad_shapes', labelKey: 'exercise.type_triad_shapes', icon: 'pi-compass' },
+    { value: 'triad_changes', labelKey: 'exercise.type_triad_changes', icon: 'pi-sitemap' },
   ]
 
   readonly priorityOptions: {

@@ -17,6 +17,7 @@ import { SpiderwalkExerciseFormComponent } from './forms/spiderwalk-exercise-for
 import { LooperExerciseFormComponent } from './forms/looper-exercise-form.component'
 import { CagedExerciseFormComponent } from './forms/caged-exercise-form.component'
 import { TriadShapesExerciseFormComponent } from './forms/triad-shapes-exercise-form.component'
+import { TriadChangesExerciseFormComponent } from './forms/triad-changes-exercise-form.component'
 
 @Component({
   selector: 'app-exercise-new-page',
@@ -39,6 +40,7 @@ import { TriadShapesExerciseFormComponent } from './forms/triad-shapes-exercise-
     LooperExerciseFormComponent,
     CagedExerciseFormComponent,
     TriadShapesExerciseFormComponent,
+    TriadChangesExerciseFormComponent,
   ],
   template: `
     @switch (exerciseType()) {
@@ -86,6 +88,9 @@ import { TriadShapesExerciseFormComponent } from './forms/triad-shapes-exercise-
       }
       @case ('triad_shapes') {
         <app-triad-shapes-exercise-form />
+      }
+      @case ('triad_changes') {
+        <app-triad-changes-exercise-form />
       }
       @default {
         <div class="page-content">

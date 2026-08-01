@@ -597,6 +597,66 @@ export async function teardownTriadShapesPractice(f: TriadShapeDrillFixture): Pr
   await api(`/library/triad-shape-drills/${f.triadShapeDrillId}`, { method: 'DELETE' })
 }
 
+export interface TriadDrillFixture extends PracticeFixture {
+  triadDrillId: string
+  scaleTypeId: string
+  scaleId: string
+}
+
+/** Composite setup for a `triad_changes`-type exercise (issue #509,
+ *  ADR-0070) using a real TriadDrill in `fixed` inversion mode, constrained
+ *  to a single degree (I, major) so the pool draw is deterministic — always
+ *  "I · C Mayor · Cuerdas 4-3-2 · Raíz". `manual` advance mode (not `bpm`)
+ *  so the E2E test can click "Siguiente" deterministically instead of
+ *  waiting on a beat-driven timer. */
+export async function createTriadChangesPractice(namePrefix: string): Promise<TriadDrillFixture> {
+  const scaleType = await createScaleType(`${namePrefix} scale type`)
+  const scale = await api<{ id: string }>('/library/scales', {
+    method: 'POST',
+    body: { root: 'C', scaleTypeId: scaleType.id },
+  })
+  const drill = await api<{ id: string }>('/library/triad-drills', {
+    method: 'POST',
+    body: {
+      name: `${namePrefix} drill`,
+      scaleId: scale.id,
+      selectedDegrees: [0],
+      stringSets: ['4-3-2'],
+      inversionMode: 'fixed',
+      inversion: 'root',
+      fretFrom: 0,
+      fretTo: 22,
+      advanceMode: 'manual',
+      beatsPerChord: 4,
+    },
+  })
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'triad_changes',
+    categoryIds: [category.id],
+    payload: { version: 1, triadDrillId: drill.id },
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+    triadDrillId: drill.id,
+    scaleTypeId: scaleType.id,
+    scaleId: scale.id,
+  }
+}
+
+export async function teardownTriadChangesPractice(f: TriadDrillFixture): Promise<void> {
+  await teardownPracticeFixture(f)
+  await api(`/library/triad-drills/${f.triadDrillId}`, { method: 'DELETE' })
+  await api(`/library/scales/${f.scaleId}`, { method: 'DELETE' })
+  await api(`/library/scale-types/${f.scaleTypeId}`, { method: 'DELETE' })
+}
+
 /** Composite setup for a `strumming`-type exercise rendering a real rhythm
  *  grid via an embedded v1 payload (no library StrummingPattern reference
  *  needed) — used to verify Maximized Execution Mode's strumming/

@@ -39,6 +39,8 @@ import { LibrarySpiderwalkDrillFormPageComponent } from './infrastructure/librar
 import { LibraryTriadShapesPageComponent } from './infrastructure/library/library-triad-shapes-page.component'
 import { LibraryTriadShapeDrillsPageComponent } from './infrastructure/library/library-triad-shape-drills-page.component'
 import { LibraryTriadShapeDrillFormPageComponent } from './infrastructure/library/library-triad-shape-drill-form-page.component'
+import { LibraryTriadDrillsPageComponent } from './infrastructure/library/library-triad-drills-page.component'
+import { LibraryTriadDrillFormPageComponent } from './infrastructure/library/library-triad-drill-form-page.component'
 import { LibraryScalesPageComponent } from './infrastructure/library/library-scales-page.component'
 import { LibraryScaleFormPageComponent } from './infrastructure/library/library-scale-form-page.component'
 import { LibraryScaleDetailPageComponent } from './infrastructure/library/library-scale-detail-page.component'
@@ -247,6 +249,22 @@ export const routes: Routes = [
               {
                 path: ':id/edit',
                 component: LibraryTriadShapeDrillFormPageComponent,
+              },
+            ],
+          },
+          {
+            path: 'triad-drills',
+            children: [
+              { path: '', component: LibraryTriadDrillsPageComponent },
+              { path: 'new', component: LibraryTriadDrillFormPageComponent },
+              {
+                path: ':id',
+                component: LibraryTriadDrillFormPageComponent,
+                data: { viewOnly: true },
+              },
+              {
+                path: ':id/edit',
+                component: LibraryTriadDrillFormPageComponent,
               },
             ],
           },
