@@ -7,11 +7,13 @@ import { registerSweepDrillRoutes } from '../infrastructure/entrypoints/routes/s
 import { registerDegreesDrillRoutes } from '../infrastructure/entrypoints/routes/degrees-drill.routes.js'
 import { registerSpiderwalkDrillRoutes } from '../infrastructure/entrypoints/routes/spiderwalk-drill.routes.js'
 import { registerTriadShapeDrillRoutes } from '../infrastructure/entrypoints/routes/triad-shape-drill.routes.js'
+import { registerTriadDrillRoutes } from '../infrastructure/entrypoints/routes/triad-drill.routes.js'
 import { DatabaseFretboardDrillAdapter } from '../infrastructure/adapters/fretboard-drill/database-fretboard-drill.adapter.js'
 import { DatabaseSweepDrillAdapter } from '../infrastructure/adapters/sweep-drill/database-sweep-drill.adapter.js'
 import { DatabaseDegreesDrillAdapter } from '../infrastructure/adapters/degrees-drill/database-degrees-drill.adapter.js'
 import { DatabaseSpiderwalkDrillAdapter } from '../infrastructure/adapters/spiderwalk-drill/database-spiderwalk-drill.adapter.js'
 import { DatabaseTriadShapeDrillAdapter } from '../infrastructure/adapters/triad-shape-drill/database-triad-shape-drill.adapter.js'
+import { DatabaseTriadDrillAdapter } from '../infrastructure/adapters/triad-drill/database-triad-drill.adapter.js'
 import { CreateFretboardDrill } from '../application/usecases/CreateFretboardDrill.js'
 import { UpdateFretboardDrill } from '../application/usecases/UpdateFretboardDrill.js'
 import { DeleteFretboardDrill } from '../application/usecases/DeleteFretboardDrill.js'
@@ -37,6 +39,11 @@ import { UpdateTriadShapeDrill } from '../application/usecases/UpdateTriadShapeD
 import { DeleteTriadShapeDrill } from '../application/usecases/DeleteTriadShapeDrill.js'
 import { GetTriadShapeDrills } from '../application/usecases/GetTriadShapeDrills.js'
 import { GetTriadShapeDrill } from '../application/usecases/GetTriadShapeDrill.js'
+import { CreateTriadDrill } from '../application/usecases/CreateTriadDrill.js'
+import { UpdateTriadDrill } from '../application/usecases/UpdateTriadDrill.js'
+import { DeleteTriadDrill } from '../application/usecases/DeleteTriadDrill.js'
+import { ListTriadDrills } from '../application/usecases/ListTriadDrills.js'
+import { GetTriadDrill } from '../application/usecases/GetTriadDrill.js'
 
 let prisma: PrismaClient | null = null
 try {
@@ -75,6 +82,7 @@ describe('Library drill routes (integration)', () => {
 
   async function clean() {
     await p.degreesDrill.deleteMany()
+    await p.triadDrill.deleteMany()
     await p.scale.deleteMany()
     await p.scaleType.deleteMany()
     await p.fretboardDrill.deleteMany()
@@ -89,6 +97,7 @@ describe('Library drill routes (integration)', () => {
     const degreesRepo = new DatabaseDegreesDrillAdapter(p)
     const spiderwalkRepo = new DatabaseSpiderwalkDrillAdapter(p)
     const triadShapeDrillRepo = new DatabaseTriadShapeDrillAdapter(p)
+    const triadDrillRepo = new DatabaseTriadDrillAdapter(p)
     const app = await createApp()
     registerFretboardDrillRoutes(app, {
       create: new CreateFretboardDrill(fretboardRepo),
@@ -124,6 +133,13 @@ describe('Library drill routes (integration)', () => {
       delete: new DeleteTriadShapeDrill(triadShapeDrillRepo),
       getAll: new GetTriadShapeDrills(triadShapeDrillRepo),
       getOne: new GetTriadShapeDrill(triadShapeDrillRepo),
+    })
+    registerTriadDrillRoutes(app, {
+      create: new CreateTriadDrill(triadDrillRepo),
+      update: new UpdateTriadDrill(triadDrillRepo),
+      delete: new DeleteTriadDrill(triadDrillRepo),
+      getAll: new ListTriadDrills(triadDrillRepo),
+      getOne: new GetTriadDrill(triadDrillRepo),
     })
     return app
   }
@@ -474,6 +490,115 @@ describe('Library drill routes (integration)', () => {
     const deleted = await app.inject({
       method: 'DELETE',
       url: `/library/triad-shape-drills/${create.json().id}`,
+    })
+    expect(deleted.statusCode).toBe(200)
+    expect(deleted.json()).toEqual({ affectedExercises: 0 })
+  })
+
+  it('covers triad drill CRUD and validation', async () => {
+    const app = await buildApp()
+    const scale = await createScale()
+
+    const create = await app.inject({
+      method: 'POST',
+      url: '/library/triad-drills',
+      payload: {
+        name: 'G major triads',
+        scaleId: scale.id,
+        selectedDegrees: [0, 3, 4],
+        stringSets: ['4-3-2'],
+        inversionMode: 'fixed',
+        inversion: 'root',
+        fretFrom: 0,
+        fretTo: 12,
+        advanceMode: 'bpm',
+        beatsPerChord: 4,
+      },
+    })
+    expect(create.statusCode).toBe(201)
+    expect(create.json()).toMatchObject({ name: 'G major triads', scaleId: scale.id })
+
+    const all = await app.inject({ method: 'GET', url: '/library/triad-drills?q=g%20major' })
+    expect(all.statusCode).toBe(200)
+    expect(all.json()).toHaveLength(1)
+
+    const one = await app.inject({
+      method: 'GET',
+      url: `/library/triad-drills/${create.json().id}`,
+    })
+    expect(one.statusCode).toBe(200)
+
+    const update = await app.inject({
+      method: 'PUT',
+      url: `/library/triad-drills/${create.json().id}`,
+      payload: { name: 'All inversions', inversionMode: 'all_three', inversion: null },
+    })
+    expect(update.statusCode).toBe(200)
+    expect(update.json()).toMatchObject({ name: 'All inversions', inversionMode: 'all_three' })
+
+    const invalidFixedNoInversion = await app.inject({
+      method: 'POST',
+      url: '/library/triad-drills',
+      payload: {
+        name: 'Bad',
+        scaleId: scale.id,
+        selectedDegrees: [0],
+        stringSets: ['4-3-2'],
+        inversionMode: 'fixed',
+        inversion: null,
+        fretFrom: 0,
+        fretTo: 12,
+        advanceMode: 'bpm',
+        beatsPerChord: 4,
+      },
+    })
+    expect(invalidFixedNoInversion.statusCode).toBe(422)
+
+    const invalidClosestMode = await app.inject({
+      method: 'POST',
+      url: '/library/triad-drills',
+      payload: {
+        name: 'Bad closest',
+        scaleId: scale.id,
+        selectedDegrees: [0],
+        stringSets: ['4-3-2'],
+        inversionMode: 'closest',
+        inversion: null,
+        fretFrom: 0,
+        fretTo: 12,
+        advanceMode: 'bpm',
+        beatsPerChord: 4,
+      },
+    })
+    expect(invalidClosestMode.statusCode).toBe(422)
+
+    const invalidOther = await app.inject({
+      method: 'POST',
+      url: '/library/triad-drills',
+      payload: {
+        name: '',
+        scaleId: '',
+        selectedDegrees: [],
+        stringSets: [],
+        inversionMode: 'fixed',
+        inversion: 'root',
+        fretFrom: 5,
+        fretTo: 1,
+        advanceMode: 'bad',
+        beatsPerChord: 0,
+      },
+    })
+    expect(invalidOther.statusCode).toBe(422)
+
+    const notFound = await app.inject({
+      method: 'GET',
+      url: '/library/triad-drills/00000000-0000-0000-0000-000000000000',
+    })
+    expect(notFound.statusCode).toBe(404)
+
+    const deleted = await app.inject({
+      method: 'DELETE',
+      url: `/library/triad-drills/${create.json().id}`,
     })
     expect(deleted.statusCode).toBe(200)
     expect(deleted.json()).toEqual({ affectedExercises: 0 })

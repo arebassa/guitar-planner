@@ -18,6 +18,7 @@ import { SpiderwalkExerciseFormComponent } from './forms/spiderwalk-exercise-for
 import { LooperExerciseFormComponent } from './forms/looper-exercise-form.component'
 import { CagedExerciseFormComponent } from './forms/caged-exercise-form.component'
 import { TriadShapesExerciseFormComponent } from './forms/triad-shapes-exercise-form.component'
+import { TriadChangesExerciseFormComponent } from './forms/triad-changes-exercise-form.component'
 import type { Exercise } from '../../domain/exercise'
 
 const KNOWN_TYPES = new Set([
@@ -36,6 +37,7 @@ const KNOWN_TYPES = new Set([
   'looper',
   'caged',
   'triad_shapes',
+  'triad_changes',
 ])
 
 @Component({
@@ -59,6 +61,7 @@ const KNOWN_TYPES = new Set([
     LooperExerciseFormComponent,
     CagedExerciseFormComponent,
     TriadShapesExerciseFormComponent,
+    TriadChangesExerciseFormComponent,
   ],
   template: `
     @if (loading()) {
@@ -119,6 +122,9 @@ const KNOWN_TYPES = new Set([
         }
         @case ('triad_shapes') {
           <app-triad-shapes-exercise-form [exerciseInput]="exercise()" />
+        }
+        @case ('triad_changes') {
+          <app-triad-changes-exercise-form [exerciseInput]="exercise()" />
         }
       }
     }

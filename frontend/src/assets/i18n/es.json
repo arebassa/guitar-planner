@@ -30,6 +30,7 @@
     "spiderwalk_drills": "Spiderwalk drills",
     "triad_shapes": "Formas de tríada",
     "triad_shape_drills": "Ejercicios de fluidez de tríadas",
+    "triad_drills": "Progresiones diatónicas de tríadas",
     "scale_types": "Tipos de escala",
     "scales": "Escalas",
     "books": "Libros",
@@ -306,6 +307,7 @@
     "type_looper": "Looper",
     "type_caged": "CAGED",
     "type_triad_shapes": "Tríadas por el mástil",
+    "type_triad_changes": "Progresión de tríadas",
     "type_not_supported": "Tipo de ejercicio no soportado",
     "form_coming_soon": "Formulario en construcción",
     "not_found": "Ejercicio no encontrado",
@@ -324,6 +326,7 @@
     "type_desc_looper": "Practica en bucle fragmentos de un audio o vídeo externo",
     "type_desc_caged": "Practica las 5 formas móviles del sistema CAGED sobre un acorde",
     "type_desc_triad_shapes": "Fluidez de tríadas por todo el mástil, sin contexto de tonalidad",
+    "type_desc_triad_changes": "Progresión diatónica de tríadas en una tonalidad, con digitación real",
     "sight_reading": {
       "new_title": "Nuevo ejercicio — Lectura a primera vista",
       "section": {
@@ -612,6 +615,21 @@
       "inversions": "Inversiones",
       "timer_mode": "Temporizador",
       "drill_required": "Selecciona un ejercicio de fluidez de tríadas"
+    },
+    "triad_changes": {
+      "new_title": "Nuevo ejercicio — Progresión de tríadas",
+      "section_config": "Configuración del ejercicio",
+      "drill_label": "Progresión de tríadas",
+      "drill_placeholder": "Selecciona una progresión de tríadas",
+      "new_drill": "Nueva progresión de tríadas",
+      "edit_drill": "Editar progresión",
+      "scale": "Escala",
+      "degrees": "Grados",
+      "string_sets": "Juegos de cuerdas",
+      "inversion_mode": "Estrategia de inversión",
+      "advance_mode": "Modo de avance",
+      "beats_per_chord_label": "tiempos/acorde",
+      "drill_required": "Selecciona una progresión de tríadas"
     },
     "scales": {
       "new_title": "Nuevo ejercicio — Escalas",
@@ -1552,6 +1570,57 @@
         "metronome_bpm": "BPM"
       }
     },
+    "triad_drill": {
+      "title": "Progresiones diatónicas de tríadas",
+      "subtitle": "Configuraciones para practicar tríadas diatónicas con digitación real",
+      "new": "Nueva progresión de tríadas",
+      "new_title": "Nueva progresión de tríadas",
+      "edit_title": "Editar progresión de tríadas",
+      "view_title": "Ver progresión de tríadas",
+      "search_placeholder": "Buscar progresión...",
+      "empty": "No hay progresiones de tríadas. Crea la primera.",
+      "empty_filtered": "No hay progresiones que coincidan con los filtros.",
+      "load_error": "Error al cargar la progresión",
+      "save_error": "Error al guardar la progresión",
+      "delete_confirm": "¿Eliminar la progresión «{{name}}»?",
+      "delete_error": "Error al eliminar la progresión",
+      "degrees_count_label": "grados",
+      "filter": {
+        "clear": "Limpiar filtros",
+        "advance_mode": "Modo de avance"
+      },
+      "advance": {
+        "bpm": "BPM",
+        "manual": "Manual"
+      },
+      "inversion_mode": {
+        "fixed": "Inversión fija",
+        "all_three": "Las 3 inversiones"
+      },
+      "field": {
+        "name": "Nombre",
+        "name_placeholder": "Ej: Tríadas diatónicas de Sol mayor",
+        "scale": "Escala",
+        "scale_placeholder": "Selecciona una escala",
+        "no_scales": "No hay escalas en la biblioteca. Crea una desde /library/scales.",
+        "degrees": "Grados a practicar",
+        "degrees_hint": "Selecciona primero una escala para ver los grados disponibles.",
+        "select_all": "Todos",
+        "select_primary": "I IV V",
+        "string_sets": "Juegos de cuerdas",
+        "fret_from": "Traste inicial",
+        "fret_to": "Traste final",
+        "inversion_mode": "Estrategia de inversión",
+        "inversion_mode_fixed": "Inversión fija",
+        "inversion_mode_all_three": "Las 3 inversiones",
+        "inversion": "Inversión",
+        "advance_mode": "Modo de avance",
+        "advance_bpm": "BPM",
+        "advance_manual": "Manual",
+        "beats_per_chord": "Tiempos por acorde",
+        "beats_hint": "Usa el BPM del ejercicio. A 60 BPM con 4 tiempos, cada acorde dura 4 s."
+      }
+    },
     "sweep_drill": {
       "title": "Sweep Drills",
       "subtitle": "Configuraciones para practicar la localización de notas en todas las cuerdas",
@@ -1896,6 +1965,14 @@
       "drill_load_error": "Error al cargar el ejercicio de fluidez de tríadas"
     }
   },
+  "triad_changes": {
+    "execution": {
+      "draw_counter": "Tríada {{current}}",
+      "next": "Siguiente",
+      "bpm_reference": "Objetivo BPM:",
+      "drill_load_error": "Error al cargar la progresión de tríadas"
+    }
+  },
   "exercise_picker": {
     "title": "Seleccionar ejercicio",
     "search_placeholder": "Buscar por nombre...",
@@ -1938,6 +2015,14 @@
       "sequence_length": "La longitud mínima es 2 acordes",
       "beats_per_chord": "El mínimo de tiempos por acorde es 1",
       "drill_required": "Selecciona un degrees drill"
+    },
+    "triad_drill": {
+      "name_required": "El nombre es obligatorio",
+      "scale_required": "Selecciona una escala",
+      "degrees_required": "Selecciona al menos un grado",
+      "string_sets_required": "Selecciona al menos un juego de cuerdas",
+      "fret_range": "El traste final debe ser mayor que el inicial",
+      "beats_per_chord": "El mínimo de tiempos por acorde es 1"
     },
     "spiderwalk_drill": {
       "name_required": "El nombre es obligatorio",

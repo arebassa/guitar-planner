@@ -1,0 +1,313 @@
+import { vi, type Mock } from 'vitest'
+import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { TranslateService, provideTranslateService } from '@ngx-translate/core'
+import { TriadChangesExecutionComponent } from './triad-changes-execution.component'
+import { TriadDrillService } from '../../application/triad-drill.service'
+import { TriadShapeService } from '../../application/triad-shape.service'
+import { ScaleService } from '../../application/scale.service'
+import type { TriadDrill } from '../../domain/triad-drill'
+import type { TriadShape } from '../../domain/triad-shape'
+import type { Scale } from '../../domain/scale'
+
+// C major scale: degree 0 = I (major, root C), matches TriadShape's own
+// supported qualities by construction (deriveScaleDegrees always returns one
+// of the 4 — see triad-changes-execution.component.ts's SUPPORTED_QUALITIES
+// comment).
+const SCALE: Scale = {
+  id: 'scale-1',
+  root: 'C',
+  scaleTypeId: 'st-1',
+  scaleType: {
+    id: 'st-1',
+    name: 'Major',
+    intervals: [0, 2, 4, 5, 7, 9, 11],
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+  },
+  name: 'C Major',
+  fingerings: [],
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+}
+
+function mkShape(inversion: 'root' | 'first' | 'second', notes: TriadShape['notes']): TriadShape {
+  return {
+    id: `shape-major-432-${inversion}`,
+    quality: 'major',
+    stringSet: '4-3-2',
+    inversion,
+    notes,
+    source: 'seed',
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+  }
+}
+
+// major/4-3-2/root canonical notes (computeCanonicalTriadShapeNotes on the backend).
+const SHAPE_ROOT = mkShape('root', [
+  { string: 4, fretOffset: 2 },
+  { string: 3, fretOffset: 1 },
+  { string: 2, fretOffset: 0 },
+])
+// Small, plausible offsets — resolves within a wide fret window.
+const SHAPE_FIRST = mkShape('first', [
+  { string: 4, fretOffset: 0 },
+  { string: 3, fretOffset: 2 },
+  { string: 2, fretOffset: 3 },
+])
+// One note (string 2) has a huge offset relative to the others — pushes that
+// note's resolved fret far out of any reasonable window, without affecting
+// the other two notes' own resolved frets (only the *difference* matters).
+const SHAPE_SECOND_OUT_OF_RANGE = mkShape('second', [
+  { string: 4, fretOffset: 0 },
+  { string: 3, fretOffset: 0 },
+  { string: 2, fretOffset: 20 },
+])
+
+const DRILL_FIXED: TriadDrill = {
+  id: 'drill-1',
+  name: 'Test drill',
+  scaleId: 'scale-1',
+  selectedDegrees: [0],
+  stringSets: ['4-3-2'],
+  inversionMode: 'fixed',
+  inversion: 'root',
+  fretFrom: 0,
+  fretTo: 22,
+  advanceMode: 'manual',
+  beatsPerChord: 4,
+  source: 'user',
+  createdAt: '2026-01-01T00:00:00Z',
+}
+
+const I18N: Record<string, string> = {
+  'library.triad_shape.quality.major': 'Mayor',
+  'library.triad_shape.string_set.4-3-2': 'Cuerdas 4-3-2',
+  'library.triad_shape.inversion.root': 'Raíz',
+  'library.triad_shape.inversion.first': '1ª inversión',
+  'library.triad_shape.inversion.second': '2ª inversión',
+}
+
+// fixture.whenStable() alone isn't reliable here: ngOnInit chains two
+// sequential awaits (drill fetch, then Promise.all([scale, shapes])), and
+// the zone-testing harness's stability tracking doesn't always wait past the
+// first hop. Flushing several extra microtask ticks makes this deterministic.
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i++) {
+    await Promise.resolve()
+  }
+}
+
+describe('TriadChangesExecutionComponent', () => {
+  let fixture: ComponentFixture<TriadChangesExecutionComponent>
+  let drillSvc: { getById: Mock<() => Promise<TriadDrill>> }
+  let scaleSvc: { getById: Mock<() => Promise<Scale>> }
+  let shapeSvc: { getAll: Mock<() => Promise<TriadShape[]>> }
+
+  function create(
+    drill: TriadDrill = DRILL_FIXED,
+    shapes: TriadShape[] = [SHAPE_ROOT, SHAPE_FIRST, SHAPE_SECOND_OUT_OF_RANGE],
+  ) {
+    drillSvc = { getById: vi.fn<() => Promise<TriadDrill>>().mockResolvedValue(drill) }
+    scaleSvc = { getById: vi.fn<() => Promise<Scale>>().mockResolvedValue(SCALE) }
+    shapeSvc = { getAll: vi.fn<() => Promise<TriadShape[]>>().mockResolvedValue(shapes) }
+    TestBed.configureTestingModule({
+      imports: [TriadChangesExecutionComponent],
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        { provide: TriadDrillService, useValue: drillSvc },
+        { provide: ScaleService, useValue: scaleSvc },
+        { provide: TriadShapeService, useValue: shapeSvc },
+      ],
+    })
+    fixture = TestBed.createComponent(TriadChangesExecutionComponent)
+    vi.spyOn(TestBed.inject(TranslateService), 'instant').mockImplementation(
+      (k: string) => I18N[k] ?? k,
+    )
+    fixture.componentRef.setInput('payload', { version: 1, triadDrillId: drill.id })
+    fixture.detectChanges()
+    return fixture
+  }
+
+  afterEach(() => fixture.componentInstance.ngOnDestroy())
+
+  it('self-loads its TriadDrill, Scale, and TriadShapes from payload.triadDrillId', async () => {
+    create()
+    await settle()
+    fixture.detectChanges()
+
+    expect(drillSvc.getById).toHaveBeenCalledWith('drill-1')
+    expect(scaleSvc.getById).toHaveBeenCalledWith('scale-1')
+    expect(shapeSvc.getAll).toHaveBeenCalled()
+    expect(fixture.componentInstance.drillError()).toBe(false)
+  })
+
+  it('sets drillError when the payload has no triadDrillId', async () => {
+    drillSvc = { getById: vi.fn<() => Promise<TriadDrill>>() }
+    scaleSvc = { getById: vi.fn<() => Promise<Scale>>() }
+    shapeSvc = { getAll: vi.fn<() => Promise<TriadShape[]>>() }
+    TestBed.configureTestingModule({
+      imports: [TriadChangesExecutionComponent],
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        { provide: TriadDrillService, useValue: drillSvc },
+        { provide: ScaleService, useValue: scaleSvc },
+        { provide: TriadShapeService, useValue: shapeSvc },
+      ],
+    })
+    fixture = TestBed.createComponent(TriadChangesExecutionComponent)
+    fixture.componentRef.setInput('payload', { version: 1 })
+    fixture.detectChanges()
+    await settle()
+    fixture.detectChanges()
+
+    expect(drillSvc.getById).not.toHaveBeenCalled()
+    expect(fixture.componentInstance.drillError()).toBe(true)
+  })
+
+  describe('queue generation — fixed mode', () => {
+    it('produces exactly one entry per unit, using the drill’s own fixed inversion', async () => {
+      create(DRILL_FIXED, [SHAPE_ROOT])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const queue = fixture.componentInstance.queue()
+
+      expect(queue.length).toBeGreaterThan(0)
+      for (const entry of queue) {
+        expect(entry).toMatchObject({
+          degreeIndex: 0,
+          root: 'C',
+          quality: 'major',
+          stringSet: '4-3-2',
+          inversion: 'root',
+        })
+      }
+    })
+  })
+
+  describe('queue generation — all_three mode', () => {
+    it('expands each unit into 3 entries, in root → first → second order, when all are in range', async () => {
+      const drill: TriadDrill = {
+        ...DRILL_FIXED,
+        inversionMode: 'all_three',
+        inversion: null,
+        fretTo: 22,
+      }
+      create(drill, [SHAPE_ROOT, SHAPE_FIRST])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const queue = fixture.componentInstance.queue()
+
+      // Grouped in consecutive triples per unit (batch size is a multiple of
+      // group size only incidentally — check the invariant on the first group).
+      expect(queue[0]).toMatchObject({ inversion: 'root' })
+      expect(queue[1]).toMatchObject({ inversion: 'first' })
+      expect(queue.every((e) => e.degreeIndex === 0 && e.stringSet === '4-3-2')).toBe(true)
+    })
+
+    it('drops an individual inversion whose resolved position falls outside fretFrom–fretTo, keeping the others in order', async () => {
+      // For root='C': SHAPE_ROOT resolves to frets [10,9,8], SHAPE_FIRST to
+      // [2,4,5] — both fit within [0,10]. SHAPE_SECOND_OUT_OF_RANGE's
+      // engineered huge offset resolves string 2 to fret 25, well outside it.
+      const drill: TriadDrill = {
+        ...DRILL_FIXED,
+        inversionMode: 'all_three',
+        inversion: null,
+        fretFrom: 0,
+        fretTo: 10,
+      }
+      create(drill, [SHAPE_ROOT, SHAPE_FIRST, SHAPE_SECOND_OUT_OF_RANGE])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const queue = fixture.componentInstance.queue()
+
+      expect(queue.length).toBeGreaterThan(0)
+      expect(queue.every((e) => e.inversion !== 'second')).toBe(true)
+      expect(queue.some((e) => e.inversion === 'root')).toBe(true)
+      expect(queue.some((e) => e.inversion === 'first')).toBe(true)
+    })
+
+    it('never hangs and always returns at least one entry, even when nothing satisfies the fret window', async () => {
+      const impossible: TriadDrill = {
+        ...DRILL_FIXED,
+        inversionMode: 'all_three',
+        inversion: null,
+        fretFrom: 0,
+        fretTo: 0,
+      }
+      create(impossible, [SHAPE_ROOT, SHAPE_FIRST, SHAPE_SECOND_OUT_OF_RANGE])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+    })
+  })
+
+  describe('romanFor / currentLabel / currentSubtitle', () => {
+    it('formats the Roman numeral, root + translated quality, and translated stringSet · inversion', async () => {
+      create()
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+
+      expect(fixture.componentInstance.romanFor(0)).toBe('I')
+      expect(fixture.componentInstance.currentLabel()).toBe('C Mayor')
+      expect(fixture.componentInstance.currentSubtitle()).toBe('Cuerdas 4-3-2 · Raíz')
+    })
+  })
+
+  describe('advance / finish', () => {
+    it('advance() moves to the next draw and extends the queue near the end', async () => {
+      create()
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const initialLength = fixture.componentInstance.queue().length
+      fixture.componentInstance.queueIndex.set(initialLength - 2)
+
+      fixture.componentInstance.advance()
+
+      expect(fixture.componentInstance.queueIndex()).toBe(initialLength - 1)
+      expect(fixture.componentInstance.queue().length).toBeGreaterThan(initialLength)
+    })
+
+    it('emits completed(null) when finishing', async () => {
+      create()
+      await settle()
+      fixture.detectChanges()
+
+      const emitted: (boolean | null)[] = []
+      fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
+      fixture.componentInstance.finish()
+
+      expect(emitted).toEqual([null])
+    })
+  })
+
+  describe('bpm advance mode', () => {
+    it('supports pause/resume via BeatCursorService', async () => {
+      const bpmDrill: TriadDrill = { ...DRILL_FIXED, advanceMode: 'bpm' }
+      create(bpmDrill, [SHAPE_ROOT])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      expect(fixture.componentInstance.isPaused()).toBe(false)
+
+      fixture.componentInstance.pause()
+      expect(fixture.componentInstance.isPaused()).toBe(true)
+
+      fixture.componentInstance.resume()
+      expect(fixture.componentInstance.isPaused()).toBe(false)
+    })
+  })
+})

@@ -100,6 +100,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_triad_shapes',
     descKey: 'exercise.type_desc_triad_shapes',
   },
+  {
+    type: 'triad_changes',
+    icon: 'pi pi-sitemap',
+    labelKey: 'exercise.type_triad_changes',
+    descKey: 'exercise.type_desc_triad_changes',
+  },
 ]
 
 @Component({
