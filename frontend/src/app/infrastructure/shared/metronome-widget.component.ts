@@ -105,6 +105,14 @@ const PULSE_DURATION_MS = 100
         opacity: 0.5;
       }
 
+      .metronome-widget__bpm-label {
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--text-color-secondary);
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+
       .metronome-widget__footer {
         display: flex;
         align-items: center;
@@ -187,9 +195,15 @@ const PULSE_DURATION_MS = 100
           [class.metronome-widget__ring--idle]="!started"
           [class.metronome-widget__ring--paused]="paused"
         >
-          <span class="metronome-widget__bpm">{{ currentBpm() }}</span>
+          <span class="metronome-widget__pulse">{{ pulseLabel() }}</span>
         </div>
       </div>
+
+      @if (!compact) {
+        <span class="metronome-widget__bpm-label">
+          {{ 'execution.exercise.bpm' | translate: { value: currentBpm() } }}
+        </span>
+      }
 
       @if (!compact) {
         <div class="metronome-widget__footer">
@@ -252,8 +266,18 @@ export class MetronomeWidgetComponent implements OnInit, OnChanges, OnDestroy {
   readonly pulsing = signal(false)
   /** Starts at 0 — immediately overwritten by `ngOnChanges`'s first `bpm`
    *  change, which fires before `ngOnInit` (standard Angular lifecycle
-   *  order), so the badge never actually renders this placeholder. */
+   *  order), so the BPM line never actually renders this placeholder. */
   readonly currentBpm = signal(0)
+  /** 0-based index into `preset.beats[]` (ADR-0069). Starts at 0 (first
+   *  pulse) — overwritten by each `beat$` emission's own `beatIndex`, and
+   *  reset to 0 whenever `ngOnChanges` sees the `preset` Input change. */
+  readonly beatIndex = signal(0)
+  /** `preset.beats.length` (ADR-0069). Starts at the placeholder `4` for the
+   *  same reason `currentBpm` starts at `0` — immediately overwritten by
+   *  `ngOnChanges`'s first `preset` change, which fires before `ngOnInit`. */
+  readonly beatsPerBar = signal(4)
+  /** The ring's actual displayed text, e.g. `"2/4"` (ADR-0069). */
+  readonly pulseLabel = computed(() => `${this.beatIndex() + 1}/${this.beatsPerBar()}`)
   private pulseTimeoutId: ReturnType<typeof setTimeout> | null = null
 
   readonly volumeIcon = computed(() => {
@@ -265,6 +289,7 @@ export class MetronomeWidgetComponent implements OnInit, OnChanges, OnDestroy {
     this.engine.beat$.pipe(takeUntilDestroyed()).subscribe((event) => {
       this.pulsing.set(true)
       this.currentBpm.set(event.bpm)
+      this.beatIndex.set(event.beatIndex)
       if (this.pulseTimeoutId) clearTimeout(this.pulseTimeoutId)
       this.pulseTimeoutId = setTimeout(() => this.pulsing.set(false), PULSE_DURATION_MS)
     })
@@ -301,6 +326,18 @@ export class MetronomeWidgetComponent implements OnInit, OnChanges, OnDestroy {
     // exercise's last-clicked (possibly Ramp-elevated) bpm.
     if (changes['bpm']) {
       this.currentBpm.set(changes['bpm'].currentValue)
+    }
+    // Same "must also run on the very first assignment" reasoning as `bpm`
+    // above (ADR-0069) — the shell reuses this instance across every
+    // PlannedExercise in a Practice, so a new `preset` (and therefore a new
+    // pulse count) is a legitimate mid-lifetime change, not just an init
+    // concern. Without this, moving to a Planned Exercise with a different
+    // time signature would show a stale `total` and a numerator that didn't
+    // start at 1 until that preset's own first click.
+    if (changes['preset']) {
+      const newPreset = changes['preset'].currentValue as MetronomePreset
+      this.beatsPerBar.set(newPreset.beats.length)
+      this.beatIndex.set(0)
     }
     if (changes['started'] && !changes['started'].firstChange) {
       if (changes['started'].currentValue === true) {

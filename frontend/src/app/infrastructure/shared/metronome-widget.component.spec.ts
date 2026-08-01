@@ -26,6 +26,25 @@ const PRESET: MetronomePreset = {
   updatedAt: '2024-01-01T00:00:00Z',
 }
 
+const FOUR_BEAT_PRESET: MetronomePreset = {
+  ...PRESET,
+  beats: [
+    { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+    { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+    { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+    { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+  ],
+}
+
+const THREE_BEAT_PRESET: MetronomePreset = {
+  ...PRESET,
+  beats: [
+    { subdivisionCount: 1, cells: [{ sound: 'click', accent: true }] },
+    { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+    { subdivisionCount: 1, cells: [{ sound: 'click', accent: false }] },
+  ],
+}
+
 const SETTINGS: UserSettings = {
   id: 'settings-1',
   level: 'beginner',
@@ -208,7 +227,7 @@ describe('MetronomeWidgetComponent', () => {
       const comp = setup()
       expect(comp.pulsing()).toBe(false)
 
-      mockEngine.beat$.next({ accent: true, bpm: 100 })
+      mockEngine.beat$.next({ accent: true, bpm: 100, beatIndex: 0 })
       expect(comp.pulsing()).toBe(true)
 
       vi.advanceTimersByTime(99)
@@ -220,9 +239,9 @@ describe('MetronomeWidgetComponent', () => {
 
     it('a new beat before the previous pulse finished resets the 100ms window', () => {
       const comp = setup()
-      mockEngine.beat$.next({ accent: false, bpm: 100 })
+      mockEngine.beat$.next({ accent: false, bpm: 100, beatIndex: 0 })
       vi.advanceTimersByTime(60)
-      mockEngine.beat$.next({ accent: false, bpm: 100 })
+      mockEngine.beat$.next({ accent: false, bpm: 100, beatIndex: 1 })
       vi.advanceTimersByTime(60)
       // 120ms since the first beat, but only 60ms since the second — still pulsing
       expect(comp.pulsing()).toBe(true)
@@ -251,18 +270,18 @@ describe('MetronomeWidgetComponent', () => {
       const comp = setup()
       comp.ngOnChanges({ bpm: makeSimpleChange(undefined, 100, true) } as unknown as SimpleChanges)
 
-      mockEngine.beat$.next({ accent: true, bpm: 100 })
+      mockEngine.beat$.next({ accent: true, bpm: 100, beatIndex: 0 })
       expect(comp.currentBpm()).toBe(100)
 
       // A Ramp has climbed past the base bpm by the time of a later click.
-      mockEngine.beat$.next({ accent: false, bpm: 140 })
+      mockEngine.beat$.next({ accent: false, bpm: 140, beatIndex: 1 })
       expect(comp.currentBpm()).toBe(140)
     })
 
     it('a later bpm Input change resets currentBpm, even after a Ramp had raised it — the widget is reused across PlannedExercises', () => {
       const comp = setup()
       comp.ngOnChanges({ bpm: makeSimpleChange(undefined, 100, true) } as unknown as SimpleChanges)
-      mockEngine.beat$.next({ accent: true, bpm: 140 }) // Ramp elevated it for the previous exercise
+      mockEngine.beat$.next({ accent: true, bpm: 140, beatIndex: 0 }) // Ramp elevated it for the previous exercise
       expect(comp.currentBpm()).toBe(140)
 
       // Shell moves to the next PlannedExercise — same component instance, new bpm Input.
@@ -270,6 +289,68 @@ describe('MetronomeWidgetComponent', () => {
         bpm: makeSimpleChange(100, 80, false),
       } as unknown as SimpleChanges)
       expect(comp.currentBpm()).toBe(80)
+    })
+  })
+
+  describe('pulseLabel / beatIndex / beatsPerBar (ADR-0069)', () => {
+    it('defaults to "1/4" before any preset Input change has been processed by ngOnChanges', () => {
+      const comp = setup()
+      expect(comp.beatIndex()).toBe(0)
+      expect(comp.beatsPerBar()).toBe(4)
+      expect(comp.pulseLabel()).toBe('1/4')
+    })
+
+    it('ngOnChanges sets beatsPerBar from preset.beats.length, even on the very first change', () => {
+      const comp = setup()
+      comp.ngOnChanges({
+        preset: makeSimpleChange(undefined, THREE_BEAT_PRESET, true),
+      } as unknown as SimpleChanges)
+
+      expect(comp.beatsPerBar()).toBe(3)
+      expect(comp.pulseLabel()).toBe('1/3')
+    })
+
+    it('a beat$ emission updates beatIndex, advancing pulseLabel', () => {
+      const comp = setup()
+      comp.ngOnChanges({
+        preset: makeSimpleChange(undefined, FOUR_BEAT_PRESET, true),
+      } as unknown as SimpleChanges)
+
+      mockEngine.beat$.next({ accent: true, bpm: 100, beatIndex: 1 })
+      expect(comp.pulseLabel()).toBe('2/4')
+
+      mockEngine.beat$.next({ accent: false, bpm: 100, beatIndex: 2 })
+      expect(comp.pulseLabel()).toBe('3/4')
+    })
+
+    it('subdivision clicks within the same pulse report the same beatIndex, so pulseLabel stays flat', () => {
+      const comp = setup()
+      comp.ngOnChanges({
+        preset: makeSimpleChange(undefined, FOUR_BEAT_PRESET, true),
+      } as unknown as SimpleChanges)
+
+      mockEngine.beat$.next({ accent: true, bpm: 100, beatIndex: 1 })
+      expect(comp.pulseLabel()).toBe('2/4')
+
+      // Second subdivision click of the same pulse — beatIndex unchanged.
+      mockEngine.beat$.next({ accent: false, bpm: 100, beatIndex: 1 })
+      expect(comp.pulseLabel()).toBe('2/4')
+    })
+
+    it('a later preset Input change resets beatIndex to 0 and beatsPerBar to the new preset — the widget is reused across PlannedExercises', () => {
+      const comp = setup()
+      comp.ngOnChanges({
+        preset: makeSimpleChange(undefined, FOUR_BEAT_PRESET, true),
+      } as unknown as SimpleChanges)
+      mockEngine.beat$.next({ accent: false, bpm: 100, beatIndex: 2 })
+      expect(comp.pulseLabel()).toBe('3/4')
+
+      // Shell moves to the next PlannedExercise — same component instance,
+      // new preset Input with a different time signature (3/4).
+      comp.ngOnChanges({
+        preset: makeSimpleChange(FOUR_BEAT_PRESET, THREE_BEAT_PRESET, false),
+      } as unknown as SimpleChanges)
+      expect(comp.pulseLabel()).toBe('1/3')
     })
   })
 

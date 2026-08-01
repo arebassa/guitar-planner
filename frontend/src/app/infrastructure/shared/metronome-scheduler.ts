@@ -13,17 +13,20 @@ export interface FlatCell {
   readonly cell: MetronomeCell
   /** The pulse's subdivisionCount — every cell within the same pulse shares it. */
   readonly subdivisionCount: number
+  /** 0-based index into `beats[]` of the pulse this cell belongs to — every
+   *  cell within the same pulse (subdivisions included) shares it (ADR-0069). */
+  readonly beatIndex: number
 }
 
 /** Flattens `beats[]` (one entry per pulse) into a linear per-cell sequence,
  *  in bar-playback order. */
 export function flattenBeats(beats: MetronomeBeat[]): FlatCell[] {
   const flat: FlatCell[] = []
-  for (const beat of beats) {
+  beats.forEach((beat, beatIndex) => {
     for (const cell of beat.cells) {
-      flat.push({ cell, subdivisionCount: beat.subdivisionCount })
+      flat.push({ cell, subdivisionCount: beat.subdivisionCount, beatIndex })
     }
-  }
+  })
   return flat
 }
 
@@ -79,6 +82,9 @@ export interface ScheduledClick {
    *  show a live "what's actually playing" readout (ADR-0066) without a
    *  second, redundant BPM computation on their own clock. */
   readonly bpm: number
+  /** 0-based index into `preset.beats[]` of the pulse this click belongs to
+   *  (ADR-0069) — see `FlatCell.beatIndex`. */
+  readonly beatIndex: number
 }
 
 /**
@@ -138,7 +144,7 @@ export class MetronomeScheduler {
 
       const elapsedSeconds = this.nextClickTime - this.startTime - this.pausedElapsedSeconds
       const bpm = computeEffectiveBpm(this.preset, this.baseBpm, this.barsElapsed, elapsedSeconds)
-      due.push({ cell: flat.cell, time: this.nextClickTime, bpm })
+      due.push({ cell: flat.cell, time: this.nextClickTime, bpm, beatIndex: flat.beatIndex })
       this.nextClickTime += cellDurationSeconds(bpm, flat.subdivisionCount)
 
       this.cellCursor++
