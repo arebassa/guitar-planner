@@ -94,6 +94,12 @@ const EXERCISE_TYPES: ExerciseTypeOption[] = [
     labelKey: 'exercise.type_caged',
     descKey: 'exercise.type_desc_caged',
   },
+  {
+    type: 'triad_shapes',
+    icon: 'pi pi-compass',
+    labelKey: 'exercise.type_triad_shapes',
+    descKey: 'exercise.type_desc_triad_shapes',
+  },
 ]
 
 @Component({

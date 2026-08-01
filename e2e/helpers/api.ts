@@ -548,6 +548,55 @@ export async function teardownFretboardNotesPractice(f: FretboardDrillFixture): 
   await api(`/library/fretboard-drills/${f.fretboardDrillId}`, { method: 'DELETE' })
 }
 
+export interface TriadShapeDrillFixture extends PracticeFixture {
+  triadShapeDrillId: string
+}
+
+/** Composite setup for a `triad_shapes`-type exercise (issue #508, ADR-0070)
+ *  using a real TriadShapeDrill constrained to a single eligible combination
+ *  (roots/qualities/stringSets/inversions each a 1-element array) — makes
+ *  the pool draw deterministic (always "C Mayor · Cuerdas 4-3-2 · Raíz") so
+ *  the E2E test can assert on exact rendered content instead of "some
+ *  triad renders". */
+export async function createTriadShapesPractice(
+  namePrefix: string,
+): Promise<TriadShapeDrillFixture> {
+  const drill = await api<{ id: string }>('/library/triad-shape-drills', {
+    method: 'POST',
+    body: {
+      name: `${namePrefix} drill`,
+      roots: ['C'],
+      qualities: ['major'],
+      stringSets: ['4-3-2'],
+      inversions: ['root'],
+      fretFrom: 0,
+      fretTo: 22,
+      timer: { mode: 'free' },
+    },
+  })
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'triad_shapes',
+    categoryIds: [category.id],
+    payload: { version: 1, triadShapeDrillId: drill.id },
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+    triadShapeDrillId: drill.id,
+  }
+}
+
+export async function teardownTriadShapesPractice(f: TriadShapeDrillFixture): Promise<void> {
+  await teardownPracticeFixture(f)
+  await api(`/library/triad-shape-drills/${f.triadShapeDrillId}`, { method: 'DELETE' })
+}
+
 /** Composite setup for a `strumming`-type exercise rendering a real rhythm
  *  grid via an embedded v1 payload (no library StrummingPattern reference
  *  needed) — used to verify Maximized Execution Mode's strumming/

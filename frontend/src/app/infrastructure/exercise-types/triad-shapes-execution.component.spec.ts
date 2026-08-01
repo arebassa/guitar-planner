@@ -1,0 +1,202 @@
+import { vi, type Mock } from 'vitest'
+import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { TranslateService, provideTranslateService } from '@ngx-translate/core'
+import { TriadShapesExecutionComponent } from './triad-shapes-execution.component'
+import { TriadShapeDrillService } from '../../application/triad-shape-drill.service'
+import { TriadShapeService } from '../../application/triad-shape.service'
+import type { TriadShapeDrill } from '../../domain/triad-shape-drill'
+import type { TriadShape } from '../../domain/triad-shape'
+
+// major / 4-3-2 / root canonical notes (computeCanonicalTriadShapeNotes on the backend).
+const SHAPE_MAJOR_432_ROOT: TriadShape = {
+  id: 'shape-major',
+  quality: 'major',
+  stringSet: '4-3-2',
+  inversion: 'root',
+  notes: [
+    { string: 4, fretOffset: 2 },
+    { string: 3, fretOffset: 1 },
+    { string: 2, fretOffset: 0 },
+  ],
+  source: 'seed',
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+}
+
+const SHAPE_MINOR_432_ROOT: TriadShape = {
+  ...SHAPE_MAJOR_432_ROOT,
+  id: 'shape-minor',
+  quality: 'minor',
+}
+
+const DRILL: TriadShapeDrill = {
+  id: 'drill-1',
+  name: 'Test drill',
+  roots: ['C', 'D'],
+  qualities: ['major', 'minor'],
+  stringSets: ['4-3-2'],
+  inversions: ['root'],
+  fretFrom: 0,
+  fretTo: 22,
+  timer: { mode: 'free' },
+  source: 'user',
+  createdAt: '2026-01-01T00:00:00Z',
+}
+
+// Only root 'G' resolves inside this narrow [0,6] window for major/4-3-2/root
+// (C resolves to frets [10,9,8], G resolves to [5,4,3]) — used to verify the
+// fret-range exclusion the pool draw must respect.
+const NARROW_DRILL: TriadShapeDrill = {
+  ...DRILL,
+  roots: ['C', 'G'],
+  qualities: ['major'],
+  fretFrom: 0,
+  fretTo: 6,
+}
+
+const I18N: Record<string, string> = {
+  'library.triad_shape.quality.major': 'Mayor',
+  'library.triad_shape.quality.minor': 'Menor',
+  'library.triad_shape.string_set.4-3-2': 'Cuerdas 4-3-2',
+  'library.triad_shape.inversion.root': 'Raíz',
+}
+
+describe('TriadShapesExecutionComponent', () => {
+  let fixture: ComponentFixture<TriadShapesExecutionComponent>
+  let drillSvc: { getById: Mock<() => Promise<TriadShapeDrill>> }
+  let shapeSvc: { getAll: Mock<() => Promise<TriadShape[]>> }
+
+  function create(
+    payload: Record<string, unknown>,
+    drill: TriadShapeDrill = DRILL,
+    shapes: TriadShape[] = [SHAPE_MAJOR_432_ROOT, SHAPE_MINOR_432_ROOT],
+  ) {
+    drillSvc = { getById: vi.fn<() => Promise<TriadShapeDrill>>().mockResolvedValue(drill) }
+    shapeSvc = { getAll: vi.fn<() => Promise<TriadShape[]>>().mockResolvedValue(shapes) }
+    TestBed.configureTestingModule({
+      imports: [TriadShapesExecutionComponent],
+      providers: [
+        provideTranslateService({ lang: 'es' }),
+        { provide: TriadShapeDrillService, useValue: drillSvc },
+        { provide: TriadShapeService, useValue: shapeSvc },
+      ],
+    })
+    fixture = TestBed.createComponent(TriadShapesExecutionComponent)
+    vi.spyOn(TestBed.inject(TranslateService), 'instant').mockImplementation(
+      (k: string) => I18N[k] ?? k,
+    )
+    fixture.componentRef.setInput('payload', payload)
+    fixture.detectChanges()
+    return fixture
+  }
+
+  afterEach(() => fixture.componentInstance.ngOnDestroy())
+
+  it('self-loads its TriadShapeDrill and TriadShapes from payload.triadShapeDrillId', async () => {
+    create({ version: 1, triadShapeDrillId: 'drill-1' })
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    expect(drillSvc.getById).toHaveBeenCalledWith('drill-1')
+    expect(shapeSvc.getAll).toHaveBeenCalled()
+    expect(fixture.componentInstance.drill()).toEqual(DRILL)
+    expect(fixture.componentInstance.drillError()).toBe(false)
+  })
+
+  it('sets drillError when the payload has no triadShapeDrillId', async () => {
+    create({ version: 1 })
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    expect(drillSvc.getById).not.toHaveBeenCalled()
+    expect(fixture.componentInstance.drillError()).toBe(true)
+  })
+
+  it('emits completed(null) when finishing', async () => {
+    create({ version: 1, triadShapeDrillId: 'drill-1' })
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    const emitted: (boolean | null)[] = []
+    fixture.componentInstance.completed.subscribe((v: boolean | null) => emitted.push(v))
+
+    fixture.componentInstance.finish()
+
+    expect(emitted).toEqual([null])
+  })
+
+  it('supports pause/resume via CountdownTimerService in countdown timer mode', async () => {
+    const countdownDrill: TriadShapeDrill = { ...DRILL, timer: { mode: 'countdown', seconds: 10 } }
+    create({ version: 1, triadShapeDrillId: 'drill-1' }, countdownDrill)
+    await fixture.whenStable()
+    fixture.detectChanges()
+
+    fixture.componentInstance.start()
+    expect(fixture.componentInstance.isPaused()).toBe(false)
+
+    fixture.componentInstance.pause()
+    expect(fixture.componentInstance.isPaused()).toBe(true)
+
+    fixture.componentInstance.resume()
+    expect(fixture.componentInstance.isPaused()).toBe(false)
+  })
+
+  describe('pool draw', () => {
+    it('start() populates a queue drawing only from the drill’s own roots/qualities/stringSets/inversions', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' })
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const queue = fixture.componentInstance.queue()
+
+      expect(queue.length).toBeGreaterThan(0)
+      for (const draw of queue) {
+        expect(DRILL.roots).toContain(draw.root)
+        expect(DRILL.qualities).toContain(draw.quality)
+        expect(DRILL.stringSets).toContain(draw.stringSet)
+        expect(DRILL.inversions).toContain(draw.inversion)
+      }
+    })
+
+    it('excludes a root whose resolved fret positions fall outside fretFrom–fretTo', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, NARROW_DRILL, [SHAPE_MAJOR_432_ROOT])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const queue = fixture.componentInstance.queue()
+
+      expect(queue.length).toBeGreaterThan(0)
+      expect(queue.every((d) => d.root === 'G')).toBe(true)
+    })
+
+    it('advance() moves to the next draw and extends the queue near the end', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' })
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const initialLength = fixture.componentInstance.queue().length
+      fixture.componentInstance.queueIndex.set(initialLength - 2)
+
+      fixture.componentInstance.advance()
+
+      expect(fixture.componentInstance.queueIndex()).toBe(initialLength - 1)
+      expect(fixture.componentInstance.queue().length).toBeGreaterThan(initialLength)
+    })
+  })
+
+  describe('currentLabel / currentSubtitle', () => {
+    it('formats the root + translated quality, and translated stringSet · inversion', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, NARROW_DRILL, [SHAPE_MAJOR_432_ROOT])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+
+      expect(fixture.componentInstance.currentLabel()).toBe('G Mayor')
+      expect(fixture.componentInstance.currentSubtitle()).toBe('Cuerdas 4-3-2 · Raíz')
+    })
+  })
+})
