@@ -41,6 +41,7 @@ export interface TriadShapeDrillFormValue {
   inversions: TriadInversion[]
   fretFrom: number
   fretTo: number
+  sequenceLength: number
   timer: TriadShapeDrillTimer
 }
 
@@ -155,6 +156,21 @@ export interface TriadShapeDrillFormValue {
             decrementButtonIcon="pi pi-minus"
           />
         </div>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label">{{
+          'library.triad_shape_drill.field.sequence_length' | translate
+        }}</label>
+        <p-inputnumber
+          formControlName="sequenceLength"
+          [min]="2"
+          [max]="32"
+          [showButtons]="true"
+          buttonLayout="horizontal"
+          incrementButtonIcon="pi pi-plus"
+          decrementButtonIcon="pi pi-minus"
+        />
       </div>
 
       <div class="form-field">
@@ -307,6 +323,10 @@ export class TriadShapeDrillFormComponent implements OnInit, OnChanges {
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     fretFrom: new FormControl(0, { nonNullable: true }),
     fretTo: new FormControl(12, { nonNullable: true }),
+    sequenceLength: new FormControl(8, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(2)],
+    }),
     timerSeconds: new FormControl(60, { nonNullable: true }),
     timerBpm: new FormControl(80, { nonNullable: true }),
   })
@@ -323,7 +343,8 @@ export class TriadShapeDrillFormComponent implements OnInit, OnChanges {
       this.selectedQualities().length > 0 &&
       this.selectedStringSets().length > 0 &&
       this.selectedInversions().length > 0 &&
-      (v.fretTo ?? 0) > (v.fretFrom ?? 0)
+      (v.fretTo ?? 0) > (v.fretFrom ?? 0) &&
+      (v.sequenceLength ?? 0) >= 2
     )
   })
 
@@ -395,6 +416,7 @@ export class TriadShapeDrillFormComponent implements OnInit, OnChanges {
       inversions: this.selectedInversions(),
       fretFrom: f.fretFrom ?? 0,
       fretTo: f.fretTo ?? 12,
+      sequenceLength: f.sequenceLength ?? 8,
       timer: this.buildTimer(),
     }
   }
@@ -411,6 +433,7 @@ export class TriadShapeDrillFormComponent implements OnInit, OnChanges {
     this.form.controls.name.setValue(drill.name)
     this.form.controls.fretFrom.setValue(drill.fretFrom)
     this.form.controls.fretTo.setValue(drill.fretTo)
+    this.form.controls.sequenceLength.setValue(drill.sequenceLength)
     this.selectedRoots.set(drill.roots)
     this.selectedQualities.set(drill.qualities)
     this.selectedStringSets.set(drill.stringSets)

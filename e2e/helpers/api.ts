@@ -571,6 +571,7 @@ export async function createTriadShapesPractice(
       inversions: ['root'],
       fretFrom: 0,
       fretTo: 22,
+      sequenceLength: 8,
       timer: { mode: 'free' },
     },
   })
@@ -622,6 +623,7 @@ export async function createTriadShapesQuickPracticeExercise(
       inversions: ['root'],
       fretFrom: 0,
       fretTo: 22,
+      sequenceLength: 8,
       timer: { mode: 'free' },
     },
   })
@@ -677,6 +679,7 @@ export async function createTriadChangesPractice(namePrefix: string): Promise<Tr
       inversion: 'root',
       fretFrom: 0,
       fretTo: 22,
+      sequenceLength: 8,
       advanceMode: 'manual',
       beatsPerChord: 4,
     },
@@ -737,6 +740,7 @@ export async function createTriadChangesQuickPracticeExercise(
       inversion: 'root',
       fretFrom: 0,
       fretTo: 22,
+      sequenceLength: 8,
       advanceMode: 'manual',
       beatsPerChord: 4,
     },
@@ -791,6 +795,11 @@ export async function createTriadChangesClosestPractice(
       inversion: null,
       fretFrom: 0,
       fretTo: 22,
+      // Comfortably above the 8 rounds the E2E test walks through — the
+      // draw counter resets to 1 whenever a sequence reloops (issue #519),
+      // so this must outlast the test's own round count or the "Tríada N"
+      // assertions would see the reset instead of a monotonic count.
+      sequenceLength: 12,
       advanceMode: 'manual',
       beatsPerChord: 4,
     },

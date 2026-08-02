@@ -58,7 +58,6 @@ interface DrawnDegreeTriad {
 
 const SUPPORTED_QUALITIES: readonly TriadQuality[] = ['major', 'minor', 'diminished', 'augmented']
 const ALL_INVERSIONS: readonly TriadInversion[] = ['root', 'first', 'second']
-const BATCH_SIZE = 30
 const MAX_UNIT_ATTEMPTS = 50
 // Ascending order (low e to low E), same convention as
 // scale-fingering-diagram.component.ts / triad-shape-diagram.component.ts's
@@ -204,7 +203,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
           <div class="exec-header">
             <span class="draw-counter">
               {{
-                'triad_changes.execution.draw_counter' | translate: { current: queueIndex() + 1 }
+                'triad_changes.execution.draw_counter' | translate: { current: cursorIndex() + 1 }
               }}
             </span>
           </div>
@@ -276,10 +275,10 @@ export class TriadChangesExecutionComponent
 
   private lastGeneratedEntry: DrawnDegreeTriad | null = null
 
-  readonly queue = signal<DrawnDegreeTriad[]>([])
-  readonly queueIndex = signal(0)
+  readonly sequence = signal<DrawnDegreeTriad[]>([])
+  readonly cursorIndex = signal(0)
   readonly current = computed<DrawnDegreeTriad | null>(
-    () => this.queue()[this.queueIndex()] ?? null,
+    () => this.sequence()[this.cursorIndex()] ?? null,
   )
 
   readonly currentShape = computed<TriadShape | null>(() => {
@@ -354,7 +353,7 @@ export class TriadChangesExecutionComponent
       this.shapes.set(shapes)
       if (this.startRequested) {
         this.startRequested = false
-        this.beginQueue()
+        this.beginSession()
       }
     } catch {
       this.drillError.set(true)
@@ -371,20 +370,50 @@ export class TriadChangesExecutionComponent
       this.startRequested = true
       return
     }
-    this.beginQueue()
+    this.beginSession()
   }
 
-  private beginQueue(): void {
+  private beginSession(): void {
+    // Only reset here, at the true start of a session — generateSequence()
+    // itself must NOT reset this, since a reloop's first chord needs the
+    // ending sequence's last chord as its voice-leading reference (issue
+    // #519, carrying #510's 'closest' continuity across the sequence
+    // boundary).
     this.lastGeneratedEntry = null
-    this.queue.set(this.randomUnits(BATCH_SIZE))
-    this.queueIndex.set(0)
+    this.generateSequence()
+    // The BPM cursor is a persistent, forever-ticking mechanism (loop: true)
+    // that calls advance() on its own schedule — started once here, never
+    // restarted by generateSequence() itself (unlike triad_shapes' one-shot
+    // per-chord countdown), or reloops would double up overlapping cursors.
     if (this.drill()!.advanceMode === 'bpm') this.startBpmCursor()
   }
 
+  /** Draws a fresh sequence and resets the cursor to its start — called once
+   *  on start() and again every time the cursor runs off the end of the
+   *  current sequence (issue #519: replaces the old open-ended BATCH_SIZE
+   *  pool with DegreesDrill's fixed-sequence-with-loop model). Keeps
+   *  drawing/expanding degree units until the number of *chords* (not
+   *  degrees drawn) reaches the drill's sequenceLength — with
+   *  inversionMode: 'all_three' one degree expands to 3 chords, so the
+   *  final count can overshoot the target by up to 2; with 'fixed'/'closest'
+   *  each degree is exactly 1 chord, so the count lands exactly on target. */
+  private generateSequence(): void {
+    const target = this.drill()!.sequenceLength
+    const out: DrawnDegreeTriad[] = []
+    while (out.length < target) {
+      const previousEntry = out.length > 0 ? out[out.length - 1]! : this.lastGeneratedEntry
+      out.push(...this.randomUnit(previousEntry))
+    }
+    this.lastGeneratedEntry = out[out.length - 1]!
+    this.sequence.set(out)
+    this.cursorIndex.set(0)
+  }
+
   advance(): void {
-    this.queueIndex.update((n) => n + 1)
-    if (this.queueIndex() >= this.queue().length - 3) {
-      this.queue.update((q) => [...q, ...this.randomUnits(BATCH_SIZE)])
+    if (this.cursorIndex() >= this.sequence().length - 1) {
+      this.generateSequence()
+    } else {
+      this.cursorIndex.update((n) => n + 1)
     }
   }
 
@@ -423,8 +452,8 @@ export class TriadChangesExecutionComponent
 
   private startBpmCursor(): void {
     // itemCount: 1 makes the cursor fire onAdvance every beatsPerChord beats
-    // forever — this component tracks its own queue/queueIndex in advance(),
-    // the service's own index is unused, it's purely a metronome tick here
+    // forever — this component tracks its own sequence/cursorIndex in
+    // advance(), the service's own index is unused, it's purely a metronome tick here
     // (same convention as caged-execution.component.ts's startBpmTimer()).
     this.beatCursor.start({
       bpm: this.bpm || 60,
@@ -434,16 +463,6 @@ export class TriadChangesExecutionComponent
       onBeat: () => {},
       onAdvance: () => this.advance(),
     })
-  }
-
-  private randomUnits(n: number): DrawnDegreeTriad[] {
-    const out: DrawnDegreeTriad[] = []
-    while (out.length < n) {
-      const previousEntry = out.length > 0 ? out[out.length - 1]! : this.lastGeneratedEntry
-      out.push(...this.randomUnit(previousEntry))
-    }
-    this.lastGeneratedEntry = out[out.length - 1]!
-    return out
   }
 
   private resolveEntryPositions(entry: DrawnDegreeTriad): ResolvedTriadPosition[] {
@@ -541,7 +560,7 @@ export class TriadChangesExecutionComponent
   private readonly onKeydown = (e: KeyboardEvent): void => {
     const target = e.target as HTMLElement | null
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
-    if (this.queue().length === 0) return
+    if (this.sequence().length === 0) return
     if (this.drill()?.advanceMode !== 'manual') return
     const key = this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote
     if (matchesKey(e, key)) {

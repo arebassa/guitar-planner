@@ -13,6 +13,7 @@ export interface TriadDrill {
   inversion: TriadInversion | null
   fretFrom: number
   fretTo: number
+  sequenceLength: number
   advanceMode: TriadDrillAdvanceMode
   beatsPerChord: number
   source: 'seed' | 'user'

@@ -1569,7 +1569,8 @@
         "inversions": "Inversiones",
         "timer_mode": "Modo temporizador",
         "countdown_seconds": "Segundos",
-        "metronome_bpm": "BPM"
+        "metronome_bpm": "BPM",
+        "sequence_length": "Tríadas por secuencia"
       }
     },
     "triad_drill": {
@@ -1622,7 +1623,8 @@
         "advance_bpm": "BPM",
         "advance_manual": "Manual",
         "beats_per_chord": "Tiempos por acorde",
-        "beats_hint": "Usa el BPM del ejercicio. A 60 BPM con 4 tiempos, cada acorde dura 4 s."
+        "beats_hint": "Usa el BPM del ejercicio. A 60 BPM con 4 tiempos, cada acorde dura 4 s.",
+        "sequence_length": "Tríadas por secuencia"
       }
     },
     "sweep_drill": {
@@ -2030,6 +2032,7 @@
       "degrees_required": "Selecciona al menos un grado",
       "string_sets_required": "Selecciona al menos un juego de cuerdas",
       "fret_range": "El traste final debe ser mayor que el inicial",
+      "sequence_length": "La longitud mínima es 2 tríadas",
       "beats_per_chord": "El mínimo de tiempos por acorde es 1"
     },
     "spiderwalk_drill": {

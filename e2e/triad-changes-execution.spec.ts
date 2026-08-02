@@ -55,6 +55,28 @@ test.describe('Triad Changes execution (issue #509)', () => {
     await expect(page.getByRole('button', { name: 'Terminar' })).toHaveCount(0)
     await expect(page.locator('.star-btn').first()).toBeVisible()
   })
+
+  test('the sequence loops seamlessly once it reaches the end, resetting the counter without ever going blank (issue #519)', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
+
+    // createTriadChangesPractice's drill has sequenceLength: 8 — click
+    // through the whole first lap.
+    for (let i = 2; i <= 8; i++) {
+      await page.getByRole('button', { name: 'Siguiente' }).click()
+      await expect(page.locator('.draw-counter')).toHaveText(`Tríada ${i}`)
+    }
+
+    // One more click runs past the end of the 8-item sequence — a fresh lap
+    // begins immediately (no gap, no extra clicks needed), the counter
+    // resets to 1, and content keeps rendering rather than going blank.
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
+    await expect(page.locator('.triad-name')).toHaveText('C Mayor')
+    await expect(page.locator('.fretboard-section svg')).toBeVisible()
+  })
 })
 
 // Coverage for issue #521 — a live toggle switches every fretboard marker's
