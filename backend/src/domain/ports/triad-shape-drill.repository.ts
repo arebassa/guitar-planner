@@ -12,6 +12,7 @@ export interface CreateTriadShapeDrillData {
   fretTo: number
   sequenceLength: number
   timer: TriadShapeDrillTimer
+  beatsPerShape: number
 }
 
 export type UpdateTriadShapeDrillData = Partial<CreateTriadShapeDrillData>

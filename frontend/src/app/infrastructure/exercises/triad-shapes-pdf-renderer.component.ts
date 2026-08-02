@@ -102,10 +102,11 @@ export class TriadShapesPdfRendererComponent implements OnInit {
   }
 
   get timerLabel(): string {
-    const timer = this.drill()?.timer
-    if (!timer) return '—'
+    const drill = this.drill()
+    const timer = drill?.timer
+    if (!drill || !timer) return '—'
     if (timer.mode === 'countdown') return `Cuenta atrás: ${timer.seconds} s`
-    if (timer.mode === 'metronome') return `Metrónomo: ${timer.bpm} bpm`
+    if (timer.mode === 'metronome') return `Metrónomo: ${drill.beatsPerShape} tiempos/forma`
     return 'Libre'
   }
 }

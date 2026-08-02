@@ -380,7 +380,8 @@ export class TriadShapesExerciseFormComponent implements OnInit {
   timerLabel(drill: TriadShapeDrill): string {
     const t = drill.timer
     if (t.mode === 'countdown') return `${TIMER_LABELS['countdown']} — ${t.seconds} s`
-    if (t.mode === 'metronome') return `${TIMER_LABELS['metronome']} — ${t.bpm} bpm`
+    if (t.mode === 'metronome')
+      return `${TIMER_LABELS['metronome']} — ${drill.beatsPerShape} tiempos/forma`
     return TIMER_LABELS['free']!
   }
 

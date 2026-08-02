@@ -16,6 +16,7 @@ import { ProgressBar } from 'primeng/progressbar'
 import { Tooltip } from 'primeng/tooltip'
 import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import { CountdownTimerService } from '../shared/countdown-timer.service'
+import { BeatCursorService } from '../shared/beat-cursor.service'
 import { TriadShapeDrillService } from '../../application/triad-shape-drill.service'
 import { TriadShapeService } from '../../application/triad-shape.service'
 import {
@@ -80,7 +81,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
   selector: 'app-triad-shapes-execution',
   standalone: true,
   imports: [TranslatePipe, Button, Message, ProgressBar, Tooltip, FretboardSvgComponent],
-  providers: [CountdownTimerService],
+  providers: [CountdownTimerService, BeatCursorService],
   styles: [
     `
       .triad-shapes-execution {
@@ -283,6 +284,7 @@ export class TriadShapesExecutionComponent
   @Output() readonly completed = new EventEmitter<boolean | null>()
 
   private readonly countdownTimerService = inject(CountdownTimerService)
+  private readonly beatCursor = inject(BeatCursorService)
   private readonly drillService = inject(TriadShapeDrillService)
   private readonly shapeService = inject(TriadShapeService)
   private readonly t = inject(TranslateService)
@@ -407,7 +409,7 @@ export class TriadShapesExecutionComponent
       this.shapes.set(shapes)
       if (this.startRequested) {
         this.startRequested = false
-        this.generateSequence()
+        this.beginSession()
       }
     } catch {
       this.drillError.set(true)
@@ -416,6 +418,7 @@ export class TriadShapesExecutionComponent
 
   ngOnDestroy(): void {
     this.countdownTimerService.stop()
+    this.beatCursor.stop()
     document.removeEventListener('keydown', this.onKeydown)
   }
 
@@ -424,7 +427,17 @@ export class TriadShapesExecutionComponent
       this.startRequested = true
       return
     }
+    this.beginSession()
+  }
+
+  private beginSession(): void {
     this.generateSequence()
+    // The BPM cursor is a persistent, forever-ticking mechanism (loop: true)
+    // that calls advance() on its own schedule — started once here, never
+    // restarted by generateSequence() itself (unlike the one-shot per-chord
+    // countdown), or reloops would double up overlapping cursors (same
+    // convention as triad_changes' startBpmCursor(), issue #523).
+    if (this.drill()!.timer.mode === 'metronome') this.startBeatCursor()
   }
 
   /** Draws a fresh sequenceLength-long sequence and resets the cursor to its
@@ -450,18 +463,22 @@ export class TriadShapesExecutionComponent
 
   finish(): void {
     this.countdownTimerService.stop()
+    this.beatCursor.stop()
     this.completed.emit(null)
   }
 
   pause(): void {
-    this.countdownTimerService.pause()
+    if (this.drill()?.timer.mode === 'metronome') this.beatCursor.pause()
+    else this.countdownTimerService.pause()
   }
 
   resume(): void {
-    this.countdownTimerService.resume()
+    if (this.drill()?.timer.mode === 'metronome') this.beatCursor.resume()
+    else this.countdownTimerService.resume()
   }
 
   isPaused(): boolean {
+    if (this.drill()?.timer.mode === 'metronome') return this.beatCursor.isPaused()
     return this.countdownTimerService.isPaused()
   }
 
@@ -485,6 +502,21 @@ export class TriadShapesExecutionComponent
       (remaining) => this.countdownRemaining.set(remaining),
       () => this.advance(),
     )
+  }
+
+  // itemCount: 1 makes the cursor fire onAdvance every beatsPerShape beats
+  // forever — this component tracks its own sequence/cursorIndex in
+  // advance(), the service's own index is unused, it's purely a metronome
+  // tick here (same convention as triad_changes' startBpmCursor(), issue #523).
+  private startBeatCursor(): void {
+    this.beatCursor.start({
+      bpm: this.bpm || 60,
+      itemCount: 1,
+      beatsPerItem: this.drill()!.beatsPerShape,
+      loop: true,
+      onBeat: () => {},
+      onAdvance: () => this.advance(),
+    })
   }
 
   private shapeFor(entry: DrawnTriad): TriadShape | null {

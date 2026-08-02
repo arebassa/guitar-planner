@@ -573,6 +573,7 @@ export async function createTriadShapesPractice(
       fretTo: 22,
       sequenceLength: 8,
       timer: { mode: 'free' },
+      beatsPerShape: 4,
     },
   })
   const category = await createCategory(`${namePrefix} category`)
@@ -625,6 +626,7 @@ export async function createTriadShapesQuickPracticeExercise(
       fretTo: 22,
       sequenceLength: 8,
       timer: { mode: 'free' },
+      beatsPerShape: 4,
     },
   })
   const category = await createCategory(`${namePrefix} category`)
@@ -648,6 +650,47 @@ export async function teardownTriadShapesQuickPracticeExercise(
 ): Promise<void> {
   await teardownQuickPracticeExercise(f)
   await api(`/library/triad-shape-drills/${f.triadShapeDrillId}`, { method: 'DELETE' })
+}
+
+/** Same as `createTriadShapesPractice` but in `metronome` timer mode (issue
+ *  #523) — a single eligible triad (deterministic content) with a fast bpm
+ *  (240 = 250ms/beat) and beatsPerShape: 1, so the E2E test can observe
+ *  real auto-advance within a short, non-flaky wait instead of a click. */
+export async function createTriadShapesMetronomePractice(
+  namePrefix: string,
+): Promise<TriadShapeDrillFixture> {
+  const drill = await api<{ id: string }>('/library/triad-shape-drills', {
+    method: 'POST',
+    body: {
+      name: `${namePrefix} drill`,
+      roots: ['C'],
+      qualities: ['major'],
+      stringSets: ['4-3-2'],
+      inversions: ['root'],
+      fretFrom: 0,
+      fretTo: 22,
+      sequenceLength: 8,
+      timer: { mode: 'metronome' },
+      beatsPerShape: 1,
+    },
+  })
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'triad_shapes',
+    categoryIds: [category.id],
+    bpm: 240,
+    payload: { version: 1, triadShapeDrillId: drill.id },
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+    triadShapeDrillId: drill.id,
+  }
 }
 
 export interface TriadDrillFixture extends PracticeFixture {

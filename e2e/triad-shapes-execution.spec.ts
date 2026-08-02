@@ -4,6 +4,7 @@ import {
   teardownTriadShapesPractice,
   createTriadShapesQuickPracticeExercise,
   teardownTriadShapesQuickPracticeExercise,
+  createTriadShapesMetronomePractice,
   type TriadShapeDrillFixture,
   type TriadShapeDrillQuickPracticeFixture,
 } from './helpers/api'
@@ -147,6 +148,35 @@ test.describe('Triad Shapes execution — fretboard view scope toggle (issue #52
     await page.getByRole('button', { name: 'Actual' }).click()
     await expect(page.getByRole('button', { name: 'Actual' })).toHaveClass(/active/)
     await expect(page.locator('.triad-name')).toHaveText('C Mayor')
+  })
+})
+
+// Coverage for issue #523 — metronome timer mode actually auto-advances now
+// (it was never wired up before), using the Exercise's own bpm field.
+test.describe('Triad Shapes execution — metronome timer mode (issue #523)', () => {
+  let fixture: TriadShapeDrillFixture
+
+  test.beforeEach(async ({ page }) => {
+    fixture = await createTriadShapesMetronomePractice(`E2E triad shapes metronome ${Date.now()}`)
+    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await expect(page.getByRole('button', { name: 'Empezar' })).toBeVisible()
+  })
+
+  test.afterEach(async () => {
+    await teardownTriadShapesPractice(fixture)
+  })
+
+  test('advances automatically without any manual click, driven by the Exercise bpm', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
+
+    // 240 bpm, beatsPerShape 1 => a new chord every 250ms — no Siguiente
+    // click anywhere in this test.
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 2', { timeout: 5000 })
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 3', { timeout: 5000 })
+    await expect(page.locator('.fretboard-section svg')).toBeVisible()
   })
 })
 
