@@ -554,11 +554,11 @@ describe('Library drill routes (integration)', () => {
     })
     expect(invalidFixedNoInversion.statusCode).toBe(422)
 
-    const invalidClosestMode = await app.inject({
+    const validClosestMode = await app.inject({
       method: 'POST',
       url: '/library/triad-drills',
       payload: {
-        name: 'Bad closest',
+        name: 'Closest voice leading',
         scaleId: scale.id,
         selectedDegrees: [0],
         stringSets: ['4-3-2'],
@@ -570,7 +570,26 @@ describe('Library drill routes (integration)', () => {
         beatsPerChord: 4,
       },
     })
-    expect(invalidClosestMode.statusCode).toBe(422)
+    expect(validClosestMode.statusCode).toBe(201)
+    expect(validClosestMode.json()).toMatchObject({ inversionMode: 'closest', inversion: null })
+
+    const invalidInversionModeValue = await app.inject({
+      method: 'POST',
+      url: '/library/triad-drills',
+      payload: {
+        name: 'Bad mode',
+        scaleId: scale.id,
+        selectedDegrees: [0],
+        stringSets: ['4-3-2'],
+        inversionMode: 'nonsense',
+        inversion: null,
+        fretFrom: 0,
+        fretTo: 12,
+        advanceMode: 'bpm',
+        beatsPerChord: 4,
+      },
+    })
+    expect(invalidInversionModeValue.statusCode).toBe(422)
 
     const invalidOther = await app.inject({
       method: 'POST',
