@@ -597,6 +597,57 @@ export async function teardownTriadShapesPractice(f: TriadShapeDrillFixture): Pr
   await api(`/library/triad-shape-drills/${f.triadShapeDrillId}`, { method: 'DELETE' })
 }
 
+export interface TriadShapeDrillQuickPracticeFixture extends QuickPracticeExerciseFixture {
+  triadShapeDrillId: string
+}
+
+/** Same as `createTriadShapesPractice` but for Quick Practice (issue #492,
+ *  ADR-0067) instead of a Template-generated Practice — no Template/Practice
+ *  created ahead of time, matching `createQuickPracticeExercise`. Used to
+ *  reproduce Quick Practice's auto-start race (issue: blank execution
+ *  screen) — start() firing before the execution component's own async
+ *  drill fetch resolves, unlike a Template-generated practice where the
+ *  page renders (and the fetch gets time to resolve) well before the user
+ *  clicks Empezar. */
+export async function createTriadShapesQuickPracticeExercise(
+  namePrefix: string,
+): Promise<TriadShapeDrillQuickPracticeFixture> {
+  const drill = await api<{ id: string }>('/library/triad-shape-drills', {
+    method: 'POST',
+    body: {
+      name: `${namePrefix} drill`,
+      roots: ['C'],
+      qualities: ['major'],
+      stringSets: ['4-3-2'],
+      inversions: ['root'],
+      fretFrom: 0,
+      fretTo: 22,
+      timer: { mode: 'free' },
+    },
+  })
+  const category = await createCategory(`${namePrefix} category`)
+  const exerciseName = namePrefix
+  const exercise = await createExercise({
+    name: exerciseName,
+    type: 'triad_shapes',
+    categoryIds: [category.id],
+    payload: { version: 1, triadShapeDrillId: drill.id },
+  })
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    exerciseName,
+    triadShapeDrillId: drill.id,
+  }
+}
+
+export async function teardownTriadShapesQuickPracticeExercise(
+  f: TriadShapeDrillQuickPracticeFixture,
+): Promise<void> {
+  await teardownQuickPracticeExercise(f)
+  await api(`/library/triad-shape-drills/${f.triadShapeDrillId}`, { method: 'DELETE' })
+}
+
 export interface TriadDrillFixture extends PracticeFixture {
   triadDrillId: string
   scaleTypeId: string
@@ -652,6 +703,66 @@ export async function createTriadChangesPractice(namePrefix: string): Promise<Tr
 
 export async function teardownTriadChangesPractice(f: TriadDrillFixture): Promise<void> {
   await teardownPracticeFixture(f)
+  await api(`/library/triad-drills/${f.triadDrillId}`, { method: 'DELETE' })
+  await api(`/library/scales/${f.scaleId}`, { method: 'DELETE' })
+  await api(`/library/scale-types/${f.scaleTypeId}`, { method: 'DELETE' })
+}
+
+export interface TriadDrillQuickPracticeFixture extends QuickPracticeExerciseFixture {
+  triadDrillId: string
+  scaleTypeId: string
+  scaleId: string
+}
+
+/** Same as `createTriadChangesPractice` but for Quick Practice (issue #492,
+ *  ADR-0067) instead of a Template-generated Practice — see
+ *  `createTriadShapesQuickPracticeExercise`'s docstring for why this exists
+ *  (the auto-start race a Template-generated practice doesn't hit). */
+export async function createTriadChangesQuickPracticeExercise(
+  namePrefix: string,
+): Promise<TriadDrillQuickPracticeFixture> {
+  const scaleType = await createScaleType(`${namePrefix} scale type`)
+  const scale = await api<{ id: string }>('/library/scales', {
+    method: 'POST',
+    body: { root: 'C', scaleTypeId: scaleType.id },
+  })
+  const drill = await api<{ id: string }>('/library/triad-drills', {
+    method: 'POST',
+    body: {
+      name: `${namePrefix} drill`,
+      scaleId: scale.id,
+      selectedDegrees: [0],
+      stringSets: ['4-3-2'],
+      inversionMode: 'fixed',
+      inversion: 'root',
+      fretFrom: 0,
+      fretTo: 22,
+      advanceMode: 'manual',
+      beatsPerChord: 4,
+    },
+  })
+  const category = await createCategory(`${namePrefix} category`)
+  const exerciseName = namePrefix
+  const exercise = await createExercise({
+    name: exerciseName,
+    type: 'triad_changes',
+    categoryIds: [category.id],
+    payload: { version: 1, triadDrillId: drill.id },
+  })
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    exerciseName,
+    triadDrillId: drill.id,
+    scaleTypeId: scaleType.id,
+    scaleId: scale.id,
+  }
+}
+
+export async function teardownTriadChangesQuickPracticeExercise(
+  f: TriadDrillQuickPracticeFixture,
+): Promise<void> {
+  await teardownQuickPracticeExercise(f)
   await api(`/library/triad-drills/${f.triadDrillId}`, { method: 'DELETE' })
   await api(`/library/scales/${f.scaleId}`, { method: 'DELETE' })
   await api(`/library/scale-types/${f.scaleTypeId}`, { method: 'DELETE' })

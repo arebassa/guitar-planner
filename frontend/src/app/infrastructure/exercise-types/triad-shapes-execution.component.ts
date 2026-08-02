@@ -272,6 +272,13 @@ export class TriadShapesExecutionComponent
 
   readonly stringsOfSet = stringsOfSet
 
+  // Quick Practice (ADR-0067) auto-starts the instant this component exists
+  // — start() can fire synchronously before ngOnInit's own drill/shapes
+  // fetch below has resolved. When that happens, defer the actual queue
+  // population until the data arrives instead of dereferencing a still-null
+  // drill().
+  private startRequested = false
+
   async ngOnInit(): Promise<void> {
     document.addEventListener('keydown', this.onKeydown)
     const id = this.payload['triadShapeDrillId'] as string | undefined
@@ -286,6 +293,10 @@ export class TriadShapesExecutionComponent
       ])
       this.drill.set(drill)
       this.shapes.set(shapes)
+      if (this.startRequested) {
+        this.startRequested = false
+        this.beginQueue()
+      }
     } catch {
       this.drillError.set(true)
     }
@@ -297,6 +308,14 @@ export class TriadShapesExecutionComponent
   }
 
   start(): void {
+    if (!this.drill()) {
+      this.startRequested = true
+      return
+    }
+    this.beginQueue()
+  }
+
+  private beginQueue(): void {
     this.queue.set(this.randomDraws(BATCH_SIZE))
     this.queueIndex.set(0)
     if (this.drill()!.timer.mode === 'countdown') this.startCountdown()

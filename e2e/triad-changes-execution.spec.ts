@@ -3,7 +3,10 @@ import {
   createTriadChangesPractice,
   teardownTriadChangesPractice,
   createTriadChangesClosestPractice,
+  createTriadChangesQuickPracticeExercise,
+  teardownTriadChangesQuickPracticeExercise,
   type TriadDrillFixture,
+  type TriadDrillQuickPracticeFixture,
 } from './helpers/api'
 
 // Coverage for issue #509 / ADR-0070: end-to-end triad_changes execution —
@@ -85,5 +88,52 @@ test.describe('Triad Changes execution — closest inversion mode (issue #510)',
       const jump = Math.abs(windowMidpoints[i]! - windowMidpoints[i - 1]!)
       expect(jump).toBeLessThanOrEqual(9)
     }
+  })
+})
+
+// Regression coverage: Quick Practice (ADR-0067) auto-starts the exercise
+// the instant its execution component is created, with no user click to
+// give the component's own async drill/scale/shapes fetch time to resolve
+// first — a Template-generated practice (above) always has that time.
+// Before the fix, this raced start() ahead of the fetch and the exercise
+// content never rendered — only the exec-shell chrome showed.
+test.describe('Triad Changes execution — Quick Practice auto-start race (bugfix)', () => {
+  let fixture: TriadDrillQuickPracticeFixture
+
+  test.beforeEach(async () => {
+    fixture = await createTriadChangesQuickPracticeExercise(`E2E triad changes quick ${Date.now()}`)
+  })
+
+  test.afterEach(async () => {
+    await teardownTriadChangesQuickPracticeExercise(fixture)
+  })
+
+  test('the exercise content renders immediately on auto-start, not just the exec-shell chrome', async ({
+    page,
+  }) => {
+    await page.goto('/practices/quick')
+
+    const row = page.locator('app-row-card', { hasText: fixture.exerciseName })
+    await expect(row).toBeVisible()
+    await row.getByRole('button', { name: 'Practicar ahora' }).click()
+
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: '5 min', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Empezar' }).click()
+
+    await expect(page).toHaveURL(/\/practices\/[^/]+\/execute$/)
+    await expect(page.getByRole('button', { name: 'Terminar' })).toBeVisible()
+
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
+    await expect(page.locator('.triad-roman')).toHaveText('I')
+    await expect(page.locator('.fretboard-section svg')).toBeVisible()
+
+    // Drive to completion — teardown's archiveExercise() rejects an
+    // exercise still part of a pending practice, same as
+    // quick-practice.spec.ts's own full flow.
+    await page.getByRole('button', { name: 'Terminar' }).click()
+    await page.locator('.star-btn[aria-label="5"]').click()
+    await page.getByRole('button', { name: 'Hecho' }).click()
+    await expect(page).toHaveURL(/\/practices\/quick$/, { timeout: 10_000 })
   })
 })

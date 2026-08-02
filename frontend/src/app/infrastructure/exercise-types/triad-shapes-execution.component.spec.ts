@@ -171,6 +171,22 @@ describe('TriadShapesExecutionComponent', () => {
       expect(queue.every((d) => d.root === 'G')).toBe(true)
     })
 
+    it('start() called before the drill/shapes fetch resolves still populates the queue once data arrives (Quick Practice auto-start race, issue: blank execution screen)', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' })
+      // No `await fixture.whenStable()` here — Quick Practice's auto-start
+      // (practice-execution-page.component.ts) calls start() synchronously
+      // right after the dynamic component is created, in the same tick,
+      // before ngOnInit's async drill/shapes fetch has any chance to resolve.
+      fixture.componentInstance.start()
+
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      expect(fixture.componentInstance.drill()).toEqual(DRILL)
+      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+      expect(fixture.componentInstance.current()).not.toBeNull()
+    })
+
     it('advance() moves to the next draw and extends the queue near the end', async () => {
       create({ version: 1, triadShapeDrillId: 'drill-1' })
       await fixture.whenStable()
