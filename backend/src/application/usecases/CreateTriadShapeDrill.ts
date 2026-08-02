@@ -68,5 +68,10 @@ export class CreateTriadShapeDrill {
         status: 422,
       })
     }
+    if (!Number.isInteger(data.beatsPerShape) || data.beatsPerShape < 1) {
+      throw Object.assign(new Error('beatsPerShape must be an integer of at least 1'), {
+        status: 422,
+      })
+    }
   }
 }

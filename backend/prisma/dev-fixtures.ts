@@ -195,11 +195,10 @@ interface TriadShapeExerciseDef {
   inversions: TriadInversion[]
   fretFrom: number
   fretTo: number
-  timer:
-    | { mode: 'free' }
-    | { mode: 'countdown'; seconds: number }
-    | { mode: 'metronome'; bpm: number }
+  timer: { mode: 'free' } | { mode: 'countdown'; seconds: number } | { mode: 'metronome' }
+  beatsPerShape: number
   difficulty: number
+  bpm: number | null
   successCriteria: Record<string, unknown>
 }
 
@@ -218,7 +217,9 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     fretFrom: 0,
     fretTo: 12,
     timer: { mode: 'free' },
+    beatsPerShape: 4,
     difficulty: 2,
+    bpm: null,
     successCriteria: { version: 1, type: 'repetitions', count: 8 },
   },
   {
@@ -230,7 +231,9 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     fretFrom: 0,
     fretTo: 12,
     timer: { mode: 'free' },
+    beatsPerShape: 4,
     difficulty: 2,
+    bpm: null,
     successCriteria: { version: 1, type: 'repetitions', count: 8 },
   },
   {
@@ -242,7 +245,9 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     fretFrom: 0,
     fretTo: 15,
     timer: { mode: 'free' },
+    beatsPerShape: 4,
     difficulty: 3,
+    bpm: null,
     successCriteria: { version: 1, type: 'repetitions', count: 10 },
   },
   {
@@ -254,7 +259,9 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     fretFrom: 0,
     fretTo: 15,
     timer: { mode: 'free' },
+    beatsPerShape: 4,
     difficulty: 3,
+    bpm: null,
     successCriteria: { version: 1, type: 'repetitions', count: 10 },
   },
   {
@@ -266,7 +273,9 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     fretFrom: 0,
     fretTo: 14,
     timer: { mode: 'free' },
+    beatsPerShape: 4,
     difficulty: 3,
+    bpm: null,
     successCriteria: { version: 1, type: 'repetitions', count: 8 },
   },
   {
@@ -278,7 +287,9 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     fretFrom: 0,
     fretTo: 14,
     timer: { mode: 'free' },
+    beatsPerShape: 4,
     difficulty: 3,
+    bpm: null,
     successCriteria: { version: 1, type: 'repetitions', count: 8 },
   },
   {
@@ -290,7 +301,9 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     fretFrom: 0,
     fretTo: 17,
     timer: { mode: 'countdown', seconds: 8 },
+    beatsPerShape: 4,
     difficulty: 3,
+    bpm: null,
     successCriteria: { version: 1, type: 'repetitions', count: 12 },
   },
   {
@@ -301,8 +314,10 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     inversions: ALL_INVERSIONS,
     fretFrom: 0,
     fretTo: 17,
-    timer: { mode: 'metronome', bpm: 80 },
+    timer: { mode: 'metronome' },
+    beatsPerShape: 4,
     difficulty: 3,
+    bpm: 80,
     successCriteria: { version: 1, type: 'repetitions', count: 12 },
   },
   {
@@ -314,7 +329,9 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     fretFrom: 0,
     fretTo: 14,
     timer: { mode: 'free' },
+    beatsPerShape: 4,
     difficulty: 3,
+    bpm: null,
     successCriteria: { version: 1, type: 'repetitions', count: 10 },
   },
   {
@@ -326,7 +343,9 @@ const TRIAD_SHAPE_EXERCISE_DEFS: TriadShapeExerciseDef[] = [
     fretFrom: 0,
     fretTo: 20,
     timer: { mode: 'free' },
+    beatsPerShape: 4,
     difficulty: 5,
+    bpm: null,
     successCriteria: { version: 1, type: 'consecutive_repetitions', count: 5 },
   },
 ]
@@ -366,6 +385,7 @@ async function seedTriadShapeExercises(): Promise<void> {
           fretFrom: def.fretFrom,
           fretTo: def.fretTo,
           timer: def.timer,
+          beatsPerShape: def.beatsPerShape,
           source: 'seed',
         },
       })
@@ -375,6 +395,7 @@ async function seedTriadShapeExercises(): Promise<void> {
       data: {
         name: def.drillName,
         difficulty: def.difficulty,
+        bpm: def.bpm,
         physicalIntensity: 2,
         isWarmup: false,
         successCriteria: def.successCriteria,

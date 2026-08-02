@@ -502,7 +502,8 @@ model TriadShapeDrill {
   fretFrom       Int      @default(0) // 0–22
   fretTo         Int      @default(12) // 0–22, must be > fretFrom
   sequenceLength Int      @default(8) // chords per generated sequence (ADR-0071) — mirrors DegreesDrill
-  timer          Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'metronome', bpm: number }
+  timer          Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'metronome' }
+  beatsPerShape  Int      @default(4) // used only in metronome timer mode — mirrors TriadDrill.beatsPerChord (issue #523)
   source         String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
   createdAt      DateTime @default(now())
 }

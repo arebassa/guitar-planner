@@ -443,6 +443,7 @@ describe('Library drill routes (integration)', () => {
         fretTo: 12,
         sequenceLength: 8,
         timer: FREE_TIMER,
+        beatsPerShape: 4,
       },
     })
     expect(create.statusCode).toBe(201)
@@ -479,6 +480,7 @@ describe('Library drill routes (integration)', () => {
         fretTo: 1,
         sequenceLength: 1,
         timer: { mode: 'bad' },
+        beatsPerShape: 0,
       },
     })
     expect(invalid.statusCode).toBe(422)
