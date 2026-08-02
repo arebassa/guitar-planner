@@ -18,4 +18,5 @@ export interface ChordProgressionRepository {
   findById(id: string): Promise<ChordProgression | null>
   update(id: string, data: UpdateChordProgressionData): Promise<ChordProgression>
   delete(id: string): Promise<void>
+  countReferencingExercises(id: string): Promise<number>
 }

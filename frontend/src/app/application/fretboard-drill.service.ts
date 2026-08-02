@@ -21,10 +21,6 @@ export interface CreateFretboardDrillInput {
   onWrongAnswer: FretboardOnWrongAnswer
 }
 
-export interface DeleteFretboardDrillResult {
-  affectedExercises: number
-}
-
 @Injectable({ providedIn: 'root' })
 export class FretboardDrillService {
   private readonly http = inject(HttpClient)
@@ -52,7 +48,7 @@ export class FretboardDrillService {
     return firstValueFrom(this.http.patch<FretboardDrill>(`${this.base}/${id}`, data))
   }
 
-  async delete(id: string): Promise<DeleteFretboardDrillResult> {
-    return firstValueFrom(this.http.delete<DeleteFretboardDrillResult>(`${this.base}/${id}`))
+  async delete(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.base}/${id}`))
   }
 }

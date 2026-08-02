@@ -292,7 +292,7 @@ describe('application HTTP services', () => {
       TestBed.inject(ChordProgressionService).delete('prog-1'),
       'DELETE',
       '/library/chord-progressions/prog-1',
-      null,
+      { affectedExercises: 0 },
     )
 
     await flush(
@@ -316,7 +316,7 @@ describe('application HTTP services', () => {
       TestBed.inject(ScaleService).delete('scale-1'),
       'DELETE',
       '/library/scales/scale-1',
-      { affectedExercises: 0 },
+      null,
     )
     await flush(
       TestBed.inject(ScaleService).addFingering('scale-1', {
@@ -409,7 +409,7 @@ describe('application HTTP services', () => {
       TestBed.inject(SweepDrillService).delete('sweep-1'),
       'DELETE',
       '/library/sweep-drills/sweep-1',
-      { affectedExercises: 0 },
+      null,
     )
 
     await flush(
@@ -444,7 +444,7 @@ describe('application HTTP services', () => {
       TestBed.inject(DegreesDrillService).delete('degrees-1'),
       'DELETE',
       '/library/degrees-drills/degrees-1',
-      { affectedExercises: 0 },
+      null,
     )
 
     await flush(
@@ -487,7 +487,7 @@ describe('application HTTP services', () => {
       TestBed.inject(FretboardDrillService).delete('fretboard-1'),
       'DELETE',
       '/library/fretboard-drills/fretboard-1',
-      { affectedExercises: 0 },
+      null,
     )
 
     await flush(
@@ -538,9 +538,12 @@ describe('application HTTP services', () => {
       'PATCH',
       '/library/books/book-1',
     )
-    await flush(TestBed.inject(BookService).delete('book-1'), 'DELETE', '/library/books/book-1', {
-      referencingExercises: 0,
-    })
+    await flush(
+      TestBed.inject(BookService).delete('book-1'),
+      'DELETE',
+      '/library/books/book-1',
+      null,
+    )
 
     await flush(
       TestBed.inject(BookReferenceService).getByExercise('exercise-1'),

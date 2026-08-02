@@ -261,6 +261,10 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     return count > 0
   }
 
+  async countReferencingBlocks(id: string): Promise<number> {
+    return this.prisma.block.count({ where: { exerciseId: id } })
+  }
+
   async hasActiveChordProgressionReferencingPattern(strummingPatternId: string): Promise<boolean> {
     const count = await this.prisma.exercise.count({
       where: {

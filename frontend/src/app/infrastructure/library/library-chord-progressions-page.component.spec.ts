@@ -5,7 +5,10 @@ import { Router } from '@angular/router'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { TranslateService } from '@ngx-translate/core'
 import { LibraryChordProgressionsPageComponent } from './library-chord-progressions-page.component'
-import { ChordProgressionService } from '../../application/chord-progression.service'
+import {
+  ChordProgressionService,
+  type DeleteChordProgressionResult,
+} from '../../application/chord-progression.service'
 import { ChordService } from '../../application/chord.service'
 import type { ChordProgression } from '../../domain/chord-progression'
 import type { Chord } from '../../domain/chord'
@@ -37,7 +40,7 @@ describe('LibraryChordProgressionsPageComponent', () => {
   let comp: LibraryChordProgressionsPageComponent
   let mockProgressionSvc: {
     getAll: Mock<() => Promise<ChordProgression[]>>
-    delete: Mock<() => Promise<void>>
+    delete: Mock<() => Promise<DeleteChordProgressionResult>>
   }
   let mockChordSvc: { search: Mock<() => Promise<Chord[]>> }
   let mockRouter: { navigate: Mock<() => Promise<boolean>> }
@@ -47,7 +50,9 @@ describe('LibraryChordProgressionsPageComponent', () => {
   beforeEach(() => {
     mockProgressionSvc = {
       getAll: vi.fn<() => Promise<ChordProgression[]>>().mockResolvedValue([PROGRESSION]),
-      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      delete: vi
+        .fn<() => Promise<DeleteChordProgressionResult>>()
+        .mockResolvedValue({ affectedExercises: 0 }),
     }
     mockChordSvc = {
       search: vi.fn<() => Promise<Chord[]>>().mockResolvedValue([CHORD]),
@@ -142,6 +147,28 @@ describe('LibraryChordProgressionsPageComponent', () => {
       comp.confirmDelete(PROGRESSION)
       await acceptPromise!
       expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+
+    it('shows warn toast when the progression was referenced by exercises', async () => {
+      mockProgressionSvc.delete.mockResolvedValue({ affectedExercises: 2 })
+      let acceptPromise: Promise<void>
+      mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => {
+        acceptPromise = accept()
+      })
+      comp.confirmDelete(PROGRESSION)
+      await acceptPromise!
+      expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'warn' }))
+    })
+
+    it('does not show a toast when the progression had no references', async () => {
+      mockProgressionSvc.delete.mockResolvedValue({ affectedExercises: 0 })
+      let acceptPromise: Promise<void>
+      mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => {
+        acceptPromise = accept()
+      })
+      comp.confirmDelete(PROGRESSION)
+      await acceptPromise!
+      expect(mockMsgSvc.add).not.toHaveBeenCalled()
     })
   })
 })

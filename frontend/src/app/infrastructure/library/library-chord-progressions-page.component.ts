@@ -356,7 +356,14 @@ export class LibraryChordProgressionsPageComponent implements OnInit {
       message: this.t.instant('library.chord_progression.delete_confirm', { name: prog.name }),
       accept: async () => {
         try {
-          await this.chordProgressionService.delete(prog.id)
+          const result = await this.chordProgressionService.delete(prog.id)
+          if (result.affectedExercises > 0) {
+            this.messageService.add({
+              severity: 'warn',
+              detail: this.t.instant('library.chord_progression.delete_warn_exercises'),
+              life: 6000,
+            })
+          }
           await this.loadProgressions()
         } catch {
           this.messageService.add({

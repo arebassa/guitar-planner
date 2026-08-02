@@ -1,5 +1,11 @@
 # LibraryBooksPage
 
+Rewritten to match the current implementation, which composes `app-index-shell` +
+`app-filter-section` + `app-row-card`/`app-grid-card` (see ADR-0059/0060/0061) instead of the raw
+markup this spec previously described, and to document the block-on-use delete behavior added by
+the library-actions-uniformization work (issue #536) — Ver and Duplicar already existed on this
+page before that issue.
+
 ## Metadata
 
 - **Type**: page
@@ -9,23 +15,32 @@
 
 ## Purpose
 
-Lista y gestión de la biblioteca de libros de guitarra. Panel de filtros lateral con árbol de categorías (single-select) y búsqueda por texto. Lista de libros con portada, metadatos y categorías como chips.
+Lists and manages the `Book` library — reference method books/publications that exercises can
+cite via a `BookReference` (pages, notes). Supports both list and grid view, filtering by category
+tree, and debounced search. Deletion is blocked (409) when the book is referenced by one or more
+exercises.
 
 ## State
 
-- `books = signal<Book[]>([])` — lista cargada de la API (ya filtrada por el backend)
+- `books = signal<Book[]>([])` — current page of results (server-filtered by search/category)
 - `loading = signal(false)`
-- `searchQuery = signal('')` — filtro por título (debounced 300ms)
-- `categoryTree = signal<CategoryTreeNode[]>([])` — árbol de categorías para el filtro
-- `selectedCategoryId = signal<string | null>(null)` — categoría seleccionada (single-select)
-- `categoryExpanded = signal<Set<string>>(new Set())` — nodos expandidos en el árbol
-- `hasActiveFilters = computed<boolean>(...)` — true si `searchQuery` o `selectedCategoryId` no son nulos
-- `categoryNameMap = signal<Map<string, string>>(new Map())` — mapa id→nombre para chips
+- `searchQuery = signal('')`
+- `viewMode = signal<'list' | 'grid'>('list')`
+- `categoryTree = signal<CategoryTreeNode[]>([])`
+- `selectedCategoryId = signal<string | null>(null)`
+- `categoryExpanded = signal<Set<string>>(new Set())`
+- `categoryNameMap = signal<Map<string, string>>(new Map())` (private) — flattened id → name,
+  built once from `categoryTree` on load
+- `searchTimer: ReturnType<typeof setTimeout> | null` (private) — debounce handle, not a signal
+- `hasActiveFilters = computed<boolean>(...)` — `searchQuery().length > 0 ||
+selectedCategoryId() !== null`
+- `selectedCategoryName = computed<string | null>(...)` — looks up `selectedCategoryId()` in
+  `categoryNameMap()`
+- `router = inject(Router)`
 - `bookService = inject(BookService)`
 - `categoryService = inject(CategoryService)`
 - `confirmationService = inject(ConfirmationService)`
 - `messageService = inject(MessageService)`
-- `router = inject(Router)`
 - `t = inject(TranslateService)`
 
 ## Template
@@ -34,208 +49,92 @@ Lista y gestión de la biblioteca de libros de guitarra. Panel de filtros latera
 p-toast
 p-confirmdialog
 
-div.books-layout
+app-index-shell
+  titleKey="library.book.title"
+  subtitleKey="library.book.subtitle"
+  searchPlaceholderKey="library.book.search_placeholder"
+  emptyKey="library.book.empty"
+  emptyFilteredKey="library.book.empty"
+  clearFiltersKey="library.book.filter.clear"
+  newLabelKey="library.book.new"
+  [viewMode]="viewMode()"
+  [loading]="loading()"
+  [hasItems]="books().length > 0"
+  [hasActiveFilters]="hasActiveFilters()"
+  [searchQuery]="searchQuery()"
+  skeletonHeight="80px"
+  (viewModeChange): viewMode.set($event)
+  (searchQueryChange): onSearch($event)
+  (clearFilters): clearFilters()
+  (create): router.navigate(['/library/books/new'])
 
-  // PANEL LATERAL — filtro de categorías
-  aside.filter-panel
+  [filters]
+    app-filter-section
+      storageNamespace="library.books"
+      sectionKey="categories"
+      labelKey="library.book.filter.categories"
+      [summary]="selectedCategoryName()"
 
-    div.filter-section
-      button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
-        → 'library.book.filter.clear' | translate
-
-    div.filter-section
-      span.filter-section-title → 'library.book.filter.categories' | translate
       div.category-filter-tree
-        @for node of categoryTree(); track node.id
+        @for (node of categoryTree(); track node.id) {
           app-category-filter-node
             [node]="node"
             [expanded]="categoryExpanded()"
             [selectedId]="selectedCategoryId()"
             [depth]="0"
-            (toggleExpand)="toggleCategoryExpand($event)"
-            (selectCategory)="selectCategory($event)"
+            (toggleExpand): toggleCategoryExpand($event)
+            (selectCategory): selectCategory($event)
+        }
 
-  // ÁREA PRINCIPAL
-  div.main-area
-
-    div.page-header
-      div.header-text
-        h1.page-title → 'library.book.title' | translate
-        p.page-subtitle → 'library.book.subtitle' | translate
-      p-button icon="pi pi-plus"
-        [label]: 'library.book.new' | translate
-        (onClick): router.navigate(['/library/books/new'])
-
-    div.page-content
-
-      // Búsqueda
-      input pInputText class="search-input"
-        [placeholder]="'library.book.search_placeholder' | translate"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="onSearch($event)"
-
-      @if loading()
-        @for _ of [1,2,3,4]; track _
-          p-skeleton height="80px" styleClass="w-full"
-
-      @else if books().length === 0
-        p-message severity="info" [text]: 'library.book.empty' | translate
-
-      @else
-        div.book-list
-          @for book of books(); track book.id
-            div.book-card (click): viewDetail(book)
-              // Portada o placeholder
-              @if book.coverUrl
-                img.book-cover [src]="book.coverUrl" [alt]="book.title"
-              @else
-                div.book-cover-placeholder
-                  i.pi.pi-book
-
-              div.book-info
-                span.book-title → book.title
-                @if book.author || book.year
-                  span.book-meta → bookMeta(book)    // "Autor · Año"
-                @if book.publisher
-                  span.book-meta → book.publisher
-                @if bookCategoryNames(book).length > 0
-                  div.book-categories
-                    @for name of bookCategoryNames(book); track name
-                      span.category-chip → name
-
-              div.book-actions (click)="$event.stopPropagation()"
-                p-button [text] severity="secondary" icon="pi pi-pencil"
-                  [ariaLabel]: 'action.edit' | translate
-                  (onClick): router.navigate(['/library/books', book.id, 'edit'])
-                p-button [text] severity="danger" icon="pi pi-trash"
-                  [ariaLabel]: 'action.delete' | translate
-                  (onClick): confirmDelete(book)
+  [index-content]
+    @if (viewMode() === 'list') {
+      div.book-list
+        @for (book of books(); track book.id) {
+          app-row-card
+            [title]="book.title"
+            [metaChips]="bookMetaChips(book)"
+            [actions]="bookActions(book)"
+            [leadingImageUrl]="book.coverUrl"
+            leadingPlaceholderIcon="pi pi-book"
+            (rowClick): viewDetail(book)
+        }
+    } @else {
+      div.book-grid
+        @for (book of books(); track book.id) {
+          app-grid-card
+            [title]="book.title"
+            [metaChips]="bookMetaChips(book)"
+            [actions]="bookActions(book)"
+            (cardClick): viewDetail(book)
+        }
+    }
 ```
 
-## Interactions
+`emptyFilteredKey` is bound to the same `'library.book.empty'` key as `emptyKey` — this page has no
+separate "no results for these filters" copy, unlike the drill pages.
 
-- **ngOnInit**: `Promise.all([load(), loadCategories()])`.
-- **load()**: `BookService.getAll(searchQuery() || undefined, selectedCategoryId ? [selectedCategoryId] : undefined)` → `books.set(result)`. `loading` true durante la llamada.
-- **loadCategories()**: `CategoryService.getAll()` → `categoryTree.set(tree)` + construye `categoryNameMap` aplanando el árbol.
-- **onSearch(value)**: `searchQuery.set(value)` + debounce 300ms → `load()`.
-- **toggleCategoryExpand(id)**: añade o elimina `id` del Set `categoryExpanded`.
-- **selectCategory(id | null)**: `selectedCategoryId.set(id)` → `load()`.
-- **clearFilters()**: `searchQuery.set('')` + `selectedCategoryId.set(null)` → `load()`.
-- **viewDetail(book)**: `router.navigate(['/library/books', book.id])`.
-- **bookMeta(book)**: `[book.author, book.year].filter(Boolean).join(' · ')`.
-- **bookCategoryNames(book)**: `book.categoryIds.map(id => categoryNameMap().get(id)).filter(Boolean)`.
-- **confirmDelete(book)**: `ConfirmationService.confirm` con `i18n: 'library.book.delete_confirm'` (interpolando `book.title`). En confirmar: `BookService.delete(book.id)` → `load()`. En error: `p-toast severity="error"` con `i18n: 'library.book.delete_error'`.
+`app-index-shell`, `app-filter-section`, `app-row-card` and `app-grid-card` are the shared
+components documented in `specs/ui/index-shell.spec.md`, `specs/ui/filter-section.spec.md`,
+`specs/ui/row-card.spec.md` and `specs/ui/grid-card.spec.md`. `app-row-card`'s `leadingImageUrl` is
+bound here (list view only) to render each book's cover thumbnail, or a `pi pi-book` placeholder
+when `coverUrl` is `null` — this is the only `/library/*` list page that uses that input (see
+`specs/ui/row-card.spec.md`'s note on the `undefined`-vs-`null` distinction). `app-category-filter-node`
+(`frontend/src/app/infrastructure/exercises/category-filter-node.component.ts`, shared with
+`exercises-page`) renders one category tree node with its own expand/select affordances; it is not
+specced separately here.
 
-## Layout
-
-- `.books-layout`: `display: flex; min-height: calc(100vh - var(--topnav-height, 56px));`
-- `aside.filter-panel`: `width: 240px; flex-shrink: 0; padding: 24px 20px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
-- `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: 24px;`
-- `.page-header`: `display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;`
-- `.header-text`: `display: flex; flex-direction: column; gap: 4px;`
-- `.page-content`: `display: flex; flex-direction: column; gap: 16px;`
-
-## Responsive
-
-| Elemento        | Móvil (< 768px)                                                                               | Escritorio (≥ 768px)   |
-| --------------- | --------------------------------------------------------------------------------------------- | ---------------------- |
-| `.books-layout` | `flex-direction: column`                                                                      | `flex-direction: row`  |
-| `.filter-panel` | `width: 100%; position: static; height: auto; border-bottom: 1px solid var(--surface-border)` | `width: 240px; sticky` |
-| `.main-area`    | `padding: 16px`                                                                               | `padding: 24px`        |
-| `.book-meta`    | `display: none`                                                                               | visible                |
-
-## Loading state
-
-4 `p-skeleton height="80px"`. Error → `p-toast severity="error"`.
-
-## Empty states
-
-- **Sin libros (búsqueda vacía o sin categoría)**: `p-message severity="info"` con `'library.book.empty'`.
-- **Sin resultados tras filtrar**: mismo componente con el mismo mensaje (el filtro lo aplica el backend, no el frontend).
-
-## CSS classes
+This page also carries a block of component-scoped CSS (`.books-layout`, `.filter-panel`,
+`.clear-btn`, `.main-area`, `.page-header`, `.header-text`, `.page-title`, `.page-subtitle`,
+`.page-content`) left over from before the `app-index-shell` migration — **none of these classes
+are applied anywhere in the current template**, so they are dead CSS. Fixing that is unrelated
+cleanup, out of scope for issue #536; noted here so a future pass doesn't mistake it for
+intentional page-specific layout. The classes that **are** actually used are:
 
 ```css
-.books-layout {
-  display: flex;
-  min-height: calc(100vh - var(--topnav-height, 56px));
-}
-.filter-panel {
-  width: 240px;
-  flex-shrink: 0;
-  padding: 24px 20px;
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  align-self: flex-start;
-  height: calc(100vh - var(--topnav-height, 56px));
-  overflow-y: auto;
-}
-.filter-section {
-  margin-bottom: 20px;
-}
-.filter-section-title {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--text-color-secondary);
-  margin-bottom: 8px;
-}
-.clear-btn {
-  display: block;
-  width: 100%;
-  text-align: left;
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-  cursor: pointer;
-  margin-bottom: 16px;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: inherit;
-}
-.clear-btn.active {
-  color: var(--primary-color);
-  font-weight: 600;
-}
 .category-filter-tree {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.main-area {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding: 24px;
-}
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-.header-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.page-title {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--text-color);
-}
-.page-subtitle {
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-}
-.page-content {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
 }
 .search-input {
   width: 100%;
@@ -245,119 +144,108 @@ div.books-layout
   flex-direction: column;
   gap: 8px;
 }
-.book-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--surface-border);
-  border-radius: 8px;
-  background: var(--surface-card);
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-.book-card:hover {
-  border-color: var(--primary-color);
-}
-.book-cover {
-  width: 48px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 4px;
-  flex-shrink: 0;
-  border: 1px solid var(--surface-border);
-}
-.book-cover-placeholder {
-  width: 48px;
-  height: 64px;
-  flex-shrink: 0;
-  background: var(--surface-ground);
-  border: 1px solid var(--surface-border);
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-color-secondary);
-  font-size: 1.2rem;
-}
-.book-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.book-title {
-  font-weight: 600;
-  font-size: var(--text-base);
-  color: var(--text-color);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.book-meta {
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.book-categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
-}
-.category-chip {
-  font-size: 0.7rem;
-  padding: 1px 6px;
-  border-radius: 10px;
-  background: var(--primary-color);
-  color: var(--primary-color-text);
-  font-weight: 500;
-}
-.book-actions {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-@media (max-width: 767px) {
-  .books-layout {
-    flex-direction: column;
-  }
-  .filter-panel {
-    width: 100%;
-    position: static;
-    height: auto;
-    border-bottom: 1px solid var(--surface-border);
-  }
-  .main-area {
-    padding: 16px;
-  }
-  .book-meta {
-    display: none;
-  }
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
 }
 ```
 
+(`.search-input` is also unused directly — `app-index-shell` owns the search input's markup —
+listed here only because it's declared in the component; it's the same dead-CSS situation as
+above, harmless either way.)
+
+## Interactions
+
+- **ngOnInit**: `Promise.all([load(), loadCategories()])`.
+- **onSearch(value)**: `searchQuery.set(value)`; debounces `load()` by 300ms (clears any pending
+  timer first) instead of reloading on every keystroke — the only `/library/*` list page that
+  debounces search server-side rather than filtering a client-side signal.
+- **load()**: `bookService.getAll(searchQuery() || undefined, selectedCategoryId() ? [selectedCategoryId()] : undefined)`
+  → `books.set(result)`; `loading` true during the call. On error: `messageService.add({
+severity: 'error', summary: t('common.error'), detail: t('library.book.load_error') })`.
+- **loadCategories()**: `categoryService.getAll()` → `categoryTree.set(tree)`, then flattens it
+  into `categoryNameMap` via `flattenCategoryTree` (private, recursive). Failure is silently
+  swallowed — the category filter just won't show categories; it never blocks the book list from
+  loading.
+- **toggleCategoryExpand(id)**: new Set, add/remove, update `categoryExpanded`.
+- **selectCategory(id)**: `selectedCategoryId.set(id)` → `load()`.
+- **clearFilters()**: `searchQuery.set('')` + `selectedCategoryId.set(null)` → `load()`.
+- **viewDetail(book)**: `router.navigate(['/library/books', book.id])`. Bound to
+  `(rowClick)`/`(cardClick)` and to the row's "view" action.
+- **bookMeta(book)**: `[book.author, book.year].filter(v => v != null).join(' · ')`.
+- **bookCategoryNames(book)**: maps `book.categoryIds` through `categoryNameMap()`, dropping any
+  unresolved id.
+- **bookMetaChips(book)**: builds a `MetaChip[]`: `{ label: bookMeta(book) }` (no `severity` — plain
+  text) if `book.author || book.year` is truthy; then `{ label: book.publisher }` (no `severity`)
+  if `book.publisher` is set; then one `{ label: name, severity: 'secondary' }` per resolved
+  category name. Used identically for both list and grid view (unlike the drill pages, which trim
+  the grid variant).
+- **bookActions(book)**: `CardAction[]` with, in order:
+  1. `pi pi-eye`, `t('action.view')` → `viewDetail(book)`.
+  2. `pi pi-pencil`, `t('action.edit')` → `router.navigate(['/library/books', book.id, 'edit'])`.
+  3. `pi pi-copy`, `t('action.duplicate')` → `duplicateBook(book)`.
+  4. `pi pi-trash`, `severity: 'danger'`, `t('action.delete')` → `confirmDelete(book)`.
+- **duplicateBook(book)**: `bookService.create({ title: t('library.book.duplicate_prefix') + ' ' + book.title, author: book.author, publisher: book.publisher, year: book.year, edition: book.edition, isbn: book.isbn, url: book.url, notes: book.notes, categoryIds: [...book.categoryIds] })` —
+  **does not** copy `coverImagePath`, so the duplicate always starts with no cover. → `load()` →
+  `router.navigate(['/library/books', copy.id, 'edit'])`. On error: `messageService.add({
+severity: 'error', summary: t('common.error'), detail: t('library.book.duplicate_error') })`.
+- **confirmDelete(book)**: `ConfirmationService.confirm` with `i18n: 'library.book.delete_confirm'`
+  (interpolating `title: book.title`). On confirm: `bookService.delete(book.id)`.
+  - Success (204): `load()`.
+  - Failure with a 409 carrying `affectedExercises` in the response body (the book is referenced
+    by one or more exercises via `BookReference`): `messageService.add({ severity: 'error',
+summary: t('library.book.delete_blocked', { title: book.title, count: affectedExercises })
+})` — the book is **not** deleted, the list is not reloaded.
+  - Any other failure: `messageService.add({ severity: 'error', summary: t('common.error'),
+detail: t('library.book.delete_error') })`.
+
+## Layout
+
+Delegated entirely to `app-index-shell` (filter panel + main area) and `app-row-card`/`app-grid-card`
+(item layout) — see their specs. This page adds only `.category-filter-tree`, `.book-list` and
+`.book-grid`, shown above.
+
+## Responsive
+
+Delegated to `app-index-shell` and `app-row-card`/`app-grid-card` — see their specs.
+
+## Loading state
+
+Delegated to `app-index-shell` via `[loading]="loading()"`, with `skeletonHeight="80px"` (taller
+than the drill pages' default, to account for the leading cover thumbnail) — see
+`specs/ui/index-shell.spec.md`.
+
+## Empty states
+
+Delegated to `app-index-shell` via `[hasItems]` — see `specs/ui/index-shell.spec.md`. Both the
+"no books at all" and "no books matching filters" cases use the same `library.book.empty` key (see
+Template note above).
+
 ## i18n keys
 
-| Key                               | Spanish                                    |
-| --------------------------------- | ------------------------------------------ |
-| `library.book.title`              | Libros                                     |
-| `library.book.subtitle`           | Gestiona tu biblioteca de libros y métodos |
-| `library.book.new`                | Nuevo libro                                |
-| `library.book.search_placeholder` | Buscar libro...                            |
-| `library.book.empty`              | No hay libros en la biblioteca.            |
-| `library.book.load_error`         | Error al cargar los libros                 |
-| `library.book.delete_confirm`     | ¿Eliminar el libro «{{title}}»?            |
-| `library.book.delete_error`       | Error al eliminar el libro                 |
-| `library.book.filter.clear`       | Limpiar filtros                            |
-| `library.book.filter.categories`  | Categorías                                 |
-| `action.edit`                     | Editar                                     |
-| `action.delete`                   | Eliminar                                   |
+| Key                               | Spanish                                                             |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `library.book.title`              | Libros                                                              |
+| `library.book.subtitle`           | Gestiona tu biblioteca de libros y métodos                          |
+| `library.book.new`                | Nuevo libro                                                         |
+| `library.book.new_title`          | Nuevo libro                                                         |
+| `library.book.edit_title`         | Editar libro                                                        |
+| `library.book.detail_title`       | Detalle del libro                                                   |
+| `library.book.empty`              | No hay libros. Crea el primero.                                     |
+| `library.book.search_placeholder` | Buscar libro...                                                     |
+| `library.book.load_error`         | Error al cargar los libros                                          |
+| `library.book.save_error`         | Error al guardar el libro                                           |
+| `library.book.duplicate_prefix`   | Copia de                                                            |
+| `library.book.duplicate_error`    | Error al duplicar el libro                                          |
+| `library.book.delete_error`       | Error al eliminar el libro                                          |
+| `library.book.delete_confirm`     | ¿Eliminar el libro «{{title}}»?                                     |
+| `library.book.delete_blocked`     | No se puede eliminar «{{title}}»: usado por {{count}} ejercicio(s). |
+| `library.book.cover_error`        | Error al subir la portada                                           |
+| `library.book.exercises_title`    | Ejercicios que citan este libro                                     |
+| `library.book.filter.categories`  | Categorías                                                          |
+| `library.book.filter.clear`       | Limpiar filtros                                                     |
 
 ## Validation
 
-Sin formulario en esta página.
+No form on this page.

@@ -2,6 +2,7 @@ import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { TranslateService } from '@ngx-translate/core'
 import { LibraryTriadShapeDrillsPageComponent } from './library-triad-shape-drills-page.component'
@@ -37,7 +38,8 @@ describe('LibraryTriadShapeDrillsPageComponent', () => {
   let comp: LibraryTriadShapeDrillsPageComponent
   let mockService: {
     getAll: Mock<() => Promise<TriadShapeDrill[]>>
-    delete: Mock<() => Promise<{ affectedExercises: number }>>
+    create: Mock<() => Promise<TriadShapeDrill>>
+    delete: Mock<() => Promise<void>>
   }
   let mockRouter: { navigate: Mock<() => Promise<boolean>> }
   let mockConfirmSvc: { confirm: Mock }
@@ -46,9 +48,10 @@ describe('LibraryTriadShapeDrillsPageComponent', () => {
   beforeEach(() => {
     mockService = {
       getAll: vi.fn<() => Promise<TriadShapeDrill[]>>().mockResolvedValue([DRILL_A, DRILL_B]),
-      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
-        affectedExercises: 0,
-      }),
+      create: vi
+        .fn<() => Promise<TriadShapeDrill>>()
+        .mockResolvedValue({ ...DRILL_A, id: 'd-copy' }),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
     mockConfirmSvc = { confirm: vi.fn() }
@@ -158,6 +161,30 @@ describe('LibraryTriadShapeDrillsPageComponent', () => {
     })
   })
 
+  describe('duplicateDrill', () => {
+    it('creates a copy and opens it for editing', async () => {
+      await comp.duplicateDrill(DRILL_A)
+
+      expect(mockService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'library.triad_shape_drill.duplicate_prefix Major fluency',
+          roots: ['C', 'D', 'E'],
+        }),
+      )
+      expect(mockRouter.navigate).toHaveBeenCalledWith([
+        '/library/triad-shape-drills',
+        'd-copy',
+        'edit',
+      ])
+    })
+
+    it('shows an error toast when duplication fails', async () => {
+      mockService.create.mockRejectedValueOnce(new Error('boom'))
+      await comp.duplicateDrill(DRILL_A)
+      expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+  })
+
   describe('confirmDelete', () => {
     it('delegates to confirmationService.confirm', () => {
       comp.confirmDelete(DRILL_A)
@@ -185,6 +212,21 @@ describe('LibraryTriadShapeDrillsPageComponent', () => {
       comp.confirmDelete(DRILL_A)
       await acceptPromise!
       expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    })
+
+    it('shows a blocked-delete message when referenced by exercises', async () => {
+      mockService.delete.mockRejectedValue(
+        new HttpErrorResponse({ status: 409, error: { error: 'in use', affectedExercises: 3 } }),
+      )
+      let acceptPromise: Promise<void>
+      mockConfirmSvc.confirm.mockImplementation(({ accept }: any) => {
+        acceptPromise = accept()
+      })
+      comp.confirmDelete(DRILL_A)
+      await acceptPromise!
+      expect(mockMsgSvc.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: DRILL_A.name }),
+      )
     })
   })
 })

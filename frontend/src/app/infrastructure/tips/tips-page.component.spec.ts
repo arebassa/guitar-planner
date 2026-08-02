@@ -2,7 +2,7 @@ import { vi, type Mock, type Mocked } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
-import { MessageService } from 'primeng/api'
+import { ConfirmationService, MessageService } from 'primeng/api'
 import { TranslateService } from '@ngx-translate/core'
 import { TipsPageComponent } from './tips-page.component'
 import { TipService } from '../../application/tip.service'
@@ -35,6 +35,8 @@ describe('TipsPageComponent', () => {
   let comp: TipsPageComponent
   let mockSvc: Mocked<TipService>
   let mockRouter: { navigate: Mock }
+  let mockConfirmSvc: { confirm: Mock }
+  let mockMsgSvc: { add: Mock }
 
   beforeEach(() => {
     mockSvc = {
@@ -46,12 +48,15 @@ describe('TipsPageComponent', () => {
     } as unknown as Mocked<TipService>
 
     mockRouter = { navigate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true) }
+    mockConfirmSvc = { confirm: vi.fn() }
+    mockMsgSvc = { add: vi.fn() }
 
     TestBed.configureTestingModule({
       providers: [
         { provide: TipService, useValue: mockSvc },
         { provide: Router, useValue: mockRouter },
-        { provide: MessageService, useValue: { add: vi.fn() } },
+        { provide: MessageService, useValue: mockMsgSvc },
+        { provide: ConfirmationService, useValue: mockConfirmSvc },
         { provide: TranslateService, useValue: { instant: vi.fn((key: string) => key) } },
       ],
     })
@@ -121,17 +126,36 @@ describe('TipsPageComponent', () => {
     })
   })
 
-  describe('remove', () => {
-    it('calls delete with the tip id', async () => {
+  describe('confirmDelete', () => {
+    it('delegates to confirmationService.confirm', () => {
+      comp.confirmDelete(TIP_1)
+      expect(mockConfirmSvc.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ accept: expect.any(Function) }),
+      )
+    })
+
+    it('calls delete with the tip id on accept', async () => {
       mockSvc.getAll.mockResolvedValue([TIP_2])
-      await comp.remove('t1')
+      comp.confirmDelete(TIP_1)
+      const { accept } = mockConfirmSvc.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
       expect(mockSvc.delete).toHaveBeenCalledWith('t1')
     })
 
     it('reloads list after deleting', async () => {
       mockSvc.getAll.mockResolvedValue([])
-      await comp.remove('t1')
+      comp.confirmDelete(TIP_1)
+      const { accept } = mockConfirmSvc.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
       expect(mockSvc.getAll).toHaveBeenCalledTimes(1)
+    })
+
+    it('shows an error toast when delete fails', async () => {
+      mockSvc.delete.mockRejectedValueOnce(new Error('network'))
+      comp.confirmDelete(TIP_1)
+      const { accept } = mockConfirmSvc.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockMsgSvc.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
     })
   })
 })

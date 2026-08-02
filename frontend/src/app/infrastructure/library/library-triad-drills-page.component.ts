@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
@@ -84,6 +85,7 @@ import type { Scale } from '../../domain/scale'
               [title]="drill.name"
               [metaChips]="drillMetaChips(drill)"
               [actions]="drillActions(drill)"
+              (rowClick)="editDrill(drill)"
             />
           }
         </div>
@@ -189,12 +191,43 @@ export class LibraryTriadDrillsPageComponent implements OnInit {
         onClick: () => this.editDrill(drill),
       },
       {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('action.duplicate'),
+        onClick: () => void this.duplicateDrill(drill),
+      },
+      {
         icon: 'pi pi-trash',
         ariaLabel: this.t.instant('action.delete'),
         severity: 'danger',
         onClick: () => this.confirmDelete(drill),
       },
     ]
+  }
+
+  async duplicateDrill(drill: TriadDrill): Promise<void> {
+    try {
+      const copy = await this.triadDrillService.create({
+        name: `${this.t.instant('library.triad_drill.duplicate_prefix')} ${drill.name}`,
+        scaleId: drill.scaleId,
+        selectedDegrees: [...drill.selectedDegrees],
+        stringSets: [...drill.stringSets],
+        inversionMode: drill.inversionMode,
+        inversion: drill.inversion,
+        fretFrom: drill.fretFrom,
+        fretTo: drill.fretTo,
+        sequenceLength: drill.sequenceLength,
+        advanceMode: drill.advanceMode,
+        beatsPerChord: drill.beatsPerChord,
+      })
+      await this.loadData()
+      void this.router.navigate(['/library/triad-drills', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.triad_drill.duplicate_error'),
+      })
+    }
   }
 
   confirmDelete(drill: TriadDrill): void {
@@ -207,11 +240,25 @@ export class LibraryTriadDrillsPageComponent implements OnInit {
         try {
           await this.triadDrillService.delete(drill.id)
           this.loadData()
-        } catch {
-          this.messageService.add({
-            severity: 'error',
-            detail: this.t.instant('library.triad_drill.delete_error'),
-          })
+        } catch (err) {
+          const affectedExercises =
+            err instanceof HttpErrorResponse
+              ? (err.error?.affectedExercises as number | undefined)
+              : undefined
+          if (affectedExercises !== undefined) {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('library.triad_drill.delete_blocked', {
+                name: drill.name,
+                count: affectedExercises,
+              }),
+            })
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              detail: this.t.instant('library.triad_drill.delete_error'),
+            })
+          }
         }
       },
     })

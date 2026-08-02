@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
@@ -339,12 +340,26 @@ export class LibraryBookDetailPageComponent implements OnInit {
         try {
           await this.bookService.delete(b.id)
           void this.router.navigate(['/library/books'])
-        } catch {
-          this.messageService.add({
-            severity: 'error',
-            summary: this.t.instant('common.error'),
-            detail: this.t.instant('library.book.delete_error'),
-          })
+        } catch (err) {
+          const affectedExercises =
+            err instanceof HttpErrorResponse
+              ? (err.error?.affectedExercises as number | undefined)
+              : undefined
+          if (affectedExercises !== undefined) {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('library.book.delete_blocked', {
+                title: b.title,
+                count: affectedExercises,
+              }),
+            })
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('common.error'),
+              detail: this.t.instant('library.book.delete_error'),
+            })
+          }
         }
       },
     })

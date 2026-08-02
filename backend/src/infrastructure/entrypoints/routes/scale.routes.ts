@@ -79,12 +79,15 @@ export function registerScaleRoutes(app: FastifyInstance, useCases: ScaleUseCase
 
   app.delete<{ Params: { id: string } }>('/library/scales/:id', async (request, reply) => {
     try {
-      const result = await useCases.delete.execute(request.params.id)
-      return reply.send(result)
+      await useCases.delete.execute(request.params.id)
+      return reply.status(204).send()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 404
-      return reply.status(status).send({ error: msg })
+      const affectedExercises = (err as { affectedExercises?: number }).affectedExercises
+      return reply
+        .status(status)
+        .send(affectedExercises !== undefined ? { error: msg, affectedExercises } : { error: msg })
     }
   })
 

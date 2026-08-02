@@ -13,11 +13,9 @@ export interface CreateTriadShapeDrillInput {
   inversions: TriadInversion[]
   fretFrom: number
   fretTo: number
+  sequenceLength: number
   timer: TriadShapeDrillTimer
-}
-
-export interface DeleteTriadShapeDrillResult {
-  affectedExercises: number
+  beatsPerShape: number
 }
 
 @Injectable({ providedIn: 'root' })
@@ -47,7 +45,7 @@ export class TriadShapeDrillService {
     return firstValueFrom(this.http.patch<TriadShapeDrill>(`${this.base}/${id}`, data))
   }
 
-  async delete(id: string): Promise<DeleteTriadShapeDrillResult> {
-    return firstValueFrom(this.http.delete<DeleteTriadShapeDrillResult>(`${this.base}/${id}`))
+  async delete(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.base}/${id}`))
   }
 }

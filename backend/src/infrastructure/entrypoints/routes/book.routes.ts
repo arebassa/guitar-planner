@@ -79,11 +79,15 @@ export function registerBookRoutes(app: FastifyInstance, uc: BookUseCases): void
 
   app.delete<{ Params: { id: string } }>('/library/books/:id', async (request, reply) => {
     try {
-      const result = await uc.delete.execute(request.params.id)
-      return reply.send(result)
+      await uc.delete.execute(request.params.id)
+      return reply.status(204).send()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
-      return reply.status((err as { status?: number }).status ?? 404).send({ error: msg })
+      const status = (err as { status?: number }).status ?? 404
+      const affectedExercises = (err as { affectedExercises?: number }).affectedExercises
+      return reply
+        .status(status)
+        .send(affectedExercises !== undefined ? { error: msg, affectedExercises } : { error: msg })
     }
   })
 

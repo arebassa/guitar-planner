@@ -81,6 +81,9 @@ describe('Library drill routes (integration)', () => {
   })
 
   async function clean() {
+    await p.exerciseCategory.deleteMany()
+    await p.exercise.deleteMany()
+    await p.category.deleteMany()
     await p.degreesDrill.deleteMany()
     await p.triadDrill.deleteMany()
     await p.scale.deleteMany()
@@ -151,6 +154,19 @@ describe('Library drill routes (integration)', () => {
     return p.scale.create({ data: { root: 'C', scaleTypeId: scaleType.id } })
   }
 
+  async function createReferencingExercise(type: string, payloadField: string, drillId: string) {
+    const category = await p.category.create({ data: { name: 'Cat', type: 'exercise' } })
+    return p.exercise.create({
+      data: {
+        name: `${type} exercise`,
+        difficulty: 1,
+        type,
+        payload: { version: 1, [payloadField]: drillId },
+        categories: { create: [{ categoryId: category.id }] },
+      },
+    })
+  }
+
   it('covers fretboard drill CRUD and validation', async () => {
     const app = await buildApp()
 
@@ -210,8 +226,41 @@ describe('Library drill routes (integration)', () => {
       method: 'DELETE',
       url: `/library/fretboard-drills/${create.json().id}`,
     })
-    expect(deleted.statusCode).toBe(200)
-    expect(deleted.json()).toEqual({ affectedExercises: 0 })
+    expect(deleted.statusCode).toBe(204)
+  })
+
+  it('DELETE /library/fretboard-drills/:id blocks deletion when referenced by an exercise', async () => {
+    const app = await buildApp()
+    const create = await app.inject({
+      method: 'POST',
+      url: '/library/fretboard-drills',
+      payload: {
+        name: 'C notes',
+        fretFrom: 0,
+        fretTo: 5,
+        strings: [1, 2, 3],
+        allowedNotes: ['C', 'E', 'G'],
+        noteCount: 12,
+        timer: FREE_TIMER,
+        answerMode: ANSWER_MODE,
+        onWrongAnswer: 'manual_advance',
+      },
+    })
+    const drillId = create.json().id
+    await createReferencingExercise('fretboard_notes', 'fretboardDrillId', drillId)
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/library/fretboard-drills/${drillId}`,
+    })
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ affectedExercises: 1 })
+
+    const stillThere = await app.inject({
+      method: 'GET',
+      url: `/library/fretboard-drills/${drillId}`,
+    })
+    expect(stillThere.statusCode).toBe(200)
   })
 
   it('covers sweep drill CRUD and validation', async () => {
@@ -273,8 +322,33 @@ describe('Library drill routes (integration)', () => {
       method: 'DELETE',
       url: `/library/sweep-drills/${create.json().id}`,
     })
-    expect(deleted.statusCode).toBe(200)
-    expect(deleted.json()).toEqual({ affectedExercises: 0 })
+    expect(deleted.statusCode).toBe(204)
+  })
+
+  it('DELETE /library/sweep-drills/:id blocks deletion when referenced by an exercise', async () => {
+    const app = await buildApp()
+    const create = await app.inject({
+      method: 'POST',
+      url: '/library/sweep-drills',
+      payload: {
+        name: 'Sweep CEG',
+        allowedNotes: ['C', 'E', 'G'],
+        strings: [1, 2, 3, 4],
+        fretFrom: 0,
+        fretTo: 7,
+        timer: TIMER,
+        noteCount: 8,
+      },
+    })
+    const drillId = create.json().id
+    await createReferencingExercise('fretboard_sweep', 'sweepDrillId', drillId)
+
+    const res = await app.inject({ method: 'DELETE', url: `/library/sweep-drills/${drillId}` })
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ affectedExercises: 1 })
+
+    const stillThere = await app.inject({ method: 'GET', url: `/library/sweep-drills/${drillId}` })
+    expect(stillThere.statusCode).toBe(200)
   })
 
   it('covers degrees drill CRUD and validation', async () => {
@@ -332,8 +406,36 @@ describe('Library drill routes (integration)', () => {
       method: 'DELETE',
       url: `/library/degrees-drills/${create.json().id}`,
     })
-    expect(deleted.statusCode).toBe(200)
-    expect(deleted.json()).toEqual({ affectedExercises: 0 })
+    expect(deleted.statusCode).toBe(204)
+  })
+
+  it('DELETE /library/degrees-drills/:id blocks deletion when referenced by an exercise', async () => {
+    const app = await buildApp()
+    const scale = await createScale()
+    const create = await app.inject({
+      method: 'POST',
+      url: '/library/degrees-drills',
+      payload: {
+        name: 'I IV V',
+        scaleId: scale.id,
+        selectedDegrees: [0, 3, 4],
+        sequenceLength: 4,
+        advanceMode: 'bpm',
+        beatsPerChord: 2,
+      },
+    })
+    const drillId = create.json().id
+    await createReferencingExercise('degree_changes', 'degreesDrillId', drillId)
+
+    const res = await app.inject({ method: 'DELETE', url: `/library/degrees-drills/${drillId}` })
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ affectedExercises: 1 })
+
+    const stillThere = await app.inject({
+      method: 'GET',
+      url: `/library/degrees-drills/${drillId}`,
+    })
+    expect(stillThere.statusCode).toBe(200)
   })
 
   it('covers spiderwalk drill CRUD and validation', async () => {
@@ -423,8 +525,34 @@ describe('Library drill routes (integration)', () => {
       method: 'DELETE',
       url: `/library/spiderwalk-drills/${create.json().id}`,
     })
-    expect(deleted.statusCode).toBe(200)
-    expect(deleted.json()).toEqual({ affectedExercises: 0 })
+    expect(deleted.statusCode).toBe(204)
+  })
+
+  it('DELETE /library/spiderwalk-drills/:id blocks deletion when referenced by an exercise', async () => {
+    const app = await buildApp()
+    const create = await app.inject({
+      method: 'POST',
+      url: '/library/spiderwalk-drills',
+      payload: {
+        name: 'Spiderwalk chromatic 1-4',
+        steps: [{ finger: 1, fret: 1, string: 6, technique: 'free_picking' }],
+      },
+    })
+    const drillId = create.json().id
+    await createReferencingExercise('spiderwalk', 'spiderwalkDrillId', drillId)
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/library/spiderwalk-drills/${drillId}`,
+    })
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ affectedExercises: 1 })
+
+    const stillThere = await app.inject({
+      method: 'GET',
+      url: `/library/spiderwalk-drills/${drillId}`,
+    })
+    expect(stillThere.statusCode).toBe(200)
   })
 
   it('covers triad shape drill CRUD and validation', async () => {
@@ -495,8 +623,42 @@ describe('Library drill routes (integration)', () => {
       method: 'DELETE',
       url: `/library/triad-shape-drills/${create.json().id}`,
     })
-    expect(deleted.statusCode).toBe(200)
-    expect(deleted.json()).toEqual({ affectedExercises: 0 })
+    expect(deleted.statusCode).toBe(204)
+  })
+
+  it('DELETE /library/triad-shape-drills/:id blocks deletion when referenced by an exercise', async () => {
+    const app = await buildApp()
+    const create = await app.inject({
+      method: 'POST',
+      url: '/library/triad-shape-drills',
+      payload: {
+        name: 'Major triads',
+        roots: ['C', 'G', 'D'],
+        qualities: ['major'],
+        stringSets: ['4-3-2', '3-2-1'],
+        inversions: ['root', 'first', 'second'],
+        fretFrom: 0,
+        fretTo: 12,
+        sequenceLength: 8,
+        timer: FREE_TIMER,
+        beatsPerShape: 4,
+      },
+    })
+    const drillId = create.json().id
+    await createReferencingExercise('triad_shapes', 'triadShapeDrillId', drillId)
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/library/triad-shape-drills/${drillId}`,
+    })
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ affectedExercises: 1 })
+
+    const stillThere = await app.inject({
+      method: 'GET',
+      url: `/library/triad-shape-drills/${drillId}`,
+    })
+    expect(stillThere.statusCode).toBe(200)
   })
 
   it('covers triad drill CRUD and validation', async () => {
@@ -628,7 +790,37 @@ describe('Library drill routes (integration)', () => {
       method: 'DELETE',
       url: `/library/triad-drills/${create.json().id}`,
     })
-    expect(deleted.statusCode).toBe(200)
-    expect(deleted.json()).toEqual({ affectedExercises: 0 })
+    expect(deleted.statusCode).toBe(204)
+  })
+
+  it('DELETE /library/triad-drills/:id blocks deletion when referenced by an exercise', async () => {
+    const app = await buildApp()
+    const scale = await createScale()
+    const create = await app.inject({
+      method: 'POST',
+      url: '/library/triad-drills',
+      payload: {
+        name: 'G major triads',
+        scaleId: scale.id,
+        selectedDegrees: [0, 3, 4],
+        stringSets: ['4-3-2'],
+        inversionMode: 'fixed',
+        inversion: 'root',
+        fretFrom: 0,
+        fretTo: 12,
+        sequenceLength: 8,
+        advanceMode: 'bpm',
+        beatsPerChord: 4,
+      },
+    })
+    const drillId = create.json().id
+    await createReferencingExercise('triad_changes', 'triadDrillId', drillId)
+
+    const res = await app.inject({ method: 'DELETE', url: `/library/triad-drills/${drillId}` })
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ affectedExercises: 1 })
+
+    const stillThere = await app.inject({ method: 'GET', url: `/library/triad-drills/${drillId}` })
+    expect(stillThere.statusCode).toBe(200)
   })
 })

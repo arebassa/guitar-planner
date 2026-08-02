@@ -50,6 +50,12 @@ export class DatabaseChordProgressionAdapter implements ChordProgressionReposito
     await this.prisma.chordProgression.delete({ where: { id } })
   }
 
+  async countReferencingExercises(id: string): Promise<number> {
+    return this.prisma.exercise.count({
+      where: { type: 'chord_changes', payload: { path: ['chordProgressionId'], equals: id } },
+    })
+  }
+
   private toEntity(row: {
     id: string
     name: string

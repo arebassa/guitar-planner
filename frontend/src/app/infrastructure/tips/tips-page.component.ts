@@ -2,10 +2,11 @@ import { Component, OnInit, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
-import { MessageService } from 'primeng/api'
+import { ConfirmationService, MessageService } from 'primeng/api'
 import { TableModule } from 'primeng/table'
 import { Button } from 'primeng/button'
 import { Toast } from 'primeng/toast'
+import { ConfirmDialog } from 'primeng/confirmdialog'
 import { ToggleSwitch } from 'primeng/toggleswitch'
 import { TipService } from '../../application/tip.service'
 import type { Tip } from '../../domain/tip'
@@ -13,10 +14,11 @@ import type { Tip } from '../../domain/tip'
 @Component({
   selector: 'app-tips-page',
   standalone: true,
-  imports: [TranslatePipe, FormsModule, TableModule, Button, Toast, ToggleSwitch],
-  providers: [MessageService],
+  imports: [TranslatePipe, FormsModule, TableModule, Button, Toast, ConfirmDialog, ToggleSwitch],
+  providers: [MessageService, ConfirmationService],
   template: `
     <p-toast />
+    <p-confirmdialog />
 
     <div class="page-content">
       <div class="section-header">
@@ -81,7 +83,7 @@ import type { Tip } from '../../domain/tip'
                     severity="danger"
                     icon="pi pi-trash"
                     [ariaLabel]="'tip.delete' | translate"
-                    (onClick)="remove(tip.id)"
+                    (onClick)="confirmDelete(tip)"
                   />
                 </div>
               </td>
@@ -96,6 +98,7 @@ export class TipsPageComponent implements OnInit {
   private readonly svc = inject(TipService)
   private readonly router = inject(Router)
   private readonly messageService = inject(MessageService)
+  private readonly confirmationService = inject(ConfirmationService)
   private readonly t = inject(TranslateService)
 
   protected readonly tips = signal<Tip[]>([])
@@ -140,9 +143,22 @@ export class TipsPageComponent implements OnInit {
     await this.reload()
   }
 
-  async remove(id: string): Promise<void> {
-    await this.svc.delete(id)
-    await this.reload()
+  confirmDelete(tip: Tip): void {
+    this.confirmationService.confirm({
+      message: this.t.instant('tip.delete_confirm'),
+      accept: async () => {
+        try {
+          await this.svc.delete(tip.id)
+          await this.reload()
+        } catch {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.t.instant('common.error'),
+            detail: this.t.instant('tip.delete_error'),
+          })
+        }
+      },
+    })
   }
 
   private async reload(): Promise<void> {

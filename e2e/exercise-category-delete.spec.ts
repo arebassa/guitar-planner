@@ -54,7 +54,7 @@ test('blocks deleting an exercise with practice history, with a specific message
     await page.getByRole('button', { name: 'Yes', exact: true }).click()
 
     await expect(
-      page.getByText('No se puede eliminar: tiene historial de práctica.', { exact: false }),
+      page.getByText('tiene historial de práctica (archívalo en su lugar)', { exact: false }),
     ).toBeVisible()
     // The exercise is still there — the delete was rejected, not silently ignored.
     await expect(card).toBeVisible()

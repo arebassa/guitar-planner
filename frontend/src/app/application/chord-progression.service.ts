@@ -9,6 +9,10 @@ export interface CreateChordProgressionInput {
   key?: string | null
 }
 
+export interface DeleteChordProgressionResult {
+  affectedExercises: number
+}
+
 @Injectable({ providedIn: 'root' })
 export class ChordProgressionService {
   private readonly http = inject(HttpClient)
@@ -30,7 +34,7 @@ export class ChordProgressionService {
     return firstValueFrom(this.http.put<ChordProgression>(`${this.base}/${id}`, data))
   }
 
-  async delete(id: string): Promise<void> {
-    await firstValueFrom(this.http.delete<void>(`${this.base}/${id}`))
+  async delete(id: string): Promise<DeleteChordProgressionResult> {
+    return firstValueFrom(this.http.delete<DeleteChordProgressionResult>(`${this.base}/${id}`))
   }
 }

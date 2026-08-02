@@ -234,16 +234,29 @@ describe('Book routes (integration)', () => {
     expect(missing.statusCode).toBe(404)
   })
 
-  it('DELETE /library/books/:id deletes a book and reports references', async () => {
+  it('DELETE /library/books/:id deletes an unreferenced book', async () => {
     const app = await buildApp()
     const book = await createBook()
 
     const res = await app.inject({ method: 'DELETE', url: `/library/books/${book.id}` })
-    expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ referencingExercises: 0 })
+    expect(res.statusCode).toBe(204)
 
     const missing = await app.inject({ method: 'DELETE', url: '/library/books/missing' })
     expect(missing.statusCode).toBe(404)
+  })
+
+  it('DELETE /library/books/:id blocks deletion when referenced by an exercise', async () => {
+    const app = await buildApp()
+    const book = await createBook()
+    const exercise = await createExercise()
+    await p.bookReference.create({ data: { bookId: book.id, exerciseId: exercise.id } })
+
+    const res = await app.inject({ method: 'DELETE', url: `/library/books/${book.id}` })
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ affectedExercises: 1 })
+
+    const stillThere = await app.inject({ method: 'GET', url: `/library/books/${book.id}` })
+    expect(stillThere.statusCode).toBe(200)
   })
 
   it('manages exercise book references and book exercise listings', async () => {

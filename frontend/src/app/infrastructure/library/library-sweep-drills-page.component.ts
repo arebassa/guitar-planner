@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
@@ -254,12 +255,26 @@ export class LibrarySweepDrillsPageComponent implements OnInit {
         try {
           await this.sweepDrillService.delete(drill.id)
           await this.loadData()
-        } catch {
-          this.messageService.add({
-            severity: 'error',
-            summary: this.t.instant('common.error'),
-            detail: this.t.instant('library.sweep_drill.delete_error'),
-          })
+        } catch (err) {
+          const affectedExercises =
+            err instanceof HttpErrorResponse
+              ? (err.error?.affectedExercises as number | undefined)
+              : undefined
+          if (affectedExercises !== undefined) {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('library.sweep_drill.delete_blocked', {
+                name: drill.name,
+                count: affectedExercises,
+              }),
+            })
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('common.error'),
+              detail: this.t.instant('library.sweep_drill.delete_error'),
+            })
+          }
         }
       },
     })

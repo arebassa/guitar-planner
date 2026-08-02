@@ -207,6 +207,10 @@ export async function archiveTemplate(id: string): Promise<void> {
   await api(`/templates/${id}/archive`, { method: 'POST' })
 }
 
+export async function deleteTemplate(id: string): Promise<void> {
+  await api(`/templates/${id}`, { method: 'DELETE' })
+}
+
 export interface TestPractice {
   id: string
 }
@@ -645,11 +649,17 @@ export async function createTriadShapesQuickPracticeExercise(
   }
 }
 
+/** Unlike `teardownTriadShapesPractice`, the drill is never hard-deleted here
+ *  — same reasoning as `teardownQuickPracticeExercise`'s own note: the
+ *  exercise this drill belongs to has real completed-practice history by the
+ *  end of this test and can only be archived, never deleted, so it goes on
+ *  permanently referencing this drill in its payload — a block-on-use 409
+ *  (issue #536) the same way a live exercise would. Leaves the drill row
+ *  behind, same permanence class as the exercise/category. */
 export async function teardownTriadShapesQuickPracticeExercise(
   f: TriadShapeDrillQuickPracticeFixture,
 ): Promise<void> {
   await teardownQuickPracticeExercise(f)
-  await api(`/library/triad-shape-drills/${f.triadShapeDrillId}`, { method: 'DELETE' })
 }
 
 /** Same as `createTriadShapesPractice` but in `metronome` timer mode (issue
@@ -806,13 +816,19 @@ export async function createTriadChangesQuickPracticeExercise(
   }
 }
 
+/** Unlike `teardownTriadChangesPractice`, none of the drill/scale/scale-type
+ *  are hard-deleted here — same reasoning as
+ *  `teardownTriadShapesQuickPracticeExercise`: the exercise permanently
+ *  references this drill (real completed-practice history, archive-only).
+ *  Deleting the Scale instead of the TriadDrill would sidestep that guard via
+ *  `Scale`'s `onDelete: Cascade` relation to `TriadDrill` — silently
+ *  orphaning the exercise's payload the same way the guard exists to
+ *  prevent, just through a different path. Leaves all three rows behind,
+ *  same permanence class as the exercise/category. */
 export async function teardownTriadChangesQuickPracticeExercise(
   f: TriadDrillQuickPracticeFixture,
 ): Promise<void> {
   await teardownQuickPracticeExercise(f)
-  await api(`/library/triad-drills/${f.triadDrillId}`, { method: 'DELETE' })
-  await api(`/library/scales/${f.scaleId}`, { method: 'DELETE' })
-  await api(`/library/scale-types/${f.scaleTypeId}`, { method: 'DELETE' })
 }
 
 /** Same as createTriadChangesPractice (issue #509) but in `closest`
@@ -977,10 +993,16 @@ export async function teardownSpiderwalkPractice(f: SpiderwalkDrillFixture): Pro
   await api(`/library/spiderwalk-drills/${f.spiderwalkDrillId}`, { method: 'DELETE' })
 }
 
+/** Hard-deletes the practice, then the template (which cascades away its
+ *  Blocks, releasing any exercise pinned to it — see ADR for issue #536's
+ *  `pinned_in_template` delete guard), then the exercise, in that order —
+ *  each step clears the condition the next one's delete guard checks for.
+ *  Category is archived, not deleted, matching how the rest of the app
+ *  treats categories (no hard-delete UI for them). */
 export async function teardownPracticeFixture(f: PracticeFixture): Promise<void> {
   await deletePractice(f.practiceId)
-  await archiveTemplate(f.templateId)
-  await archiveExercise(f.exerciseId)
+  await deleteTemplate(f.templateId)
+  await deleteExercise(f.exerciseId)
   await archiveCategory(f.categoryId)
 }
 
@@ -1144,6 +1166,51 @@ export async function createScaleType(name: string): Promise<TestScaleType> {
 
 export async function deleteScaleType(id: string): Promise<void> {
   await api(`/library/scale-types/${id}`, { method: 'DELETE' })
+}
+
+export interface TestScaleFull {
+  id: string
+  root: string
+  scaleTypeId: string
+  name: string
+}
+
+export async function createScale(root: string, scaleTypeId: string): Promise<TestScaleFull> {
+  return api<TestScaleFull>('/library/scales', {
+    method: 'POST',
+    body: { root, scaleTypeId },
+  })
+}
+
+export async function deleteScale(id: string): Promise<void> {
+  await api(`/library/scales/${id}`, { method: 'DELETE' })
+}
+
+export interface TestTriadShapeDrill {
+  id: string
+  name: string
+}
+
+export async function createTriadShapeDrill(name: string): Promise<TestTriadShapeDrill> {
+  return api<TestTriadShapeDrill>('/library/triad-shape-drills', {
+    method: 'POST',
+    body: {
+      name,
+      roots: ['C'],
+      qualities: ['major'],
+      stringSets: ['4-3-2'],
+      inversions: ['root'],
+      fretFrom: 0,
+      fretTo: 12,
+      sequenceLength: 8,
+      timer: { mode: 'free' },
+      beatsPerShape: 4,
+    },
+  })
+}
+
+export async function deleteTriadShapeDrill(id: string): Promise<void> {
+  await api(`/library/triad-shape-drills/${id}`, { method: 'DELETE' })
 }
 
 const OPEN_FINGERING_DATA = {

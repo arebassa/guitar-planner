@@ -8,9 +8,17 @@ export class DeleteExercise {
     if (!exercise) throw new Error('Exercise not found')
 
     const hasHistory = await this.repo.hasAnyPracticeHistory(id)
-    if (hasHistory) {
-      throw Object.assign(new Error('Cannot delete: exercise has practice history'), {
+    const pinnedBlocks = await this.repo.countReferencingBlocks(id)
+
+    const codes: string[] = []
+    if (hasHistory) codes.push('has_practice_history')
+    if (pinnedBlocks > 0) codes.push('pinned_in_template')
+
+    if (codes.length > 0) {
+      throw Object.assign(new Error('Cannot delete: exercise is in use'), {
         status: 409,
+        codes,
+        pinnedBlocks,
       })
     }
 

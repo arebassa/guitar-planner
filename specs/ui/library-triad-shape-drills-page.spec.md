@@ -1,5 +1,11 @@
 # LibraryTriadShapeDrillsPage
 
+Rewritten to match the current implementation, which composes `app-index-shell` +
+`app-filter-section` + `app-row-card` (see ADR-0059/0060/0061) instead of the raw markup this
+spec previously described. Also documents the new "Ver" (row click → edit) and "Duplicar"
+actions and the block-on-use delete behavior added by the library-actions-uniformization work
+(issue #536).
+
 ## Metadata
 
 - **Type**: page
@@ -9,7 +15,10 @@
 
 ## Purpose
 
-Lists and manages the `TriadShapeDrill` library — filtered pools backing the `triad_shapes` ExerciseType (general fretboard triad fluency, not tied to a key). Same structural pattern as `library-fretboard-drills-page`.
+Lists and manages the `TriadShapeDrill` library — filtered pools backing the `triad_shapes`
+ExerciseType (general fretboard triad fluency, not tied to a key). Clicking a row navigates
+straight to its edit page (no separate read-only view, same pattern as `library-scale-types-page`).
+Deletion is blocked (409) when the drill is referenced by one or more exercises.
 
 ## State
 
@@ -19,8 +28,8 @@ Lists and manages the `TriadShapeDrill` library — filtered pools backing the `
 - `selectedTimerModes = signal<Set<string>>(new Set())` — filter by timer mode
 - `filteredDrills = computed<TriadShapeDrill[]>(...)` — AND of all active filters
 - `hasActiveFilters = computed<boolean>(...)`
-- `triadShapeDrillService = inject(TriadShapeDrillService)`
 - `router = inject(Router)`
+- `service = inject(TriadShapeDrillService)`
 - `confirmationService = inject(ConfirmationService)`
 - `messageService = inject(MessageService)`
 - `t = inject(TranslateService)`
@@ -37,15 +46,30 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
 p-toast
 p-confirmdialog
 
-div.page-layout
+app-index-shell
+  titleKey="library.triad_shape_drill.title"
+  subtitleKey="library.triad_shape_drill.subtitle"
+  clearFiltersKey="library.triad_shape_drill.filter.clear"
+  searchPlaceholderKey="library.triad_shape_drill.search_placeholder"
+  emptyKey="library.triad_shape_drill.empty"
+  emptyFilteredKey="library.triad_shape_drill.empty_filtered"
+  newLabelKey="library.triad_shape_drill.new"
+  [showViewToggle]="false"
+  [loading]="loading()"
+  [hasItems]="filteredDrills().length > 0"
+  [hasActiveFilters]="hasActiveFilters()"
+  [searchQuery]="searchQuery()"
+  (searchQueryChange): searchQuery.set($event)
+  (clearFilters): clearFilters()
+  (create): router.navigate(['/library/triad-shape-drills/new'])
 
-  aside.filter-panel
-    div.filter-section
-      button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
-        → 'library.triad_shape_drill.filter.clear' | translate
+  [filters]
+    app-filter-section
+      storageNamespace="library.triad-shape-drills"
+      sectionKey="timer-mode"
+      labelKey="library.triad_shape_drill.filter.timer_mode"
+      [summary]="selectedTimerModes().size || null"
 
-    div.filter-section
-      span.filter-section-title → 'library.triad_shape_drill.filter.timer_mode' | translate
       div.quality-chips
         @for (mode of timerModes; track mode) {
           button.quality-chip type="button"
@@ -54,285 +78,106 @@ div.page-layout
             → ('library.triad_shape_drill.timer.' + mode) | translate
         }
 
-  div.main-area
-    div.page-header
-      div.header-text
-        h1.page-title → 'library.triad_shape_drill.title' | translate
-        p.page-subtitle → 'library.triad_shape_drill.subtitle' | translate
-      div.header-actions
-        p-button icon="pi pi-plus"
-          [label]: 'library.triad_shape_drill.new' | translate
-          (onClick): router.navigate(['/library/triad-shape-drills/new'])
-
-    div.search-bar
-      input pInputText class="search-input"
-        [placeholder]="'library.triad_shape_drill.search_placeholder' | translate"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
-
-    @if (loading()) {
-      @for (_ of [1,2,3,4,5]; track _) {
-        p-skeleton height="68px" styleClass="w-full mb-2"
+  [index-content]
+    div.drill-list
+      @for (drill of filteredDrills(); track drill.id) {
+        app-row-card
+          [title]="drill.name"
+          [metaChips]="drillMetaChips(drill)"
+          [actions]="drillActions(drill)"
+          (rowClick): editDrill(drill)
       }
-    } @else if (filteredDrills().length === 0) {
-      p-message severity="info"
-        [text]: hasActiveFilters() ? ('library.triad_shape_drill.empty_filtered' | translate) : ('library.triad_shape_drill.empty' | translate)
-    } @else {
-      div.drill-list
-        @for (drill of filteredDrills(); track drill.id) {
-          div.drill-row
-            div.drill-row__info
-              span.drill-row__name → drill.name
-              div.drill-row__tags
-                p-tag [value]="fretRangeLabel(drill)" severity="secondary"
-                p-tag [value]="('library.triad_shape_drill.timer.' + drill.timer.mode) | translate" severity="info"
-                p-tag [value]="poolSizeLabel(drill)" severity="secondary"
-            div.drill-row__actions
-              p-button [text] severity="secondary" icon="pi pi-pencil"
-                [ariaLabel]: 'action.edit' | translate
-                (onClick): editDrill(drill)
-              p-button [text] severity="danger" icon="pi pi-trash"
-                [ariaLabel]: 'action.delete' | translate
-                (onClick): confirmDelete(drill)
-        }
-    }
 ```
+
+`app-index-shell`, `app-filter-section` and `app-row-card` are the shared components documented
+in `specs/ui/index-shell.spec.md`, `specs/ui/filter-section.spec.md` and `specs/ui/row-card.spec.md`
+— this page contributes no CSS or markup of its own beyond `.drill-list` (`display: flex;
+flex-direction: column; gap: 8px;`) and `.quality-chips`/`.quality-chip` (styled globally by
+`app-index-shell`, see its spec).
 
 ## Interactions
 
-- **ngOnInit**: `loadData()`.
-- **loadData()**: `triadShapeDrillService.getAll()` → `allDrills.set(result)`. On error: `p-toast severity="error"` with `i18n: 'library.triad_shape_drill.load_error'`.
-- **filteredDrills** (computed): AND of `searchQuery` (over `drill.name`, case-insensitive) and `selectedTimerModes` (over `drill.timer.mode`).
-- **hasActiveFilters** (computed): true if `searchQuery().trim().length > 0` or `selectedTimerModes().size > 0`.
+- **ngOnInit**: `load()`.
+- **load()**: `service.getAll()` → `allDrills.set(result)`; `loading` true during the call. On
+  error: `messageService.add({ severity: 'error', summary: t('common.error'), detail:
+t('library.triad_shape_drill.load_error') })`.
+- **filteredDrills** (computed): AND of `searchQuery` (over `drill.name`, case-insensitive) and
+  `selectedTimerModes` (over `drill.timer.mode`).
+- **hasActiveFilters** (computed): true if `searchQuery().trim().length > 0` or
+  `selectedTimerModes().size > 0`.
 - **toggleTimerMode(mode)**: new Set, add/remove, update signal.
 - **clearFilters()**: `searchQuery.set('')` + `selectedTimerModes.set(new Set())`.
-- **fretRangeLabel(drill)**: `drill.fretFrom + '–' + drill.fretTo`.
-- **poolSizeLabel(drill)**: `drill.roots.length + '×' + drill.qualities.length + '×' + drill.stringSets.length + '×' + drill.inversions.length` — a compact "how big is this pool" hint (e.g. `12×2×4×3`), not a translated string (the `×` is a literal multiplication sign, same convention as the ring's `pulseLabel()` fraction in `metronome-execution-widget.spec.md` — data, not a label).
-- **editDrill(drill)**: `router.navigate(['/library/triad-shape-drills', drill.id, 'edit'])`.
-- **confirmDelete(drill)**: `ConfirmationService.confirm` with `i18n: 'library.triad_shape_drill.delete_confirm'` (interpolating `drill.name`). On confirm: `triadShapeDrillService.delete(drill.id)` → reload list. On error: `p-toast severity="error"` with `i18n: 'library.triad_shape_drill.delete_error'`.
+- **fretRangeLabel(drill)**: `` `${drill.fretFrom}–${drill.fretTo}` ``.
+- **poolSizeLabel(drill)**: `` `${roots.length}×${qualities.length}×${stringSets.length}×${inversions.length}` `` —
+  a compact "how big is this pool" hint (e.g. `12×2×4×3`), data not a translated label.
+- **drillMetaChips(drill)**: `[{ label: fretRangeLabel(drill), severity: 'secondary' }, { label:
+t('library.triad_shape_drill.timer.' + drill.timer.mode), severity: 'info' }, { label:
+poolSizeLabel(drill), severity: 'secondary' }]`.
+- **editDrill(drill)**: `router.navigate(['/library/triad-shape-drills', drill.id, 'edit'])`. Bound
+  both to the row's "edit" action and to `(rowClick)` — clicking anywhere on the row (the "Ver"
+  behavior) navigates straight to edit, same pattern as `library-scale-types-page`; there is no
+  separate read-only detail view.
+- **drillActions(drill)**: `CardAction[]` with, in order:
+  1. `pi pi-pencil`, `t('action.edit')` → `editDrill(drill)`.
+  2. `pi pi-copy`, `t('action.duplicate')` → `duplicateDrill(drill)`.
+  3. `pi pi-trash`, `severity: 'danger'`, `t('action.delete')` → `confirmDelete(drill)`.
+- **duplicateDrill(drill)**: `service.create({ name: t('library.triad_shape_drill.duplicate_prefix') + ' ' + drill.name, roots: [...drill.roots], qualities: [...drill.qualities], stringSets: [...drill.stringSets], inversions: [...drill.inversions], fretFrom: drill.fretFrom, fretTo: drill.fretTo, sequenceLength: drill.sequenceLength, timer: drill.timer, beatsPerShape: drill.beatsPerShape })` →
+  `load()` → `router.navigate(['/library/triad-shape-drills', copy.id, 'edit'])`. On error:
+  `messageService.add({ severity: 'error', summary: t('common.error'), detail:
+t('library.triad_shape_drill.duplicate_error') })`.
+- **confirmDelete(drill)**: `ConfirmationService.confirm` with `i18n:
+'library.triad_shape_drill.delete_confirm'` (interpolating `drill.name`). On confirm:
+  `service.delete(drill.id)`.
+  - Success (204): `load()`.
+  - Failure with a 409 carrying `affectedExercises` in the response body (the drill is referenced
+    by one or more exercises): `messageService.add({ severity: 'error', summary:
+t('library.triad_shape_drill.delete_blocked', { name: drill.name, count: affectedExercises })
+})` — the drill is **not** deleted, the list is not reloaded.
+  - Any other failure: `messageService.add({ severity: 'error', summary: t('common.error'),
+detail: t('library.triad_shape_drill.delete_error') })`.
 
 ## Layout
 
-- `.page-layout`: `display: flex; min-height: calc(100vh - var(--topnav-height, 56px));`
-- `aside.filter-panel`: `width: 220px; flex-shrink: 0; padding: 24px 16px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
-- `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px;`
+Delegated entirely to `app-index-shell` (filter panel + main area) and `app-row-card` (row
+layout) — see their specs. This page adds no layout of its own beyond `.drill-list`'s vertical
+flex stack with an 8px gap between rows.
 
 ## Responsive
 
-| Element            | Mobile (< 768px)                              | Desktop (≥ 768px)      |
-| ------------------ | --------------------------------------------- | ---------------------- |
-| `.page-layout`     | `flex-direction: column`                      | `flex-direction: row`  |
-| `.filter-panel`    | `width: 100%; position: static; height: auto` | `width: 220px; sticky` |
-| `.drill-row__tags` | `display: none`                               | visible                |
-| `.main-area`       | `padding: 16px`                               | `padding: 24px`        |
-| `.page-header`     | `flex-direction: column; gap: 12px`           | `flex-direction: row`  |
+Delegated to `app-index-shell` and `app-row-card` — see their specs (filter panel collapses to a
+static block above 768px→column below it; `app-row-card`'s meta chips hide below 768px).
 
 ## Loading state
 
-5 `p-skeleton height="68px"`. Error → `p-toast severity="error"`.
+Delegated to `app-index-shell` via `[loading]="loading()"` — see `specs/ui/index-shell.spec.md`.
 
 ## Empty states
 
-- **No drills, no active filters**: `p-message severity="info"` with `'library.triad_shape_drill.empty'`.
-- **No results with active filters**: `p-message severity="info"` with `'library.triad_shape_drill.empty_filtered'`.
-
-## CSS classes
-
-```css
-.page-layout {
-  display: flex;
-  min-height: calc(100vh - var(--topnav-height, 56px));
-}
-.filter-panel {
-  width: 220px;
-  flex-shrink: 0;
-  padding: 24px 16px;
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  align-self: flex-start;
-  height: calc(100vh - var(--topnav-height, 56px));
-  overflow-y: auto;
-}
-.filter-section {
-  margin-bottom: 20px;
-}
-.filter-section-title {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-color-secondary);
-  margin-bottom: 8px;
-}
-.clear-btn {
-  display: block;
-  width: 100%;
-  text-align: left;
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-  cursor: pointer;
-  margin-bottom: 16px;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: inherit;
-}
-.clear-btn.active {
-  color: var(--primary-color);
-  font-weight: 600;
-}
-.quality-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.quality-chip {
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--surface-border);
-  border-radius: 4px;
-  background: var(--surface-ground);
-  color: var(--text-color);
-  font-size: 0.8rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
-}
-.quality-chip:hover:not(.quality-chip--active) {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-.quality-chip--active {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-  color: var(--primary-color);
-}
-.main-area {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-}
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-.header-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.page-title {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--text-color);
-}
-.page-subtitle {
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-}
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.search-bar {
-  width: 100%;
-}
-.search-input {
-  width: 100%;
-}
-.drill-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.drill-row {
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius, 6px);
-  background: var(--surface-card);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  transition: border-color 0.15s;
-}
-.drill-row:hover {
-  border-color: var(--surface-hover);
-}
-.drill-row__info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.drill-row__name {
-  font-weight: 600;
-  font-size: var(--text-base);
-  color: var(--text-color);
-}
-.drill-row__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.drill-row__actions {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-@media (max-width: 767px) {
-  .page-layout {
-    flex-direction: column;
-  }
-  .filter-panel {
-    width: 100%;
-    position: static;
-    height: auto;
-    padding: 16px;
-  }
-  .main-area {
-    padding: 16px;
-  }
-  .page-header {
-    flex-direction: column;
-    gap: 12px;
-  }
-  .drill-row__tags {
-    display: none;
-  }
-}
-```
+Delegated to `app-index-shell` via `[hasItems]`/`[hasActiveFilters]` — see
+`specs/ui/index-shell.spec.md`. Uses `library.triad_shape_drill.empty` /
+`library.triad_shape_drill.empty_filtered`.
 
 ## i18n keys
 
-| Key                                            | Spanish                                                   |
-| ---------------------------------------------- | --------------------------------------------------------- |
-| `library.triad_shape_drill.title`              | Ejercicios de fluidez de tríadas                          |
-| `library.triad_shape_drill.subtitle`           | Configuraciones para practicar tríadas por el mástil      |
-| `library.triad_shape_drill.new`                | Nuevo ejercicio de fluidez de tríadas                     |
-| `library.triad_shape_drill.search_placeholder` | Buscar ejercicio...                                       |
-| `library.triad_shape_drill.empty`              | No hay ejercicios de fluidez de tríadas. Crea el primero. |
-| `library.triad_shape_drill.empty_filtered`     | No hay ejercicios que coincidan con los filtros.          |
-| `library.triad_shape_drill.load_error`         | Error al cargar los ejercicios de fluidez de tríadas      |
-| `library.triad_shape_drill.delete_confirm`     | ¿Eliminar el ejercicio «{{name}}»?                        |
-| `library.triad_shape_drill.delete_error`       | Error al eliminar el ejercicio                            |
-| `library.triad_shape_drill.filter.clear`       | Limpiar filtros                                           |
-| `library.triad_shape_drill.filter.timer_mode`  | Temporizador                                              |
-| `library.triad_shape_drill.timer.countdown`    | Cuenta atrás                                              |
-| `library.triad_shape_drill.timer.metronome`    | Metrónomo                                                 |
-| `library.triad_shape_drill.timer.free`         | Libre                                                     |
+| Key                                            | Spanish                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| `library.triad_shape_drill.title`              | Ejercicios de fluidez de tríadas                                   |
+| `library.triad_shape_drill.subtitle`           | Configuraciones para practicar tríadas por el mástil               |
+| `library.triad_shape_drill.new`                | Nuevo ejercicio de fluidez de tríadas                              |
+| `library.triad_shape_drill.search_placeholder` | Buscar ejercicio...                                                |
+| `library.triad_shape_drill.empty`              | No hay ejercicios de fluidez de tríadas. Crea el primero.          |
+| `library.triad_shape_drill.empty_filtered`     | No hay ejercicios que coincidan con los filtros.                   |
+| `library.triad_shape_drill.load_error`         | Error al cargar los ejercicios de fluidez de tríadas               |
+| `library.triad_shape_drill.delete_confirm`     | ¿Eliminar el ejercicio «{{name}}»?                                 |
+| `library.triad_shape_drill.delete_error`       | Error al eliminar el ejercicio                                     |
+| `library.triad_shape_drill.delete_blocked`     | No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s). |
+| `library.triad_shape_drill.duplicate_prefix`   | Copia de                                                           |
+| `library.triad_shape_drill.duplicate_error`    | Error al duplicar el ejercicio                                     |
+| `library.triad_shape_drill.filter.clear`       | Limpiar filtros                                                    |
+| `library.triad_shape_drill.filter.timer_mode`  | Temporizador                                                       |
+| `library.triad_shape_drill.timer.countdown`    | Cuenta atrás                                                       |
+| `library.triad_shape_drill.timer.metronome`    | Metrónomo                                                          |
+| `library.triad_shape_drill.timer.free`         | Libre                                                              |
 
 ## Validation
 
