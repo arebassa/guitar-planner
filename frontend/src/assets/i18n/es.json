@@ -615,7 +615,8 @@
       "inversions": "Inversiones",
       "timer_mode": "Temporizador",
       "drill_required": "Selecciona un ejercicio de fluidez de tríadas",
-      "label_mode": "Etiqueta del mástil (por defecto)"
+      "label_mode": "Etiqueta del mástil (por defecto)",
+      "view_scope": "Vista del mástil (por defecto)"
     },
     "triad_changes": {
       "new_title": "Nuevo ejercicio — Progresión de tríadas",
@@ -631,7 +632,8 @@
       "advance_mode": "Modo de avance",
       "beats_per_chord_label": "tiempos/acorde",
       "drill_required": "Selecciona una progresión de tríadas",
-      "label_mode": "Etiqueta del mástil (por defecto)"
+      "label_mode": "Etiqueta del mástil (por defecto)",
+      "view_scope": "Vista del mástil (por defecto)"
     },
     "scales": {
       "new_title": "Nuevo ejercicio — Escalas",
@@ -1970,7 +1972,9 @@
       "bpm_reference": "Objetivo BPM:",
       "drill_load_error": "Error al cargar el ejercicio de fluidez de tríadas",
       "label_mode_note": "Nota",
-      "label_mode_interval": "Intervalo"
+      "label_mode_interval": "Intervalo",
+      "view_scope_current": "Actual",
+      "view_scope_sequence": "Secuencia"
     }
   },
   "triad_changes": {
@@ -1980,7 +1984,9 @@
       "bpm_reference": "Objetivo BPM:",
       "drill_load_error": "Error al cargar la progresión de tríadas",
       "label_mode_note": "Nota",
-      "label_mode_interval": "Intervalo"
+      "label_mode_interval": "Intervalo",
+      "view_scope_current": "Actual",
+      "view_scope_sequence": "Secuencia"
     }
   },
   "exercise_picker": {

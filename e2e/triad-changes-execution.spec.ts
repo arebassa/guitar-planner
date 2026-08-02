@@ -166,6 +166,42 @@ test.describe('Triad Changes execution — closest inversion mode (issue #510)',
   })
 })
 
+// Coverage for issue #522 — a live toggle switches the fretboard between
+// showing only the active chord's markers ('Actual') and overlaying every
+// chord in the current lap's sequence at once ('Secuencia'). Uses the
+// closest-mode fixture (6 degrees x 4 string sets) so the 12-item sequence
+// almost certainly contains more than one distinct chord, giving Secuencia
+// mode strictly more markers than Actual's fixed 3.
+test.describe('Triad Changes execution — fretboard view scope toggle (issue #522)', () => {
+  let fixture: TriadDrillFixture
+
+  test.beforeEach(async ({ page }) => {
+    fixture = await createTriadChangesClosestPractice(`E2E triad changes view scope ${Date.now()}`)
+    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
+  })
+
+  test.afterEach(async () => {
+    await teardownTriadChangesPractice(fixture)
+  })
+
+  test('Secuencia mode overlays every chord in the current lap, showing more markers than Actual mode', async ({
+    page,
+  }) => {
+    const markerCount = () => page.locator('.fretboard-section svg g[transform]').count()
+
+    const actualCount = await markerCount()
+    expect(actualCount).toBe(3)
+
+    await page.getByRole('button', { name: 'Secuencia' }).click()
+    await expect.poll(markerCount).toBeGreaterThan(actualCount)
+
+    await page.getByRole('button', { name: 'Actual' }).click()
+    await expect.poll(markerCount).toBe(actualCount)
+  })
+})
+
 // Regression coverage: Quick Practice (ADR-0067) auto-starts the exercise
 // the instant its execution component is created, with no user click to
 // give the component's own async drill/scale/shapes fetch time to resolve

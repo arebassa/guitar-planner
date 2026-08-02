@@ -6,6 +6,7 @@ import { TriadShapesExecutionComponent } from './triad-shapes-execution.componen
 import { TriadShapeDrillService } from '../../application/triad-shape-drill.service'
 import { TriadShapeService } from '../../application/triad-shape.service'
 import { FretboardSvgComponent } from '../shared/fretboard-svg.component'
+import { resolveAbsolutePositions } from '../../domain/triad-shape-resolution'
 import type { TriadShapeDrill } from '../../domain/triad-shape-drill'
 import type { TriadShape } from '../../domain/triad-shape'
 
@@ -301,6 +302,85 @@ describe('TriadShapesExecutionComponent', () => {
       const labels = fixture.componentInstance.markers().map((m) => m.label)
 
       expect(labels.sort()).toEqual(['1', '3', '5'])
+      expect(drillSvc.getById).toHaveBeenCalledTimes(1)
+      expect(shapeSvc.getAll).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('viewScope (issue #522)', () => {
+    it('defaults to current scope, showing only the active chord’s markers', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, NARROW_DRILL, [SHAPE_MAJOR_432_ROOT])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+
+      expect(fixture.componentInstance.viewScope()).toBe('current')
+      const markers = fixture.componentInstance.markers()
+      expect(markers).toHaveLength(3)
+      expect(markers.every((m) => m.filled !== false)).toBe(true)
+    })
+
+    it('honors payload.viewScope as the starting default', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1', viewScope: 'sequence' }, NARROW_DRILL, [
+        SHAPE_MAJOR_432_ROOT,
+      ])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+
+      expect(fixture.componentInstance.viewScope()).toBe('sequence')
+    })
+
+    it('sequence scope overlays every chord in the sequence — the active one filled with a label, every other one hollow/muted', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, DRILL, [
+        SHAPE_MAJOR_432_ROOT,
+        SHAPE_MINOR_432_ROOT,
+      ])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      fixture.componentInstance.viewScope.set('sequence')
+      fixture.componentInstance.sequence.set([
+        { root: 'C', quality: 'major', stringSet: '4-3-2', inversion: 'root' },
+        { root: 'D', quality: 'minor', stringSet: '4-3-2', inversion: 'root' },
+      ])
+      fixture.componentInstance.cursorIndex.set(0)
+
+      const positionsCurrent = resolveAbsolutePositions(SHAPE_MAJOR_432_ROOT, 'C')
+      const positionsPending = resolveAbsolutePositions(SHAPE_MINOR_432_ROOT, 'D')
+      const markers = fixture.componentInstance.markers()
+
+      for (const p of positionsCurrent) {
+        const m = markers.find((mm) => mm.string === p.string && mm.fret === p.fret)
+        expect(m).toBeDefined()
+        expect(m!.filled).not.toBe(false)
+        expect(m!.label).toBeTruthy()
+      }
+      for (const p of positionsPending) {
+        // The active chord always wins on a shared string+fret — skip any
+        // position the current chord also occupies.
+        if (positionsCurrent.some((pc) => pc.string === p.string && pc.fret === p.fret)) continue
+        const m = markers.find((mm) => mm.string === p.string && mm.fret === p.fret)
+        expect(m).toBeDefined()
+        expect(m!.filled).toBe(false)
+      }
+    })
+
+    it('toggling live switches scope without re-fetching drill/shape data', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, NARROW_DRILL, [SHAPE_MAJOR_432_ROOT])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      expect(drillSvc.getById).toHaveBeenCalledTimes(1)
+      expect(shapeSvc.getAll).toHaveBeenCalledTimes(1)
+
+      fixture.componentInstance.viewScope.set('sequence')
+
+      expect(fixture.componentInstance.viewScope()).toBe('sequence')
       expect(drillSvc.getById).toHaveBeenCalledTimes(1)
       expect(shapeSvc.getAll).toHaveBeenCalledTimes(1)
     })

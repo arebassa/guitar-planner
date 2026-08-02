@@ -112,6 +112,44 @@ test.describe('Triad Shapes execution — note/interval label toggle (issue #521
   })
 })
 
+// Coverage for issue #522 — a live toggle switches the fretboard between
+// showing only the active chord's markers ('Actual') and overlaying every
+// chord in the current lap's sequence at once ('Secuencia').
+test.describe('Triad Shapes execution — fretboard view scope toggle (issue #522)', () => {
+  let fixture: TriadShapeDrillFixture
+
+  test.beforeEach(async ({ page }) => {
+    fixture = await createTriadShapesPractice(`E2E triad shapes view scope ${Date.now()}`)
+    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
+  })
+
+  test.afterEach(async () => {
+    await teardownTriadShapesPractice(fixture)
+  })
+
+  test('toggling Actual/Secuencia keeps the exercise running without the fretboard going blank', async ({
+    page,
+  }) => {
+    await expect(page.getByRole('button', { name: 'Actual' })).toHaveClass(/active/)
+
+    await page.getByRole('button', { name: 'Secuencia' }).click()
+    await expect(page.getByRole('button', { name: 'Secuencia' })).toHaveClass(/active/)
+    await expect(page.locator('.fretboard-section svg')).toBeVisible()
+    await expect(page.locator('.triad-name')).toHaveText('C Mayor')
+
+    // Still advances normally with the sequence view active.
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 2')
+    await expect(page.locator('.fretboard-section svg')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Actual' }).click()
+    await expect(page.getByRole('button', { name: 'Actual' })).toHaveClass(/active/)
+    await expect(page.locator('.triad-name')).toHaveText('C Mayor')
+  })
+})
+
 // Regression coverage: Quick Practice (ADR-0067) auto-starts the exercise
 // the instant its execution component is created, with no user click to
 // give the component's own async drill/shapes fetch time to resolve first —
