@@ -60,15 +60,16 @@ test.describe('Nav — Biblioteca menu structure (issue #529)', () => {
     await expect(page).toHaveURL(/\/library\/triad-shapes$/)
   })
 
-  test('Consejos and Presets de metrónomo live inside the Recursos group', async ({ page }) => {
+  test('Recursos lists its 5 items in alphabetical order (issue #532)', async ({ page }) => {
     await page.goto('/dashboard')
     await page.getByRole('menuitem', { name: 'Biblioteca', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Recursos', exact: true }).hover()
 
     await expect(submenuOf(page, 'Recursos').locator('.p-menubar-item-label')).toHaveText([
+      'Categorías',
+      'Consejos',
       'Libros',
       'Plantillas de criterios',
-      'Consejos',
       'Presets de metrónomo',
     ])
 
@@ -84,6 +85,22 @@ test.describe('Nav — Biblioteca menu structure (issue #529)', () => {
     await page.getByRole('menuitem', { name: 'Recursos', exact: true }).hover()
     await page.getByRole('menuitem', { name: 'Presets de metrónomo', exact: true }).click()
     await expect(page).toHaveURL(/\/library\/metronome-presets$/)
+  })
+
+  test("Categorías navigates to Biblioteca's category tree, and Planificar no longer has it (issue #532)", async ({
+    page,
+  }) => {
+    await page.goto('/dashboard')
+    await page.getByRole('menuitem', { name: 'Biblioteca', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Recursos', exact: true }).hover()
+    await page.getByRole('menuitem', { name: 'Categorías', exact: true }).click()
+    await expect(page).toHaveURL(/\/library\/categories$/)
+
+    await page.getByRole('menuitem', { name: 'Planificar', exact: true }).click()
+    await expect(submenuOf(page, 'Planificar').locator('.p-menubar-item-label')).toHaveText([
+      'Calendario',
+      'Plantillas',
+    ])
   })
 
   test('the top nav no longer has a Metrónomo dropdown (issue #530)', async ({ page }) => {

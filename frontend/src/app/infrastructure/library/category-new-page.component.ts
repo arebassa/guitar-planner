@@ -46,10 +46,10 @@ export class CategoryNewPageComponent implements OnInit {
 
   async onSave(data: { name: string; type: CategoryType; parentId: string | null }): Promise<void> {
     await this.svc.create(data)
-    void this.router.navigate(['/categories'])
+    void this.router.navigate(['/library/categories'])
   }
 
   back(): void {
-    void this.router.navigate(['/categories'])
+    void this.router.navigate(['/library/categories'])
   }
 }

@@ -68,7 +68,7 @@ test('deletes a category with none of the 3 blocking conditions', async ({ page 
   const categoryName = `E2E delete category solo ${suffix}`
   const category = await createCategory(categoryName)
 
-  await page.goto('/categories')
+  await page.goto('/library/categories')
 
   const card = page.locator('.category-card', { hasText: categoryName })
   await expect(card).toBeVisible()
@@ -91,7 +91,7 @@ test('blocks deleting a category with tagged exercises, with the specific reason
   })
 
   try {
-    await page.goto('/categories')
+    await page.goto('/library/categories')
 
     const card = page.locator('.category-card', { hasText: categoryName })
     await expect(card).toBeVisible()

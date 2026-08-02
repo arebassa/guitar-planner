@@ -41,7 +41,7 @@ User-level, persisted preferences controlling how AlphaTab renders a `guitar_pro
 _Avoid_: View settings, render options (use "Display Preferences" as the canonical term).
 
 **Category**:
-A hierarchical classification used to organize Exercises and, optionally, Tips. Categories can be of type `exercise`, `tip`, or `shared`. Hierarchy is used for Block-based selection and statistics. Cannot contain cycles.
+A hierarchical classification used to organize Exercises and, optionally, Tips. Categories can be of type `exercise`, `tip`, or `shared`. Hierarchy is used for Block-based selection and statistics. Cannot contain cycles. Managed at Biblioteca → Recursos → Categorías (`/library/categories`), same as any other reference/classification data — being consumed by a Block when generating a Practice doesn't move its CRUD into Planificar, same reasoning as Metronome Preset (ADR-0072, ADR-0073).
 _Avoid_: Tag, label, group.
 
 **Practice Template**:
