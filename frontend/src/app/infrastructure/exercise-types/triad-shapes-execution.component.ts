@@ -20,7 +20,6 @@ import { TriadShapeDrillService } from '../../application/triad-shape-drill.serv
 import { TriadShapeService } from '../../application/triad-shape.service'
 import { resolveAbsolutePositions } from '../../domain/triad-shape-resolution'
 import {
-  stringsOfSet,
   type TriadInversion,
   type TriadQuality,
   type TriadShape,
@@ -49,6 +48,11 @@ interface DrawnTriad {
 
 const BATCH_SIZE = 30
 const MAX_DRAW_ATTEMPTS = 50
+// Ascending order (low e to low E), same convention as
+// scale-fingering-diagram.component.ts / triad-shape-diagram.component.ts's
+// own "show all 6 strings" ALL_STRINGS — the fretboard diagram is a stable,
+// full-neck view for the whole execution (issue #520), not cropped per chord.
+const ALL_STRINGS = [1, 2, 3, 4, 5, 6]
 
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!
@@ -161,7 +165,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         <p-message severity="error">
           {{ 'triad_shapes.execution.drill_load_error' | translate }}
         </p-message>
-      } @else if (drill() && current(); as c) {
+      } @else if (drill() && current()) {
         <div class="exec-screen">
           <div class="exec-header">
             <span class="draw-counter">
@@ -197,9 +201,9 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
 
           <div class="fretboard-section">
             <app-fretboard-svg
-              [fretFrom]="fretboardWindow().from"
-              [fretTo]="fretboardWindow().to"
-              [strings]="stringsOfSet(c.stringSet)"
+              [fretFrom]="drill()!.fretFrom"
+              [fretTo]="drill()!.fretTo"
+              [strings]="allStrings"
               [markers]="markers()"
               [maximized]="maximized"
             />
@@ -259,18 +263,11 @@ export class TriadShapesExecutionComponent
 
   readonly markers = computed<FretboardMarker[]>(() => this.currentPositions())
 
-  readonly fretboardWindow = computed<{ from: number; to: number }>(() => {
-    const positions = this.currentPositions()
-    if (positions.length === 0) return { from: 0, to: 4 }
-    const frets = positions.map((p) => p.fret)
-    return { from: Math.max(0, Math.min(...frets) - 1), to: Math.min(22, Math.max(...frets) + 1) }
-  })
-
   readonly nextKeyHint = computed(
     () => `[ ${keyLabel(this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote)} ]`,
   )
 
-  readonly stringsOfSet = stringsOfSet
+  readonly allStrings = ALL_STRINGS
 
   // Quick Practice (ADR-0067) auto-starts the instant this component exists
   // — start() can fire synchronously before ngOnInit's own drill/shapes

@@ -1,9 +1,11 @@
 import { vi, type Mock } from 'vitest'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
 import { TranslateService, provideTranslateService } from '@ngx-translate/core'
 import { TriadShapesExecutionComponent } from './triad-shapes-execution.component'
 import { TriadShapeDrillService } from '../../application/triad-shape-drill.service'
 import { TriadShapeService } from '../../application/triad-shape.service'
+import { FretboardSvgComponent } from '../shared/fretboard-svg.component'
 import type { TriadShapeDrill } from '../../domain/triad-shape-drill'
 import type { TriadShape } from '../../domain/triad-shape'
 
@@ -213,6 +215,27 @@ describe('TriadShapesExecutionComponent', () => {
 
       expect(fixture.componentInstance.currentLabel()).toBe('G Mayor')
       expect(fixture.componentInstance.currentSubtitle()).toBe('Cuerdas 4-3-2 · Raíz')
+    })
+  })
+
+  describe('fretboard diagram (issue #520)', () => {
+    it('always shows all 6 strings and the drill’s own fretFrom–fretTo, not a per-chord cropped window', async () => {
+      // NARROW_DRILL's own fretFrom/fretTo (0–6) is much wider than the
+      // resolved chord's actual frets (G major/4-3-2/root resolves to
+      // frets [5,4,3]) — proves the diagram reflects the drill's config,
+      // not a window cropped tightly around the current chord's positions.
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, NARROW_DRILL, [SHAPE_MAJOR_432_ROOT])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      fixture.detectChanges()
+
+      const diagram = fixture.debugElement.query(By.directive(FretboardSvgComponent))
+      const instance = diagram.componentInstance as FretboardSvgComponent
+      expect(instance.strings()).toEqual([1, 2, 3, 4, 5, 6])
+      expect(instance.fretFrom()).toBe(NARROW_DRILL.fretFrom)
+      expect(instance.fretTo()).toBe(NARROW_DRILL.fretTo)
     })
   })
 })
