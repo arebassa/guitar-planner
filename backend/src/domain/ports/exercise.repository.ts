@@ -80,6 +80,7 @@ export interface ExerciseRepository {
   delete(id: string): Promise<void>
   hasPendingPractices(id: string): Promise<boolean>
   hasAnyPracticeHistory(id: string): Promise<boolean>
+  countReferencingBlocks(id: string): Promise<number>
   hasActiveChordProgressionReferencingPattern(strummingPatternId: string): Promise<boolean>
   hasExerciseOrVariationReferencingMetronomePreset(metronomePresetId: string): Promise<boolean>
   hasActiveExerciseOrVariationReferencingChord(chordId: string): Promise<boolean>

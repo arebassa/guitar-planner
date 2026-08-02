@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslateService } from '@ngx-translate/core'
 import { Skeleton } from 'primeng/skeleton'
 import { Toast } from 'primeng/toast'
@@ -348,6 +349,11 @@ export class LibraryScalesPageComponent implements OnInit {
         onClick: () => void this.router.navigate(['/library/scales', scale.id, 'edit']),
       },
       {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('action.duplicate'),
+        onClick: () => void this.duplicateScale(scale),
+      },
+      {
         icon: 'pi pi-trash',
         ariaLabel: this.t.instant('action.delete'),
         severity: 'danger',
@@ -356,29 +362,70 @@ export class LibraryScalesPageComponent implements OnInit {
     ]
   }
 
+  async duplicateScale(scale: Scale): Promise<void> {
+    try {
+      // Scale has a (root, scaleTypeId) unique constraint and no independent
+      // name — an exact duplicate is impossible, so land on the next root of
+      // the same type that isn't already taken.
+      const existing = await this.service.getAll({ scaleTypeId: [scale.scaleTypeId] })
+      const usedRoots = new Set(existing.map((s) => s.root))
+      const nextRoot = CHROMATIC_ROOTS.find((r) => !usedRoots.has(r))
+      if (!nextRoot) {
+        this.messageService.add({
+          severity: 'error',
+          summary: this.t.instant('common.error'),
+          detail: this.t.instant('library.scale.duplicate_no_root_available'),
+        })
+        return
+      }
+      const copy = await this.service.create({ root: nextRoot, scaleTypeId: scale.scaleTypeId })
+      for (const fingering of scale.fingerings) {
+        await this.service.addFingering(copy.id, {
+          label: fingering.label,
+          order: fingering.order,
+          startFret: fingering.startFret,
+          fretSpan: fingering.fretSpan,
+          positions: fingering.positions.map((p) => ({ ...p })),
+        })
+      }
+      await this.load()
+      void this.router.navigate(['/library/scales', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.scale.duplicate_error'),
+      })
+    }
+  }
+
   confirmDelete(scale: Scale): void {
     this.confirmationService.confirm({
       message: this.t.instant('library.scale.delete_confirm', { name: scale.name }),
       accept: async () => {
         try {
-          const result = await this.service.delete(scale.id)
-          if (result.affectedExercises > 0) {
+          await this.service.delete(scale.id)
+          await this.load()
+        } catch (err) {
+          const affectedExercises =
+            err instanceof HttpErrorResponse
+              ? (err.error?.affectedExercises as number | undefined)
+              : undefined
+          if (affectedExercises !== undefined) {
             this.messageService.add({
-              severity: 'warn',
-              summary: this.t.instant('library.scale.deleted'),
-              detail: this.t.instant('library.scale.delete_affected', {
-                count: result.affectedExercises,
+              severity: 'error',
+              summary: this.t.instant('library.scale.delete_blocked', {
+                name: scale.name,
+                count: affectedExercises,
               }),
-              life: 6000,
+            })
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('common.error'),
+              detail: this.t.instant('library.scale.delete_error'),
             })
           }
-          await this.load()
-        } catch {
-          this.messageService.add({
-            severity: 'error',
-            summary: this.t.instant('common.error'),
-            detail: this.t.instant('library.scale.delete_error'),
-          })
         }
       },
     })

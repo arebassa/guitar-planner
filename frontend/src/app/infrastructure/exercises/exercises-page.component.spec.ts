@@ -219,11 +219,33 @@ describe('ExercisesPageComponent', () => {
     it('shows the specific blocked message on a 409 error', async () => {
       await comp.ngOnInit()
       mockExSvc.delete.mockRejectedValueOnce(
-        new HttpErrorResponse({ status: 409, error: { error: 'has history' } }),
+        new HttpErrorResponse({
+          status: 409,
+          error: { error: 'in use', codes: ['has_practice_history'] },
+        }),
       )
       comp.confirmDelete('ex-1')
       const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
       await accept()
+      expect(mockMessage.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: 'exercise.delete_blocked' }),
+      )
+    })
+
+    it('shows the pinned-in-template reason when that code is returned', async () => {
+      await comp.ngOnInit()
+      mockExSvc.delete.mockRejectedValueOnce(
+        new HttpErrorResponse({
+          status: 409,
+          error: { error: 'in use', codes: ['pinned_in_template'] },
+        }),
+      )
+      comp.confirmDelete('ex-1')
+      const { accept } = mockConfirm.confirm.mock.calls[0][0] as { accept: () => Promise<void> }
+      await accept()
+      expect(mockTranslate.instant).toHaveBeenCalledWith(
+        'exercise.delete_blocked_reason.pinned_in_template',
+      )
       expect(mockMessage.add).toHaveBeenCalledWith(
         expect.objectContaining({ severity: 'error', summary: 'exercise.delete_blocked' }),
       )

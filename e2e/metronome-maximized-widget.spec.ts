@@ -10,7 +10,7 @@ import {
   createMetronomePreset,
   deleteMetronomePreset,
   createPinnedTemplate,
-  archiveTemplate,
+  deleteTemplate,
   generatePractice,
   deletePractice,
   getSettings,
@@ -128,7 +128,7 @@ test('shows the compact metronome widget in the floating stack when maximized, a
       metronomeMuted: originalSettings.metronomeMuted,
     })
     await deletePractice(practice.id)
-    await archiveTemplate(template.id)
+    await deleteTemplate(template.id)
     await deleteExercise(exercise.id)
     await archiveCategory(category.id)
     await deleteChord(chord.id)

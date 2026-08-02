@@ -187,7 +187,8 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 404
-      return reply.status(status).send({ error: msg })
+      const codes = (err as { codes?: string[] }).codes
+      return reply.status(status).send(codes ? { error: msg, codes } : { error: msg })
     }
   })
 

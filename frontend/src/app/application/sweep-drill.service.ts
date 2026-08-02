@@ -14,10 +14,6 @@ export interface CreateSweepDrillInput {
   noteCount: number | null
 }
 
-export interface DeleteSweepDrillResult {
-  affectedExercises: number
-}
-
 @Injectable({ providedIn: 'root' })
 export class SweepDrillService {
   private readonly http = inject(HttpClient)
@@ -41,7 +37,7 @@ export class SweepDrillService {
     return firstValueFrom(this.http.put<SweepDrill>(`${this.base}/${id}`, data))
   }
 
-  async delete(id: string): Promise<DeleteSweepDrillResult> {
-    return firstValueFrom(this.http.delete<DeleteSweepDrillResult>(`${this.base}/${id}`))
+  async delete(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.base}/${id}`))
   }
 }

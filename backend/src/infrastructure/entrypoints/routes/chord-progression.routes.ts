@@ -69,8 +69,8 @@ export function registerChordProgressionRoutes(
     '/library/chord-progressions/:id',
     async (request, reply) => {
       try {
-        await useCases.delete.execute(request.params.id)
-        return reply.status(204).send()
+        const result = await useCases.delete.execute(request.params.id)
+        return reply.send(result)
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Unknown error'
         const status = (err as { status?: number }).status ?? 404

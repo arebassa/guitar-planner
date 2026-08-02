@@ -113,6 +113,7 @@ describe('Exercise routes (integration)', () => {
 
   afterAll(async () => {
     await p.practice.deleteMany() // cascades to plannedExercise — must run before exercise cleanup
+    await p.practiceTemplate.deleteMany() // cascades to block
     await p.exerciseCategory.deleteMany()
     await p.exercise.deleteMany()
     await p.category.deleteMany()
@@ -283,6 +284,38 @@ describe('Exercise routes (integration)', () => {
 
     const res = await app.inject({ method: 'DELETE', url: `/exercises/${id}` })
     expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ codes: ['has_practice_history'] })
+
+    const getRes = await app.inject({ method: 'GET', url: `/exercises/${id}` })
+    expect(getRes.statusCode).toBe(200)
+  })
+
+  it('DELETE /exercises/:id returns 409 when the exercise is pinned in a practice template block', async () => {
+    const app = await buildApp()
+    const created = await app.inject({
+      method: 'POST',
+      url: '/exercises',
+      payload: { name: 'Pinned', difficulty: 1, categoryIds: [categoryId] },
+    })
+    const { id } = created.json()
+
+    const template = await p.practiceTemplate.create({
+      data: { name: 'Template', totalDurationMinutes: 30 },
+    })
+    await p.block.create({
+      data: {
+        templateId: template.id,
+        mode: 'pinned',
+        exerciseId: id,
+        minExercises: 1,
+        maxExercises: 1,
+        order: 0,
+      },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/exercises/${id}` })
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ codes: ['pinned_in_template'] })
 
     const getRes = await app.inject({ method: 'GET', url: `/exercises/${id}` })
     expect(getRes.statusCode).toBe(200)

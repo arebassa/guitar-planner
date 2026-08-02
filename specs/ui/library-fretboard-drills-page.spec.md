@@ -1,5 +1,10 @@
 # LibraryFretboardDrillsPage
 
+Rewritten to match the current implementation, which composes `app-index-shell` +
+`app-filter-section` + `app-row-card`/`app-grid-card` (see ADR-0059/0060/0061) instead of the raw
+markup this spec previously described, and to document the block-on-use delete behavior and
+Duplicar action added by the library-actions-uniformization work (issue #536).
+
 ## Metadata
 
 - **Type**: page
@@ -9,18 +14,22 @@
 
 ## Purpose
 
-Lista y gestión de la biblioteca de FretboardDrills. Cada drill define la configuración de un ejercicio de identificación de notas en el mástil: ventana de trastes, cuerdas, pool de notas, temporizador, modo de respuesta y comportamiento ante errores.
+Lists and manages the `FretboardDrill` library — configurations for fretboard note-identification
+exercises (fret window, strings, note pool, timer, answer mode, wrong-answer behavior), backing
+the `fretboard_notes` ExerciseType. Supports both list and grid view. Deletion is blocked (409)
+when the drill is referenced by one or more exercises.
 
 ## State
 
-- `allDrills = signal<FretboardDrill[]>([])` — lista completa cargada de la API
+- `viewMode = signal<'list' | 'grid'>('list')`
+- `allDrills = signal<FretboardDrill[]>([])` — full list loaded from the API
 - `loading = signal(false)`
-- `searchQuery = signal('')` — filtro por nombre (tiempo real)
-- `selectedTimerModes = signal<Set<string>>(new Set())` — filtro por modo de temporizador
-- `filteredDrills = computed<FretboardDrill[]>(...)` — AND de todos los filtros
+- `searchQuery = signal('')` — filter by name (live)
+- `selectedTimerModes = signal<Set<string>>(new Set())` — filter by timer mode
+- `filteredDrills = computed<FretboardDrill[]>(...)` — AND of all active filters
 - `hasActiveFilters = computed<boolean>(...)`
-- `fretboardDrillService = inject(FretboardDrillService)`
 - `router = inject(Router)`
+- `service = inject(FretboardDrillService)`
 - `confirmationService = inject(ConfirmationService)`
 - `messageService = inject(MessageService)`
 - `t = inject(TranslateService)`
@@ -28,7 +37,7 @@ Lista y gestión de la biblioteca de FretboardDrills. Cada drill define la confi
 ## Constants
 
 ```typescript
-const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
+const TIMER_MODES = ['countdown', 'beat_pulse', 'free'] as const
 ```
 
 ## Template
@@ -37,310 +46,171 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
 p-toast
 p-confirmdialog
 
-div.page-layout
+app-index-shell
+  titleKey="library.fretboard_drill.title"
+  subtitleKey="library.fretboard_drill.subtitle"
+  clearFiltersKey="library.fretboard_drill.filter.clear"
+  searchPlaceholderKey="library.fretboard_drill.search_placeholder"
+  emptyKey="library.fretboard_drill.empty"
+  emptyFilteredKey="library.fretboard_drill.empty_filtered"
+  newLabelKey="library.fretboard_drill.new"
+  [viewMode]="viewMode()"
+  [loading]="loading()"
+  [hasItems]="filteredDrills().length > 0"
+  [hasActiveFilters]="hasActiveFilters() || !!searchQuery()"
+  [searchQuery]="searchQuery()"
+  (viewModeChange): viewMode.set($event)
+  (searchQueryChange): onSearch($event)
+  (clearFilters): clearFilters()
+  (create): router.navigate(['/library/fretboard-drills/new'])
 
-  // PANEL LATERAL — filtros
-  aside.filter-panel
+  [filters]
+    app-filter-section
+      storageNamespace="library.fretboard-drills"
+      sectionKey="timer-mode"
+      labelKey="library.fretboard_drill.filter.timer_mode"
+      [summary]="selectedTimerModes().size || null"
 
-    div.filter-section
-      button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
-        → 'library.fretboard_drill.filter.clear' | translate
-
-    // Filtro por modo de temporizador
-    div.filter-section
-      span.filter-section-title → 'library.fretboard_drill.filter.timer_mode' | translate
       div.quality-chips
-        @for mode of timerModes; track mode
+        @for (mode of timerModes; track mode) {
           button.quality-chip type="button"
             [class.quality-chip--active]="selectedTimerModes().has(mode)"
             (click): toggleTimerMode(mode)
             → ('library.fretboard_drill.timer.' + mode) | translate
+        }
 
-  // ÁREA PRINCIPAL
-  div.main-area
-
-    div.page-header
-      div.header-text
-        h1.page-title → 'library.fretboard_drill.title' | translate
-        p.page-subtitle → 'library.fretboard_drill.subtitle' | translate
-      div.header-actions
-        p-button icon="pi pi-plus"
-          [label]: 'library.fretboard_drill.new' | translate
-          (onClick): router.navigate(['/library/fretboard-drills/new'])
-
-    div.search-bar
-      input pInputText class="search-input"
-        [placeholder]="'library.fretboard_drill.search_placeholder' | translate"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
-
-    @if loading()
-      @for _ of [1,2,3,4,5]; track _
-        p-skeleton height="68px" styleClass="w-full mb-2"
-
-    @else if filteredDrills().length === 0
-      p-message severity="info"
-        [text]: searchQuery ? ('library.fretboard_drill.empty_filtered' | translate) : ('library.fretboard_drill.empty' | translate)
-
-    @else
+  [index-content]
+    @if (viewMode() === 'list') {
       div.drill-list
-        @for drill of filteredDrills(); track drill.id
-          div.drill-row
-            div.drill-row__info
-              span.drill-row__name → drill.name
-              div.drill-row__tags
-                p-tag [value]="fretRangeLabel(drill)" severity="secondary"
-                p-tag [value]="('library.fretboard_drill.timer.' + drill.timer.mode) | translate" severity="info"
-                p-tag [value]="stringsLabel(drill)" severity="secondary"
-                @if drill.noteCount !== null
-                  p-tag [value]="drill.noteCount + ' ' + ('library.fretboard_drill.notes_count_label' | translate)" severity="secondary"
-            div.drill-row__actions
-              p-button [text] severity="secondary" icon="pi pi-pencil"
-                [ariaLabel]: 'action.edit' | translate
-                (onClick): editDrill(drill)
-              p-button [text] severity="danger" icon="pi pi-trash"
-                [ariaLabel]: 'action.delete' | translate
-                (onClick): confirmDelete(drill)
+        @for (drill of filteredDrills(); track drill.id) {
+          app-row-card
+            [title]="drill.name"
+            [metaChips]="drillMetaChips(drill)"
+            [actions]="drillActions(drill)"
+            (rowClick): viewDrill(drill)
+        }
+    } @else {
+      div.drill-grid
+        @for (drill of filteredDrills(); track drill.id) {
+          app-grid-card
+            [title]="drill.name"
+            [metaChips]="drillGridMetaChips(drill)"
+            [actions]="drillActions(drill)"
+            (cardClick): viewDrill(drill)
+        }
+    }
 ```
 
-## Interactions
-
-- **ngOnInit**: `loadData()`.
-- **loadData()**: `FretboardDrillService.getAll()` → `allDrills.set(result)`. En error: `p-toast severity="error"` con `i18n: 'library.fretboard_drill.load_error'`.
-- **filteredDrills** (computed): AND de `searchQuery` (sobre `drill.name`, insensible a mayúsculas) y `selectedTimerModes` (sobre `drill.timer.mode`).
-- **hasActiveFilters** (computed): true si `searchQuery().trim().length > 0` o `selectedTimerModes().size > 0`.
-- **toggleTimerMode(mode)**: crea nuevo Set, añade o elimina, actualiza signal.
-- **clearFilters()**: `searchQuery.set('')` + `selectedTimerModes.set(new Set())`.
-- **fretRangeLabel(drill)**: `drill.fretFrom + '–' + drill.fretTo`.
-- **stringsLabel(drill)**: `drill.strings.length + ' ' + t.instant('library.fretboard_drill.strings_label')`.
-- **editDrill(drill)**: `router.navigate(['/library/fretboard-drills', drill.id, 'edit'])`.
-- **confirmDelete(drill)**: `ConfirmationService.confirm` con mensaje `i18n: 'library.fretboard_drill.delete_confirm'` (interpolando `drill.name`). En confirmar: `FretboardDrillService.delete(drill.id)` → recarga lista. En error: `p-toast severity="error"` con `i18n: 'library.fretboard_drill.delete_error'`.
-
-## Layout
-
-- `.page-layout`: `display: flex; min-height: calc(100vh - var(--topnav-height, 56px));`
-- `aside.filter-panel`: `width: 220px; flex-shrink: 0; padding: 24px 16px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
-- `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px;`
-
-## Responsive
-
-| Elemento           | Móvil (< 768px)                               | Escritorio (≥ 768px)   |
-| ------------------ | --------------------------------------------- | ---------------------- |
-| `.page-layout`     | `flex-direction: column`                      | `flex-direction: row`  |
-| `.filter-panel`    | `width: 100%; position: static; height: auto` | `width: 220px; sticky` |
-| `.drill-row__tags` | `display: none`                               | visible                |
-| `.main-area`       | `padding: 16px`                               | `padding: 24px`        |
-| `.page-header`     | `flex-direction: column; gap: 12px`           | `flex-direction: row`  |
-
-## Loading state
-
-5 `p-skeleton height="68px"`. Error → `p-toast severity="error"`.
-
-## Empty states
-
-- **Sin drills (sin filtros activos)**: `p-message severity="info"` con `'library.fretboard_drill.empty'`.
-- **Sin resultados con filtros activos**: `p-message severity="info"` con `'library.fretboard_drill.empty_filtered'`.
-
-## CSS classes
+`app-index-shell`, `app-filter-section`, `app-row-card` and `app-grid-card` are the shared
+components documented in `specs/ui/index-shell.spec.md`, `specs/ui/filter-section.spec.md`,
+`specs/ui/row-card.spec.md` and `specs/ui/grid-card.spec.md`. This page's own CSS is just:
 
 ```css
-.page-layout {
-  display: flex;
-  min-height: calc(100vh - var(--topnav-height, 56px));
-}
-.filter-panel {
-  width: 220px;
-  flex-shrink: 0;
-  padding: 24px 16px;
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  align-self: flex-start;
-  height: calc(100vh - var(--topnav-height, 56px));
-  overflow-y: auto;
-}
-.filter-section {
-  margin-bottom: 20px;
-}
-.filter-section-title {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-color-secondary);
-  margin-bottom: 8px;
-}
-.clear-btn {
-  display: block;
-  width: 100%;
-  text-align: left;
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-  cursor: pointer;
-  margin-bottom: 16px;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: inherit;
-}
-.clear-btn.active {
-  color: var(--primary-color);
-  font-weight: 600;
-}
-.quality-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.quality-chip {
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--surface-border);
-  border-radius: 4px;
-  background: var(--surface-ground);
-  color: var(--text-color);
-  font-size: 0.8rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
-}
-.quality-chip:hover:not(.quality-chip--active) {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-.quality-chip--active {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-  color: var(--primary-color);
-}
-.main-area {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-}
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-.header-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.page-title {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--text-color);
-}
-.page-subtitle {
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-}
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.search-bar {
-  width: 100%;
-}
-.search-input {
-  width: 100%;
-}
 .drill-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.drill-row {
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius, 6px);
-  background: var(--surface-card);
-  display: flex;
-  align-items: center;
+.drill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
-  padding: 12px 16px;
-  transition: border-color 0.15s;
-}
-.drill-row:hover {
-  border-color: var(--surface-hover);
-}
-.drill-row__info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.drill-row__name {
-  font-weight: 600;
-  font-size: var(--text-base);
-  color: var(--text-color);
-}
-.drill-row__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.drill-row__actions {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-@media (max-width: 767px) {
-  .page-layout {
-    flex-direction: column;
-  }
-  .filter-panel {
-    width: 100%;
-    position: static;
-    height: auto;
-    padding: 16px;
-  }
-  .main-area {
-    padding: 16px;
-  }
-  .page-header {
-    flex-direction: column;
-    gap: 12px;
-  }
-  .drill-row__tags {
-    display: none;
-  }
 }
 ```
 
+(`.quality-chips`/`.quality-chip` are styled globally by `app-index-shell`, see its spec.)
+
+## Interactions
+
+- **ngOnInit**: `load()`.
+- **onSearch(q)**: `searchQuery.set(q)`.
+- **load()**: `service.getAll()` → `allDrills.set(result)`; `loading` true during the call. On
+  error: `messageService.add({ severity: 'error', summary: t('common.error'), detail:
+t('library.fretboard_drill.load_error') })`.
+- **filteredDrills** (computed): AND of `searchQuery` (over `drill.name`, case-insensitive) and
+  `selectedTimerModes` (over `drill.timer.mode`).
+- **hasActiveFilters** (computed): true if `searchQuery().trim().length > 0` or
+  `selectedTimerModes().size > 0`.
+- **toggleTimerMode(mode)**: new Set, add/remove, update signal.
+- **clearFilters()**: `searchQuery.set('')` + `selectedTimerModes.set(new Set())`.
+- **fretRangeLabel(drill)**: `` `${drill.fretFrom}–${drill.fretTo}` ``.
+- **stringsLabel(drill)**: `` `${drill.strings.length} ${t('library.fretboard_drill.strings_label')}` ``.
+- **editDrill(drill)**: `router.navigate(['/library/fretboard-drills', drill.id, 'edit'])`.
+- **viewDrill(drill)**: `router.navigate(['/library/fretboard-drills', drill.id])`. Bound to
+  `(rowClick)`/`(cardClick)` and to the row's "view" action.
+- **drillGridMetaChips(drill)**: `[{ label: fretRangeLabel(drill), severity: 'secondary' }, {
+label: t('library.fretboard_drill.timer.' + drill.timer.mode), severity: 'info' }]` — a
+  trimmed-down chip set for the grid card's tighter layout.
+- **drillMetaChips(drill)**: same first two chips as `drillGridMetaChips`, plus `{ label:
+stringsLabel(drill), severity: 'secondary' }`, plus, only when `drill.noteCount !== null`, `{
+label: '${drill.noteCount} ' + t('library.fretboard_drill.notes_count_label'), severity:
+'secondary' }`.
+- **drillActions(drill)**: `CardAction[]` with, in order:
+  1. `pi pi-eye`, `t('action.view')` → `viewDrill(drill)`.
+  2. `pi pi-pencil`, `t('action.edit')` → `editDrill(drill)`.
+  3. `pi pi-copy`, `t('action.duplicate')` → `duplicateDrill(drill)`.
+  4. `pi pi-trash`, `severity: 'danger'`, `t('action.delete')` → `confirmDelete(drill)`.
+- **duplicateDrill(drill)**: `service.create({ name: t('library.fretboard_drill.duplicate_prefix') + ' ' + drill.name, fretFrom: drill.fretFrom, fretTo: drill.fretTo, strings: [...drill.strings], allowedNotes: [...drill.allowedNotes], noteCount: drill.noteCount, timer: drill.timer, answerMode: drill.answerMode, onWrongAnswer: drill.onWrongAnswer })` →
+  `load()` → `router.navigate(['/library/fretboard-drills', copy.id, 'edit'])`. On error:
+  `messageService.add({ severity: 'error', summary: t('common.error'), detail:
+t('library.fretboard_drill.duplicate_error') })`.
+- **confirmDelete(drill)**: `ConfirmationService.confirm` with `i18n:
+'library.fretboard_drill.delete_confirm'` (interpolating `drill.name`). On confirm:
+  `service.delete(drill.id)`.
+  - Success (204): `load()`.
+  - Failure with a 409 carrying `affectedExercises` in the response body (the drill is referenced
+    by one or more exercises): `messageService.add({ severity: 'error', summary:
+t('library.fretboard_drill.delete_blocked', { name: drill.name, count: affectedExercises })
+})` — the drill is **not** deleted, the list is not reloaded.
+  - Any other failure: `messageService.add({ severity: 'error', summary: t('common.error'),
+detail: t('library.fretboard_drill.delete_error') })`.
+
+## Layout
+
+Delegated entirely to `app-index-shell` (filter panel + main area) and `app-row-card`/`app-grid-card`
+(item layout) — see their specs. This page adds only `.drill-list`/`.drill-grid`, shown above.
+
+## Responsive
+
+Delegated to `app-index-shell` and `app-row-card`/`app-grid-card` — see their specs. `.drill-grid`
+uses `repeat(auto-fill, minmax(220px, 1fr))`, so column count adapts continuously with viewport
+width — no page-specific breakpoint needed.
+
+## Loading state
+
+Delegated to `app-index-shell` via `[loading]="loading()"` — see `specs/ui/index-shell.spec.md`.
+
+## Empty states
+
+Delegated to `app-index-shell` via `[hasItems]`/`[hasActiveFilters]` — see
+`specs/ui/index-shell.spec.md`. Uses `library.fretboard_drill.empty` /
+`library.fretboard_drill.empty_filtered`.
+
 ## i18n keys
 
-| Key                                          | Spanish                                                   |
-| -------------------------------------------- | --------------------------------------------------------- |
-| `library.fretboard_drill.title`              | Ejercicios de mástil                                      |
-| `library.fretboard_drill.subtitle`           | Configuraciones para identificación de notas en el mástil |
-| `library.fretboard_drill.new`                | Nuevo ejercicio de mástil                                 |
-| `library.fretboard_drill.search_placeholder` | Buscar ejercicio de mástil...                             |
-| `library.fretboard_drill.empty`              | No hay ejercicios de mástil. Crea el primero.             |
-| `library.fretboard_drill.empty_filtered`     | No hay ejercicios que coincidan con los filtros.          |
-| `library.fretboard_drill.load_error`         | Error al cargar los ejercicios de mástil                  |
-| `library.fretboard_drill.delete_confirm`     | ¿Eliminar el ejercicio «{{name}}»?                        |
-| `library.fretboard_drill.delete_error`       | Error al eliminar el ejercicio de mástil                  |
-| `library.fretboard_drill.filter.clear`       | Limpiar filtros                                           |
-| `library.fretboard_drill.filter.timer_mode`  | Temporizador                                              |
-| `library.fretboard_drill.timer.countdown`    | Cuenta atrás                                              |
-| `library.fretboard_drill.timer.metronome`    | Metrónomo                                                 |
-| `library.fretboard_drill.timer.free`         | Libre                                                     |
-| `library.fretboard_drill.strings_label`      | cuerdas                                                   |
-| `library.fretboard_drill.notes_count_label`  | notas                                                     |
+| Key                                          | Spanish                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| `library.fretboard_drill.title`              | Ejercicios de mástil                                               |
+| `library.fretboard_drill.subtitle`           | Configuraciones para identificación de notas en el mástil          |
+| `library.fretboard_drill.new`                | Nuevo ejercicio de mástil                                          |
+| `library.fretboard_drill.search_placeholder` | Buscar por nombre...                                               |
+| `library.fretboard_drill.empty`              | No hay ejercicios de mástil. Crea el primero.                      |
+| `library.fretboard_drill.empty_filtered`     | No hay ejercicios que coincidan con los filtros.                   |
+| `library.fretboard_drill.load_error`         | Error al cargar los ejercicios de mástil                           |
+| `library.fretboard_drill.save_error`         | Error al guardar el ejercicio de mástil                            |
+| `library.fretboard_drill.duplicate_prefix`   | Copia de                                                           |
+| `library.fretboard_drill.duplicate_error`    | Error al duplicar el ejercicio de mástil                           |
+| `library.fretboard_drill.delete_confirm`     | ¿Eliminar el ejercicio «{{name}}»?                                 |
+| `library.fretboard_drill.delete_error`       | Error al eliminar el ejercicio de mástil                           |
+| `library.fretboard_drill.delete_blocked`     | No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s). |
+| `library.fretboard_drill.filter.clear`       | Limpiar filtros                                                    |
+| `library.fretboard_drill.filter.timer_mode`  | Temporizador                                                       |
+| `library.fretboard_drill.timer.countdown`    | Cuenta atrás                                                       |
+| `library.fretboard_drill.timer.beat_pulse`   | Pulso automático                                                   |
+| `library.fretboard_drill.timer.free`         | Libre                                                              |
+| `library.fretboard_drill.strings_label`      | cuerdas                                                            |
+| `library.fretboard_drill.notes_count_label`  | notas                                                              |
 
 ## Validation
 
-Sin formulario en esta página.
+No form on this page.

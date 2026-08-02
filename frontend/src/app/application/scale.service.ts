@@ -16,10 +16,6 @@ export interface CreateScaleFingeringInput {
   positions: ScalePosition[]
 }
 
-export interface DeleteScaleResult {
-  affectedExercises: number
-}
-
 @Injectable({ providedIn: 'root' })
 export class ScaleService {
   private readonly http = inject(HttpClient)
@@ -45,8 +41,8 @@ export class ScaleService {
     return firstValueFrom(this.http.patch<Scale>(`${this.base}/${id}`, data))
   }
 
-  async delete(id: string): Promise<DeleteScaleResult> {
-    return firstValueFrom(this.http.delete<DeleteScaleResult>(`${this.base}/${id}`))
+  async delete(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.base}/${id}`))
   }
 
   async addFingering(scaleId: string, data: CreateScaleFingeringInput): Promise<ScaleFingering> {

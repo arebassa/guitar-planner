@@ -56,6 +56,9 @@ describe('Scale routes (integration)', () => {
   })
 
   async function clean() {
+    await p.exerciseCategory.deleteMany()
+    await p.exercise.deleteMany()
+    await p.category.deleteMany()
     await p.scaleFingering.deleteMany()
     await p.degreesDrill.deleteMany()
     await p.scale.deleteMany()
@@ -195,19 +198,40 @@ describe('Scale routes (integration)', () => {
     expect(missing.statusCode).toBe(404)
   })
 
-  it('DELETE /library/scales/:id deletes a scale and reports affected exercises', async () => {
+  it('DELETE /library/scales/:id deletes an unreferenced scale', async () => {
     const app = await buildApp()
     const scale = await createScale()
 
     const res = await app.inject({ method: 'DELETE', url: `/library/scales/${scale.id}` })
-    expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ affectedExercises: 0 })
+    expect(res.statusCode).toBe(204)
 
     const getDeleted = await app.inject({ method: 'GET', url: `/library/scales/${scale.id}` })
     expect(getDeleted.statusCode).toBe(404)
 
     const missing = await app.inject({ method: 'DELETE', url: '/library/scales/missing' })
     expect(missing.statusCode).toBe(404)
+  })
+
+  it('DELETE /library/scales/:id blocks deletion when referenced by an exercise', async () => {
+    const app = await buildApp()
+    const scale = await createScale()
+    const category = await p.category.create({ data: { name: 'Cat', type: 'exercise' } })
+    await p.exercise.create({
+      data: {
+        name: 'Scales exercise',
+        difficulty: 1,
+        type: 'scales',
+        payload: { version: 1, scaleId: scale.id, displayMode: 'notes', direction: 'ascending' },
+        categories: { create: [{ categoryId: category.id }] },
+      },
+    })
+
+    const res = await app.inject({ method: 'DELETE', url: `/library/scales/${scale.id}` })
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({ affectedExercises: 1 })
+
+    const stillThere = await app.inject({ method: 'GET', url: `/library/scales/${scale.id}` })
+    expect(stillThere.statusCode).toBe(200)
   })
 
   it('manages scale fingerings through nested routes', async () => {

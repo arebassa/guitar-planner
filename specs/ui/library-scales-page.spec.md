@@ -1,5 +1,13 @@
 # LibraryScalesPage
 
+Full rewrite. The previous spec described a page that no longer exists: a disabled-delete-button
+mechanism (`scale.exerciseCount > 0` pre-check with a tooltip), `viewDetail`/`editScale`/`scaleName()`
+methods, and raw `div.scale-row` markup — none of which match the current component. The page was
+migrated to compose `app-index-shell` + `app-filter-section` + `app-row-card`/`app-grid-card` (see
+ADR-0059/0060/0061) at some point after that spec was written, and the delete mechanism became a
+reactive 409 catch (not a preemptive disabled state) as part of the library-actions-uniformization
+work (issue #536), which also added the Duplicar action.
+
 ## Metadata
 
 - **Type**: page
@@ -9,32 +17,31 @@
 
 ## Purpose
 
-Lista y gestión de la biblioteca de escalas. Cada Escala combina una raíz (nota cromática) con un ScaleType para derivar su nombre automáticamente (e.g. "C# Dórico"). Permite crear, editar y eliminar escalas. La eliminación está bloqueada si la escala está referenciada por algún ejercicio.
+Lists and manages the `Scale` library — a root (chromatic note) combined with a `ScaleType` to
+derive a display name (e.g. "C# Dórico"), each carrying an ordered set of `ScaleFingering`
+positions. Supports both list and grid view, server-side filtered by root/type/search. Deletion is
+blocked (409) when the scale is referenced by one or more exercises.
 
 ## State
 
-- `allScales = signal<Scale[]>([])` — lista completa cargada de la API
-- `allScaleTypes = signal<ScaleType[]>([])` — tipos disponibles para el filtro lateral
+- `viewMode = signal<'list' | 'grid'>('list')`
+- `scales = signal<Scale[]>([])` — current page of results (server-filtered)
+- `scaleTypes = signal<ScaleTypeWithCount[]>([])` — all scale types, for the type filter
 - `loading = signal(false)`
-- `searchQuery = signal('')` — filtro por nombre derivado (tiempo real)
-- `selectedRoots = signal<Set<string>>(new Set())` — raíces seleccionadas (multi-select)
-- `selectedScaleTypeIds = signal<Set<string>>(new Set())` — IDs de ScaleTypes seleccionados
-- `filteredScales = computed<Scale[]>(...)` — AND de todos los filtros activos
-- `hasActiveFilters = computed<boolean>(...)` — true si hay algún filtro o búsqueda activos
-- `scaleService = inject(ScaleService)`
-- `scaleTypeService = inject(ScaleTypeService)`
+- `typesLoading = signal(false)`
+- `selectedRoots = signal<Set<ChromaticRoot>>(new Set())`
+- `selectedTypeIds = signal<Set<string>>(new Set())`
+- `searchQuery = ''` — **plain class field, not a signal** (unlike every drill page) — read
+  directly by the template's `[searchQuery]` binding and reassigned in `onSearch`/`clearFilters`
+- `allRoots = CHROMATIC_ROOTS` — the 12 chromatic note names
+- `hasFilters = computed<boolean>(...)` — `selectedRoots().size > 0 || selectedTypeIds().size > 0
+|| searchQuery.length > 0`
 - `router = inject(Router)`
+- `service = inject(ScaleService)`
+- `scaleTypeService = inject(ScaleTypeService)`
 - `confirmationService = inject(ConfirmationService)`
 - `messageService = inject(MessageService)`
 - `t = inject(TranslateService)`
-
-## Constants
-
-```typescript
-const ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const
-```
-
-El nombre de la escala se deriva en frontend como `scale.root + ' ' + scale.scaleTypeName`.
 
 ## Template
 
@@ -42,215 +49,99 @@ El nombre de la escala se deriva en frontend como `scale.root + ' ' + scale.scal
 p-toast
 p-confirmdialog
 
-div.page-layout
+app-index-shell
+  titleKey="library.scale.title"
+  subtitleKey="library.scale.subtitle"
+  searchPlaceholderKey="library.scale.search_placeholder"
+  emptyKey="library.scale.empty"
+  emptyFilteredKey="library.scale.empty_filtered"
+  clearFiltersKey="library.scale.clear_filters"
+  newLabelKey="library.scale.new"
+  [viewMode]="viewMode()"
+  [loading]="loading()"
+  [hasItems]="scales().length > 0"
+  [hasActiveFilters]="hasFilters()"
+  [searchQuery]="searchQuery"
+  skeletonHeight="44px"
+  (viewModeChange): viewMode.set($event)
+  (searchQueryChange): onSearch($event)
+  (clearFilters): clearFilters()
+  (create): router.navigate(['/library/scales/new'])
 
-  // PANEL LATERAL — filtros
-  aside.filter-panel
+  [filters]
+    app-filter-section
+      storageNamespace="library.scales"
+      sectionKey="root"
+      labelKey="library.scale.filter_root"
+      [summary]="selectedRoots().size || null"
 
-    div.filter-section
-      button.clear-btn [class.active]="hasActiveFilters()" (click): clearFilters()
-        → 'library.scale.filter.clear' | translate
-
-    // Filtro por raíz — botones de toggle
-    div.filter-section
-      span.filter-section-title → 'library.scale.filter.root' | translate
-      div.root-grid
-        @for root of roots; track root
-          button.root-btn type="button"
-            [class.root-btn--active]="selectedRoots().has(root)"
+      div.chip-group
+        @for (root of allRoots; track root) {
+          button.chip type="button"
+            [class.chip--active]="selectedRoots().has(root)"
             (click): toggleRoot(root)
             → root
+        }
 
-    // Filtro por tipo de escala — chips
-    @if allScaleTypes().length > 0
-      div.filter-section
-        span.filter-section-title → 'library.scale.filter.scale_type' | translate
-        div.quality-chips
-          @for st of allScaleTypes(); track st.id
-            button.quality-chip type="button"
-              [class.quality-chip--active]="selectedScaleTypeIds().has(st.id)"
-              (click): toggleScaleType(st.id)
+    app-filter-section
+      storageNamespace="library.scales"
+      sectionKey="type"
+      labelKey="library.scale.filter_type"
+      [summary]="selectedTypeIds().size || null"
+
+      @if (typesLoading()) {
+        p-skeleton height="80px" styleClass="w-full"
+      } @else {
+        div.chip-group
+          @for (st of scaleTypes(); track st.id) {
+            button.chip type="button"
+              [class.chip--active]="selectedTypeIds().has(st.id)"
+              (click): toggleType(st.id)
               → st.name
+          }
+      }
 
-  // ÁREA PRINCIPAL
-  div.main-area
-
-    // Cabecera de página
-    div.page-header
-      div.header-text
-        h1.page-title → 'library.scale.title' | translate
-        p.page-subtitle → 'library.scale.subtitle' | translate
-      div.header-actions
-        p-button icon="pi pi-plus"
-          [label]: 'library.scale.new' | translate
-          (onClick): router.navigate(['/library/scales/new'])
-
-    // Barra de búsqueda
-    div.search-bar
-      input pInputText class="search-input"
-        [placeholder]="'library.scale.search_placeholder' | translate"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
-
-    @if loading()
-      @for _ of [1,2,3,4,5]; track _
-        p-skeleton height="52px" styleClass="w-full mb-2"
-
-    @else if filteredScales().length === 0
-      p-message severity="info"
-        [text]: hasFilters() ? ('library.scale.empty_filtered' | translate) : ('library.scale.empty' | translate)
-
-    @else
+  [index-content]
+    @if (viewMode() === 'list') {
       div.scale-list
-        @for scale of filteredScales(); track scale.id
-          div.scale-row
-            div.scale-row__info
-              span.scale-row__name → scaleName(scale)   // scale.root + ' ' + scale.scaleTypeName
-              span.scale-row__meta
-                p-tag [value]="scale.scaleTypeName" severity="secondary"
-                span.fingering-count
-                  → scale.fingeringCount + ' ' + ('library.scale.fingerings_label' | translate)
-            div.scale-row__actions
-              p-button [text] severity="secondary" icon="pi pi-eye"
-                [ariaLabel]: 'action.view' | translate
-                (onClick): viewDetail(scale)
-              p-button [text] severity="secondary" icon="pi pi-pencil"
-                [ariaLabel]: 'action.edit' | translate
-                (onClick): editScale(scale)
-              span [pTooltip]="scale.exerciseCount > 0 ? ('library.scale.delete_disabled_tooltip' | translate) : null"
-                    tooltipPosition="left"
-                p-button [text] severity="danger" icon="pi pi-trash"
-                  [disabled]="scale.exerciseCount > 0"
-                  [ariaLabel]: 'action.delete' | translate
-                  (onClick): confirmDelete(scale)
+        @for (scale of scales(); track scale.id) {
+          app-row-card
+            [title]="scale.name"
+            [metaChips]="scaleMetaChips(scale)"
+            [actions]="scaleActions(scale)"
+            (rowClick): router.navigate(['/library/scales', scale.id])
+        }
+    } @else {
+      div.scale-grid
+        @for (scale of scales(); track scale.id) {
+          app-grid-card
+            [title]="scale.name"
+            [metaChips]="scaleGridMetaChips(scale)"
+            [actions]="scaleActions(scale)"
+            (cardClick): router.navigate(['/library/scales', scale.id])
+        }
+    }
 ```
 
-## Interactions
+Note the naming inconsistency with every other `/library/*` list page: this page's own filter
+chips use `.chip`/`.chip--active` (not the `.quality-chip`/`.quality-chip--active` convention
+`app-index-shell` styles globally — see `specs/ui/index-shell.spec.md`), so this page **must**
+supply its own chip CSS, shown below. `clearFiltersKey`/`labelKey` also use flat key names
+(`library.scale.clear_filters`, `library.scale.filter_root`, `library.scale.filter_type`) instead
+of the nested `library.<entity>.filter.clear` / `filter.<name>` convention every other page in this
+family uses.
 
-- **ngOnInit**: llama `loadData()`.
-- **loadData()**: carga en paralelo `ScaleService.getAll()` → `allScales.set(result)` y `ScaleTypeService.getAll()` → `allScaleTypes.set(result)`. En error: `p-toast severity="error"` con `i18n: 'library.scale.load_error'`.
-- **filteredScales** (computed): AND de:
-  1. `searchQuery` sobre `scaleName(scale)` (insensible a mayúsculas).
-  2. `selectedRoots` sobre `scale.root`.
-  3. `selectedScaleTypeIds` sobre `scale.scaleTypeId`.
-- **hasActiveFilters** (computed): true si `searchQuery().trim().length > 0` o algún Set tiene `size > 0`.
-- **scaleName(scale)**: `scale.root + ' ' + scale.scaleTypeName`.
-- **toggleRoot(root)**: crea nuevo Set, añade o elimina la raíz, actualiza signal.
-- **toggleScaleType(id)**: crea nuevo Set, añade o elimina el ID, actualiza signal.
-- **clearFilters()**: resetea `searchQuery` a `''` y todos los Sets a `new Set()`.
-- **viewDetail(scale)**: `router.navigate(['/library/scales', scale.id])`.
-- **editScale(scale)**: `router.navigate(['/library/scales', scale.id, 'edit'])`.
-- **confirmDelete(scale)**: `ConfirmationService.confirm` con mensaje `i18n: 'library.scale.delete_confirm'` (interpolando `scaleName(scale)`). En confirmar: `ScaleService.delete(scale.id)` → recarga lista. En error: `p-toast severity="error"` con `i18n: 'library.scale.delete_error'`.
-
-## Layout
-
-- `.page-layout`: `display: flex; min-height: calc(100vh - var(--topnav-height, 56px));`
-- `aside.filter-panel`: `width: 240px; flex-shrink: 0; padding: 24px 16px; position: sticky; top: var(--topnav-height, 56px); align-self: flex-start; height: calc(100vh - var(--topnav-height, 56px)); overflow-y: auto;`
-- `.main-area`: `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px;`
-- `.page-header`: `display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;`
-
-## Responsive
-
-| Elemento           | Móvil (< 768px)                               | Escritorio (≥ 768px)   |
-| ------------------ | --------------------------------------------- | ---------------------- |
-| `.page-layout`     | `flex-direction: column`                      | `flex-direction: row`  |
-| `.filter-panel`    | `width: 100%; position: static; height: auto` | `width: 240px; sticky` |
-| `.scale-row__meta` | `display: none`                               | visible                |
-| `.main-area`       | `padding: 16px`                               | `padding: 24px`        |
-| `.page-header`     | `flex-direction: column; gap: 12px`           | `flex-direction: row`  |
-
-## Loading state
-
-`@if loading()` muestra 5 `p-skeleton height="52px"`. Error en carga → `p-toast severity="error"`.
-
-## Empty states
-
-- **Sin escalas (sin filtros activos)**: `p-message severity="info"` con `'library.scale.empty'`.
-- **Sin resultados con filtros activos**: `p-message severity="info"` con `'library.scale.empty_filtered'`.
-
-## CSS classes
+`app-index-shell`, `app-filter-section`, `app-row-card` and `app-grid-card` are the shared
+components documented in `specs/ui/index-shell.spec.md`, `specs/ui/filter-section.spec.md`,
+`specs/ui/row-card.spec.md` and `specs/ui/grid-card.spec.md`. This page's own CSS is:
 
 ```css
-.page-layout {
-  display: flex;
-  min-height: calc(100vh - var(--topnav-height, 56px));
-}
-.filter-panel {
-  width: 240px;
-  flex-shrink: 0;
-  padding: 24px 16px;
-  position: sticky;
-  top: var(--topnav-height, 56px);
-  align-self: flex-start;
-  height: calc(100vh - var(--topnav-height, 56px));
-  overflow-y: auto;
-}
-.filter-section {
-  margin-bottom: 20px;
-}
-.filter-section-title {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-color-secondary);
-  margin-bottom: 8px;
-}
-.clear-btn {
-  display: block;
-  width: 100%;
-  text-align: left;
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-  cursor: pointer;
-  margin-bottom: 16px;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: inherit;
-}
-.clear-btn.active {
-  color: var(--primary-color);
-  font-weight: 600;
-}
-.root-grid {
+.chip-group {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.root-btn {
-  min-width: 36px;
-  height: 28px;
-  padding: 0 6px;
-  border: 1px solid var(--surface-border);
-  border-radius: 4px;
-  background: var(--surface-ground);
-  color: var(--text-color);
-  font-size: 0.8rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
-}
-.root-btn:hover:not(.root-btn--active) {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-.root-btn--active {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-  color: var(--primary-color);
-}
-.quality-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.quality-chip {
+.chip {
   height: 28px;
   padding: 0 10px;
   border: 1px solid var(--surface-border);
@@ -266,155 +157,138 @@ div.page-layout
     background 0.15s,
     color 0.15s;
 }
-.quality-chip:hover:not(.quality-chip--active) {
+.chip:hover:not(.chip--active) {
   border-color: var(--primary-color);
   color: var(--primary-color);
 }
-.quality-chip--active {
+.chip--active {
   border-color: var(--primary-color);
   background: color-mix(in srgb, var(--primary-color) 15%, transparent);
   color: var(--primary-color);
-}
-.main-area {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-}
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-.header-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.page-title {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--text-color);
-}
-.page-subtitle {
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-}
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.search-bar {
-  width: 100%;
-}
-.search-input {
-  width: 100%;
 }
 .scale-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.scale-row {
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius, 6px);
-  background: var(--surface-card);
-  display: flex;
-  align-items: center;
+.scale-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
-  padding: 12px 16px;
-  transition: border-color 0.15s;
-}
-.scale-row:hover {
-  border-color: var(--surface-hover);
-}
-.scale-row__info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.scale-row__name {
-  font-weight: 600;
-  font-size: var(--text-base);
-  color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.scale-row__meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-sm);
-  color: var(--text-color-secondary);
-}
-.fingering-count {
-  font-size: var(--text-xs);
-  color: var(--text-color-secondary);
-}
-.scale-row__actions {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-@media (max-width: 767px) {
-  .page-layout {
-    flex-direction: column;
-  }
-  .filter-panel {
-    width: 100%;
-    position: static;
-    height: auto;
-    padding: 16px;
-  }
-  .main-area {
-    padding: 16px;
-  }
-  .page-header {
-    flex-direction: column;
-    gap: 12px;
-  }
-  .scale-row__meta {
-    display: none;
-  }
 }
 ```
 
+The component also still declares `.page-layout`, `.filter-panel`, `.clear-btn`, `.main-area`,
+`.page-header`, `.header-text`, `.page-title`, `.page-subtitle`, `.search-bar`, `.header-actions`
+in its `styles` array — dead CSS matching nothing in the current template, left over from before
+the `app-index-shell` migration. Same situation as `library-books-page`/
+`library-chord-progressions-page`; unrelated cleanup, out of scope here.
+
+## Interactions
+
+- **ngOnInit**: `Promise.all([loadTypes(), load()])`.
+- **load()**: `service.getAll({ q: searchQuery || undefined, root: selectedRoots().size ?
+[...selectedRoots()] : undefined, scaleTypeId: selectedTypeIds().size ? [...selectedTypeIds()] :
+undefined })` → `scales.set(result)`; `loading` true during the call. Filtering happens
+  **server-side** — every filter/search change re-fetches, unlike the drill pages' client-side
+  `computed()` filtering. On error: `messageService.add({ severity: 'error', summary:
+t('common.error'), detail: t('library.scale.load_error') })`.
+- **loadTypes()** (private): `scaleTypeService.getAll()` → `scaleTypes.set(result)`;
+  `typesLoading` true during the call. Failure is silently swallowed — the type filter chips just
+  won't appear.
+- **toggleRoot(root)**: new Set from `selectedRoots()`, add/remove, `selectedRoots.set(next)` →
+  `load()`.
+- **toggleType(id)**: same pattern for `selectedTypeIds` → `load()`.
+- **clearFilters()**: `selectedRoots.set(new Set())` + `selectedTypeIds.set(new Set())` +
+  `searchQuery = ''` → `load()`.
+- **onSearch(value)**: `searchQuery = value` → `load()` (no debounce, unlike `library-books-page`
+  — every keystroke re-fetches).
+- **scaleMetaChips(scale)**: `[{ label: scale.root, severity: 'secondary' }, { label:
+scale.scaleType.name, severity: 'secondary' }, { label: '${scale.fingerings.length} ' +
+t('library.scale.fingerings_count') }]` (third chip has no `severity` — plain text).
+- **scaleGridMetaChips(scale)**: trimmed for the grid card — `[{ label: scale.scaleType.name,
+severity: 'secondary' }, { label: '${scale.fingerings.length} ' +
+t('library.scale.fingerings_count') }]` (no root chip).
+- **scaleActions(scale)**: `CardAction[]` with, in order:
+  1. `pi pi-eye`, `t('action.view')` → `router.navigate(['/library/scales', scale.id])`.
+  2. `pi pi-pencil`, `t('action.edit')` → `router.navigate(['/library/scales', scale.id, 'edit'])`.
+  3. `pi pi-copy`, `t('action.duplicate')` → `duplicateScale(scale)`.
+  4. `pi pi-trash`, `severity: 'danger'`, `t('action.delete')` → `confirmDelete(scale)`.
+- **duplicateScale(scale)**: `service.create({ root: scale.root, scaleTypeId: scale.scaleTypeId })`
+  — note **no `name` field**: `Scale.name` is always server-derived from `root` + `scaleType`, so
+  it cannot be given a "Copia de …" prefix the way every other duplicated entity on `/library/*`
+  is; the duplicate scale ends up with the exact same derived name as the original. To make the
+  duplicate meaningfully different from a bare re-create, its fingerings are copied too: for each
+  entry in `scale.fingerings`, `service.addFingering(copy.id, { label: fingering.label, order:
+fingering.order, startFret: fingering.startFret, fretSpan: fingering.fretSpan, positions:
+fingering.positions.map(p => ({ ...p })) })`, awaited sequentially. Then `load()` →
+  `router.navigate(['/library/scales', copy.id, 'edit'])`, where the user is expected to change the
+  root/type to make it a genuinely different scale. On error: `messageService.add({ severity:
+'error', summary: t('common.error'), detail: t('library.scale.duplicate_error') })`.
+- **confirmDelete(scale)**: `ConfirmationService.confirm` with `i18n: 'library.scale.delete_confirm'`
+  (interpolating `scale.name`). On confirm: `service.delete(scale.id)`.
+  - Success (204): `load()`.
+  - Failure with a 409 carrying `affectedExercises` in the response body (the scale is referenced
+    by one or more exercises): `messageService.add({ severity: 'error', summary:
+t('library.scale.delete_blocked', { name: scale.name, count: affectedExercises }) })` — the
+    scale is **not** deleted, the list is not reloaded.
+  - Any other failure: `messageService.add({ severity: 'error', summary: t('common.error'),
+detail: t('library.scale.delete_error') })`.
+
+## Layout
+
+Delegated entirely to `app-index-shell` (filter panel + main area) and `app-row-card`/`app-grid-card`
+(item layout) — see their specs. This page adds only `.chip-group`/`.chip`, `.scale-list` and
+`.scale-grid`, shown above.
+
+## Responsive
+
+Delegated to `app-index-shell` and `app-row-card`/`app-grid-card` — see their specs.
+
+## Loading state
+
+Delegated to `app-index-shell` via `[loading]="loading()"`, with `skeletonHeight="44px"` (shorter
+than the drill pages' default `60px`/`68px`, since scale rows carry less meta content) — see
+`specs/ui/index-shell.spec.md`. The type filter's own loading state (`typesLoading()`) is separate
+and local to that filter section: one `p-skeleton height="80px"` in place of the chip list.
+
+## Empty states
+
+Delegated to `app-index-shell` via `[hasItems]`/`[hasActiveFilters]` — see
+`specs/ui/index-shell.spec.md`. Uses `library.scale.empty` / `library.scale.empty_filtered`.
+
 ## i18n keys
 
-| Key                                     | Spanish                                                                       |
-| --------------------------------------- | ----------------------------------------------------------------------------- |
-| `library.scale.title`                   | Escalas                                                                       |
-| `library.scale.subtitle`                | Gestiona tu biblioteca de escalas y sus digitaciones                          |
-| `library.scale.new`                     | Nueva escala                                                                  |
-| `library.scale.search_placeholder`      | Buscar escala...                                                              |
-| `library.scale.empty`                   | No hay escalas. Crea la primera.                                              |
-| `library.scale.empty_filtered`          | No hay escalas que coincidan con los filtros.                                 |
-| `library.scale.load_error`              | Error al cargar las escalas                                                   |
-| `library.scale.delete_confirm`          | ¿Eliminar la escala «{{name}}»? También se eliminarán todas sus digitaciones. |
-| `library.scale.delete_error`            | Error al eliminar la escala                                                   |
-| `library.scale.delete_disabled_tooltip` | No se puede eliminar: está en uso por uno o más ejercicios                    |
-| `library.scale.filter.clear`            | Limpiar filtros                                                               |
-| `library.scale.filter.root`             | Raíz                                                                          |
-| `library.scale.filter.scale_type`       | Tipo de escala                                                                |
-| `library.scale.fingerings_label`        | digitaciones                                                                  |
+| Key                                | Spanish                                                            |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `library.scale.title`              | Escalas                                                            |
+| `library.scale.subtitle`           | Gestiona tu biblioteca de escalas                                  |
+| `library.scale.new`                | Nueva escala                                                       |
+| `library.scale.edit`               | Editar escala                                                      |
+| `library.scale.name`               | Escala                                                             |
+| `library.scale.empty`              | No hay escalas. Crea la primera.                                   |
+| `library.scale.empty_filtered`     | No hay escalas que coincidan con los filtros.                      |
+| `library.scale.search_placeholder` | Buscar por nombre...                                               |
+| `library.scale.load_error`         | Error al cargar las escalas                                        |
+| `library.scale.save_error`         | Error al guardar la escala                                         |
+| `library.scale.delete_error`       | Error al eliminar la escala                                        |
+| `library.scale.delete_confirm`     | ¿Eliminar la escala «{{name}}»?                                    |
+| `library.scale.delete_blocked`     | No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s). |
+| `library.scale.duplicate_error`    | Error al duplicar la escala                                        |
+| `library.scale.root_label`         | Tónica                                                             |
+| `library.scale.type_label`         | Tipo de escala                                                     |
+| `library.scale.filter_root`        | Tónica                                                             |
+| `library.scale.filter_type`        | Tipo                                                               |
+| `library.scale.clear_filters`      | Limpiar filtros                                                    |
+| `library.scale.fingerings_count`   | posiciones                                                         |
+| `library.scale.fingerings`         | Posiciones en el mástil                                            |
+
+(Fingering-editor-specific keys — `no_fingerings`, `add_fingering`, `edit_fingering`,
+`new_fingering`, `fingering_label`, `start_fret`, `fret_span`, `finger_number`, `legend_note`,
+`legend_root`, `click_hint`, `right_click_hint`, `right_click_root`, `preview`,
+`delete_fingering_confirm` — live under the same `library.scale.*` namespace but belong to
+`library-scale-detail-page`/the fingering editor, not this index page; not listed here.)
 
 ## Validation
 
-Esta es una página de lista — sin formulario inline.
-
-## API contract
-
-`Scale` devuelto por la API incluye:
-
-- `root: string` — nota raíz (C, C#, D, …, B)
-- `scaleTypeId: string`
-- `scaleTypeName: string` — nombre del ScaleType (denormalizado para evitar joins en el frontend)
-- `fingeringCount: number` — número de ScaleFingerings
-- `exerciseCount: number` — número de Ejercicios que referencian esta escala; si > 0, el botón eliminar está deshabilitado
+No form on this page.

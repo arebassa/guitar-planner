@@ -47,6 +47,9 @@ describe('ChordProgression routes (integration)', () => {
   })
 
   async function clean() {
+    await p.exerciseCategory.deleteMany()
+    await p.exercise.deleteMany()
+    await p.category.deleteMany()
     await p.chordProgression.deleteMany()
   }
 
@@ -146,12 +149,52 @@ describe('ChordProgression routes (integration)', () => {
       method: 'DELETE',
       url: `/library/chord-progressions/${progression.id}`,
     })
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ affectedExercises: 0 })
 
     const missing = await app.inject({
       method: 'DELETE',
       url: '/library/chord-progressions/missing',
     })
     expect(missing.statusCode).toBe(404)
+  })
+
+  it('DELETE /library/chord-progressions/:id deletes but warns when referenced by an exercise', async () => {
+    const app = await buildApp()
+    const progression = await createProgression()
+    const category = await p.category.create({ data: { name: 'Cat', type: 'exercise' } })
+    await p.exercise.create({
+      data: {
+        name: 'Chord changes exercise',
+        difficulty: 1,
+        type: 'chord_changes',
+        payload: {
+          version: 1,
+          chordProgressionId: progression.id,
+          sequenceType: 'sequential',
+          generationMode: 'random',
+          chords: [
+            { chordId: 'c1', fingeringId: null },
+            { chordId: 'c2', fingeringId: null },
+          ],
+          sequence: null,
+          randomConstraints: null,
+        },
+        categories: { create: [{ categoryId: category.id }] },
+      },
+    })
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/library/chord-progressions/${progression.id}`,
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ affectedExercises: 1 })
+
+    const getDeleted = await app.inject({
+      method: 'GET',
+      url: `/library/chord-progressions/${progression.id}`,
+    })
+    expect(getDeleted.statusCode).toBe(404)
   })
 })

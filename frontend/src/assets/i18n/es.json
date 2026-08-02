@@ -148,7 +148,11 @@
     "delete_confirm_message": "¿Eliminar «{{name}}»? Esta acción no se puede deshacer.",
     "deleted_ok": "Ejercicio eliminado",
     "delete_error": "Error al eliminar el ejercicio",
-    "delete_blocked": "No se puede eliminar: tiene historial de práctica. Archívalo en su lugar.",
+    "delete_blocked": "No se puede eliminar \"{{name}}\": {{reasons}}.",
+    "delete_blocked_reason": {
+      "has_practice_history": "tiene historial de práctica (archívalo en su lugar)",
+      "pinned_in_template": "está fijado en una plantilla de práctica"
+    },
     "empty": "No hay ejercicios. Crea el primero.",
     "show_archived": "Mostrar archivados",
     "only_favorites": "Solo favoritos",
@@ -1057,7 +1061,9 @@
     "empty": "No hay consejos todavía. Crea el primero.",
     "next": "Otro consejo",
     "duplicate_error": "Error al duplicar el consejo",
-    "active_label": "Activo"
+    "active_label": "Activo",
+    "delete_confirm": "¿Eliminar este consejo? Esta acción no se puede deshacer.",
+    "delete_error": "Error al eliminar el consejo"
   },
   "library": {
     "view_grid": "Ver en cuadrícula",
@@ -1213,6 +1219,7 @@
       "delete_error": "Error al eliminar el libro",
       "cover_error": "Error al subir la portada",
       "delete_confirm": "¿Eliminar el libro «{{title}}»?",
+      "delete_blocked": "No se puede eliminar «{{title}}»: usado por {{count}} ejercicio(s).",
       "exercises_title": "Ejercicios que citan este libro",
       "field": {
         "title": "Título",
@@ -1262,6 +1269,7 @@
       "duplicate_error": "Error al duplicar la progresión",
       "delete_error": "Error al eliminar la progresión",
       "delete_confirm": "¿Eliminar la progresión «{{name}}»?",
+      "delete_warn_exercises": "La progresión fue eliminada. Los ejercicios que la referenciaban no se ven afectados.",
       "load_error": "Error al cargar las progresiones",
       "field": {
         "name": "Nombre de la progresión",
@@ -1309,8 +1317,9 @@
       "save_error": "Error al guardar la escala",
       "delete_error": "Error al eliminar la escala",
       "delete_confirm": "¿Eliminar la escala «{{name}}»?",
-      "deleted": "Escala eliminada",
-      "delete_affected": "Esta escala era referenciada por {{count}} ejercicio(s).",
+      "delete_blocked": "No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s).",
+      "duplicate_error": "Error al duplicar la escala",
+      "duplicate_no_root_available": "No se puede duplicar: ya existe una escala de este tipo para las 12 tónicas.",
       "root_label": "Tónica",
       "type_label": "Tipo de escala",
       "filter_root": "Tónica",
@@ -1347,8 +1356,7 @@
       "duplicate_error": "Error al duplicar el ejercicio de mástil",
       "delete_error": "Error al eliminar el ejercicio de mástil",
       "delete_confirm": "¿Eliminar el ejercicio «{{name}}»?",
-      "deleted": "Ejercicio eliminado",
-      "delete_affected": "Este ejercicio era referenciado por {{count}} ejercicio(s). Sus payloads ya no apuntan a un drill válido.",
+      "delete_blocked": "No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s).",
       "fret_range": "Trastes {{from}}–{{to}}",
       "strings": "cuerdas",
       "notes": "notas",
@@ -1400,6 +1408,7 @@
       "duplicate_error": "Error al duplicar el degrees drill",
       "delete_confirm": "¿Eliminar el drill «{{name}}»?",
       "delete_error": "Error al eliminar el degrees drill",
+      "delete_blocked": "No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s).",
       "sequence_length_label": "acordes",
       "degrees_count_label": "grados",
       "filter": {
@@ -1444,6 +1453,7 @@
       "duplicate_error": "Error al duplicar el spiderwalk",
       "delete_confirm": "¿Eliminar el drill «{{name}}»?",
       "delete_error": "Error al eliminar el spiderwalk",
+      "delete_blocked": "No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s).",
       "strings_label": "cuerdas",
       "steps_label": "steps",
       "section": {
@@ -1554,6 +1564,9 @@
       "save_error": "Error al guardar el ejercicio",
       "delete_confirm": "¿Eliminar el ejercicio «{{name}}»?",
       "delete_error": "Error al eliminar el ejercicio",
+      "delete_blocked": "No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s).",
+      "duplicate_prefix": "Copia de",
+      "duplicate_error": "Error al duplicar el ejercicio",
       "filter": {
         "clear": "Limpiar filtros",
         "timer_mode": "Temporizador"
@@ -1592,6 +1605,9 @@
       "save_error": "Error al guardar la progresión",
       "delete_confirm": "¿Eliminar la progresión «{{name}}»?",
       "delete_error": "Error al eliminar la progresión",
+      "delete_blocked": "No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s).",
+      "duplicate_prefix": "Copia de",
+      "duplicate_error": "Error al duplicar la progresión",
       "degrees_count_label": "grados",
       "filter": {
         "clear": "Limpiar filtros",
@@ -1648,6 +1664,7 @@
       "duplicate_error": "Error al duplicar el sweep drill",
       "delete_confirm": "¿Eliminar el drill «{{name}}»?",
       "delete_error": "Error al eliminar el sweep drill",
+      "delete_blocked": "No se puede eliminar «{{name}}»: usado por {{count}} ejercicio(s).",
       "strings_label": "cuerdas",
       "notes_label": "notas",
       "open_session": "Sesión abierta",

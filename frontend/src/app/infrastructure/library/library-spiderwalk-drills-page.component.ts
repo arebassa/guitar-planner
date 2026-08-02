@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
@@ -328,11 +329,25 @@ export class LibrarySpiderwalkDrillsPageComponent implements OnInit {
         try {
           await this.spiderwalkDrillService.delete(drill.id)
           this.loadData()
-        } catch {
-          this.messageService.add({
-            severity: 'error',
-            detail: this.t.instant('library.spiderwalk_drill.delete_error'),
-          })
+        } catch (err) {
+          const affectedExercises =
+            err instanceof HttpErrorResponse
+              ? (err.error?.affectedExercises as number | undefined)
+              : undefined
+          if (affectedExercises !== undefined) {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('library.spiderwalk_drill.delete_blocked', {
+                name: drill.name,
+                count: affectedExercises,
+              }),
+            })
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              detail: this.t.instant('library.spiderwalk_drill.delete_error'),
+            })
+          }
         }
       },
     })

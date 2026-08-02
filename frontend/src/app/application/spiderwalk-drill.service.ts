@@ -8,10 +8,6 @@ export interface CreateSpiderwalkDrillInput {
   steps: SpiderwalkStep[]
 }
 
-export interface DeleteSpiderwalkDrillResult {
-  affectedExercises: number
-}
-
 @Injectable({ providedIn: 'root' })
 export class SpiderwalkDrillService {
   private readonly http = inject(HttpClient)
@@ -35,7 +31,7 @@ export class SpiderwalkDrillService {
     return firstValueFrom(this.http.put<SpiderwalkDrill>(`${this.base}/${id}`, data))
   }
 
-  async delete(id: string): Promise<DeleteSpiderwalkDrillResult> {
-    return firstValueFrom(this.http.delete<DeleteSpiderwalkDrillResult>(`${this.base}/${id}`))
+  async delete(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.base}/${id}`))
   }
 }

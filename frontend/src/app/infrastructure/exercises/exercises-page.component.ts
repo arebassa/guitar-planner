@@ -450,13 +450,24 @@ export class ExercisesPageComponent implements OnInit {
           })
           await this.load()
         } catch (err) {
-          const blocked = err instanceof HttpErrorResponse && err.status === 409
-          this.messageService.add({
-            severity: 'error',
-            summary: blocked
-              ? this.t.instant('exercise.delete_blocked')
-              : this.t.instant('exercise.delete_error'),
-          })
+          const codes =
+            err instanceof HttpErrorResponse
+              ? (err.error?.codes as string[] | undefined)
+              : undefined
+          if (codes?.length) {
+            const reasons = codes
+              .map((c) => this.t.instant('exercise.delete_blocked_reason.' + c))
+              .join(' y ')
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('exercise.delete_blocked', { name: exercise.name, reasons }),
+            })
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('exercise.delete_error'),
+            })
+          }
         }
       },
     })

@@ -12,10 +12,6 @@ export interface CreateDegreesDrillInput {
   beatsPerChord: number
 }
 
-export interface DeleteDegreesDrillResult {
-  affectedExercises: number
-}
-
 @Injectable({ providedIn: 'root' })
 export class DegreesDrillService {
   private readonly http = inject(HttpClient)
@@ -39,7 +35,7 @@ export class DegreesDrillService {
     return firstValueFrom(this.http.put<DegreesDrill>(`${this.base}/${id}`, data))
   }
 
-  async delete(id: string): Promise<DeleteDegreesDrillResult> {
-    return firstValueFrom(this.http.delete<DeleteDegreesDrillResult>(`${this.base}/${id}`))
+  async delete(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.base}/${id}`))
   }
 }

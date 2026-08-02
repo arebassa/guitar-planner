@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Toast } from 'primeng/toast'
 import { ConfirmDialog } from 'primeng/confirmdialog'
@@ -84,6 +85,7 @@ const TIMER_MODES = ['countdown', 'metronome', 'free'] as const
               [title]="drill.name"
               [metaChips]="drillMetaChips(drill)"
               [actions]="drillActions(drill)"
+              (rowClick)="editDrill(drill)"
             />
           }
         </div>
@@ -166,12 +168,42 @@ export class LibraryTriadShapeDrillsPageComponent implements OnInit {
         onClick: () => this.editDrill(drill),
       },
       {
+        icon: 'pi pi-copy',
+        ariaLabel: this.t.instant('action.duplicate'),
+        onClick: () => void this.duplicateDrill(drill),
+      },
+      {
         icon: 'pi pi-trash',
         ariaLabel: this.t.instant('action.delete'),
         severity: 'danger',
         onClick: () => this.confirmDelete(drill),
       },
     ]
+  }
+
+  async duplicateDrill(drill: TriadShapeDrill): Promise<void> {
+    try {
+      const copy = await this.service.create({
+        name: `${this.t.instant('library.triad_shape_drill.duplicate_prefix')} ${drill.name}`,
+        roots: [...drill.roots],
+        qualities: [...drill.qualities],
+        stringSets: [...drill.stringSets],
+        inversions: [...drill.inversions],
+        fretFrom: drill.fretFrom,
+        fretTo: drill.fretTo,
+        sequenceLength: drill.sequenceLength,
+        timer: drill.timer,
+        beatsPerShape: drill.beatsPerShape,
+      })
+      await this.load()
+      void this.router.navigate(['/library/triad-shape-drills', copy.id, 'edit'])
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant('library.triad_shape_drill.duplicate_error'),
+      })
+    }
   }
 
   confirmDelete(drill: TriadShapeDrill): void {
@@ -181,12 +213,26 @@ export class LibraryTriadShapeDrillsPageComponent implements OnInit {
         try {
           await this.service.delete(drill.id)
           await this.load()
-        } catch {
-          this.messageService.add({
-            severity: 'error',
-            summary: this.t.instant('common.error'),
-            detail: this.t.instant('library.triad_shape_drill.delete_error'),
-          })
+        } catch (err) {
+          const affectedExercises =
+            err instanceof HttpErrorResponse
+              ? (err.error?.affectedExercises as number | undefined)
+              : undefined
+          if (affectedExercises !== undefined) {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('library.triad_shape_drill.delete_blocked', {
+                name: drill.name,
+                count: affectedExercises,
+              }),
+            })
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              summary: this.t.instant('common.error'),
+              detail: this.t.instant('library.triad_shape_drill.delete_error'),
+            })
+          }
         }
       },
     })

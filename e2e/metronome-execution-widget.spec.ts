@@ -10,7 +10,7 @@ import {
   createMetronomePreset,
   deleteMetronomePreset,
   createPinnedTemplate,
-  archiveTemplate,
+  deleteTemplate,
   generatePractice,
   deletePractice,
   getSettings,
@@ -135,7 +135,7 @@ test('renders the metronome widget, mute/volume popover, paused state, and stops
       metronomeMuted: originalSettings.metronomeMuted,
     })
     await deletePractice(practice.id)
-    await archiveTemplate(template.id)
+    await deleteTemplate(template.id)
     await deleteExercise(exercise.id)
     await archiveCategory(category.id)
     await deleteChord(chord.id)
@@ -210,7 +210,7 @@ test('the BPM line shows the ramp-elevated bpm, not the static exercise bpm, onc
       metronomeMuted: originalSettings.metronomeMuted,
     })
     await deletePractice(practice.id)
-    await archiveTemplate(template.id)
+    await deleteTemplate(template.id)
     await deleteExercise(exercise.id)
     await archiveCategory(category.id)
     await deleteChord(chord.id)
@@ -273,7 +273,7 @@ test('the ring shows the current pulse position within the bar, cycling as pulse
       metronomeMuted: originalSettings.metronomeMuted,
     })
     await deletePractice(practice.id)
-    await archiveTemplate(template.id)
+    await deleteTemplate(template.id)
     await deleteExercise(exercise.id)
     await archiveCategory(category.id)
     await deleteMetronomePreset(preset.id)
@@ -306,7 +306,7 @@ test('the widget is absent (not disabled) for an exercise with no resolved bpm',
     await expect(page.locator('.metronome-widget')).toHaveCount(0)
   } finally {
     await deletePractice(practice.id)
-    await archiveTemplate(template.id)
+    await deleteTemplate(template.id)
     await deleteExercise(exercise.id)
     await archiveCategory(category.id)
   }

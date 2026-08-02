@@ -2,6 +2,7 @@ import { vi, type Mock } from 'vitest'
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
+import { HttpErrorResponse } from '@angular/common/http'
 import { ConfirmationService, MessageService } from 'primeng/api'
 import { TranslateService } from '@ngx-translate/core'
 import { LibraryBooksPageComponent } from './library-books-page.component'
@@ -142,12 +143,14 @@ describe('library list pages', () => {
   let bookService: {
     getAll: Mock<() => Promise<Book[]>>
     create: Mock<() => Promise<Book>>
-    delete: Mock<() => Promise<{ referencingExercises: number }>>
+    delete: Mock<() => Promise<void>>
   }
   let categoryService: { getAll: Mock<() => Promise<CategoryTreeNode[]>> }
   let scaleService: {
     getAll: Mock<() => Promise<Scale[]>>
-    delete: Mock<() => Promise<{ affectedExercises: number }>>
+    create: Mock<() => Promise<Scale>>
+    addFingering: Mock<() => Promise<unknown>>
+    delete: Mock<() => Promise<void>>
   }
   let scaleTypeService: {
     getAll: Mock<() => Promise<ScaleTypeWithCount[]>>
@@ -161,20 +164,20 @@ describe('library list pages', () => {
   }
   let sweepService: {
     getAll: Mock<() => Promise<SweepDrill[]>>
-    delete: Mock<() => Promise<{ affectedExercises: number }>>
+    delete: Mock<() => Promise<void>>
   }
   let fretboardService: {
     getAll: Mock<() => Promise<FretboardDrill[]>>
-    delete: Mock<() => Promise<{ affectedExercises: number }>>
+    delete: Mock<() => Promise<void>>
   }
   let degreesService: {
     getAll: Mock<() => Promise<DegreesDrill[]>>
-    delete: Mock<() => Promise<{ affectedExercises: number }>>
+    delete: Mock<() => Promise<void>>
   }
   let spiderwalkService: {
     getAll: Mock<() => Promise<SpiderwalkDrill[]>>
     create: Mock<() => Promise<SpiderwalkDrill>>
-    delete: Mock<() => Promise<{ affectedExercises: number }>>
+    delete: Mock<() => Promise<void>>
   }
 
   beforeEach(() => {
@@ -184,18 +187,16 @@ describe('library list pages', () => {
     bookService = {
       getAll: vi.fn<() => Promise<Book[]>>().mockResolvedValue([BOOK]),
       create: vi.fn<() => Promise<Book>>().mockResolvedValue({ ...BOOK, id: 'book-copy' }),
-      delete: vi.fn<() => Promise<{ referencingExercises: number }>>().mockResolvedValue({
-        referencingExercises: 0,
-      }),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     categoryService = {
       getAll: vi.fn<() => Promise<CategoryTreeNode[]>>().mockResolvedValue([CAT]),
     }
     scaleService = {
       getAll: vi.fn<() => Promise<Scale[]>>().mockResolvedValue([SCALE]),
-      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
-        affectedExercises: 2,
-      }),
+      create: vi.fn<() => Promise<Scale>>().mockResolvedValue({ ...SCALE, id: 'scale-copy' }),
+      addFingering: vi.fn<() => Promise<unknown>>().mockResolvedValue({}),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     scaleTypeService = {
       getAll: vi.fn<() => Promise<ScaleTypeWithCount[]>>().mockResolvedValue([SCALE_TYPE]),
@@ -213,30 +214,22 @@ describe('library list pages', () => {
     }
     sweepService = {
       getAll: vi.fn<() => Promise<SweepDrill[]>>().mockResolvedValue([SWEEP]),
-      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
-        affectedExercises: 0,
-      }),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     fretboardService = {
       getAll: vi.fn<() => Promise<FretboardDrill[]>>().mockResolvedValue([FRETBOARD]),
-      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
-        affectedExercises: 1,
-      }),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     degreesService = {
       getAll: vi.fn<() => Promise<DegreesDrill[]>>().mockResolvedValue([DEGREES]),
-      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
-        affectedExercises: 0,
-      }),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
     spiderwalkService = {
       getAll: vi.fn<() => Promise<SpiderwalkDrill[]>>().mockResolvedValue([SPIDERWALK]),
       create: vi
         .fn<() => Promise<SpiderwalkDrill>>()
         .mockResolvedValue({ ...SPIDERWALK, id: 'sw-copy' }),
-      delete: vi.fn<() => Promise<{ affectedExercises: number }>>().mockResolvedValue({
-        affectedExercises: 0,
-      }),
+      delete: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     }
 
     TestBed.configureTestingModule({
@@ -303,6 +296,20 @@ describe('library list pages', () => {
     expect(bookService.getAll).toHaveBeenCalled()
   })
 
+  it('shows a blocked-delete error when a book is referenced by exercises', async () => {
+    bookService.delete.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 409, error: { error: 'in use', affectedExercises: 3 } }),
+    )
+    const comp = createComponent(LibraryBooksPageComponent)
+    comp.confirmDelete(BOOK)
+
+    await acceptLastConfirmation()
+
+    expect(message.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', summary: 'library.book.delete_blocked' }),
+    )
+  })
+
   it('duplicates books and opens the copy for editing', async () => {
     const comp = createComponent(LibraryBooksPageComponent)
 
@@ -333,14 +340,52 @@ describe('library list pages', () => {
     expect(comp.scales()).toEqual([SCALE])
   })
 
-  it('deletes scales and shows affected-exercise warning', async () => {
+  it('deletes scales after confirmation', async () => {
     const comp = createComponent(LibraryScalesPageComponent)
     comp.confirmDelete(SCALE)
 
     await acceptLastConfirmation()
 
     expect(scaleService.delete).toHaveBeenCalledWith('scale-1')
-    expect(message.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'warn' }))
+  })
+
+  it('duplicates scales onto the next unused root of the same type', async () => {
+    const comp = createComponent(LibraryScalesPageComponent)
+
+    await comp.duplicateScale(SCALE)
+
+    // SCALE.root is 'C', so the next available root for the same scale type is 'C#'.
+    expect(scaleService.getAll).toHaveBeenCalledWith({ scaleTypeId: ['type-1'] })
+    expect(scaleService.create).toHaveBeenCalledWith({ root: 'C#', scaleTypeId: 'type-1' })
+    expect(scaleService.addFingering).not.toHaveBeenCalled()
+    expect(router.navigate).toHaveBeenCalledWith(['/library/scales', 'scale-copy', 'edit'])
+  })
+
+  it('shows an error when every root is already used for the scale type', async () => {
+    const comp = createComponent(LibraryScalesPageComponent)
+    const allRoots = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const
+    scaleService.getAll.mockResolvedValueOnce(
+      allRoots.map((root) => ({ ...SCALE, root })) as unknown as Scale[],
+    )
+
+    await comp.duplicateScale(SCALE)
+
+    expect(scaleService.create).not.toHaveBeenCalled()
+    expect(message.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+  })
+
+  it('shows a blocked-delete error when a scale is referenced by exercises', async () => {
+    scaleService.delete.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 409, error: { error: 'in use', affectedExercises: 2 } }),
+    )
+    const comp = createComponent(LibraryScalesPageComponent)
+    comp.confirmDelete(SCALE)
+
+    await acceptLastConfirmation()
+
+    expect(message.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', summary: 'library.scale.delete_blocked' }),
+    )
   })
 
   it('loads scale types and blocks delete when scales depend on them', async () => {
@@ -432,6 +477,20 @@ describe('library list pages', () => {
     expect(sweepService.getAll).toHaveBeenCalled()
   })
 
+  it('shows a blocked-delete error when a sweep drill is referenced by exercises', async () => {
+    sweepService.delete.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 409, error: { error: 'in use', affectedExercises: 1 } }),
+    )
+    const comp = createComponent(LibrarySweepDrillsPageComponent)
+    comp.confirmDelete(SWEEP)
+
+    await acceptLastConfirmation()
+
+    expect(message.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', summary: 'library.sweep_drill.delete_blocked' }),
+    )
+  })
+
   it('loads and filters fretboard drills by search and timer mode', async () => {
     const comp = createComponent(LibraryFretboardDrillsPageComponent)
 
@@ -452,14 +511,30 @@ describe('library list pages', () => {
     ])
   })
 
-  it('deletes fretboard drills and shows affected-exercise warning', async () => {
+  it('deletes fretboard drills after confirmation', async () => {
     const comp = createComponent(LibraryFretboardDrillsPageComponent)
     comp.confirmDelete(FRETBOARD)
 
     await acceptLastConfirmation()
 
     expect(fretboardService.delete).toHaveBeenCalledWith('fretboard-1')
-    expect(message.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'warn' }))
+  })
+
+  it('shows a blocked-delete error when a fretboard drill is referenced by exercises', async () => {
+    fretboardService.delete.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 409, error: { error: 'in use', affectedExercises: 1 } }),
+    )
+    const comp = createComponent(LibraryFretboardDrillsPageComponent)
+    comp.confirmDelete(FRETBOARD)
+
+    await acceptLastConfirmation()
+
+    expect(message.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+        summary: 'library.fretboard_drill.delete_blocked',
+      }),
+    )
   })
 
   it('loads and filters degree drills while resolving scale names', async () => {
@@ -486,6 +561,23 @@ describe('library list pages', () => {
     await acceptLastConfirmation()
 
     expect(degreesService.delete).toHaveBeenCalledWith('degrees-1')
+  })
+
+  it('shows a blocked-delete error when a degrees drill is referenced by exercises', async () => {
+    degreesService.delete.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 409, error: { error: 'in use', affectedExercises: 1 } }),
+    )
+    const comp = createComponent(LibraryDegreesDrillsPageComponent)
+    comp.confirmDelete(DEGREES)
+
+    await acceptLastConfirmation()
+
+    expect(message.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+        summary: 'library.degrees_drill.delete_blocked',
+      }),
+    )
   })
 
   it('loads and filters spiderwalk drills by fret range and string count', async () => {
@@ -540,5 +632,22 @@ describe('library list pages', () => {
     await acceptLastConfirmation()
 
     expect(spiderwalkService.delete).toHaveBeenCalledWith('sw-1')
+  })
+
+  it('shows a blocked-delete error when a spiderwalk drill is referenced by exercises', async () => {
+    spiderwalkService.delete.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 409, error: { error: 'in use', affectedExercises: 1 } }),
+    )
+    const comp = createComponent(LibrarySpiderwalkDrillsPageComponent)
+    comp.confirmDelete(SPIDERWALK)
+
+    await acceptLastConfirmation()
+
+    expect(message.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+        summary: 'library.spiderwalk_drill.delete_blocked',
+      }),
+    )
   })
 })
