@@ -269,6 +269,13 @@ export class ChordChangesExecutionComponent
   readonly beatsPerChord = 4
   readonly beatDots = [0, 1, 2, 3]
 
+  // Quick Practice (ADR-0067) auto-starts the instant this component exists
+  // — start() can fire synchronously before ngOnInit's own chord/fingering
+  // fetch below has resolved. When that happens, defer the actual
+  // 'executing' transition until the data arrives instead of letting
+  // ngOnInit's tail stomp phase back to 'preparation' (issue #540).
+  private startRequested = false
+
   get effectiveBpm(): number {
     return this.bpm ?? 60
   }
@@ -342,6 +349,9 @@ export class ChordChangesExecutionComponent
 
     if (this.sequence().length === 0) {
       this.loadError.set(true)
+    } else if (this.startRequested) {
+      this.startRequested = false
+      this.beginExecuting()
     } else {
       this.phase.set('preparation')
     }
@@ -376,6 +386,14 @@ export class ChordChangesExecutionComponent
   }
 
   start(): void {
+    if (this.phase() === 'loading') {
+      this.startRequested = true
+      return
+    }
+    this.beginExecuting()
+  }
+
+  private beginExecuting(): void {
     this.cursorIndex.set(0)
     this.beat.set(0)
     this.phase.set('executing')

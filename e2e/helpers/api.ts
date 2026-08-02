@@ -1081,6 +1081,71 @@ export async function deleteChord(id: string): Promise<void> {
   await api(`/library/chords/${id}`, { method: 'DELETE' })
 }
 
+export interface ChordChangesQuickPracticeFixture extends QuickPracticeExerciseFixture {
+  chordId: string
+  fingeringId: string
+}
+
+/** A chord with one pinned fingering plus a `chord_changes` Exercise
+ *  referencing it, for Quick Practice (ADR-0067, issue #492) — the
+ *  auto-start race a Template-generated practice doesn't hit (issue #540:
+ *  ngOnInit's async chord/fingering fetch used to stomp the phase set by an
+ *  auto-start start() call that fired before it resolved). Pinning a
+ *  fingering (unlike `createChordChangesPractice` if it existed without
+ *  one) is what actually exercises the diagram render, not just the name. */
+export async function createChordChangesQuickPracticeExercise(
+  namePrefix: string,
+): Promise<ChordChangesQuickPracticeFixture> {
+  // chord_changes requires at least 2 chords in the pool — both pinned to a
+  // fingering so the diagram assertion holds regardless of which one the
+  // sequence starts on.
+  const chord = await createChord(`${namePrefix} chord A`)
+  const chordB = await createChord(`${namePrefix} chord B`)
+  const fingering = await api<{ id: string }>(`/library/chords/${chord.id}/fingerings`, {
+    method: 'POST',
+    body: { label: 'Open', fingeringData: OPEN_FINGERING_DATA },
+  })
+  const fingeringB = await api<{ id: string }>(`/library/chords/${chordB.id}/fingerings`, {
+    method: 'POST',
+    body: { label: 'Open', fingeringData: OPEN_FINGERING_DATA },
+  })
+  const category = await createCategory(`${namePrefix} category`)
+  const exerciseName = namePrefix
+  const exercise = await createExercise({
+    name: exerciseName,
+    type: 'chord_changes',
+    categoryIds: [category.id],
+    payload: {
+      version: 1,
+      chords: [
+        { chordId: chord.id, fingeringId: fingering.id },
+        { chordId: chordB.id, fingeringId: fingeringB.id },
+      ],
+      sequenceType: 'sequential',
+      generationMode: 'random',
+      sequence: null,
+      randomConstraints: { sequenceLength: 4 },
+    },
+  })
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    exerciseName,
+    chordId: chord.id,
+    fingeringId: fingering.id,
+  }
+}
+
+/** Same reasoning as `teardownTriadChangesQuickPracticeExercise`: the
+ *  exercise permanently references this chord via completed-practice
+ *  history (archive-only), so only the exercise/category are archived —
+ *  the chord/fingering are left behind. */
+export async function teardownChordChangesQuickPracticeExercise(
+  f: ChordChangesQuickPracticeFixture,
+): Promise<void> {
+  await teardownQuickPracticeExercise(f)
+}
+
 export interface TestMetronomePreset {
   id: string
   name: string

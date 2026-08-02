@@ -16,6 +16,17 @@ const PAYLOAD = {
   randomConstraints: null,
 }
 
+// fixture.whenStable() alone isn't reliable here: ngOnInit chains two
+// sequential awaits (chord name fetch, then Promise.all of fingerings), and
+// the zone-testing harness's stability tracking doesn't always wait past the
+// first hop. Flushing several extra microtask ticks makes this deterministic
+// (same pattern as triad-changes-execution.component.spec.ts).
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i++) {
+    await Promise.resolve()
+  }
+}
+
 describe('ChordChangesExecutionComponent', () => {
   let fixture: ComponentFixture<ChordChangesExecutionComponent>
 
@@ -57,7 +68,7 @@ describe('ChordChangesExecutionComponent', () => {
 
   it('supports pause/resume via the shared BeatCursorService', async () => {
     create()
-    await fixture.whenStable()
+    await settle()
     fixture.detectChanges()
 
     fixture.componentInstance.start()
@@ -68,5 +79,21 @@ describe('ChordChangesExecutionComponent', () => {
 
     fixture.componentInstance.resume()
     expect(fixture.componentInstance.isPaused()).toBe(false)
+  })
+
+  it('start() called before the chord/fingering fetch resolves still reaches the executing phase once data arrives (Quick Practice auto-start race, issue #540)', async () => {
+    create()
+    // No `await fixture.whenStable()` here — Quick Practice's auto-start
+    // (practice-execution-page.component.ts) calls start() synchronously
+    // right after the dynamic component is created, in the same tick,
+    // before ngOnInit's async chord/fingering fetch has any chance to
+    // resolve.
+    fixture.componentInstance.start()
+
+    await settle()
+    fixture.detectChanges()
+
+    expect(fixture.componentInstance.phase()).toBe('executing')
+    expect(fixture.componentInstance.current()).not.toBeNull()
   })
 })
