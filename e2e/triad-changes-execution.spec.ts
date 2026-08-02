@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import {
   createTriadChangesPractice,
   teardownTriadChangesPractice,
+  createTriadChangesClosestPractice,
   type TriadDrillFixture,
 } from './helpers/api'
 
@@ -40,5 +41,49 @@ test.describe('Triad Changes execution (issue #509)', () => {
 
     await expect(page.getByRole('button', { name: 'Terminar' })).toHaveCount(0)
     await expect(page.locator('.star-btn').first()).toBeVisible()
+  })
+})
+
+// Coverage for issue #510 — 'closest' inversionMode applies a voice-leading
+// rule: each round picks whichever of the 3 candidate inversions sits
+// nearest on the fretboard to the previous round's position, instead of
+// jumping to an arbitrary one.
+test.describe('Triad Changes execution — closest inversion mode (issue #510)', () => {
+  let fixture: TriadDrillFixture
+
+  test.beforeEach(async ({ page }) => {
+    fixture = await createTriadChangesClosestPractice(`E2E triad closest ${Date.now()}`)
+    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await expect(page.getByRole('button', { name: 'Empezar' })).toBeVisible()
+  })
+
+  test.afterEach(async () => {
+    await teardownTriadChangesPractice(fixture)
+  })
+
+  test('keeps the fretboard position of successive shapes within a reasonable distance round to round', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    await expect(page.locator('.fretboard-section svg')).toBeVisible()
+
+    const windowMidpoints: number[] = []
+    for (let round = 0; round < 8; round++) {
+      const fretLabels = await page.locator('.fretboard-section svg text').allTextContents()
+      const frets = fretLabels.map(Number).filter((n) => !Number.isNaN(n))
+      const from = Math.min(...frets)
+      const to = Math.max(...frets)
+      windowMidpoints.push((from + to) / 2)
+      await page.getByRole('button', { name: 'Siguiente' }).click()
+      await expect(page.locator('.draw-counter')).toHaveText(`Tríada ${round + 2}`)
+    }
+
+    // Skip the first transition (round 0 -> 1): round 0 always falls back to
+    // the 'root' inversion regardless of what follows, so it carries no
+    // voice-leading guarantee of its own.
+    for (let i = 2; i < windowMidpoints.length; i++) {
+      const jump = Math.abs(windowMidpoints[i]! - windowMidpoints[i - 1]!)
+      expect(jump).toBeLessThanOrEqual(9)
+    }
   })
 })

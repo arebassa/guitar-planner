@@ -75,3 +75,39 @@ export function resolveAbsolutePositions(
     fret: bassActualFret + (n.fretOffset - bassNote.fretOffset),
   }))
 }
+
+/** Mean fret across a resolved triad's positions — the scalar used to compare
+ *  overall hand position between two shapes regardless of string set. */
+export function averageFret(positions: readonly ResolvedTriadPosition[]): number {
+  return positions.reduce((sum, p) => sum + p.fret, 0) / positions.length
+}
+
+/**
+ * Picks the inversion whose resolved position sits closest (by average fret)
+ * to the previous round's position — the 'closest' inversionMode's voice-leading
+ * rule. `candidates` must be supplied in root, first, second order: ties (and
+ * the very first round, when `previousPositions` is null) resolve to the
+ * earliest candidate in that order, i.e. prefer the lower inversion, falling
+ * back to 'root' when there is no previous position to compare against.
+ */
+export function pickClosestInversion<
+  T extends {
+    readonly inversion: TriadInversion
+    readonly positions: readonly ResolvedTriadPosition[]
+  },
+>(candidates: readonly T[], previousPositions: readonly ResolvedTriadPosition[] | null): T {
+  if (previousPositions === null) {
+    return candidates.find((c) => c.inversion === 'root') ?? candidates[0]!
+  }
+  const prevAvg = averageFret(previousPositions)
+  let best = candidates[0]!
+  let bestDistance = Math.abs(averageFret(best.positions) - prevAvg)
+  for (const candidate of candidates.slice(1)) {
+    const distance = Math.abs(averageFret(candidate.positions) - prevAvg)
+    if (distance < bestDistance) {
+      best = candidate
+      bestDistance = distance
+    }
+  }
+  return best
+}

@@ -483,6 +483,10 @@ export class TriadDrillFormComponent implements OnInit {
       value: 'all_three' as const,
       label: this.t.instant('library.triad_drill.field.inversion_mode_all_three'),
     },
+    {
+      value: 'closest' as const,
+      label: this.t.instant('library.triad_drill.field.inversion_mode_closest'),
+    },
   ]
 
   readonly inversionOptions = [

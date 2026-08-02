@@ -18,7 +18,11 @@ import { BeatCursorService } from '../shared/beat-cursor.service'
 import { TriadDrillService } from '../../application/triad-drill.service'
 import { TriadShapeService } from '../../application/triad-shape.service'
 import { ScaleService } from '../../application/scale.service'
-import { resolveAbsolutePositions } from '../../domain/triad-shape-resolution'
+import {
+  resolveAbsolutePositions,
+  pickClosestInversion,
+  type ResolvedTriadPosition,
+} from '../../domain/triad-shape-resolution'
 import {
   stringsOfSet,
   type TriadInversion,
@@ -223,6 +227,8 @@ export class TriadChangesExecutionComponent
   readonly shapes = signal<TriadShape[]>([])
   readonly drillError = signal(false)
 
+  private lastGeneratedEntry: DrawnDegreeTriad | null = null
+
   readonly queue = signal<DrawnDegreeTriad[]>([])
   readonly queueIndex = signal(0)
   readonly current = computed<DrawnDegreeTriad | null>(
@@ -289,6 +295,7 @@ export class TriadChangesExecutionComponent
   }
 
   start(): void {
+    this.lastGeneratedEntry = null
     this.queue.set(this.randomUnits(BATCH_SIZE))
     this.queueIndex.set(0)
     if (this.drill()!.advanceMode === 'bpm') this.startBpmCursor()
@@ -352,12 +359,24 @@ export class TriadChangesExecutionComponent
   private randomUnits(n: number): DrawnDegreeTriad[] {
     const out: DrawnDegreeTriad[] = []
     while (out.length < n) {
-      out.push(...this.randomUnit())
+      const previousEntry = out.length > 0 ? out[out.length - 1]! : this.lastGeneratedEntry
+      out.push(...this.randomUnit(previousEntry))
     }
+    this.lastGeneratedEntry = out[out.length - 1]!
     return out
   }
 
-  private randomUnit(): DrawnDegreeTriad[] {
+  private resolveEntryPositions(entry: DrawnDegreeTriad): ResolvedTriadPosition[] {
+    const shape = this.shapes().find(
+      (s) =>
+        s.quality === entry.quality &&
+        s.stringSet === entry.stringSet &&
+        s.inversion === entry.inversion,
+    )
+    return shape ? resolveAbsolutePositions(shape, entry.root) : []
+  }
+
+  private randomUnit(previousEntry: DrawnDegreeTriad | null): DrawnDegreeTriad[] {
     const drill = this.drill()!
     const scale = this.scale()!
     const degrees = deriveScaleDegrees(scale)
@@ -372,9 +391,25 @@ export class TriadChangesExecutionComponent
         (CHROMATIC_NOTES.indexOf(scale.root) + scale.scaleType.intervals[degreeIndex]!) % 12
       const root = CHROMATIC_NOTES[rootPitchClass]!
 
-      const inversions = drill.inversionMode === 'fixed' ? [drill.inversion!] : ALL_INVERSIONS
-      const entries: DrawnDegreeTriad[] = []
-      for (const inversion of inversions) {
+      if (drill.inversionMode === 'fixed') {
+        const shape = this.shapes().find(
+          (s) =>
+            s.quality === degree.quality &&
+            s.stringSet === stringSet &&
+            s.inversion === drill.inversion,
+        )
+        if (!shape) continue
+        const positions = resolveAbsolutePositions(shape, root)
+        if (positions.every((p) => p.fret >= drill.fretFrom && p.fret <= drill.fretTo)) {
+          return [
+            { degreeIndex, root, quality: degree.quality, stringSet, inversion: drill.inversion! },
+          ]
+        }
+        continue
+      }
+
+      const candidates: { inversion: TriadInversion; positions: ResolvedTriadPosition[] }[] = []
+      for (const inversion of ALL_INVERSIONS) {
         const shape = this.shapes().find(
           (s) =>
             s.quality === degree.quality && s.stringSet === stringSet && s.inversion === inversion,
@@ -382,12 +417,31 @@ export class TriadChangesExecutionComponent
         if (!shape) continue
         const positions = resolveAbsolutePositions(shape, root)
         if (positions.every((p) => p.fret >= drill.fretFrom && p.fret <= drill.fretTo)) {
-          entries.push({ degreeIndex, root, quality: degree.quality, stringSet, inversion })
+          candidates.push({ inversion, positions })
         }
       }
-      if (entries.length > 0) return entries
+      if (candidates.length === 0) continue
+
+      if (drill.inversionMode === 'all_three') {
+        return candidates.map((c) => ({
+          degreeIndex,
+          root,
+          quality: degree.quality,
+          stringSet,
+          inversion: c.inversion,
+        }))
+      }
+
+      // 'closest' — pick whichever in-range inversion sits nearest (by average
+      // fret) to the previous unit's chosen position; falls back to 'root' on
+      // the very first unit of the session (previousEntry is null).
+      const previousPositions = previousEntry ? this.resolveEntryPositions(previousEntry) : null
+      const chosen = pickClosestInversion(candidates, previousPositions)
+      return [
+        { degreeIndex, root, quality: degree.quality, stringSet, inversion: chosen.inversion },
+      ]
     }
-    // Fallback (should be unreachable given valid drill config): fixed inversion, no range check.
+    // Fallback (should be unreachable given valid drill config): fixed/root inversion, no range check.
     const degreeIndex = pick(drill.selectedDegrees)
     const stringSet = pick(drill.stringSets)
     const degree = degrees[degreeIndex]!
