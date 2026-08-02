@@ -32,6 +32,17 @@ const BASS_INTERVAL_INDEX: Record<TriadInversion, number> = {
   second: 2,
 }
 
+/** Live, in-execution fretboard label choice (issue #521) — shared between
+ *  triad_shapes and triad_changes, stored on each Exercise's own payload. */
+export type TriadLabelMode = 'note' | 'interval'
+
+// Semitone → interval label, flats-only naming (same convention
+// scale-fingering-diagram.component.ts's own INTERVALS uses) — an
+// augmented triad's raised 5th (8 semitones from root) is therefore
+// labeled 'b6', its enharmonic equivalent, same as any other 8-semitone
+// interval elsewhere in the app.
+const INTERVAL_LABELS = ['1', 'b2', '2', 'b3', '3', '4', 'b5', '5', 'b6', '6', 'b7', '7']
+
 export interface ResolvedTriadPosition {
   string: number
   fret: number
@@ -74,6 +85,23 @@ export function resolveAbsolutePositions(
     string: n.string,
     fret: bassActualFret + (n.fretOffset - bassNote.fretOffset),
   }))
+}
+
+/** The note sounded at a given string/fret in standard EADGBE tuning. */
+export function noteAtPosition(string: number, fret: number): ChromaticNote {
+  const pitchClass = (STRING_TUNING[string]! + fret) % 12
+  return CHROMATIC_NOTES[pitchClass]!
+}
+
+/** The interval label (e.g. '3', 'b3', 'b5') of the note at a given
+ *  string/fret relative to `root` — used by the `labelMode: 'interval'`
+ *  execution view (issue #521), always relative to the currently-sounding
+ *  chord's own root, never the home key. */
+export function intervalLabelFromRoot(root: ChromaticNote, string: number, fret: number): string {
+  const rootIdx = CHROMATIC_NOTES.indexOf(root)
+  const noteIdx = CHROMATIC_NOTES.indexOf(noteAtPosition(string, fret))
+  const interval = (noteIdx - rootIdx + 12) % 12
+  return INTERVAL_LABELS[interval]!
 }
 
 /** Mean fret across a resolved triad's positions — the scalar used to compare

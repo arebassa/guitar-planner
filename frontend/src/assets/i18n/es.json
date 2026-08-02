@@ -614,7 +614,8 @@
       "string_sets": "Juegos de cuerdas",
       "inversions": "Inversiones",
       "timer_mode": "Temporizador",
-      "drill_required": "Selecciona un ejercicio de fluidez de tríadas"
+      "drill_required": "Selecciona un ejercicio de fluidez de tríadas",
+      "label_mode": "Etiqueta del mástil (por defecto)"
     },
     "triad_changes": {
       "new_title": "Nuevo ejercicio — Progresión de tríadas",
@@ -629,7 +630,8 @@
       "inversion_mode": "Estrategia de inversión",
       "advance_mode": "Modo de avance",
       "beats_per_chord_label": "tiempos/acorde",
-      "drill_required": "Selecciona una progresión de tríadas"
+      "drill_required": "Selecciona una progresión de tríadas",
+      "label_mode": "Etiqueta del mástil (por defecto)"
     },
     "scales": {
       "new_title": "Nuevo ejercicio — Escalas",
@@ -1964,7 +1966,9 @@
       "seconds_label": "s",
       "next": "Siguiente",
       "bpm_reference": "Objetivo BPM:",
-      "drill_load_error": "Error al cargar el ejercicio de fluidez de tríadas"
+      "drill_load_error": "Error al cargar el ejercicio de fluidez de tríadas",
+      "label_mode_note": "Nota",
+      "label_mode_interval": "Intervalo"
     }
   },
   "triad_changes": {
@@ -1972,7 +1976,9 @@
       "draw_counter": "Tríada {{current}}",
       "next": "Siguiente",
       "bpm_reference": "Objetivo BPM:",
-      "drill_load_error": "Error al cargar la progresión de tríadas"
+      "drill_load_error": "Error al cargar la progresión de tríadas",
+      "label_mode_note": "Nota",
+      "label_mode_interval": "Intervalo"
     }
   },
   "exercise_picker": {

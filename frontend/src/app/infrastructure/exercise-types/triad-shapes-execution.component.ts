@@ -18,7 +18,12 @@ import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard
 import { CountdownTimerService } from '../shared/countdown-timer.service'
 import { TriadShapeDrillService } from '../../application/triad-shape-drill.service'
 import { TriadShapeService } from '../../application/triad-shape.service'
-import { resolveAbsolutePositions } from '../../domain/triad-shape-resolution'
+import {
+  resolveAbsolutePositions,
+  noteAtPosition,
+  intervalLabelFromRoot,
+  type TriadLabelMode,
+} from '../../domain/triad-shape-resolution'
 import {
   type TriadInversion,
   type TriadQuality,
@@ -37,6 +42,7 @@ import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 export interface TriadShapesPayloadV1 {
   version: 1
   triadShapeDrillId: string
+  labelMode?: TriadLabelMode
 }
 
 interface DrawnTriad {
@@ -146,8 +152,36 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         padding: 16px;
         flex-shrink: 0;
         display: flex;
-        justify-content: center;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
         overflow-x: auto;
+      }
+      .display-toggle {
+        display: flex;
+        gap: 0;
+        border: 1px solid var(--surface-border);
+        border-radius: 6px;
+        overflow: hidden;
+        width: fit-content;
+      }
+      .toggle-btn {
+        padding: 5px 14px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        background: transparent;
+        border: none;
+        border-right: 1px solid var(--surface-border);
+        color: var(--text-color-secondary);
+        transition: all 0.15s;
+      }
+      .toggle-btn:last-child {
+        border-right: none;
+      }
+      .toggle-btn.active {
+        background: var(--primary-color);
+        color: #0f172a;
+        font-weight: 600;
       }
       @media (max-width: 479px) {
         .triad-name {
@@ -200,6 +234,17 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
           </div>
 
           <div class="fretboard-section">
+            <div class="display-toggle">
+              @for (opt of labelModeOptions; track opt.value) {
+                <button
+                  class="toggle-btn"
+                  [class.active]="labelMode() === opt.value"
+                  (click)="labelMode.set(opt.value)"
+                >
+                  {{ opt.label }}
+                </button>
+              }
+            </div>
             <app-fretboard-svg
               [fretFrom]="drill()!.fretFrom"
               [fretTo]="drill()!.fretTo"
@@ -261,13 +306,30 @@ export class TriadShapesExecutionComponent
     return resolveAbsolutePositions(shape, c.root)
   })
 
-  readonly markers = computed<FretboardMarker[]>(() => this.currentPositions())
+  readonly labelMode = signal<TriadLabelMode>('note')
+
+  readonly markers = computed<FretboardMarker[]>(() => {
+    const c = this.current()
+    const mode = this.labelMode()
+    if (!c) return []
+    return this.currentPositions().map((p) => ({
+      ...p,
+      label:
+        mode === 'interval'
+          ? intervalLabelFromRoot(c.root, p.string, p.fret)
+          : noteAtPosition(p.string, p.fret),
+    }))
+  })
 
   readonly nextKeyHint = computed(
     () => `[ ${keyLabel(this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote)} ]`,
   )
 
   readonly allStrings = ALL_STRINGS
+  readonly labelModeOptions: Array<{ value: TriadLabelMode; label: string }> = [
+    { value: 'note', label: this.t.instant('triad_shapes.execution.label_mode_note') },
+    { value: 'interval', label: this.t.instant('triad_shapes.execution.label_mode_interval') },
+  ]
 
   // Quick Practice (ADR-0067) auto-starts the instant this component exists
   // — start() can fire synchronously before ngOnInit's own drill/shapes
@@ -278,6 +340,10 @@ export class TriadShapesExecutionComponent
 
   async ngOnInit(): Promise<void> {
     document.addEventListener('keydown', this.onKeydown)
+    const initialLabelMode = this.payload['labelMode']
+    if (initialLabelMode === 'note' || initialLabelMode === 'interval') {
+      this.labelMode.set(initialLabelMode)
+    }
     const id = this.payload['triadShapeDrillId'] as string | undefined
     if (!id) {
       this.drillError.set(true)

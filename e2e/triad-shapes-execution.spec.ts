@@ -55,6 +55,41 @@ test.describe('Triad Shapes execution (issue #508)', () => {
   })
 })
 
+// Coverage for issue #521 — a live toggle switches every fretboard marker's
+// label between note names and interval-from-the-current-chord's-own-root.
+test.describe('Triad Shapes execution — note/interval label toggle (issue #521)', () => {
+  let fixture: TriadShapeDrillFixture
+
+  test.beforeEach(async ({ page }) => {
+    fixture = await createTriadShapesPractice(`E2E triad shapes labels ${Date.now()}`)
+    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
+  })
+
+  test.afterEach(async () => {
+    await teardownTriadShapesPractice(fixture)
+  })
+
+  test('toggling Nota/Intervalo switches the visible marker labels live', async ({ page }) => {
+    // Marker labels render inside a <g transform="..."> group — distinct
+    // from the fret-number/string-name <text> elements, which render at the
+    // svg's top level with no wrapping <g>.
+    const markerLabels = async () =>
+      (await page.locator('.fretboard-section svg g[transform] text').allTextContents()).map((t) =>
+        t.trim(),
+      )
+
+    await expect.poll(async () => (await markerLabels()).sort()).toEqual(['C', 'E', 'G'])
+
+    await page.getByRole('button', { name: 'Intervalo' }).click()
+    await expect.poll(async () => (await markerLabels()).sort()).toEqual(['1', '3', '5'])
+
+    await page.getByRole('button', { name: 'Nota' }).click()
+    await expect.poll(async () => (await markerLabels()).sort()).toEqual(['C', 'E', 'G'])
+  })
+})
+
 // Regression coverage: Quick Practice (ADR-0067) auto-starts the exercise
 // the instant its execution component is created, with no user click to
 // give the component's own async drill/shapes fetch time to resolve first —

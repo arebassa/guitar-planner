@@ -2,6 +2,8 @@ import {
   resolveAbsolutePositions,
   averageFret,
   pickClosestInversion,
+  noteAtPosition,
+  intervalLabelFromRoot,
 } from './triad-shape-resolution'
 import type { TriadShape } from './triad-shape'
 import type { ResolvedTriadPosition } from './triad-shape-resolution'
@@ -112,5 +114,50 @@ describe('pickClosestInversion', () => {
     const previous = positionsAt(4, 4, 4) // avg 4, closest to SECOND
     const chosen = pickClosestInversion([SECOND, ROOT, FIRST], previous)
     expect(chosen.inversion).toBe('second')
+  })
+})
+
+describe('noteAtPosition', () => {
+  it('computes the note at a string/fret in standard EADGBE tuning', () => {
+    expect(noteAtPosition(1, 0)).toBe('E') // string 1 (e) open
+    expect(noteAtPosition(1, 1)).toBe('F')
+    expect(noteAtPosition(1, 3)).toBe('G')
+    expect(noteAtPosition(6, 0)).toBe('E') // string 6 (low E) open
+    expect(noteAtPosition(5, 0)).toBe('A') // string 5 (A) open
+    expect(noteAtPosition(5, 12)).toBe('A') // full octave wraps back to the same note
+  })
+})
+
+describe('intervalLabelFromRoot', () => {
+  // string 1 (e) open = E (pitch class 4) — frets chosen so (4 + fret) % 12
+  // lands on the exact pitch class needed for each labeled interval.
+  it('labels the root itself as "1"', () => {
+    expect(intervalLabelFromRoot('C', 1, 8)).toBe('1') // (4+8)%12=0=C
+  })
+
+  it('major triad: third is "3", fifth is "5"', () => {
+    expect(intervalLabelFromRoot('C', 1, 0)).toBe('3') // (4+0)%12=4=E
+    expect(intervalLabelFromRoot('C', 1, 3)).toBe('5') // (4+3)%12=7=G
+  })
+
+  it('minor triad: third is "b3", fifth is "5"', () => {
+    expect(intervalLabelFromRoot('C', 1, 11)).toBe('b3') // (4+11)%12=3=D#
+    expect(intervalLabelFromRoot('C', 1, 3)).toBe('5')
+  })
+
+  it('diminished triad: third is "b3", fifth is "b5"', () => {
+    expect(intervalLabelFromRoot('C', 1, 11)).toBe('b3')
+    expect(intervalLabelFromRoot('C', 1, 2)).toBe('b5') // (4+2)%12=6=F#
+  })
+
+  it('augmented triad: third is "3", raised fifth is "b6" (enharmonic #5)', () => {
+    expect(intervalLabelFromRoot('C', 1, 0)).toBe('3')
+    expect(intervalLabelFromRoot('C', 1, 4)).toBe('b6') // (4+4)%12=8=G#
+  })
+
+  it('is independent of which string it is computed on, only the resulting pitch class matters', () => {
+    // string 6 (low E, same open pitch class as string 1) at the same fret
+    // yields the same interval label as string 1.
+    expect(intervalLabelFromRoot('C', 6, 3)).toBe('5')
   })
 })
