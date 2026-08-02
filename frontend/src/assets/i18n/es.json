@@ -1595,7 +1595,8 @@
       },
       "inversion_mode": {
         "fixed": "Inversión fija",
-        "all_three": "Las 3 inversiones"
+        "all_three": "Las 3 inversiones",
+        "closest": "Más cercana (voice leading)"
       },
       "field": {
         "name": "Nombre",
@@ -1613,6 +1614,7 @@
         "inversion_mode": "Estrategia de inversión",
         "inversion_mode_fixed": "Inversión fija",
         "inversion_mode_all_three": "Las 3 inversiones",
+        "inversion_mode_closest": "Más cercana (voice leading)",
         "inversion": "Inversión",
         "advance_mode": "Modo de avance",
         "advance_bpm": "BPM",

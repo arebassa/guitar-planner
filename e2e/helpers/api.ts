@@ -657,6 +657,53 @@ export async function teardownTriadChangesPractice(f: TriadDrillFixture): Promis
   await api(`/library/scale-types/${f.scaleTypeId}`, { method: 'DELETE' })
 }
 
+/** Same as createTriadChangesPractice (issue #509) but in `closest`
+ *  inversion mode (issue #510) — multiple degrees and string sets so the
+ *  pool draw actually varies round to round, letting the E2E test verify
+ *  the voice-leading rule keeps consecutive shapes close on the fretboard. */
+export async function createTriadChangesClosestPractice(
+  namePrefix: string,
+): Promise<TriadDrillFixture> {
+  const scaleType = await createScaleType(`${namePrefix} scale type`)
+  const scale = await api<{ id: string }>('/library/scales', {
+    method: 'POST',
+    body: { root: 'C', scaleTypeId: scaleType.id },
+  })
+  const drill = await api<{ id: string }>('/library/triad-drills', {
+    method: 'POST',
+    body: {
+      name: `${namePrefix} drill`,
+      scaleId: scale.id,
+      selectedDegrees: [0, 1, 2, 3, 4, 5],
+      stringSets: ['6-5-4', '5-4-3', '4-3-2', '3-2-1'],
+      inversionMode: 'closest',
+      inversion: null,
+      fretFrom: 0,
+      fretTo: 22,
+      advanceMode: 'manual',
+      beatsPerChord: 4,
+    },
+  })
+  const category = await createCategory(`${namePrefix} category`)
+  const exercise = await createExercise({
+    name: namePrefix,
+    type: 'triad_changes',
+    categoryIds: [category.id],
+    payload: { version: 1, triadDrillId: drill.id },
+  })
+  const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
+  const practice = await generatePractice(template.id)
+  return {
+    categoryId: category.id,
+    exerciseId: exercise.id,
+    templateId: template.id,
+    practiceId: practice.id,
+    triadDrillId: drill.id,
+    scaleTypeId: scaleType.id,
+    scaleId: scale.id,
+  }
+}
+
 /** Composite setup for a `strumming`-type exercise rendering a real rhythm
  *  grid via an embedded v1 payload (no library StrummingPattern reference
  *  needed) — used to verify Maximized Execution Mode's strumming/

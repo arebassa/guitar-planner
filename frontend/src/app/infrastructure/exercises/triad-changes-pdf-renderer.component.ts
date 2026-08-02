@@ -17,6 +17,7 @@ const INVERSION_LABEL: Record<string, string> = {
 const INVERSION_MODE_LABEL: Record<string, string> = {
   fixed: 'Inversión fija',
   all_three: 'Las 3 inversiones',
+  closest: 'Más cercana (voice leading)',
 }
 
 @Component({

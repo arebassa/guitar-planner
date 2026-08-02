@@ -1,6 +1,6 @@
 import type { TriadInversion, TriadStringSet } from './triad-shape'
 
-export type TriadDrillInversionMode = 'fixed' | 'all_three'
+export type TriadDrillInversionMode = 'fixed' | 'all_three' | 'closest'
 export type TriadDrillAdvanceMode = 'bpm' | 'manual'
 
 export interface TriadDrill {

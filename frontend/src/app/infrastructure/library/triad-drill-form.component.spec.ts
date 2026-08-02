@@ -172,6 +172,21 @@ describe('TriadDrillFormComponent', () => {
       expect(emitted).toMatchObject({ inversionMode: 'all_three', inversion: null })
     })
 
+    it('emits inversion: null when inversionMode is closest', async () => {
+      const { comp } = setup()
+      await flush()
+      comp.form.controls.name.setValue('P')
+      comp.onScaleChange('scale-1')
+      comp.toggleStringSet('4-3-2')
+      comp.setInversionMode('closest')
+
+      let emitted: unknown = undefined
+      comp.formSaved.subscribe((v) => (emitted = v))
+      comp.onSave()
+
+      expect(emitted).toMatchObject({ inversionMode: 'closest', inversion: null })
+    })
+
     it('emits the selected inversion when inversionMode is fixed', async () => {
       const { comp } = setup()
       await flush()

@@ -43,8 +43,11 @@ export class UpdateTriadDrill {
         status: 422,
       })
     }
-    if (data.inversionMode !== undefined && !['fixed', 'all_three'].includes(data.inversionMode)) {
-      throw Object.assign(new Error('inversionMode must be "fixed" or "all_three"'), {
+    if (
+      data.inversionMode !== undefined &&
+      !['fixed', 'all_three', 'closest'].includes(data.inversionMode)
+    ) {
+      throw Object.assign(new Error('inversionMode must be "fixed", "all_three" or "closest"'), {
         status: 422,
       })
     }

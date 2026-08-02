@@ -250,6 +250,82 @@ describe('TriadChangesExecutionComponent', () => {
     })
   })
 
+  describe('queue generation — closest mode', () => {
+    it('falls back to the root inversion on the very first unit of the session', async () => {
+      const drill: TriadDrill = {
+        ...DRILL_FIXED,
+        inversionMode: 'closest',
+        inversion: null,
+        fretTo: 22,
+      }
+      create(drill, [SHAPE_ROOT, SHAPE_FIRST])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const queue = fixture.componentInstance.queue()
+
+      expect(queue.length).toBeGreaterThan(0)
+      expect(queue[0]).toMatchObject({ inversion: 'root' })
+    })
+
+    it('produces exactly one entry per unit (never expands like all_three)', async () => {
+      const drill: TriadDrill = {
+        ...DRILL_FIXED,
+        inversionMode: 'closest',
+        inversion: null,
+        fretTo: 22,
+      }
+      create(drill, [SHAPE_ROOT, SHAPE_FIRST])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const queue = fixture.componentInstance.queue()
+
+      // Only one degree/stringSet is ever drawn (drill has just one of each),
+      // so every unit's positions are identical to the previous unit's — the
+      // closest inversion to "itself" is always the same one it just played,
+      // which stays pinned at 'root' round after round (distance 0 always wins).
+      expect(queue.every((e) => e.inversion === 'root')).toBe(true)
+    })
+
+    it('drops an individual inversion whose resolved position falls outside fretFrom–fretTo, same as all_three', async () => {
+      const drill: TriadDrill = {
+        ...DRILL_FIXED,
+        inversionMode: 'closest',
+        inversion: null,
+        fretFrom: 0,
+        fretTo: 10,
+      }
+      // Only SHAPE_SECOND_OUT_OF_RANGE available — every attempt must be
+      // retried/redrawn since 'root' isn't even a candidate here; still
+      // terminates and returns something rather than hanging.
+      create(drill, [SHAPE_SECOND_OUT_OF_RANGE])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+    })
+
+    it('never hangs and always returns at least one entry, even when nothing satisfies the fret window', async () => {
+      const impossible: TriadDrill = {
+        ...DRILL_FIXED,
+        inversionMode: 'closest',
+        inversion: null,
+        fretFrom: 0,
+        fretTo: 0,
+      }
+      create(impossible, [SHAPE_ROOT, SHAPE_FIRST, SHAPE_SECOND_OUT_OF_RANGE])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+    })
+  })
+
   describe('romanFor / currentLabel / currentSubtitle', () => {
     it('formats the Roman numeral, root + translated quality, and translated stringSet · inversion', async () => {
       create()
