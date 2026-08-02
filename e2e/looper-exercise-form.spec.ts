@@ -64,9 +64,18 @@ async function dragChip(page: Page, fromIndex: number, toIndex: number): Promise
 
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
   await page.mouse.down()
+  // A small initial move is required to cross Angular CDK's own drag-start
+  // threshold before jumping toward the target — without it, an occasional
+  // run has the big first move land before CDK has registered the pointer
+  // as "dragging" yet, so the whole gesture gets swallowed as a click and
+  // the reorder silently never happens (observed flake: order stays
+  // unchanged instead of moving the dragged chip to its new position).
+  await page.mouse.move(from.x + from.width / 2 + 5, from.y + from.height / 2 + 5)
+  await page.waitForTimeout(50)
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 })
   await page.waitForTimeout(100)
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 })
+  await page.waitForTimeout(50)
   await page.mouse.up()
 }
 
