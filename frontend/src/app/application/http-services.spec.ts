@@ -237,6 +237,9 @@ describe('application HTTP services', () => {
       TestBed.inject(UserSettingsService).updateSettingsPage({
         keybindings: { register: 'Enter' },
         instructionsGatePreference: 'respect_exercise',
+        defaultMetronomePresetId: null,
+        metronomeVolume: 70,
+        metronomeMuted: false,
       }),
       'PATCH',
       '/settings',

@@ -13,7 +13,7 @@ test('creates a preset in Advanced mode with mixed subdivisions and round-trips 
   const suffix = Date.now()
   const name = `E2E metronome advanced ${suffix}`
 
-  await page.goto('/metronome/presets/new')
+  await page.goto('/library/metronome-presets/new')
   await page.locator('#field-preset-name').fill(name)
   await page.getByRole('button', { name: 'Avanzado' }).click()
 
@@ -33,11 +33,11 @@ test('creates a preset in Advanced mode with mixed subdivisions and round-trips 
   await pulseGroups.nth(1).locator('.grid-cell').nth(1).click()
 
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page).toHaveURL('/metronome/presets')
+  await expect(page).toHaveURL('/library/metronome-presets')
 
   const row = page.locator('app-row-card', { hasText: name })
   await row.getByRole('button', { name: 'Editar' }).click()
-  await expect(page).toHaveURL(/\/metronome\/presets\/.+\/edit/)
+  await expect(page).toHaveURL(/\/library\/metronome-presets\/.+\/edit/)
 
   // Advanced mode should already be selected on reopen (mode: 'advanced' was persisted).
   const reopenedGroups = page.locator('.pulse-group')
@@ -51,7 +51,7 @@ test('creates a preset in Advanced mode with mixed subdivisions and round-trips 
   await expect(reopenedGroups.nth(1).locator('.grid-cell').nth(1)).toContainText('•!')
   await expect(reopenedGroups.nth(1).locator('.grid-cell').nth(2)).toContainText('—')
 
-  await page.goto('/metronome/presets')
+  await page.goto('/library/metronome-presets')
   const cleanupRow = page.locator('app-row-card', { hasText: name })
   await cleanupRow.getByRole('button', { name: 'Eliminar' }).click()
   await page.getByRole('button', { name: 'Yes', exact: true }).click()
@@ -64,7 +64,7 @@ test('switching from Advanced to Básico shows a confirm dialog when the grid is
   const suffix = Date.now()
   const name = `E2E metronome mode switch ${suffix}`
 
-  await page.goto('/metronome/presets/new')
+  await page.goto('/library/metronome-presets/new')
   await page.locator('#field-preset-name').fill(name)
   await page.getByRole('button', { name: 'Avanzado' }).click()
 

@@ -140,11 +140,11 @@ describe('MetronomePresetFormPageComponent', () => {
       expect(mockSvc.update).not.toHaveBeenCalled()
     })
 
-    it('navigates to /metronome/presets after creating', async () => {
+    it('navigates to /library/metronome-presets after creating', async () => {
       comp.form.controls.name.setValue('New preset')
       comp.isTouched.set(true)
       await comp.onSave()
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/metronome/presets'])
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/metronome-presets'])
     })
 
     it('does NOT call service when form is invalid (no name)', async () => {
@@ -178,7 +178,7 @@ describe('MetronomePresetFormPageComponent', () => {
     it('navigates after updating', async () => {
       comp.isTouched.set(true)
       await comp.onSave()
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/metronome/presets'])
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/metronome-presets'])
     })
   })
 

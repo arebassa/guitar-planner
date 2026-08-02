@@ -20,12 +20,16 @@ export class UserSettingsService {
     return firstValueFrom(this.http.get<UserSettings>('/settings'))
   }
 
-  /** The Ajustes page's single combined save — keybindings and the
-   *  Instructions Gate preference are unrelated settings, but the page has
-   *  one Guardar button for both, so one PATCH covers both. */
+  /** The Ajustes page's single combined save — keybindings, the
+   *  Instructions Gate preference, and the metronome section (default
+   *  preset, volume, mute) are unrelated settings, but the page has one
+   *  Guardar button for all three, so one PATCH covers all three. */
   updateSettingsPage(data: {
     keybindings: Partial<ExecutionKeybindings>
     instructionsGatePreference: InstructionsGatePreference
+    defaultMetronomePresetId: string | null
+    metronomeVolume: number
+    metronomeMuted: boolean
   }): Promise<UserSettings> {
     return firstValueFrom(this.http.patch<UserSettings>('/settings', data))
   }
@@ -36,19 +40,11 @@ export class UserSettingsService {
     return firstValueFrom(this.http.patch<UserSettings>('/settings', { guitarProDisplay }))
   }
 
-  updateMetronomeSettings(data: {
-    defaultMetronomePresetId: string | null
-    metronomeVolume: number
-    metronomeMuted: boolean
-  }): Promise<UserSettings> {
-    return firstValueFrom(this.http.patch<UserSettings>('/settings', data))
-  }
-
   /** Single-field patches for the execution widget's own mute/volume
-   *  controls — distinct from `updateMetronomeSettings` above (the Ajustes
-   *  page's explicit-save draft, which always sends all three fields
-   *  together). The backend's `PATCH /settings` already applies each of the
-   *  three metronome fields independently when present in the body. */
+   *  controls — distinct from `updateSettingsPage` above (the Ajustes
+   *  page's explicit-save draft, which always sends every field together).
+   *  The backend's `PATCH /settings` already applies each of the three
+   *  metronome fields independently when present in the body. */
   updateMetronomeMuted(metronomeMuted: boolean): Promise<UserSettings> {
     return firstValueFrom(this.http.patch<UserSettings>('/settings', { metronomeMuted }))
   }

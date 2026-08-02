@@ -190,7 +190,11 @@ describe('MetronomePresetsPageComponent', () => {
 
     it('navigates to edit form of the copy', async () => {
       await comp.onDuplicate(PRESET)
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/metronome/presets', 'mp-2', 'edit'])
+      expect(mockRouter.navigate).toHaveBeenCalledWith([
+        '/library/metronome-presets',
+        'mp-2',
+        'edit',
+      ])
     })
 
     it('shows error toast when create fails', async () => {

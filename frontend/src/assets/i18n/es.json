@@ -41,9 +41,7 @@
     "books": "Libros",
     "checklist_templates": "Plantillas de criterios",
     "tips": "Consejos",
-    "metronome": "Metrónomo",
-    "metronome_presets": "Presets",
-    "metronome_settings": "Ajustes",
+    "metronome_presets": "Presets de metrónomo",
     "settings": "Ajustes",
     "appearance": "Apariencia",
     "practices": "Prácticas",
@@ -1848,22 +1846,6 @@
       "increment_bpm": "Incremento (bpm)"
     }
   },
-  "metronome_settings": {
-    "title": "Ajustes del metrónomo",
-    "subtitle": "Configura el preset y volumen por defecto",
-    "default_preset": {
-      "title": "Preset por defecto",
-      "subtitle": "Se usa cuando un ejercicio no tiene un preset propio asignado",
-      "label": "Preset",
-      "placeholder": "Selecciona un preset..."
-    },
-    "volume": {
-      "title": "Volumen",
-      "muted": "Silenciar por defecto",
-      "label": "Volumen: {{value}}%"
-    },
-    "saved": "Ajustes del metrónomo guardados"
-  },
   "strumming": {
     "execution": {
       "load_error": "No se pudo cargar el patrón de rasgueo"
@@ -2133,6 +2115,22 @@
       "option_respect_exercise": "Solo si el ejercicio lo recomienda",
       "option_always": "Siempre",
       "option_never": "Nunca"
+    },
+    "metronome": {
+      "title": "Metrónomo",
+      "subtitle": "Configura el preset y volumen por defecto",
+      "default_preset": {
+        "title": "Preset por defecto",
+        "subtitle": "Se usa cuando un ejercicio no tiene un preset propio asignado",
+        "label": "Preset",
+        "placeholder": "Selecciona un preset...",
+        "manage_link": "Gestionar presets"
+      },
+      "volume": {
+        "title": "Volumen",
+        "muted": "Silenciar por defecto",
+        "label": "Volumen: {{value}}%"
+      }
     }
   },
   "practice_template": {
