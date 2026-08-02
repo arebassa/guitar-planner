@@ -87,7 +87,7 @@ describe('CategoryEditPageComponent', () => {
 
     it('navigates to /categories after updating', async () => {
       await comp.onSave(SAVE_DATA)
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/categories'])
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/categories'])
     })
 
     it('does NOT call update when category is null', async () => {
@@ -101,7 +101,7 @@ describe('CategoryEditPageComponent', () => {
     it('navigates to /categories', () => {
       comp = setup('cat-1')
       comp.back()
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/categories'])
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/categories'])
     })
   })
 })

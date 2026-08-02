@@ -196,7 +196,7 @@ import type { CategoryTreeNode } from '../../domain/category'
           <p-button
             icon="pi pi-plus"
             [label]="'category.new' | translate"
-            (onClick)="router.navigate(['/categories/new'])"
+            (onClick)="router.navigate(['/library/categories/new'])"
           />
         </div>
 
@@ -224,7 +224,7 @@ import type { CategoryTreeNode } from '../../domain/category'
               <p-message severity="info" [text]="'category.empty' | translate" />
               <p-button
                 [label]="'category.new' | translate"
-                (onClick)="router.navigate(['/categories/new'])"
+                (onClick)="router.navigate(['/library/categories/new'])"
               />
             </div>
           }
@@ -236,7 +236,7 @@ import type { CategoryTreeNode } from '../../domain/category'
                 [expanded]="expanded()"
                 [depth]="0"
                 (toggleExpand)="onToggleExpand($event)"
-                (editRequested)="router.navigate(['/categories', $event, 'edit'])"
+                (editRequested)="router.navigate(['/library/categories', $event, 'edit'])"
                 (archiveRequested)="onArchive($event)"
                 (deleteRequested)="onDelete($event)"
               />

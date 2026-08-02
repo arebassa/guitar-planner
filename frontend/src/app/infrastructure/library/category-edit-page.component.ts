@@ -63,10 +63,10 @@ export class CategoryEditPageComponent implements OnInit {
     const cat = this.category()
     if (!cat) return
     await this.svc.update(cat.id, data)
-    void this.router.navigate(['/categories'])
+    void this.router.navigate(['/library/categories'])
   }
 
   back(): void {
-    void this.router.navigate(['/categories'])
+    void this.router.navigate(['/library/categories'])
   }
 }

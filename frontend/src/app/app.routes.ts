@@ -1,9 +1,9 @@
 import { Routes } from '@angular/router'
 import { AppShellComponent } from './infrastructure/app-shell.component'
 import { DashboardComponent } from './infrastructure/dashboard/dashboard.component'
-import { CategoriesPageComponent } from './infrastructure/categories/categories-page.component'
-import { CategoryNewPageComponent } from './infrastructure/categories/category-new-page.component'
-import { CategoryEditPageComponent } from './infrastructure/categories/category-edit-page.component'
+import { CategoriesPageComponent } from './infrastructure/library/categories-page.component'
+import { CategoryNewPageComponent } from './infrastructure/library/category-new-page.component'
+import { CategoryEditPageComponent } from './infrastructure/library/category-edit-page.component'
 import { ExercisesPageComponent } from './infrastructure/exercises/exercises-page.component'
 import { ExerciseNewPageComponent } from './infrastructure/exercises/exercise-new-page.component'
 import { ExerciseEditPageComponent } from './infrastructure/exercises/exercise-edit-page.component'
@@ -84,14 +84,6 @@ export const routes: Routes = [
           { path: '', component: TemplatesPageComponent },
           { path: 'new', component: TemplateFormPageComponent },
           { path: ':id/edit', component: TemplateFormPageComponent },
-        ],
-      },
-      {
-        path: 'categories',
-        children: [
-          { path: '', component: CategoriesPageComponent },
-          { path: 'new', component: CategoryNewPageComponent },
-          { path: ':id/edit', component: CategoryEditPageComponent },
         ],
       },
       { path: 'history', component: PracticeHistoryComponent },
@@ -314,6 +306,14 @@ export const routes: Routes = [
                 data: { viewOnly: true },
               },
               { path: ':id/edit', component: MetronomePresetFormPageComponent },
+            ],
+          },
+          {
+            path: 'categories',
+            children: [
+              { path: '', component: CategoriesPageComponent },
+              { path: 'new', component: CategoryNewPageComponent },
+              { path: ':id/edit', component: CategoryEditPageComponent },
             ],
           },
         ],

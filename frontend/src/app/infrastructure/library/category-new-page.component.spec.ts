@@ -72,14 +72,14 @@ describe('CategoryNewPageComponent', () => {
 
     it('navigates to /categories after creating', async () => {
       await comp.onSave(SAVE_DATA)
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/categories'])
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/categories'])
     })
   })
 
   describe('back', () => {
     it('navigates to /categories', () => {
       comp.back()
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/categories'])
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/library/categories'])
     })
   })
 })

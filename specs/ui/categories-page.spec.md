@@ -4,10 +4,10 @@
 
 - **Type**: page
 - **Selector**: `app-categories-page`
-- **File**: `frontend/src/app/infrastructure/categories/categories-page.component.ts`
-- **Route**: `/categories`
+- **File**: `frontend/src/app/infrastructure/library/categories-page.component.ts`
+- **Route**: `/library/categories` (movida desde `/categories`; ver ADR-0073)
 - **Sub-component**: `CategoryCardComponent`
-  - **File**: `frontend/src/app/infrastructure/categories/category-card.component.ts` (reemplaza `category-tree.component.ts`; ADR-0053 añade el botón "Eliminar")
+  - **File**: `frontend/src/app/infrastructure/library/category-card.component.ts` (reemplaza `category-tree.component.ts`; ADR-0053 añade el botón "Eliminar")
 
 ## Purpose
 
@@ -88,7 +88,7 @@ div.categories-layout
         p.page-subtitle: i18n: 'category.subtitle'
       p-button [primary] icon="pi pi-plus"
         label: i18n: 'category.new'
-        (onClick): router.navigate(['/categories/new'])
+        (onClick): router.navigate(['/library/categories/new'])
 
     div.search-bar
       input[pInputText].search-input
@@ -112,7 +112,7 @@ div.categories-layout
             [text]: 'category.empty' | translate
           p-button [primary]
             label: i18n: 'category.new'
-            (onClick): router.navigate(['/categories/new'])
+            (onClick): router.navigate(['/library/categories/new'])
 
     @else
       div.card-list
@@ -122,7 +122,7 @@ div.categories-layout
             [expanded]: expanded()
             [depth]: 0
             (toggleExpand): onToggleExpand($event)
-            (editRequested): router.navigate(['/categories', $event, 'edit'])
+            (editRequested): router.navigate(['/library/categories', $event, 'edit'])
             (archiveRequested): onArchive($event)
             (deleteRequested): onDelete($event)
 ```
@@ -233,7 +233,7 @@ Error de carga: `p-toast severity="error"` con `summary: 'category.load_error'`.
 
 ## Empty states
 
-- **Sin categorías y sin filtro activo**: `p-message severity="info"` con `'category.empty'` + `p-button primary label: 'category.new'` que navega a `/categories/new`.
+- **Sin categorías y sin filtro activo**: `p-message severity="info"` con `'category.empty'` + `p-button primary label: 'category.new'` que navega a `/library/categories/new`.
 - **Filtro activo o búsqueda sin resultados**: solo `p-message severity="info"` con `'category.empty_filtered'`. Sin botón de crear.
 
 ## CSS classes

@@ -111,11 +111,10 @@ export class AppShellComponent implements OnInit, OnDestroy {
       },
       {
         label: i('nav.plan'),
-        styleClass: sc(this.groupActive('/templates', '/categories', '/calendar')),
+        styleClass: sc(this.groupActive('/templates', '/calendar')),
         items: [
           { label: i('nav.calendar'), routerLink: '/calendar' },
           { label: i('nav.templates'), routerLink: '/templates' },
-          { label: i('nav.categories'), routerLink: '/categories' },
         ],
       },
       {
@@ -158,9 +157,10 @@ export class AppShellComponent implements OnInit, OnDestroy {
           {
             label: i('nav.library_group_resources'),
             items: [
+              { label: i('nav.categories'), routerLink: '/library/categories' },
+              { label: i('nav.tips'), routerLink: '/tips' },
               { label: i('nav.books'), routerLink: '/library/books' },
               { label: i('nav.checklist_templates'), routerLink: '/library/checklist-templates' },
-              { label: i('nav.tips'), routerLink: '/tips' },
               { label: i('nav.metronome_presets'), routerLink: '/library/metronome-presets' },
             ],
           },
