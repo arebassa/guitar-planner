@@ -15,6 +15,7 @@ export interface TriadShapeDrill {
   readonly inversions: TriadInversion[]
   readonly fretFrom: number
   readonly fretTo: number
+  readonly sequenceLength: number
   readonly timer: TriadShapeDrillTimer
   readonly source: 'seed' | 'user'
   readonly createdAt: Date

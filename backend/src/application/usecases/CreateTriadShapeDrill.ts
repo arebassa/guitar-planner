@@ -63,5 +63,10 @@ export class CreateTriadShapeDrill {
     if (!['free', 'countdown', 'metronome'].includes(data.timer?.mode)) {
       throw Object.assign(new Error('Invalid timer mode'), { status: 422 })
     }
+    if (!Number.isInteger(data.sequenceLength) || data.sequenceLength < 2) {
+      throw Object.assign(new Error('sequenceLength must be an integer of at least 2'), {
+        status: 422,
+      })
+    }
   }
 }
