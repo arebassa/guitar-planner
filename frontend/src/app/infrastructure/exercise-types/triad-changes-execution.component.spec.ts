@@ -109,6 +109,7 @@ describe('TriadChangesExecutionComponent', () => {
   function create(
     drill: TriadDrill = DRILL_FIXED,
     shapes: TriadShape[] = [SHAPE_ROOT, SHAPE_FIRST, SHAPE_SECOND_OUT_OF_RANGE],
+    extraPayload: Record<string, unknown> = {},
   ) {
     drillSvc = { getById: vi.fn<() => Promise<TriadDrill>>().mockResolvedValue(drill) }
     scaleSvc = { getById: vi.fn<() => Promise<Scale>>().mockResolvedValue(SCALE) }
@@ -126,7 +127,11 @@ describe('TriadChangesExecutionComponent', () => {
     vi.spyOn(TestBed.inject(TranslateService), 'instant').mockImplementation(
       (k: string) => I18N[k] ?? k,
     )
-    fixture.componentRef.setInput('payload', { version: 1, triadDrillId: drill.id })
+    fixture.componentRef.setInput('payload', {
+      version: 1,
+      triadDrillId: drill.id,
+      ...extraPayload,
+    })
     fixture.detectChanges()
     return fixture
   }
@@ -421,6 +426,53 @@ describe('TriadChangesExecutionComponent', () => {
       expect(instance.strings()).toEqual([1, 2, 3, 4, 5, 6])
       expect(instance.fretFrom()).toBe(wideDrill.fretFrom)
       expect(instance.fretTo()).toBe(wideDrill.fretTo)
+    })
+  })
+
+  describe('labelMode (issue #521)', () => {
+    // C major/4-3-2/root resolves to string4/fret10=C, string3/fret9=E,
+    // string2/fret8=G — root, major third, perfect fifth.
+    it('defaults to note labels', async () => {
+      create(DRILL_FIXED, [SHAPE_ROOT])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+
+      expect(fixture.componentInstance.labelMode()).toBe('note')
+      const labels = fixture.componentInstance.markers().map((m) => m.label)
+      expect(labels.sort()).toEqual(['C', 'E', 'G'])
+    })
+
+    it('honors payload.labelMode as the starting default', async () => {
+      create(DRILL_FIXED, [SHAPE_ROOT], { labelMode: 'interval' })
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+
+      expect(fixture.componentInstance.labelMode()).toBe('interval')
+      const labels = fixture.componentInstance.markers().map((m) => m.label)
+      expect(labels.sort()).toEqual(['1', '3', '5'])
+    })
+
+    it('toggling live switches every marker label without re-fetching drill/scale/shape data', async () => {
+      create(DRILL_FIXED, [SHAPE_ROOT])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      expect(drillSvc.getById).toHaveBeenCalledTimes(1)
+      expect(scaleSvc.getById).toHaveBeenCalledTimes(1)
+      expect(shapeSvc.getAll).toHaveBeenCalledTimes(1)
+
+      fixture.componentInstance.labelMode.set('interval')
+      const labels = fixture.componentInstance.markers().map((m) => m.label)
+
+      expect(labels.sort()).toEqual(['1', '3', '5'])
+      expect(drillSvc.getById).toHaveBeenCalledTimes(1)
+      expect(scaleSvc.getById).toHaveBeenCalledTimes(1)
+      expect(shapeSvc.getAll).toHaveBeenCalledTimes(1)
     })
   })
 })

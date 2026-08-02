@@ -57,6 +57,38 @@ test.describe('Triad Changes execution (issue #509)', () => {
   })
 })
 
+// Coverage for issue #521 — a live toggle switches every fretboard marker's
+// label between note names and interval-from-the-current-chord's-own-root.
+test.describe('Triad Changes execution — note/interval label toggle (issue #521)', () => {
+  let fixture: TriadDrillFixture
+
+  test.beforeEach(async ({ page }) => {
+    fixture = await createTriadChangesPractice(`E2E triad changes labels ${Date.now()}`)
+    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
+  })
+
+  test.afterEach(async () => {
+    await teardownTriadChangesPractice(fixture)
+  })
+
+  test('toggling Nota/Intervalo switches the visible marker labels live', async ({ page }) => {
+    const markerLabels = async () =>
+      (await page.locator('.fretboard-section svg g[transform] text').allTextContents()).map((t) =>
+        t.trim(),
+      )
+
+    await expect.poll(async () => (await markerLabels()).sort()).toEqual(['C', 'E', 'G'])
+
+    await page.getByRole('button', { name: 'Intervalo' }).click()
+    await expect.poll(async () => (await markerLabels()).sort()).toEqual(['1', '3', '5'])
+
+    await page.getByRole('button', { name: 'Nota' }).click()
+    await expect.poll(async () => (await markerLabels()).sort()).toEqual(['C', 'E', 'G'])
+  })
+})
+
 // Coverage for issue #510 — 'closest' inversionMode applies a voice-leading
 // rule: each round picks whichever of the 3 candidate inversions sits
 // nearest on the fretboard to the previous round's position, instead of

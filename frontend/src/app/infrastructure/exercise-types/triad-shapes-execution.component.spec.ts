@@ -238,4 +238,51 @@ describe('TriadShapesExecutionComponent', () => {
       expect(instance.fretTo()).toBe(NARROW_DRILL.fretTo)
     })
   })
+
+  describe('labelMode (issue #521)', () => {
+    // G major/4-3-2/root resolves to string4/fret5=G, string3/fret4=B,
+    // string2/fret3=D — root, major third, perfect fifth.
+    it('defaults to note labels', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, NARROW_DRILL, [SHAPE_MAJOR_432_ROOT])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+
+      expect(fixture.componentInstance.labelMode()).toBe('note')
+      const labels = fixture.componentInstance.markers().map((m) => m.label)
+      expect(labels.sort()).toEqual(['B', 'D', 'G'])
+    })
+
+    it('honors payload.labelMode as the starting default', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1', labelMode: 'interval' }, NARROW_DRILL, [
+        SHAPE_MAJOR_432_ROOT,
+      ])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+
+      expect(fixture.componentInstance.labelMode()).toBe('interval')
+      const labels = fixture.componentInstance.markers().map((m) => m.label)
+      expect(labels.sort()).toEqual(['1', '3', '5'])
+    })
+
+    it('toggling live switches every marker label without re-fetching drill/shape data', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, NARROW_DRILL, [SHAPE_MAJOR_432_ROOT])
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      expect(drillSvc.getById).toHaveBeenCalledTimes(1)
+      expect(shapeSvc.getAll).toHaveBeenCalledTimes(1)
+
+      fixture.componentInstance.labelMode.set('interval')
+      const labels = fixture.componentInstance.markers().map((m) => m.label)
+
+      expect(labels.sort()).toEqual(['1', '3', '5'])
+      expect(drillSvc.getById).toHaveBeenCalledTimes(1)
+      expect(shapeSvc.getAll).toHaveBeenCalledTimes(1)
+    })
+  })
 })

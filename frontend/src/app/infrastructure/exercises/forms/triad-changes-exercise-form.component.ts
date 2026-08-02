@@ -30,6 +30,13 @@ import {
   extractBaseExercisePayload,
 } from './exercise-form-base.utils'
 
+type TriadLabelMode = 'note' | 'interval'
+
+const LABEL_MODE_OPTIONS: Array<{ value: TriadLabelMode; label: string }> = [
+  { value: 'note', label: 'Nota' },
+  { value: 'interval', label: 'Intervalo' },
+]
+
 @Component({
   selector: 'app-triad-changes-exercise-form',
   standalone: true,
@@ -93,6 +100,33 @@ import {
         gap: 8px;
         margin-top: 4px;
         flex-wrap: wrap;
+      }
+      .segmented {
+        display: flex;
+        gap: 0;
+        border: 1px solid var(--surface-border);
+        border-radius: 6px;
+        overflow: hidden;
+        width: fit-content;
+      }
+      .seg-btn {
+        flex: 1;
+        padding: 6px 12px;
+        font-size: 0.82rem;
+        cursor: pointer;
+        background: transparent;
+        border: none;
+        border-right: 1px solid var(--surface-border);
+        color: var(--text-color-secondary);
+        transition: all 0.15s;
+      }
+      .seg-btn:last-child {
+        border-right: none;
+      }
+      .seg-btn.active {
+        background: var(--primary-color);
+        color: #0f172a;
+        font-weight: 600;
       }
     `,
   ],
@@ -208,6 +242,21 @@ import {
               />
             }
           </div>
+
+          <div class="field" style="margin-top: 16px">
+            <label>{{ 'exercise.triad_changes.label_mode' | translate }}</label>
+            <div class="segmented">
+              @for (opt of labelModeOptions; track opt.value) {
+                <button
+                  class="seg-btn"
+                  [class.active]="labelMode === opt.value"
+                  (click)="labelMode = opt.value; isTouched.set(true)"
+                >
+                  {{ opt.label }}
+                </button>
+              }
+            </div>
+          </div>
         </p-card>
       </ng-template>
     </app-form-page-shell>
@@ -237,6 +286,8 @@ export class TriadChangesExerciseFormComponent implements OnInit {
   readonly availableScales = signal<Scale[]>([])
 
   selectedDrillId: string | null = null
+  labelMode: TriadLabelMode = 'note'
+  readonly labelModeOptions = LABEL_MODE_OPTIONS
 
   readonly selectedDrill = computed<TriadDrill | null>(
     () => this.availableDrills().find((d) => d.id === this.selectedDrillId) ?? null,
@@ -322,7 +373,7 @@ export class TriadChangesExerciseFormComponent implements OnInit {
     this.isTouched.set(true)
     if (!this.canSave()) return
 
-    const payload = { version: 1, triadDrillId: this.selectedDrillId! }
+    const payload = { version: 1, triadDrillId: this.selectedDrillId!, labelMode: this.labelMode }
     const base = extractBaseExercisePayload(this.form)
 
     try {
@@ -360,6 +411,9 @@ export class TriadChangesExerciseFormComponent implements OnInit {
     const p = ex.payload as Record<string, unknown> | undefined
     if (p && typeof p['triadDrillId'] === 'string') {
       this.selectedDrillId = p['triadDrillId']
+    }
+    if (p && (p['labelMode'] === 'note' || p['labelMode'] === 'interval')) {
+      this.labelMode = p['labelMode']
     }
   }
 
