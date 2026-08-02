@@ -166,6 +166,23 @@ describe('TriadChangesExecutionComponent', () => {
   })
 
   describe('queue generation — fixed mode', () => {
+    it('start() called before the drill/scale/shapes fetch resolves still populates the queue once data arrives (Quick Practice auto-start race, issue: blank execution screen)', async () => {
+      create(DRILL_FIXED, [SHAPE_ROOT])
+      // No `await settle()` here — Quick Practice's auto-start
+      // (practice-execution-page.component.ts) calls start() synchronously
+      // right after the dynamic component is created, in the same tick,
+      // before ngOnInit's async drill/scale/shapes fetch has any chance to
+      // resolve.
+      fixture.componentInstance.start()
+
+      await settle()
+      fixture.detectChanges()
+
+      expect(fixture.componentInstance.drill()).not.toBeNull()
+      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+      expect(fixture.componentInstance.current()).not.toBeNull()
+    })
+
     it('produces exactly one entry per unit, using the drill’s own fixed inversion', async () => {
       create(DRILL_FIXED, [SHAPE_ROOT])
       await settle()
