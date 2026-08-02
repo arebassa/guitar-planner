@@ -16,6 +16,39 @@ import type { Exercise } from '../../../domain/exercise'
 import type { Chord } from '../../../domain/chord'
 import type { ChordFingering } from '../../../domain/chord-fingering'
 
+// This form renders a real ChordDiagramComponent once a chord+fingering is
+// selected, which dynamically imports svguitar and calls its real .draw() —
+// svguitar's SVG.js renderer needs real browser SVG support jsdom doesn't
+// provide (`.attr(...).viewbox is not a function`), surfacing as an
+// unhandled rejection that doesn't fail any assertion here but pollutes
+// every run. Mirrors chord-diagram.component.spec.ts's own mock exactly.
+const chordDiagramApi = {
+  chord: vi.fn(() => chordDiagramApi),
+  configure: vi.fn(() => chordDiagramApi),
+  draw: vi.fn(() => ({ width: 400, height: 400 })),
+}
+vi.mock('svguitar', () => ({
+  OPEN: 'OPEN_SENTINEL',
+  SILENT: 'SILENT_SENTINEL',
+  BarreChordStyle: { RECTANGLE: 'rectangle', ARC: 'arc' },
+  SVGuitarChord: vi.fn().mockImplementation(function SVGuitarChord() {
+    return chordDiagramApi
+  }),
+}))
+
+// ChordDiagramComponent.ngOnChanges kicks off an async render() that awaits
+// the dynamic `import('svguitar')` (mocked above) — Angular's zone doesn't
+// reliably track that promise, so `fixture.whenStable()` alone can leave it
+// pending past the end of a test. It then settles during a *later* test's
+// synchronous window, and Vitest attributes the (here harmless, since it's
+// against the mock) resolution/rejection to whatever test happens to be
+// running then. Flush microtasks directly after any change that renders a
+// chord diagram. Same fix chord-diagram.component.spec.ts's own `create()`
+// helper already applies.
+function flushRender(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
 const CATEGORY_NODE = [{ key: 'cat-1', label: 'Technique' }]
 
 const CHORD_A: Chord = {
@@ -119,6 +152,20 @@ function fillBaseForm(comp: CagedExerciseFormComponent) {
 }
 
 describe('CagedExerciseFormComponent', () => {
+  // Pre-resolve the mocked dynamic import once, before any test. Without
+  // this, two ChordDiagramComponent instances calling `await
+  // import('svguitar')` for the first time in the same tick (e.g. two
+  // shapes selected together) can race Vitest's dynamic-import mock
+  // substitution — one resolves against the mock, the other against the
+  // real module, which jsdom can't render (`.attr(...).viewbox is not a
+  // function`) and surfaces as an unhandled rejection attributed to
+  // whichever test happens to be running when it settles. Caching the
+  // resolved (mocked) module promise up front means every later call
+  // shares the same already-settled promise, no race possible.
+  beforeAll(async () => {
+    await import('svguitar')
+  })
+
   let exerciseService: {
     create: Mock<() => Promise<Exercise>>
     update: Mock<() => Promise<Exercise>>
@@ -213,7 +260,7 @@ describe('CagedExerciseFormComponent', () => {
     fixture.componentInstance.onChordSelected({ value: CHORD_A })
     fixture.detectChanges()
     await fixture.whenStable()
-
+    await flushRender()
     const input: HTMLInputElement = fixture.nativeElement.querySelector(
       '#field-chord input[role="combobox"]',
     )
@@ -245,6 +292,7 @@ describe('CagedExerciseFormComponent', () => {
     fixture.detectChanges()
     await fixture.whenStable()
     fixture.detectChanges()
+    await flushRender()
 
     const shapeCard: HTMLElement = fixture.nativeElement.querySelector('.shape-card')
     expect(shapeCard).toBeTruthy()
@@ -276,13 +324,24 @@ describe('CagedExerciseFormComponent', () => {
     fixture.detectChanges()
     await fixture.whenStable()
     fixture.detectChanges()
+    await flushRender()
 
+    // Toggled (and flushed) one at a time rather than back-to-back: two
+    // ChordDiagramComponent instances both calling `await
+    // import('svguitar')` for the first time in the same tick can race
+    // Vitest's dynamic-import mock substitution — see flushRender()'s own
+    // comment above.
     fixture.componentInstance.onShapeToggle('C')
+    fixture.detectChanges()
+    await flushRender()
     fixture.componentInstance.onShapeToggle('A')
+    fixture.detectChanges()
+    await flushRender()
     fixture.componentInstance.onSequenceTypeChange('custom')
     fixture.detectChanges()
     await fixture.whenStable()
     fixture.detectChanges()
+    await flushRender()
 
     const items: NodeListOf<HTMLElement> =
       fixture.nativeElement.querySelectorAll('.p-listbox-option')
