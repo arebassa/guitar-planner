@@ -1,0 +1,14 @@
+# Triad exercises switch to sequence-based execution, full-neck display, and in-execution view toggles
+
+`triad_shapes`/`triad_changes` move from ADR-0070's pool-based execution (open-ended random draws, batched, no known end) to sequence-based-with-loop, the same model Degree Changes already uses: a `sequenceLength`-item sequence is generated when execution starts, played through, and a fresh sequence is generated immediately once it ends, looping until the Practice block's time runs out or "Terminar". This reverses ADR-0070's explicit choice ("pool-based, not sequence-based... not Degree Changes' generate-a-fixed-sequence-then-loop model") because a finite, known-in-advance sequence is required for the new "show all triads in this lap, highlight the current one" fretboard view — an open-ended pool has no fixed "all" to show. `TriadShapeDrill`/`TriadDrill` both gain a `sequenceLength` field, mirroring `DegreesDrill`'s. For `triad_changes` with `inversionMode: 'all_three'` (one degree expands to 3 chords), `sequenceLength` counts final chords played, not degrees drawn — degrees keep getting drawn and expanded until the target chord count is reached.
+
+The execution fretboard diagram now always shows all 6 strings across the drill's fixed `fretFrom`–`fretTo` range, rather than 3 strings (the current chord's own `stringSet`) cropped to a window around the current position. Two independent view options, both stored on the Exercise's own payload (not the drill — same separation Scales' `displayMode` already uses: the drill is "what to practice," the Exercise payload is "how to see it") and toggled live during execution with the payload value as the starting default:
+
+- **Scope**: show only the current chord's positions, or all positions in the current lap's sequence at once (all non-current chords share one "pending" visual style — no distinction between already-played and upcoming).
+- **Label**: note names or interval-from-the-current-chord's-own-root (R-3-5, never relative to the home key even in `triad_changes`) — same two-option subset of Scales' `displayMode`.
+
+Separately, `TriadShapeDrill.timer`'s `metronome` mode — defined since ADR-0070 but never actually wired up in the execution component — is implemented for real, using the Exercise's own `bpm` field (fallback 60, same convention as `chord_changes`/`triad_changes`) rather than a `bpm` stored on the timer itself, plus a new `beatsPerShape` field mirroring `TriadDrill.beatsPerChord`. `free`/`countdown` (`triad_shapes`) and `manual`/`bpm` (`triad_changes`) are otherwise unchanged — execution must still respect whichever mode a given drill is configured with, not force one universal behavior.
+
+## Status
+
+Accepted. Supersedes ADR-0070's "pool-based, not sequence-based" paragraph specifically; the rest of ADR-0070 (shared `TriadShape` library entity, `TriadShapeDrill`/`TriadDrill` filter shape, unmodified Success Criterion) stands.

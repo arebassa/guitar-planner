@@ -34,6 +34,16 @@ test.describe('Triad Shapes execution (issue #508)', () => {
     await expect(page.locator('.triad-subtitle')).toHaveText('Cuerdas 4-3-2 · Raíz')
     await expect(page.locator('.fretboard-section svg')).toBeVisible()
 
+    // Issue #520: the diagram always shows all 6 strings and the drill's own
+    // fretFrom-fretTo (here 0-22), not just the 3 strings of the current
+    // chord's own stringSet (4-3-2 -> D, G, B only) cropped to its position.
+    const svgTexts = (await page.locator('.fretboard-section svg text').allTextContents()).map(
+      (t) => t.trim(),
+    )
+    expect(svgTexts).toContain('E')
+    expect(svgTexts).toContain('e')
+    expect(svgTexts).toContain('22')
+
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await expect(page.locator('.draw-counter')).toHaveText('Tríada 2')
     await expect(page.locator('.triad-name')).toHaveText('C Mayor')

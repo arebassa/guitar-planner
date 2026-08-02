@@ -36,6 +36,16 @@ test.describe('Triad Changes execution (issue #509)', () => {
     await expect(page.locator('.triad-subtitle')).toHaveText('Cuerdas 4-3-2 · Raíz')
     await expect(page.locator('.fretboard-section svg')).toBeVisible()
 
+    // Issue #520: the diagram always shows all 6 strings and the drill's own
+    // fretFrom-fretTo (here 0-22), not just the 3 strings of the current
+    // chord's own stringSet (4-3-2 -> D, G, B only) cropped to its position.
+    const svgTexts = (await page.locator('.fretboard-section svg text').allTextContents()).map(
+      (t) => t.trim(),
+    )
+    expect(svgTexts).toContain('E')
+    expect(svgTexts).toContain('e')
+    expect(svgTexts).toContain('22')
+
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await expect(page.locator('.draw-counter')).toHaveText('Tríada 2')
     await expect(page.locator('.triad-name')).toHaveText('C Mayor')
@@ -70,23 +80,34 @@ test.describe('Triad Changes execution — closest inversion mode (issue #510)',
     await page.getByRole('button', { name: 'Empezar' }).click()
     await expect(page.locator('.fretboard-section svg')).toBeVisible()
 
-    const windowMidpoints: number[] = []
+    // Since issue #520 the diagram itself is a stable, full-neck view (fixed
+    // fretFrom-fretTo, always 6 strings) — it no longer crops a window around
+    // the current chord, so the fret-number labels are the same every round
+    // and can't be used to infer position anymore. Read each marker's own
+    // <g transform="translate(x,y)"> instead: x is monotonic in fret, so the
+    // average marker x is an equally valid "how far up the neck" proxy.
+    async function averageMarkerX(): Promise<number> {
+      const transforms = await page
+        .locator('.fretboard-section svg g[transform]')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('transform')))
+      const xs = transforms.map((t) => Number(t!.match(/translate\(([-\d.]+),/)![1]))
+      return xs.reduce((sum, x) => sum + x, 0) / xs.length
+    }
+
+    const positions: number[] = []
     for (let round = 0; round < 8; round++) {
-      const fretLabels = await page.locator('.fretboard-section svg text').allTextContents()
-      const frets = fretLabels.map(Number).filter((n) => !Number.isNaN(n))
-      const from = Math.min(...frets)
-      const to = Math.max(...frets)
-      windowMidpoints.push((from + to) / 2)
+      positions.push(await averageMarkerX())
       await page.getByRole('button', { name: 'Siguiente' }).click()
       await expect(page.locator('.draw-counter')).toHaveText(`Tríada ${round + 2}`)
     }
 
     // Skip the first transition (round 0 -> 1): round 0 always falls back to
     // the 'root' inversion regardless of what follows, so it carries no
-    // voice-leading guarantee of its own.
-    for (let i = 2; i < windowMidpoints.length; i++) {
-      const jump = Math.abs(windowMidpoints[i]! - windowMidpoints[i - 1]!)
-      expect(jump).toBeLessThanOrEqual(9)
+    // voice-leading guarantee of its own. Threshold: 9 frets' worth of the
+    // 'md' preset's own fretSpacing (40px/fret, the default/non-maximized size).
+    for (let i = 2; i < positions.length; i++) {
+      const jump = Math.abs(positions[i]! - positions[i - 1]!)
+      expect(jump).toBeLessThanOrEqual(9 * 40)
     }
   })
 })

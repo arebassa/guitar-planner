@@ -1,10 +1,12 @@
 import { vi, type Mock } from 'vitest'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
 import { TranslateService, provideTranslateService } from '@ngx-translate/core'
 import { TriadChangesExecutionComponent } from './triad-changes-execution.component'
 import { TriadDrillService } from '../../application/triad-drill.service'
 import { TriadShapeService } from '../../application/triad-shape.service'
 import { ScaleService } from '../../application/scale.service'
+import { FretboardSvgComponent } from '../shared/fretboard-svg.component'
 import type { TriadDrill } from '../../domain/triad-drill'
 import type { TriadShape } from '../../domain/triad-shape'
 import type { Scale } from '../../domain/scale'
@@ -401,6 +403,24 @@ describe('TriadChangesExecutionComponent', () => {
 
       fixture.componentInstance.resume()
       expect(fixture.componentInstance.isPaused()).toBe(false)
+    })
+  })
+
+  describe('fretboard diagram (issue #520)', () => {
+    it('always shows all 6 strings and the drill’s own fretFrom–fretTo, not a per-chord cropped window', async () => {
+      const wideDrill: TriadDrill = { ...DRILL_FIXED, fretFrom: 0, fretTo: 22 }
+      create(wideDrill, [SHAPE_ROOT])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      fixture.detectChanges()
+
+      const diagram = fixture.debugElement.query(By.directive(FretboardSvgComponent))
+      const instance = diagram.componentInstance as FretboardSvgComponent
+      expect(instance.strings()).toEqual([1, 2, 3, 4, 5, 6])
+      expect(instance.fretFrom()).toBe(wideDrill.fretFrom)
+      expect(instance.fretTo()).toBe(wideDrill.fretTo)
     })
   })
 })
