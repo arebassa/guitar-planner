@@ -36,6 +36,14 @@ const BASS_INTERVAL_INDEX: Record<TriadInversion, number> = {
  *  triad_shapes and triad_changes, stored on each Exercise's own payload. */
 export type TriadLabelMode = 'note' | 'interval'
 
+/** Live, in-execution fretboard view choice (issue #522) — 'current' shows
+ *  only the active chord's markers (the pre-#522 behavior); 'sequence'
+ *  overlays every chord in the current lap's sequence at once, with the
+ *  active one visually distinct. Shared between triad_shapes and
+ *  triad_changes, stored on each Exercise's own payload alongside
+ *  labelMode. */
+export type TriadViewScope = 'current' | 'sequence'
+
 // Semitone → interval label, flats-only naming (same convention
 // scale-fingering-diagram.component.ts's own INTERVALS uses) — an
 // augmented triad's raised 5th (8 semitones from root) is therefore

@@ -23,6 +23,7 @@ import {
   noteAtPosition,
   intervalLabelFromRoot,
   type TriadLabelMode,
+  type TriadViewScope,
 } from '../../domain/triad-shape-resolution'
 import {
   type TriadInversion,
@@ -43,6 +44,7 @@ export interface TriadShapesPayloadV1 {
   version: 1
   triadShapeDrillId: string
   labelMode?: TriadLabelMode
+  viewScope?: TriadViewScope
 }
 
 interface DrawnTriad {
@@ -236,6 +238,17 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
 
           <div class="fretboard-section">
             <div class="display-toggle">
+              @for (opt of viewScopeOptions; track opt.value) {
+                <button
+                  class="toggle-btn"
+                  [class.active]="viewScope() === opt.value"
+                  (click)="viewScope.set(opt.value)"
+                >
+                  {{ opt.label }}
+                </button>
+              }
+            </div>
+            <div class="display-toggle">
               @for (opt of labelModeOptions; track opt.value) {
                 <button
                   class="toggle-btn"
@@ -292,12 +305,7 @@ export class TriadShapesExecutionComponent
   readonly currentShape = computed<TriadShape | null>(() => {
     const c = this.current()
     if (!c) return null
-    return (
-      this.shapes().find(
-        (s) =>
-          s.quality === c.quality && s.stringSet === c.stringSet && s.inversion === c.inversion,
-      ) ?? null
-    )
+    return this.shapeFor(c)
   })
 
   readonly currentPositions = computed<Array<{ string: number; fret: number }>>(() => {
@@ -308,18 +316,50 @@ export class TriadShapesExecutionComponent
   })
 
   readonly labelMode = signal<TriadLabelMode>('note')
+  readonly viewScope = signal<TriadViewScope>('current')
 
   readonly markers = computed<FretboardMarker[]>(() => {
     const c = this.current()
     const mode = this.labelMode()
     if (!c) return []
-    return this.currentPositions().map((p) => ({
-      ...p,
-      label:
-        mode === 'interval'
-          ? intervalLabelFromRoot(c.root, p.string, p.fret)
-          : noteAtPosition(p.string, p.fret),
-    }))
+    const labelFor = (string: number, fret: number): string =>
+      mode === 'interval'
+        ? intervalLabelFromRoot(c.root, string, fret)
+        : noteAtPosition(string, fret)
+
+    if (this.viewScope() === 'current') {
+      return this.currentPositions().map((p) => ({ ...p, label: labelFor(p.string, p.fret) }))
+    }
+
+    // 'sequence' mode (issue #522): overlay every chord in the current lap
+    // on the fretboard at once. Every pending chord shares a single hollow/
+    // muted style (no distinction between already-played and upcoming, per
+    // the issue's own acceptance criteria); the active chord is drawn last
+    // so it always wins on overlapping string+fret positions.
+    const byKey = new Map<string, FretboardMarker>()
+    for (const entry of this.sequence()) {
+      const shape = this.shapeFor(entry)
+      if (!shape) continue
+      for (const p of resolveAbsolutePositions(shape, entry.root)) {
+        const key = `${p.string}-${p.fret}`
+        // Two different pending chords landing on the same position: first
+        // one drawn wins — arbitrary but deterministic, and acceptable per
+        // the issue (must not silently drop a marker, doesn't need to be
+        // visually perfect).
+        if (!byKey.has(key)) {
+          byKey.set(key, {
+            string: p.string,
+            fret: p.fret,
+            filled: false,
+            color: 'var(--text-color-secondary)',
+          })
+        }
+      }
+    }
+    for (const p of this.currentPositions()) {
+      byKey.set(`${p.string}-${p.fret}`, { ...p, label: labelFor(p.string, p.fret) })
+    }
+    return Array.from(byKey.values())
   })
 
   readonly nextKeyHint = computed(
@@ -330,6 +370,10 @@ export class TriadShapesExecutionComponent
   readonly labelModeOptions: Array<{ value: TriadLabelMode; label: string }> = [
     { value: 'note', label: this.t.instant('triad_shapes.execution.label_mode_note') },
     { value: 'interval', label: this.t.instant('triad_shapes.execution.label_mode_interval') },
+  ]
+  readonly viewScopeOptions: Array<{ value: TriadViewScope; label: string }> = [
+    { value: 'current', label: this.t.instant('triad_shapes.execution.view_scope_current') },
+    { value: 'sequence', label: this.t.instant('triad_shapes.execution.view_scope_sequence') },
   ]
 
   // Quick Practice (ADR-0067) auto-starts the instant this component exists
@@ -344,6 +388,10 @@ export class TriadShapesExecutionComponent
     const initialLabelMode = this.payload['labelMode']
     if (initialLabelMode === 'note' || initialLabelMode === 'interval') {
       this.labelMode.set(initialLabelMode)
+    }
+    const initialViewScope = this.payload['viewScope']
+    if (initialViewScope === 'current' || initialViewScope === 'sequence') {
+      this.viewScope.set(initialViewScope)
     }
     const id = this.payload['triadShapeDrillId'] as string | undefined
     if (!id) {
@@ -436,6 +484,17 @@ export class TriadShapesExecutionComponent
       timer.seconds,
       (remaining) => this.countdownRemaining.set(remaining),
       () => this.advance(),
+    )
+  }
+
+  private shapeFor(entry: DrawnTriad): TriadShape | null {
+    return (
+      this.shapes().find(
+        (s) =>
+          s.quality === entry.quality &&
+          s.stringSet === entry.stringSet &&
+          s.inversion === entry.inversion,
+      ) ?? null
     )
   }
 

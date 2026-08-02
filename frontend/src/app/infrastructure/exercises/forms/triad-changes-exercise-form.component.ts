@@ -31,10 +31,16 @@ import {
 } from './exercise-form-base.utils'
 
 type TriadLabelMode = 'note' | 'interval'
+type TriadViewScope = 'current' | 'sequence'
 
 const LABEL_MODE_OPTIONS: Array<{ value: TriadLabelMode; label: string }> = [
   { value: 'note', label: 'Nota' },
   { value: 'interval', label: 'Intervalo' },
+]
+
+const VIEW_SCOPE_OPTIONS: Array<{ value: TriadViewScope; label: string }> = [
+  { value: 'current', label: 'Actual' },
+  { value: 'sequence', label: 'Secuencia' },
 ]
 
 @Component({
@@ -257,6 +263,21 @@ const LABEL_MODE_OPTIONS: Array<{ value: TriadLabelMode; label: string }> = [
               }
             </div>
           </div>
+
+          <div class="field" style="margin-top: 16px">
+            <label>{{ 'exercise.triad_changes.view_scope' | translate }}</label>
+            <div class="segmented">
+              @for (opt of viewScopeOptions; track opt.value) {
+                <button
+                  class="seg-btn"
+                  [class.active]="viewScope === opt.value"
+                  (click)="viewScope = opt.value; isTouched.set(true)"
+                >
+                  {{ opt.label }}
+                </button>
+              }
+            </div>
+          </div>
         </p-card>
       </ng-template>
     </app-form-page-shell>
@@ -287,7 +308,9 @@ export class TriadChangesExerciseFormComponent implements OnInit {
 
   selectedDrillId: string | null = null
   labelMode: TriadLabelMode = 'note'
+  viewScope: TriadViewScope = 'current'
   readonly labelModeOptions = LABEL_MODE_OPTIONS
+  readonly viewScopeOptions = VIEW_SCOPE_OPTIONS
 
   readonly selectedDrill = computed<TriadDrill | null>(
     () => this.availableDrills().find((d) => d.id === this.selectedDrillId) ?? null,
@@ -373,7 +396,12 @@ export class TriadChangesExerciseFormComponent implements OnInit {
     this.isTouched.set(true)
     if (!this.canSave()) return
 
-    const payload = { version: 1, triadDrillId: this.selectedDrillId!, labelMode: this.labelMode }
+    const payload = {
+      version: 1,
+      triadDrillId: this.selectedDrillId!,
+      labelMode: this.labelMode,
+      viewScope: this.viewScope,
+    }
     const base = extractBaseExercisePayload(this.form)
 
     try {
@@ -414,6 +442,9 @@ export class TriadChangesExerciseFormComponent implements OnInit {
     }
     if (p && (p['labelMode'] === 'note' || p['labelMode'] === 'interval')) {
       this.labelMode = p['labelMode']
+    }
+    if (p && (p['viewScope'] === 'current' || p['viewScope'] === 'sequence')) {
+      this.viewScope = p['viewScope']
     }
   }
 
