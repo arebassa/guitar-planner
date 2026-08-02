@@ -60,7 +60,7 @@ test.describe('Nav — Biblioteca menu structure (issue #529)', () => {
     await expect(page).toHaveURL(/\/library\/triad-shapes$/)
   })
 
-  test('Consejos lives inside the Recursos group', async ({ page }) => {
+  test('Consejos and Presets de metrónomo live inside the Recursos group', async ({ page }) => {
     await page.goto('/dashboard')
     await page.getByRole('menuitem', { name: 'Biblioteca', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Recursos', exact: true }).hover()
@@ -69,10 +69,26 @@ test.describe('Nav — Biblioteca menu structure (issue #529)', () => {
       'Libros',
       'Plantillas de criterios',
       'Consejos',
+      'Presets de metrónomo',
     ])
 
     await page.getByRole('menuitem', { name: 'Consejos', exact: true }).click()
     await expect(page).toHaveURL(/\/tips$/)
+  })
+
+  test("Presets de metrónomo navigates to Biblioteca's preset list (issue #530)", async ({
+    page,
+  }) => {
+    await page.goto('/dashboard')
+    await page.getByRole('menuitem', { name: 'Biblioteca', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Recursos', exact: true }).hover()
+    await page.getByRole('menuitem', { name: 'Presets de metrónomo', exact: true }).click()
+    await expect(page).toHaveURL(/\/library\/metronome-presets$/)
+  })
+
+  test('the top nav no longer has a Metrónomo dropdown (issue #530)', async ({ page }) => {
+    await page.goto('/dashboard')
+    await expect(page.getByRole('menuitem', { name: 'Metrónomo', exact: true })).toHaveCount(0)
   })
 
   test('the renamed items keep their original routes', async ({ page }) => {

@@ -151,7 +151,7 @@ const MODE_OPTIONS: { value: MetronomePresetMode; label: string }[] = [
       (viewModeChange)="viewMode.set($event)"
       (searchQueryChange)="searchQuery.set($event)"
       (clearFilters)="clearFilters()"
-      (create)="router.navigate(['/metronome/presets/new'])"
+      (create)="router.navigate(['/library/metronome-presets/new'])"
     >
       <div filters>
         <app-filter-section
@@ -210,7 +210,7 @@ const MODE_OPTIONS: { value: MetronomePresetMode; label: string }[] = [
                 [title]="preset.name"
                 [metaChips]="presetMetaChips(preset)"
                 [actions]="presetActions(preset)"
-                (rowClick)="router.navigate(['/metronome/presets', preset.id])"
+                (rowClick)="router.navigate(['/library/metronome-presets', preset.id])"
               />
             }
           </div>
@@ -221,7 +221,7 @@ const MODE_OPTIONS: { value: MetronomePresetMode; label: string }[] = [
                 [title]="preset.name"
                 [metaChips]="presetMetaChips(preset)"
                 [actions]="presetActions(preset)"
-                (cardClick)="router.navigate(['/metronome/presets', preset.id])"
+                (cardClick)="router.navigate(['/library/metronome-presets', preset.id])"
               />
             }
           </div>
@@ -315,7 +315,7 @@ export class MetronomePresetsPageComponent implements OnInit {
         rampIncrementBpm: preset.rampIncrementBpm,
       })
       await this.load()
-      void this.router.navigate(['/metronome/presets', copy.id, 'edit'])
+      void this.router.navigate(['/library/metronome-presets', copy.id, 'edit'])
     } catch {
       this.messageService.add({
         severity: 'error',
@@ -359,12 +359,12 @@ export class MetronomePresetsPageComponent implements OnInit {
       {
         icon: 'pi pi-eye',
         ariaLabel: this.t.instant('action.view'),
-        onClick: () => void this.router.navigate(['/metronome/presets', preset.id]),
+        onClick: () => void this.router.navigate(['/library/metronome-presets', preset.id]),
       },
       {
         icon: 'pi pi-pencil',
         ariaLabel: this.t.instant('action.edit'),
-        onClick: () => void this.router.navigate(['/metronome/presets', preset.id, 'edit']),
+        onClick: () => void this.router.navigate(['/library/metronome-presets', preset.id, 'edit']),
       },
       {
         icon: 'pi pi-copy',

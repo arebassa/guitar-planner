@@ -126,9 +126,9 @@ test('renders the metronome widget, mute/volume popover, paused state, and stops
     await expect(widget.locator('.metronome-widget__bpm-label')).toHaveText('80 BPM')
   } finally {
     // The widget's own mute/volume popover persists to the same shared
-    // UserSettings row that /metronome/settings reads and writes (issue
-    // #453) — restore it so this test doesn't leave other tests reading a
-    // polluted volume.
+    // UserSettings row that the Metrónomo section of /settings reads and
+    // writes (issue #453) — restore it so this test doesn't leave other
+    // tests reading a polluted volume.
     await updateMetronomeSettings({
       defaultMetronomePresetId: originalSettings.defaultMetronomePresetId,
       metronomeVolume: originalSettings.metronomeVolume,

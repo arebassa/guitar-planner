@@ -176,7 +176,7 @@ export class MetronomePresetFormPageComponent implements OnInit {
       } else {
         await this.metronomePresetService.create(payload)
       }
-      void this.router.navigate(['/metronome/presets'])
+      void this.router.navigate(['/library/metronome-presets'])
     } catch {
       this.messageService.add({
         severity: 'error',
@@ -187,6 +187,6 @@ export class MetronomePresetFormPageComponent implements OnInit {
   }
 
   navigateBack(): void {
-    void this.router.navigate(['/metronome/presets'])
+    void this.router.navigate(['/library/metronome-presets'])
   }
 }

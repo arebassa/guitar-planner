@@ -17,7 +17,7 @@ test('creates a preset with a Techo (ceiling) ramp and round-trips it on reopen'
   const suffix = Date.now()
   const name = `E2E metronome ramp ceiling ${suffix}`
 
-  await page.goto('/metronome/presets/new')
+  await page.goto('/library/metronome-presets/new')
   await page.locator('#field-preset-name').fill(name)
   await page.locator('#field-preset-name').blur()
   await page
@@ -34,7 +34,7 @@ test('creates a preset with a Techo (ceiling) ramp and round-trips it on reopen'
 
   await expect(page.getByRole('button', { name: 'Guardar' })).toBeEnabled()
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page).toHaveURL('/metronome/presets')
+  await expect(page).toHaveURL('/library/metronome-presets')
 
   const row = page.locator('app-row-card', { hasText: name })
   await expect(row.getByText('Con rampa de tempo')).toBeVisible()
@@ -44,7 +44,7 @@ test('creates a preset with a Techo (ceiling) ramp and round-trips it on reopen'
   await expect(page.locator('#field-ramp-interval input')).toHaveValue('8')
   await expect(page.locator('#field-ramp-increment input')).toHaveValue('3 bpm')
 
-  await page.goto('/metronome/presets')
+  await page.goto('/library/metronome-presets')
   const cleanupRow = page.locator('app-row-card', { hasText: name })
   await cleanupRow.getByRole('button', { name: 'Eliminar' }).click()
   await page.getByRole('button', { name: 'Yes', exact: true }).click()
@@ -57,7 +57,7 @@ test('creates a preset with a Suelo (floor) ramp and round-trips it on reopen', 
   const suffix = Date.now()
   const name = `E2E metronome ramp floor ${suffix}`
 
-  await page.goto('/metronome/presets/new')
+  await page.goto('/library/metronome-presets/new')
   await page.locator('#field-preset-name').fill(name)
   await page.locator('#field-preset-name').blur()
   await page
@@ -69,14 +69,14 @@ test('creates a preset with a Suelo (floor) ramp and round-trips it on reopen', 
 
   await expect(page.getByRole('button', { name: 'Guardar' })).toBeEnabled()
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page).toHaveURL('/metronome/presets')
+  await expect(page).toHaveURL('/library/metronome-presets')
 
   const row = page.locator('app-row-card', { hasText: name })
   await row.getByRole('button', { name: 'Editar' }).click()
   await expect(page.getByRole('button', { name: 'Suelo' })).toBeVisible()
   await expect(page.locator('#field-ramp-offset input')).toHaveValue('10 bpm')
 
-  await page.goto('/metronome/presets')
+  await page.goto('/library/metronome-presets')
   const cleanupRow = page.locator('app-row-card', { hasText: name })
   await cleanupRow.getByRole('button', { name: 'Eliminar' }).click()
   await page.getByRole('button', { name: 'Yes', exact: true }).click()
@@ -89,7 +89,7 @@ test('creates a preset with a Manual ramp, blocks Guardar when startBpm >= maxBp
   const suffix = Date.now()
   const name = `E2E metronome ramp manual ${suffix}`
 
-  await page.goto('/metronome/presets/new')
+  await page.goto('/library/metronome-presets/new')
   await page.locator('#field-preset-name').fill(name)
   await page.locator('#field-preset-name').blur()
   await page
@@ -109,14 +109,14 @@ test('creates a preset with a Manual ramp, blocks Guardar when startBpm >= maxBp
   await expect(page.getByRole('button', { name: 'Guardar' })).toBeEnabled()
 
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page).toHaveURL('/metronome/presets')
+  await expect(page).toHaveURL('/library/metronome-presets')
 
   const row = page.locator('app-row-card', { hasText: name })
   await row.getByRole('button', { name: 'Editar' }).click()
   await expect(page.locator('#field-ramp-start input')).toHaveValue('120 bpm')
   await expect(page.locator('#field-ramp-max input')).toHaveValue('150 bpm')
 
-  await page.goto('/metronome/presets')
+  await page.goto('/library/metronome-presets')
   const cleanupRow = page.locator('app-row-card', { hasText: name })
   await cleanupRow.getByRole('button', { name: 'Eliminar' }).click()
   await page.getByRole('button', { name: 'Yes', exact: true }).click()
@@ -130,7 +130,7 @@ test('the "con rampa" filter on the presets list matches only presets with rampE
   const withRamp = `E2E metronome filter ramp ${suffix}`
   const withoutRamp = `E2E metronome filter no ramp ${suffix}`
 
-  await page.goto('/metronome/presets/new')
+  await page.goto('/library/metronome-presets/new')
   await page.locator('#field-preset-name').fill(withRamp)
   await page.locator('#field-preset-name').blur()
   await page
@@ -139,14 +139,14 @@ test('the "con rampa" filter on the presets list matches only presets with rampE
     .click()
   await expect(page.getByRole('button', { name: 'Guardar' })).toBeEnabled()
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page).toHaveURL('/metronome/presets')
+  await expect(page).toHaveURL('/library/metronome-presets')
 
-  await page.goto('/metronome/presets/new')
+  await page.goto('/library/metronome-presets/new')
   await page.locator('#field-preset-name').fill(withoutRamp)
   await page.locator('#field-preset-name').blur()
   await expect(page.getByRole('button', { name: 'Guardar' })).toBeEnabled()
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page).toHaveURL('/metronome/presets')
+  await expect(page).toHaveURL('/library/metronome-presets')
 
   await expect(page.getByText(withRamp)).toBeVisible()
   await expect(page.getByText(withoutRamp)).toBeVisible()

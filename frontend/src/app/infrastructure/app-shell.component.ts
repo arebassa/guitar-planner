@@ -161,16 +161,9 @@ export class AppShellComponent implements OnInit, OnDestroy {
               { label: i('nav.books'), routerLink: '/library/books' },
               { label: i('nav.checklist_templates'), routerLink: '/library/checklist-templates' },
               { label: i('nav.tips'), routerLink: '/tips' },
+              { label: i('nav.metronome_presets'), routerLink: '/library/metronome-presets' },
             ],
           },
-        ],
-      },
-      {
-        label: i('nav.metronome'),
-        styleClass: sc(this.groupActive('/metronome')),
-        items: [
-          { label: i('nav.metronome_presets'), routerLink: '/metronome/presets' },
-          { label: i('nav.metronome_settings'), routerLink: '/metronome/settings' },
         ],
       },
       {

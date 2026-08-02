@@ -7,13 +7,20 @@ import {
   computed,
   ChangeDetectorRef,
 } from '@angular/core'
+import { Router } from '@angular/router'
 import { FormsModule } from '@angular/forms'
 import { TranslatePipe, TranslateService } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { SelectButton } from 'primeng/selectbutton'
+import { Select } from 'primeng/select'
+import { Slider } from 'primeng/slider'
+import { ToggleSwitch } from 'primeng/toggleswitch'
 import { Toast } from 'primeng/toast'
 import { MessageService } from 'primeng/api'
 import { UserSettingsService } from '../../application/user-settings.service'
+import { MetronomePresetService } from '../../application/metronome-preset.service'
+import { isToggleSwitchTarget } from '../shared/toggle-switch.util'
+import type { MetronomePreset } from '../../domain/metronome-preset'
 import {
   DEFAULT_KEYBINDINGS,
   type ExecutionKeybindings,
@@ -21,6 +28,18 @@ import {
 } from '../../domain/user-settings'
 
 type KeybindingKey = keyof ExecutionKeybindings
+
+interface MetronomeSettingsDraft {
+  defaultMetronomePresetId: string | null
+  metronomeVolume: number
+  metronomeMuted: boolean
+}
+
+const DEFAULT_METRONOME_DRAFT: MetronomeSettingsDraft = {
+  defaultMetronomePresetId: null,
+  metronomeVolume: 70,
+  metronomeMuted: false,
+}
 
 const KEYBINDING_ROWS: { key: KeybindingKey; labelI18n: string }[] = [
   { key: 'increment', labelI18n: 'settings.keybindings.increment' },
@@ -52,7 +71,7 @@ function displayKey(key: string): string {
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, Button, SelectButton, Toast],
+  imports: [FormsModule, TranslatePipe, Button, SelectButton, Select, Slider, ToggleSwitch, Toast],
   providers: [MessageService],
   styles: [
     `
@@ -120,6 +139,16 @@ function displayKey(key: string): string {
         align-items: center;
         justify-content: flex-end;
         width: 120px;
+      }
+      .field-divider {
+        border-top: 1px solid var(--surface-border);
+        margin: 4px 0;
+      }
+      .field-check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
       }
     `,
   ],
@@ -213,6 +242,64 @@ function displayKey(key: string): string {
           </div>
         </div>
 
+        <div class="card">
+          <div style="margin-bottom:16px">
+            <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:4px">
+              {{ 'settings.metronome.title' | translate }}
+            </h2>
+            <p style="color:var(--text-color-secondary);font-size:var(--text-sm)">
+              {{ 'settings.metronome.subtitle' | translate }}
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="field-default-preset">{{
+              'settings.metronome.default_preset.label' | translate
+            }}</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <p-select
+                id="field-default-preset"
+                [options]="presetOptions()"
+                [ngModel]="metronomeDraft().defaultMetronomePresetId"
+                (ngModelChange)="onMetronomeDraftChange({ defaultMetronomePresetId: $event })"
+                [placeholder]="'settings.metronome.default_preset.placeholder' | translate"
+                styleClass="w-full"
+              />
+              <p-button
+                [text]="true"
+                size="small"
+                icon="pi pi-external-link"
+                [label]="'settings.metronome.default_preset.manage_link' | translate"
+                (onClick)="goToMetronomePresets()"
+              />
+            </div>
+          </div>
+
+          <div class="field-divider"></div>
+
+          <div class="field-check-row" (click)="onMetronomeMutedToggleRowClick($event)">
+            <p-toggleswitch
+              [ngModel]="metronomeDraft().metronomeMuted"
+              (ngModelChange)="onMetronomeMutedChange($event)"
+            />
+            <span>{{ 'settings.metronome.volume.muted' | translate }}</span>
+          </div>
+
+          <div class="field">
+            <label>{{
+              'settings.metronome.volume.label'
+                | translate: { value: metronomeDraft().metronomeVolume }
+            }}</label>
+            <p-slider
+              [ngModel]="metronomeDraft().metronomeVolume"
+              (ngModelChange)="onMetronomeDraftChange({ metronomeVolume: $event })"
+              [min]="0"
+              [max]="100"
+              [disabled]="metronomeDraft().metronomeMuted"
+            />
+          </div>
+        </div>
+
         <div style="display:flex;justify-content:flex-end">
           <p-button
             [label]="'action.save' | translate"
@@ -228,6 +315,8 @@ function displayKey(key: string): string {
 })
 export class SettingsPageComponent implements OnInit, OnDestroy {
   private readonly svc = inject(UserSettingsService)
+  private readonly metronomePresetService = inject(MetronomePresetService)
+  private readonly router = inject(Router)
   private readonly msg = inject(MessageService)
   private readonly t = inject(TranslateService)
   private readonly cdr = inject(ChangeDetectorRef)
@@ -245,14 +334,32 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   protected readonly instructionsGateOriginal =
     signal<InstructionsGatePreference>('respect_exercise')
 
-  // One shared dirty/save for the whole page — keybindings and the
-  // Instructions Gate preference are unrelated settings, but the page has a
-  // single Guardar button covering both, not one per section.
+  protected readonly presets = signal<MetronomePreset[]>([])
+  protected readonly metronomeDraft = signal<MetronomeSettingsDraft>({
+    ...DEFAULT_METRONOME_DRAFT,
+  })
+  protected readonly metronomeOriginal = signal<MetronomeSettingsDraft>({
+    ...DEFAULT_METRONOME_DRAFT,
+  })
+  protected readonly presetOptions = computed(() =>
+    this.presets().map((p) => ({ label: p.name, value: p.id })),
+  )
+
+  // One shared dirty/save for the whole page — keybindings, the
+  // Instructions Gate preference, and the metronome section are unrelated
+  // settings, but the page has a single Guardar button covering all three,
+  // not one per section.
   protected readonly dirty = computed(() => {
     const d = this.draft()
     const o = this.original()
     const keybindingsDirty = (Object.keys(d) as KeybindingKey[]).some((k) => d[k] !== o[k])
-    return keybindingsDirty || this.instructionsGateDraft() !== this.instructionsGateOriginal()
+    const metronomeDirty =
+      JSON.stringify(this.metronomeDraft()) !== JSON.stringify(this.metronomeOriginal())
+    return (
+      keybindingsDirty ||
+      this.instructionsGateDraft() !== this.instructionsGateOriginal() ||
+      metronomeDirty
+    )
   })
 
   protected readonly instructionsGateOptions: {
@@ -268,7 +375,12 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     try {
-      const settings = await this.svc.get()
+      const [settings, presets] = await Promise.all([
+        this.svc.get(),
+        this.metronomePresetService.getAll(),
+      ])
+      this.presets.set(presets)
+
       const resolved = settings.keybindings ?? DEFAULT_KEYBINDINGS
       this.draft.set({ ...resolved })
       this.original.set({ ...resolved })
@@ -276,6 +388,14 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
       const gatePref = settings.instructionsGatePreference ?? 'respect_exercise'
       this.instructionsGateDraft.set(gatePref)
       this.instructionsGateOriginal.set(gatePref)
+
+      const metronomeResolved: MetronomeSettingsDraft = {
+        defaultMetronomePresetId: settings.defaultMetronomePresetId ?? null,
+        metronomeVolume: settings.metronomeVolume ?? DEFAULT_METRONOME_DRAFT.metronomeVolume,
+        metronomeMuted: settings.metronomeMuted ?? DEFAULT_METRONOME_DRAFT.metronomeMuted,
+      }
+      this.metronomeDraft.set(metronomeResolved)
+      this.metronomeOriginal.set(metronomeResolved)
     } finally {
       this.loading.set(false)
     }
@@ -296,12 +416,32 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     this.removeKeyListener()
   }
 
+  protected onMetronomeDraftChange(patch: Partial<MetronomeSettingsDraft>): void {
+    this.metronomeDraft.update((d) => ({ ...d, ...patch }))
+  }
+
+  protected onMetronomeMutedChange(value: boolean): void {
+    this.onMetronomeDraftChange({ metronomeMuted: value })
+  }
+
+  protected onMetronomeMutedToggleRowClick(event: MouseEvent): void {
+    if (isToggleSwitchTarget(event)) return
+    this.onMetronomeMutedChange(!this.metronomeDraft().metronomeMuted)
+  }
+
+  protected goToMetronomePresets(): void {
+    void this.router.navigate(['/library/metronome-presets'])
+  }
+
   protected async save(): Promise<void> {
     this.saving.set(true)
     try {
       const settings = await this.svc.updateSettingsPage({
         keybindings: this.draft(),
         instructionsGatePreference: this.instructionsGateDraft(),
+        defaultMetronomePresetId: this.metronomeDraft().defaultMetronomePresetId,
+        metronomeVolume: this.metronomeDraft().metronomeVolume,
+        metronomeMuted: this.metronomeDraft().metronomeMuted,
       })
       const resolvedKeybindings = settings.keybindings ?? DEFAULT_KEYBINDINGS
       this.draft.set({ ...resolvedKeybindings })
@@ -309,6 +449,13 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
       const resolvedGatePref = settings.instructionsGatePreference ?? 'respect_exercise'
       this.instructionsGateDraft.set(resolvedGatePref)
       this.instructionsGateOriginal.set(resolvedGatePref)
+      const resolvedMetronome: MetronomeSettingsDraft = {
+        defaultMetronomePresetId: settings.defaultMetronomePresetId ?? null,
+        metronomeVolume: settings.metronomeVolume ?? DEFAULT_METRONOME_DRAFT.metronomeVolume,
+        metronomeMuted: settings.metronomeMuted ?? DEFAULT_METRONOME_DRAFT.metronomeMuted,
+      }
+      this.metronomeDraft.set(resolvedMetronome)
+      this.metronomeOriginal.set(resolvedMetronome)
       this.msg.add({
         severity: 'success',
         summary: this.t.instant('settings.saved'),
