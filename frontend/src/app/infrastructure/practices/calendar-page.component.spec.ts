@@ -179,6 +179,30 @@ describe('CalendarPageComponent', () => {
     expect(comp.chipShowCount(longLabel)).toBe(false)
   })
 
+  it('week view always shows duration and exercise count, no adaptive truncation (ADR-0074)', () => {
+    comp.setView('week')
+    const longLabel = practice({ label: 'Sesión de calentamiento' }) // 23 chars — would drop both in month view
+    expect(comp.chipShowDuration(longLabel)).toBe(true)
+    expect(comp.chipShowCount(longLabel)).toBe(true)
+  })
+
+  it('shows the snapshot template name on the chip only (chipTemplateText)', () => {
+    expect(comp.chipTemplateText(practice({ snapshotTemplateName: 'Técnica diaria' }))).toBe(
+      'Técnica diaria',
+    )
+    expect(comp.chipTemplateText(practice({ snapshotTemplateName: null }))).toBeNull()
+    expect(comp.chipTemplateText(practice({ snapshotTemplateName: '' }))).toBeNull()
+  })
+
+  it('shows the overall rating on the chip only for completed practices (chipRatingText)', () => {
+    expect(comp.chipRatingText(practice({ state: 'completed', overallRating: 4 }))).toBe('★ 4/5')
+    expect(comp.chipRatingText(practice({ state: 'partially_completed', overallRating: 3 }))).toBe(
+      '★ 3/5',
+    )
+    expect(comp.chipRatingText(practice({ state: 'completed', overallRating: null }))).toBeNull()
+    expect(comp.chipRatingText(practice({ state: 'pending', overallRating: 5 }))).toBeNull()
+  })
+
   it('moves the current period with prev and next', () => {
     comp.prev()
     expect(localDate(comp.currentDate())).toBe('2026-06-01')

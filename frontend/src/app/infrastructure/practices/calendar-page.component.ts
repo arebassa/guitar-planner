@@ -56,6 +56,17 @@ interface CalendarDay {
   providers: [MessageService, ConfirmationService],
   styles: [
     `
+      /* Full-width, unlike the global .page-content (max-width: 1200px) —
+       * matches exercises-page's own pattern (via app-index-shell, which
+       * has no width cap either) so the calendar grid gets the full page
+       * width instead of being centered in a narrower column. */
+      .calendar-page-content {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
       .tabs {
         display: flex;
         border-bottom: 1px solid var(--surface-border);
@@ -229,6 +240,119 @@ interface CalendarDay {
         background: var(--surface-ground);
         color: var(--text-color-secondary);
         border: 1px solid var(--surface-border);
+      }
+
+      /* Week view — expanded chip detail (ADR-0074/#follow-up), unused in month view */
+      .calendar-cell--week {
+        min-height: 280px;
+      }
+
+      .practice-chip--week {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 10px;
+        font-size: 12px;
+        white-space: normal;
+      }
+
+      .chip-template {
+        color: var(--text-color-secondary);
+        font-size: 11px;
+      }
+
+      .chip-metrics-row {
+        display: flex;
+        gap: 8px;
+      }
+
+      .chip-toggle-all {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        background: none;
+        border: none;
+        padding: 0;
+        color: var(--primary-color);
+        cursor: pointer;
+        border-radius: 3px;
+        flex-shrink: 0;
+      }
+
+      .chip-toggle-all .pi {
+        font-size: 9px;
+      }
+
+      .chip-toggle-all:hover {
+        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+      }
+
+      .chip-categories {
+        list-style: none;
+        padding: 0;
+        margin: 2px 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .chip-category-toggle {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        width: 100%;
+        background: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        color: var(--text-color-secondary);
+        font-size: 10px;
+        font-family: inherit;
+        cursor: pointer;
+        text-align: left;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .chip-category-toggle:hover {
+        color: var(--text-color);
+      }
+
+      .chip-category-toggle .pi {
+        font-size: 8px;
+        flex-shrink: 0;
+      }
+
+      .chip-exercise-list {
+        list-style: none;
+        padding: 0;
+        margin: 1px 0 2px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .chip-exercise-list li {
+        font-size: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .chip-exercise-list li::before {
+        content: '•';
+        margin-right: 4px;
+        color: var(--text-color-secondary);
+      }
+
+      .chip-rating {
+        text-align: right;
+        font-size: 11px;
+        color: var(--text-color-secondary);
+        margin-top: auto;
       }
 
       /* Sin fecha tab */
@@ -411,6 +535,16 @@ interface CalendarDay {
           min-height: 48px;
           padding: 4px;
         }
+        .calendar-cell--week {
+          min-height: 280px;
+          min-width: 140px;
+        }
+        .calendar-grid-wrapper--week {
+          overflow-x: auto;
+        }
+        .calendar-grid-wrapper--week table.calendar-grid {
+          min-width: 980px;
+        }
         .card-meta {
           display: none;
         }
@@ -425,7 +559,7 @@ interface CalendarDay {
     <p-toast />
     <p-confirmdialog />
 
-    <div class="page-content" style="padding: 0">
+    <div class="calendar-page-content">
       <div class="tabs">
         <button
           class="tab-btn"
@@ -494,60 +628,132 @@ interface CalendarDay {
             </div>
           </div>
 
-          <table class="calendar-grid">
-            <thead>
-              <tr>
-                @for (d of weekDays; track d) {
-                  <th>{{ d }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (week of calendarWeeks(); track $index) {
+          <div
+            class="calendar-grid-wrapper"
+            [class.calendar-grid-wrapper--week]="viewMode() === 'week'"
+          >
+            <table class="calendar-grid">
+              <thead>
                 <tr>
-                  @for (day of week; track day.dateStr) {
-                    <td
-                      class="calendar-cell"
-                      [class.other-month]="!day.isCurrentMonth"
-                      [class.today]="day.isToday"
-                      (click)="onDayCellClick(day, $event)"
-                    >
-                      <div class="day-number">{{ day.date.getDate() }}</div>
-                      @for (p of day.practices; track p.id) {
-                        <span
-                          class="practice-chip"
-                          [class.pending]="p.state === 'pending'"
-                          [class.completed]="
-                            p.state === 'completed' || p.state === 'partially_completed'
-                          "
-                          (mouseenter)="onChipHover(p, $event)"
-                          (mouseleave)="onChipLeave()"
-                          (click)="onPracticeChipClick(p, $event)"
-                        >
-                          @if (p.state === 'completed' || p.state === 'partially_completed') {
-                            ✓
-                          }
-                          @if (chipLabelText(p); as labelText) {
-                            <span class="chip-label">{{ labelText }}</span>
-                          }
-                          @if (chipShowDuration(p)) {
-                            <span class="chip-metric"
-                              ><i class="pi pi-clock"></i>{{ p.totalDurationMinutes }}'</span
-                            >
-                          }
-                          @if (chipShowCount(p)) {
-                            <span class="chip-metric"
-                              ><i class="pi pi-list"></i>{{ p.plannedExercises.length }}</span
-                            >
-                          }
-                        </span>
-                      }
-                    </td>
+                  @for (d of weekDays; track d) {
+                    <th>{{ d }}</th>
                   }
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (week of calendarWeeks(); track $index) {
+                  <tr>
+                    @for (day of week; track day.dateStr) {
+                      <td
+                        class="calendar-cell"
+                        [class.other-month]="!day.isCurrentMonth"
+                        [class.today]="day.isToday"
+                        [class.calendar-cell--week]="viewMode() === 'week'"
+                        (click)="onDayCellClick(day, $event)"
+                      >
+                        <div class="day-number">{{ day.date.getDate() }}</div>
+                        @for (p of day.practices; track p.id) {
+                          <span
+                            class="practice-chip"
+                            [class.pending]="p.state === 'pending'"
+                            [class.completed]="
+                              p.state === 'completed' || p.state === 'partially_completed'
+                            "
+                            [class.practice-chip--week]="viewMode() === 'week'"
+                            (mouseenter)="onChipHover(p, $event)"
+                            (mouseleave)="onChipLeave()"
+                            (click)="onPracticeChipClick(p, $event)"
+                          >
+                            @if (p.state === 'completed' || p.state === 'partially_completed') {
+                              ✓
+                            }
+                            @if (chipLabelText(p); as labelText) {
+                              <span class="chip-label">{{ labelText }}</span>
+                            }
+                            @if (viewMode() === 'week' && chipTemplateText(p); as templateText) {
+                              <span class="chip-template">{{ templateText }}</span>
+                            }
+                            <span class="chip-metrics-row">
+                              @if (chipShowDuration(p)) {
+                                <span class="chip-metric"
+                                  ><i class="pi pi-clock"></i>{{ p.totalDurationMinutes }}'</span
+                                >
+                              }
+                              @if (chipShowCount(p)) {
+                                <span class="chip-metric"
+                                  ><i class="pi pi-list"></i>{{ p.plannedExercises.length }}</span
+                                >
+                              }
+                              @if (viewMode() === 'week' && chipCategoryGroups(p).length > 1) {
+                                <button
+                                  type="button"
+                                  class="chip-toggle-all"
+                                  [attr.aria-label]="
+                                    (chipAllCategoriesExpanded(p)
+                                      ? 'calendar.chip.collapse_all'
+                                      : 'calendar.chip.expand_all'
+                                    ) | translate
+                                  "
+                                  [pTooltip]="
+                                    (chipAllCategoriesExpanded(p)
+                                      ? 'calendar.chip.collapse_all'
+                                      : 'calendar.chip.expand_all'
+                                    ) | translate
+                                  "
+                                  tooltipPosition="top"
+                                  (click)="toggleAllChipCategories(p, $event)"
+                                >
+                                  <i
+                                    class="pi"
+                                    [class.pi-angle-double-down]="!chipAllCategoriesExpanded(p)"
+                                    [class.pi-angle-double-up]="chipAllCategoriesExpanded(p)"
+                                  ></i>
+                                </button>
+                              }
+                            </span>
+                            @if (viewMode() === 'week' && p.plannedExercises.length > 0) {
+                              <ul class="chip-categories">
+                                @for (group of chipCategoryGroups(p); track group.name) {
+                                  <li>
+                                    <button
+                                      type="button"
+                                      class="chip-category-toggle"
+                                      (click)="toggleChipCategory(p.id, group.name, $event)"
+                                    >
+                                      <i
+                                        class="pi"
+                                        [class.pi-chevron-right]="
+                                          !isChipCategoryExpanded(p.id, group.name)
+                                        "
+                                        [class.pi-chevron-down]="
+                                          isChipCategoryExpanded(p.id, group.name)
+                                        "
+                                      ></i>
+                                      {{ group.count }} {{ group.name }}
+                                    </button>
+                                    @if (isChipCategoryExpanded(p.id, group.name)) {
+                                      <ul class="chip-exercise-list">
+                                        @for (name of group.exercises; track $index) {
+                                          <li>{{ name }}</li>
+                                        }
+                                      </ul>
+                                    }
+                                  </li>
+                                }
+                              </ul>
+                            }
+                            @if (viewMode() === 'week' && chipRatingText(p); as ratingText) {
+                              <span class="chip-rating">{{ ratingText }}</span>
+                            }
+                          </span>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         }
 
         <!-- ─── Sin fecha tab ─── -->
@@ -1016,11 +1222,86 @@ export class CalendarPageComponent implements OnInit {
   }
 
   protected chipShowDuration(p: Practice): boolean {
+    if (this.viewMode() === 'week') return true
     return !p.label || p.label.length <= CalendarPageComponent.CHIP_LABEL_MEDIUM_MAX
   }
 
   protected chipShowCount(p: Practice): boolean {
+    if (this.viewMode() === 'week') return true
     return !p.label || p.label.length <= CalendarPageComponent.CHIP_LABEL_SHORT_MAX
+  }
+
+  // Week view only (ADR-0074): unlike month view, week view has enough room
+  // to always show these regardless of label length, so no adaptive
+  // truncation applies to them.
+  protected chipTemplateText(p: Practice): string | null {
+    return p.snapshotTemplateName || null
+  }
+
+  protected chipRatingText(p: Practice): string | null {
+    const isCompleted = p.state === 'completed' || p.state === 'partially_completed'
+    if (!isCompleted || !p.overallRating) return null
+    return `★ ${p.overallRating}/5`
+  }
+
+  /** Exercises grouped by each one's own snapshotCategoryName (falls back to
+   *  a generic bucket when unset), descending by count. Collapsed by
+   *  default — expanding a category (see `expandedChipCategories` below)
+   *  reveals every exercise in it, with no cap. */
+  protected chipCategoryGroups(
+    p: Practice,
+  ): { name: string; count: number; exercises: string[] }[] {
+    const groups = new Map<string, string[]>()
+    for (const pe of p.plannedExercises) {
+      const name = pe.snapshotCategoryName ?? this.t.instant('calendar.chip.uncategorized')
+      const list = groups.get(name)
+      if (list) list.push(pe.snapshotExerciseName)
+      else groups.set(name, [pe.snapshotExerciseName])
+    }
+    return [...groups.entries()]
+      .map(([name, exercises]) => ({ name, count: exercises.length, exercises }))
+      .sort((a, b) => b.count - a.count)
+  }
+
+  // Which (practiceId, categoryName) pairs are expanded — keyed as a single
+  // string since the same category name can repeat across different chips.
+  readonly expandedChipCategories = signal<Set<string>>(new Set())
+
+  protected isChipCategoryExpanded(practiceId: string, categoryName: string): boolean {
+    return this.expandedChipCategories().has(`${practiceId}:${categoryName}`)
+  }
+
+  protected toggleChipCategory(practiceId: string, categoryName: string, event: MouseEvent): void {
+    event.stopPropagation() // don't also trigger the chip's own click (side panel)
+    const key = `${practiceId}:${categoryName}`
+    this.expandedChipCategories.update((set) => {
+      const next = new Set(set)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  /** True only when every category of this practice is currently expanded —
+   *  drives the "Desplegar todo"/"Colapsar todo" toggle's own label/state. */
+  protected chipAllCategoriesExpanded(p: Practice): boolean {
+    const groups = this.chipCategoryGroups(p)
+    return groups.length > 0 && groups.every((g) => this.isChipCategoryExpanded(p.id, g.name))
+  }
+
+  protected toggleAllChipCategories(p: Practice, event: MouseEvent): void {
+    event.stopPropagation()
+    const groups = this.chipCategoryGroups(p)
+    const collapse = this.chipAllCategoriesExpanded(p)
+    this.expandedChipCategories.update((set) => {
+      const next = new Set(set)
+      for (const g of groups) {
+        const key = `${p.id}:${g.name}`
+        if (collapse) next.delete(key)
+        else next.add(key)
+      }
+      return next
+    })
   }
 
   // Unscheduled stack controls

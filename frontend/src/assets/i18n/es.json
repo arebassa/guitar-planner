@@ -2174,6 +2174,11 @@
     },
     "prev_month": "Mes anterior",
     "next_month": "Mes siguiente",
+    "chip": {
+      "uncategorized": "Sin categoría",
+      "expand_all": "Desplegar todo",
+      "collapse_all": "Colapsar todo"
+    },
     "schedule": "Programar",
     "schedule_error": "No se pudo programar la práctica.",
     "unscheduled": {
