@@ -1,0 +1,9 @@
+# Practice Calendar week view shows expanded practice detail, narrowing ADR-0057
+
+ADR-0057 excluded `snapshotTemplateName` from the Practice Calendar's day-cell chips entirely, judging it clutter for "a view that's deliberately compact." That exclusion now applies to month view only. Week view renders exactly one row of 7 cells instead of up to 6, so the vertical space a chip can use without disturbing the rest of the page is no longer scarce — the original "deliberately compact" premise doesn't hold for week view the way it does for month view, which still needs to fit up to 6 rows in the same space.
+
+In week view, each practice chip always shows: label (if set) → `snapshotTemplateName` → duration + exercise count (compact icon format, unchanged) → `overallRating` as `★ N/5` (only when the practice is completed/partially completed), with no adaptive truncation — issue #337's adaptive degradation (label > duration > exercise count, dropping fields as space is squeezed) still applies to month view, where cells stay small regardless of view mode. Month view is otherwise untouched by this change: same chip content, same "no template name" exclusion from ADR-0057.
+
+A day with multiple scheduled practices lets the week's table row grow to fit every chip at full detail — no separate compact mode for busy days. This is plain `<table>` row-height behavior, not new logic: keeping every day in week view visually consistent (always full detail) was preferred over conditionally compacting only the cells that share a row with a busy day.
+
+The existing hover/click popover (practice detail + start/resume/reschedule/regenerate/delete actions) is unchanged in both views, including its now-partial info redundancy with the week-view chip — kept as the one place action buttons live, not worth special-casing.

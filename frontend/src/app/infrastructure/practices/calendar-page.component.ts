@@ -231,6 +231,35 @@ interface CalendarDay {
         border: 1px solid var(--surface-border);
       }
 
+      /* Week view — expanded chip detail (ADR-0074), unused in month view */
+      .calendar-grid-wrapper--week {
+        overflow-x: auto;
+      }
+
+      .calendar-cell--week {
+        min-height: 160px;
+      }
+
+      .practice-chip--week {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 10px;
+        font-size: 12px;
+        white-space: normal;
+      }
+
+      .chip-template {
+        color: var(--text-color-secondary);
+        font-size: 11px;
+      }
+
+      .chip-rating {
+        text-align: right;
+        font-size: 11px;
+        color: var(--text-color-secondary);
+      }
+
       /* Sin fecha tab */
       .generate-row {
         display: flex;
@@ -411,6 +440,13 @@ interface CalendarDay {
           min-height: 48px;
           padding: 4px;
         }
+        .calendar-cell--week {
+          min-height: 160px;
+          min-width: 140px;
+        }
+        .calendar-grid-wrapper--week table.calendar-grid {
+          min-width: 980px;
+        }
         .card-meta {
           display: none;
         }
@@ -494,60 +530,73 @@ interface CalendarDay {
             </div>
           </div>
 
-          <table class="calendar-grid">
-            <thead>
-              <tr>
-                @for (d of weekDays; track d) {
-                  <th>{{ d }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (week of calendarWeeks(); track $index) {
+          <div
+            class="calendar-grid-wrapper"
+            [class.calendar-grid-wrapper--week]="viewMode() === 'week'"
+          >
+            <table class="calendar-grid">
+              <thead>
                 <tr>
-                  @for (day of week; track day.dateStr) {
-                    <td
-                      class="calendar-cell"
-                      [class.other-month]="!day.isCurrentMonth"
-                      [class.today]="day.isToday"
-                      (click)="onDayCellClick(day, $event)"
-                    >
-                      <div class="day-number">{{ day.date.getDate() }}</div>
-                      @for (p of day.practices; track p.id) {
-                        <span
-                          class="practice-chip"
-                          [class.pending]="p.state === 'pending'"
-                          [class.completed]="
-                            p.state === 'completed' || p.state === 'partially_completed'
-                          "
-                          (mouseenter)="onChipHover(p, $event)"
-                          (mouseleave)="onChipLeave()"
-                          (click)="onPracticeChipClick(p, $event)"
-                        >
-                          @if (p.state === 'completed' || p.state === 'partially_completed') {
-                            ✓
-                          }
-                          @if (chipLabelText(p); as labelText) {
-                            <span class="chip-label">{{ labelText }}</span>
-                          }
-                          @if (chipShowDuration(p)) {
-                            <span class="chip-metric"
-                              ><i class="pi pi-clock"></i>{{ p.totalDurationMinutes }}'</span
-                            >
-                          }
-                          @if (chipShowCount(p)) {
-                            <span class="chip-metric"
-                              ><i class="pi pi-list"></i>{{ p.plannedExercises.length }}</span
-                            >
-                          }
-                        </span>
-                      }
-                    </td>
+                  @for (d of weekDays; track d) {
+                    <th>{{ d }}</th>
                   }
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (week of calendarWeeks(); track $index) {
+                  <tr>
+                    @for (day of week; track day.dateStr) {
+                      <td
+                        class="calendar-cell"
+                        [class.other-month]="!day.isCurrentMonth"
+                        [class.today]="day.isToday"
+                        [class.calendar-cell--week]="viewMode() === 'week'"
+                        (click)="onDayCellClick(day, $event)"
+                      >
+                        <div class="day-number">{{ day.date.getDate() }}</div>
+                        @for (p of day.practices; track p.id) {
+                          <span
+                            class="practice-chip"
+                            [class.pending]="p.state === 'pending'"
+                            [class.completed]="
+                              p.state === 'completed' || p.state === 'partially_completed'
+                            "
+                            [class.practice-chip--week]="viewMode() === 'week'"
+                            (mouseenter)="onChipHover(p, $event)"
+                            (mouseleave)="onChipLeave()"
+                            (click)="onPracticeChipClick(p, $event)"
+                          >
+                            @if (p.state === 'completed' || p.state === 'partially_completed') {
+                              ✓
+                            }
+                            @if (chipLabelText(p); as labelText) {
+                              <span class="chip-label">{{ labelText }}</span>
+                            }
+                            @if (viewMode() === 'week' && chipTemplateText(p); as templateText) {
+                              <span class="chip-template">{{ templateText }}</span>
+                            }
+                            @if (chipShowDuration(p)) {
+                              <span class="chip-metric"
+                                ><i class="pi pi-clock"></i>{{ p.totalDurationMinutes }}'</span
+                              >
+                            }
+                            @if (chipShowCount(p)) {
+                              <span class="chip-metric"
+                                ><i class="pi pi-list"></i>{{ p.plannedExercises.length }}</span
+                              >
+                            }
+                            @if (viewMode() === 'week' && chipRatingText(p); as ratingText) {
+                              <span class="chip-rating">{{ ratingText }}</span>
+                            }
+                          </span>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         }
 
         <!-- ─── Sin fecha tab ─── -->
@@ -1016,11 +1065,26 @@ export class CalendarPageComponent implements OnInit {
   }
 
   protected chipShowDuration(p: Practice): boolean {
+    if (this.viewMode() === 'week') return true
     return !p.label || p.label.length <= CalendarPageComponent.CHIP_LABEL_MEDIUM_MAX
   }
 
   protected chipShowCount(p: Practice): boolean {
+    if (this.viewMode() === 'week') return true
     return !p.label || p.label.length <= CalendarPageComponent.CHIP_LABEL_SHORT_MAX
+  }
+
+  // Week view only (ADR-0074): unlike month view, week view has enough room
+  // to always show these regardless of label length, so no adaptive
+  // truncation applies to them.
+  protected chipTemplateText(p: Practice): string | null {
+    return p.snapshotTemplateName || null
+  }
+
+  protected chipRatingText(p: Practice): string | null {
+    const isCompleted = p.state === 'completed' || p.state === 'partially_completed'
+    if (!isCompleted || !p.overallRating) return null
+    return `★ ${p.overallRating}/5`
   }
 
   // Unscheduled stack controls
