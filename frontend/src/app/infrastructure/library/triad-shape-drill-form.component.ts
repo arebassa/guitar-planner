@@ -43,6 +43,7 @@ export interface TriadShapeDrillFormValue {
   fretTo: number
   sequenceLength: number
   timer: TriadShapeDrillTimer
+  beatsPerShape: number
 }
 
 @Component({
@@ -280,12 +281,12 @@ export interface TriadShapeDrillFormValue {
         @if (timerMode() === 'metronome') {
           <div class="form-field conditional-input">
             <label class="form-label">{{
-              'library.triad_shape_drill.field.metronome_bpm' | translate
+              'library.triad_shape_drill.field.beats_per_shape' | translate
             }}</label>
             <p-inputnumber
-              formControlName="timerBpm"
-              [min]="20"
-              [max]="400"
+              formControlName="beatsPerShape"
+              [min]="1"
+              [max]="16"
               [showButtons]="true"
               buttonLayout="horizontal"
               incrementButtonIcon="pi pi-plus"
@@ -328,7 +329,7 @@ export class TriadShapeDrillFormComponent implements OnInit, OnChanges {
       validators: [Validators.required, Validators.min(2)],
     }),
     timerSeconds: new FormControl(60, { nonNullable: true }),
-    timerBpm: new FormControl(80, { nonNullable: true }),
+    beatsPerShape: new FormControl(4, { nonNullable: true }),
   })
 
   private readonly formValue = toSignal(this.form.valueChanges, {
@@ -418,6 +419,7 @@ export class TriadShapeDrillFormComponent implements OnInit, OnChanges {
       fretTo: f.fretTo ?? 12,
       sequenceLength: f.sequenceLength ?? 8,
       timer: this.buildTimer(),
+      beatsPerShape: f.beatsPerShape ?? 4,
     }
   }
 
@@ -425,7 +427,7 @@ export class TriadShapeDrillFormComponent implements OnInit, OnChanges {
     const mode = this.timerMode()
     if (mode === 'countdown')
       return { mode: 'countdown', seconds: this.form.controls.timerSeconds.value }
-    if (mode === 'metronome') return { mode: 'metronome', bpm: this.form.controls.timerBpm.value }
+    if (mode === 'metronome') return { mode: 'metronome' }
     return { mode: 'free' }
   }
 
@@ -434,6 +436,7 @@ export class TriadShapeDrillFormComponent implements OnInit, OnChanges {
     this.form.controls.fretFrom.setValue(drill.fretFrom)
     this.form.controls.fretTo.setValue(drill.fretTo)
     this.form.controls.sequenceLength.setValue(drill.sequenceLength)
+    this.form.controls.beatsPerShape.setValue(drill.beatsPerShape)
     this.selectedRoots.set(drill.roots)
     this.selectedQualities.set(drill.qualities)
     this.selectedStringSets.set(drill.stringSets)
@@ -443,7 +446,6 @@ export class TriadShapeDrillFormComponent implements OnInit, OnChanges {
       this.form.controls.timerSeconds.setValue(drill.timer.seconds)
     } else if (drill.timer.mode === 'metronome') {
       this.timerMode.set('metronome')
-      this.form.controls.timerBpm.setValue(drill.timer.bpm)
     } else {
       this.timerMode.set('free')
     }

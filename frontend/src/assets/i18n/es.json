@@ -1571,7 +1571,7 @@
         "inversions": "Inversiones",
         "timer_mode": "Modo temporizador",
         "countdown_seconds": "Segundos",
-        "metronome_bpm": "BPM",
+        "beats_per_shape": "Pulsos por forma",
         "sequence_length": "Tríadas por secuencia"
       }
     },

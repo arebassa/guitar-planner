@@ -43,6 +43,7 @@ const DRILL: TriadShapeDrill = {
   fretTo: 22,
   sequenceLength: 8,
   timer: { mode: 'free' },
+  beatsPerShape: 4,
   source: 'user',
   createdAt: '2026-01-01T00:00:00Z',
 }
@@ -383,6 +384,82 @@ describe('TriadShapesExecutionComponent', () => {
       expect(fixture.componentInstance.viewScope()).toBe('sequence')
       expect(drillSvc.getById).toHaveBeenCalledTimes(1)
       expect(shapeSvc.getAll).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('metronome timer mode (issue #523)', () => {
+    const METRONOME_DRILL: TriadShapeDrill = {
+      ...DRILL,
+      timer: { mode: 'metronome' },
+      beatsPerShape: 1,
+    }
+
+    it('supports pause/resume via BeatCursorService', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, METRONOME_DRILL)
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      expect(fixture.componentInstance.isPaused()).toBe(false)
+
+      fixture.componentInstance.pause()
+      expect(fixture.componentInstance.isPaused()).toBe(true)
+
+      fixture.componentInstance.resume()
+      expect(fixture.componentInstance.isPaused()).toBe(false)
+    })
+
+    it('advances automatically every beatsPerShape beats at the Exercise’s own bpm, without any manual click', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, METRONOME_DRILL)
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      vi.useFakeTimers()
+      try {
+        fixture.componentInstance.bpm = 60 // 1000ms/beat, 1 beat/shape => advance every 1000ms
+        fixture.componentInstance.start()
+        const firstSequence = fixture.componentInstance.sequence()
+        expect(fixture.componentInstance.cursorIndex()).toBe(0)
+
+        vi.advanceTimersByTime(1000)
+        expect(fixture.componentInstance.cursorIndex()).toBe(1)
+        expect(fixture.componentInstance.sequence()).toBe(firstSequence)
+
+        vi.advanceTimersByTime(1000)
+        expect(fixture.componentInstance.cursorIndex()).toBe(2)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('falls back to 60bpm when the Exercise has no bpm set', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, METRONOME_DRILL)
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      vi.useFakeTimers()
+      try {
+        fixture.componentInstance.bpm = null
+        fixture.componentInstance.start()
+
+        vi.advanceTimersByTime(999)
+        expect(fixture.componentInstance.cursorIndex()).toBe(0)
+        vi.advanceTimersByTime(1)
+        expect(fixture.componentInstance.cursorIndex()).toBe(1)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('free/countdown modes never start the beat cursor — pause/resume stay routed to CountdownTimerService', async () => {
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, DRILL)
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      // DRILL is 'free' mode: isPaused() must read CountdownTimerService
+      // (which reports false — nothing running), not the untouched beatCursor.
+      expect(fixture.componentInstance.isPaused()).toBe(false)
     })
   })
 })

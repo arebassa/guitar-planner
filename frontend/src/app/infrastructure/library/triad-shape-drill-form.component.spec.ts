@@ -14,6 +14,7 @@ const DRILL: TriadShapeDrill = {
   fretTo: 12,
   sequenceLength: 8,
   timer: { mode: 'countdown', seconds: 20 },
+  beatsPerShape: 4,
   source: 'user',
   createdAt: '2026-01-01T00:00:00Z',
 }
@@ -85,12 +86,13 @@ describe('TriadShapeDrillFormComponent', () => {
       expect(comp.getValue()?.timer).toEqual({ mode: 'countdown', seconds: 45 })
     })
 
-    it('getValue() builds a metronome timer with the configured bpm', () => {
+    it('getValue() builds a metronome timer with no drill-local bpm, and includes the configured beatsPerShape (issue #523)', () => {
       const { comp } = setup()
       comp.form.controls.name.setValue('My drill')
       comp.setTimerMode('metronome')
-      comp.form.controls.timerBpm.setValue(100)
-      expect(comp.getValue()?.timer).toEqual({ mode: 'metronome', bpm: 100 })
+      comp.form.controls.beatsPerShape.setValue(6)
+      expect(comp.getValue()?.timer).toEqual({ mode: 'metronome' })
+      expect(comp.getValue()?.beatsPerShape).toBe(6)
     })
   })
 
