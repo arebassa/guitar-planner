@@ -123,21 +123,46 @@ export class AppShellComponent implements OnInit, OnDestroy {
         styleClass: sc(this.groupActive('/exercises', '/library', '/tips')),
         items: [
           { label: i('nav.exercises'), routerLink: '/exercises' },
-          { label: i('nav.chords'), routerLink: '/library/chords' },
-          { label: i('nav.strumming_patterns'), routerLink: '/library/strumming-patterns' },
-          { label: i('nav.chord_progressions'), routerLink: '/library/chord-progressions' },
-          { label: i('nav.fretboard_drills'), routerLink: '/library/fretboard-drills' },
-          { label: i('nav.sweep_drills'), routerLink: '/library/sweep-drills' },
-          { label: i('nav.degrees_drills'), routerLink: '/library/degrees-drills' },
-          { label: i('nav.spiderwalk_drills'), routerLink: '/library/spiderwalk-drills' },
-          { label: i('nav.triad_shapes'), routerLink: '/library/triad-shapes' },
-          { label: i('nav.triad_shape_drills'), routerLink: '/library/triad-shape-drills' },
-          { label: i('nav.triad_drills'), routerLink: '/library/triad-drills' },
-          { label: i('nav.scale_types'), routerLink: '/library/scale-types' },
-          { label: i('nav.scales'), routerLink: '/library/scales' },
-          { label: i('nav.books'), routerLink: '/library/books' },
-          { label: i('nav.checklist_templates'), routerLink: '/library/checklist-templates' },
-          { label: i('nav.tips'), routerLink: '/tips' },
+          {
+            label: i('nav.library_group_chords'),
+            items: [
+              { label: i('nav.chords'), routerLink: '/library/chords' },
+              { label: i('nav.strumming_patterns'), routerLink: '/library/strumming-patterns' },
+              { label: i('nav.chord_progressions'), routerLink: '/library/chord-progressions' },
+            ],
+          },
+          {
+            label: i('nav.library_group_scales'),
+            items: [
+              { label: i('nav.scale_types'), routerLink: '/library/scale-types' },
+              { label: i('nav.scales'), routerLink: '/library/scales' },
+            ],
+          },
+          {
+            label: i('nav.library_group_triads'),
+            items: [
+              { label: i('nav.triad_shapes'), routerLink: '/library/triad-shapes' },
+              { label: i('nav.triad_shape_drills'), routerLink: '/library/triad-shape-drills' },
+              { label: i('nav.triad_drills'), routerLink: '/library/triad-drills' },
+            ],
+          },
+          {
+            label: i('nav.library_group_fretboard'),
+            items: [
+              { label: i('nav.fretboard_drills'), routerLink: '/library/fretboard-drills' },
+              { label: i('nav.sweep_drills'), routerLink: '/library/sweep-drills' },
+              { label: i('nav.degrees_drills'), routerLink: '/library/degrees-drills' },
+              { label: i('nav.spiderwalk_drills'), routerLink: '/library/spiderwalk-drills' },
+            ],
+          },
+          {
+            label: i('nav.library_group_resources'),
+            items: [
+              { label: i('nav.books'), routerLink: '/library/books' },
+              { label: i('nav.checklist_templates'), routerLink: '/library/checklist-templates' },
+              { label: i('nav.tips'), routerLink: '/tips' },
+            ],
+          },
         ],
       },
       {
