@@ -493,17 +493,18 @@ model TriadShape {
 }
 
 model TriadShapeDrill {
-  id         String   @id @default(uuid())
-  name       String
-  roots      Json     @db.JsonB // string[] — subset of the 12 chromatic sharps, at least 1
-  qualities  Json     @db.JsonB // string[] — subset of major/minor/diminished/augmented, at least 1
-  stringSets Json     @db.JsonB // string[] — subset of the 4 adjacent string-set groups, at least 1
-  inversions Json     @db.JsonB // string[] — subset of root/first/second, at least 1
-  fretFrom   Int      @default(0) // 0–22
-  fretTo     Int      @default(12) // 0–22, must be > fretFrom
-  timer      Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'metronome', bpm: number }
-  source     String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
-  createdAt  DateTime @default(now())
+  id             String   @id @default(uuid())
+  name           String
+  roots          Json     @db.JsonB // string[] — subset of the 12 chromatic sharps, at least 1
+  qualities      Json     @db.JsonB // string[] — subset of major/minor/diminished/augmented, at least 1
+  stringSets     Json     @db.JsonB // string[] — subset of the 4 adjacent string-set groups, at least 1
+  inversions     Json     @db.JsonB // string[] — subset of root/first/second, at least 1
+  fretFrom       Int      @default(0) // 0–22
+  fretTo         Int      @default(12) // 0–22, must be > fretFrom
+  sequenceLength Int      @default(8) // chords per generated sequence (ADR-0071) — mirrors DegreesDrill
+  timer          Json     @db.JsonB // { mode: 'free' } | { mode: 'countdown', seconds: number } | { mode: 'metronome', bpm: number }
+  source         String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
+  createdAt      DateTime @default(now())
 }
 
 model TriadDrill {
@@ -513,10 +514,12 @@ model TriadDrill {
   scale           Scale    @relation(fields: [scaleId], references: [id], onDelete: Cascade)
   selectedDegrees Int[] // 0-based indices into Scale.scaleType.intervals — at least 1
   stringSets      Json     @db.JsonB // string[] — subset of the 4 adjacent string-set groups, at least 1
-  inversionMode   String   @default("fixed") // 'fixed' | 'all_three' ('closest' added in a follow-up issue)
+  inversionMode   String   @default("fixed") // 'fixed' | 'all_three' | 'closest'
   inversion       String? // 'root' | 'first' | 'second' — required when inversionMode is 'fixed', null otherwise
   fretFrom        Int      @default(0) // 0–22
   fretTo          Int      @default(12) // 0–22, must be > fretFrom
+  sequenceLength  Int      @default(8) // chords played per generated sequence (ADR-0071) — with inversionMode
+  // 'all_three' this counts final chords, not degrees drawn (see randomUnit expansion)
   advanceMode     String   @default("bpm") // 'bpm' | 'manual'
   beatsPerChord   Int      @default(4)
   source          String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)

@@ -12,6 +12,7 @@ const DRILL: TriadShapeDrill = {
   inversions: ['root', 'first'],
   fretFrom: 0,
   fretTo: 12,
+  sequenceLength: 8,
   timer: { mode: 'countdown', seconds: 20 },
   source: 'user',
   createdAt: '2026-01-01T00:00:00Z',

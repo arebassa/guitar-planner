@@ -52,7 +52,6 @@ interface DrawnTriad {
   inversion: TriadInversion
 }
 
-const BATCH_SIZE = 30
 const MAX_DRAW_ATTEMPTS = 50
 // Ascending order (low e to low E), same convention as
 // scale-fingering-diagram.component.ts / triad-shape-diagram.component.ts's
@@ -203,7 +202,9 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
         <div class="exec-screen">
           <div class="exec-header">
             <span class="draw-counter">
-              {{ 'triad_shapes.execution.draw_counter' | translate: { current: queueIndex() + 1 } }}
+              {{
+                'triad_shapes.execution.draw_counter' | translate: { current: cursorIndex() + 1 }
+              }}
             </span>
           </div>
 
@@ -277,9 +278,9 @@ export class TriadShapesExecutionComponent
   readonly shapes = signal<TriadShape[]>([])
   readonly drillError = signal(false)
 
-  readonly queue = signal<DrawnTriad[]>([])
-  readonly queueIndex = signal(0)
-  readonly current = computed<DrawnTriad | null>(() => this.queue()[this.queueIndex()] ?? null)
+  readonly sequence = signal<DrawnTriad[]>([])
+  readonly cursorIndex = signal(0)
+  readonly current = computed<DrawnTriad | null>(() => this.sequence()[this.cursorIndex()] ?? null)
 
   readonly countdownRemaining = signal(0)
   readonly countdownPct = computed(() => {
@@ -358,7 +359,7 @@ export class TriadShapesExecutionComponent
       this.shapes.set(shapes)
       if (this.startRequested) {
         this.startRequested = false
-        this.beginQueue()
+        this.generateSequence()
       }
     } catch {
       this.drillError.set(true)
@@ -375,22 +376,28 @@ export class TriadShapesExecutionComponent
       this.startRequested = true
       return
     }
-    this.beginQueue()
+    this.generateSequence()
   }
 
-  private beginQueue(): void {
-    this.queue.set(this.randomDraws(BATCH_SIZE))
-    this.queueIndex.set(0)
+  /** Draws a fresh sequenceLength-long sequence and resets the cursor to its
+   *  start — called once on start() and again every time the cursor runs off
+   *  the end of the current sequence (issue #518: replaces the old
+   *  open-ended BATCH_SIZE pool with DegreesDrill's fixed-sequence-with-loop
+   *  model), so a new lap begins with no gap. */
+  private generateSequence(): void {
+    this.sequence.set(Array.from({ length: this.drill()!.sequenceLength }, () => this.randomDraw()))
+    this.cursorIndex.set(0)
     if (this.drill()!.timer.mode === 'countdown') this.startCountdown()
   }
 
   advance(): void {
     this.countdownTimerService.stop()
-    this.queueIndex.update((n) => n + 1)
-    if (this.queueIndex() >= this.queue().length - 3) {
-      this.queue.update((q) => [...q, ...this.randomDraws(BATCH_SIZE)])
+    if (this.cursorIndex() >= this.sequence().length - 1) {
+      this.generateSequence()
+    } else {
+      this.cursorIndex.update((n) => n + 1)
+      if (this.drill()!.timer.mode === 'countdown') this.startCountdown()
     }
-    if (this.drill()!.timer.mode === 'countdown') this.startCountdown()
   }
 
   finish(): void {
@@ -432,10 +439,6 @@ export class TriadShapesExecutionComponent
     )
   }
 
-  private randomDraws(n: number): DrawnTriad[] {
-    return Array.from({ length: n }, () => this.randomDraw())
-  }
-
   private randomDraw(): DrawnTriad {
     const drill = this.drill()!
     let candidate: DrawnTriad | null = null
@@ -465,7 +468,7 @@ export class TriadShapesExecutionComponent
   private readonly onKeydown = (e: KeyboardEvent): void => {
     const target = e.target as HTMLElement | null
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
-    if (this.queue().length === 0) return
+    if (this.sequence().length === 0) return
     const key = this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote
     if (matchesKey(e, key)) {
       e.preventDefault()

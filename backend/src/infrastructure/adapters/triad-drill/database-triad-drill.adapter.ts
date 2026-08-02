@@ -25,6 +25,7 @@ export class DatabaseTriadDrillAdapter implements TriadDrillRepository {
         inversion: data.inversion,
         fretFrom: data.fretFrom,
         fretTo: data.fretTo,
+        sequenceLength: data.sequenceLength,
         advanceMode: data.advanceMode,
         beatsPerChord: data.beatsPerChord,
       },
@@ -59,6 +60,7 @@ export class DatabaseTriadDrillAdapter implements TriadDrillRepository {
         ...(data.inversion !== undefined && { inversion: data.inversion }),
         ...(data.fretFrom !== undefined && { fretFrom: data.fretFrom }),
         ...(data.fretTo !== undefined && { fretTo: data.fretTo }),
+        ...(data.sequenceLength !== undefined && { sequenceLength: data.sequenceLength }),
         ...(data.advanceMode !== undefined && { advanceMode: data.advanceMode }),
         ...(data.beatsPerChord !== undefined && { beatsPerChord: data.beatsPerChord }),
       },
@@ -89,6 +91,7 @@ export class DatabaseTriadDrillAdapter implements TriadDrillRepository {
     inversion: string | null
     fretFrom: number
     fretTo: number
+    sequenceLength: number
     advanceMode: string
     beatsPerChord: number
     source: string
@@ -104,6 +107,7 @@ export class DatabaseTriadDrillAdapter implements TriadDrillRepository {
       inversion: row.inversion as TriadInversion | null,
       fretFrom: row.fretFrom,
       fretTo: row.fretTo,
+      sequenceLength: row.sequenceLength,
       advanceMode: row.advanceMode as TriadDrillAdvanceMode,
       beatsPerChord: row.beatsPerChord,
       source: row.source as 'seed' | 'user',

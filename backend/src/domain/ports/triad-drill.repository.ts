@@ -14,6 +14,7 @@ export interface CreateTriadDrillData {
   inversion: TriadInversion | null
   fretFrom: number
   fretTo: number
+  sequenceLength: number
   advanceMode: TriadDrillAdvanceMode
   beatsPerChord: number
 }

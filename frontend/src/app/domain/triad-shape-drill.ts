@@ -15,6 +15,7 @@ export interface TriadShapeDrill {
   inversions: TriadInversion[]
   fretFrom: number
   fretTo: number
+  sequenceLength: number
   timer: TriadShapeDrillTimer
   source: 'seed' | 'user'
   createdAt: string

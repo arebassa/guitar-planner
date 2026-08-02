@@ -47,6 +47,7 @@ export interface TriadDrillFormValue {
   inversion: TriadInversion | null
   fretFrom: number
   fretTo: number
+  sequenceLength: number
   advanceMode: TriadDrillAdvanceMode
   beatsPerChord: number
 }
@@ -327,6 +328,23 @@ export interface TriadDrillFormValue {
         <span class="error-text">{{ 'validation.triad_drill.fret_range' | translate }}</span>
       }
 
+      <!-- Longitud de secuencia -->
+      <div class="form-field">
+        <label class="form-label" for="drill-sequence-length">{{
+          'library.triad_drill.field.sequence_length' | translate
+        }}</label>
+        <p-inputnumber
+          inputId="drill-sequence-length"
+          formControlName="sequenceLength"
+          [min]="2"
+          [max]="32"
+          [showButtons]="true"
+          buttonLayout="horizontal"
+          incrementButtonIcon="pi pi-plus"
+          decrementButtonIcon="pi pi-minus"
+        />
+      </div>
+
       <!-- Estrategia de inversión -->
       <div class="form-field">
         <label class="form-label">{{
@@ -439,6 +457,10 @@ export class TriadDrillFormComponent implements OnInit {
     }),
     fretFrom: new FormControl(0, { nonNullable: true }),
     fretTo: new FormControl(12, { nonNullable: true }),
+    sequenceLength: new FormControl(8, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(2)],
+    }),
     beatsPerChord: new FormControl(4, {
       nonNullable: true,
       validators: [Validators.required, Validators.min(1)],
@@ -509,6 +531,11 @@ export class TriadDrillFormComponent implements OnInit {
       items.push({ key: 'validation.triad_drill.string_sets_required', fieldId: '' })
     if ((v.fretTo ?? 0) <= (v.fretFrom ?? 0))
       items.push({ key: 'validation.triad_drill.fret_range', fieldId: 'drill-fret-from' })
+    if ((v.sequenceLength ?? 0) < 2)
+      items.push({
+        key: 'validation.triad_drill.sequence_length',
+        fieldId: 'drill-sequence-length',
+      })
     if (this.advanceMode() === 'bpm' && (v.beatsPerChord ?? 0) < 1)
       items.push({
         key: 'validation.triad_drill.beats_per_chord',
@@ -553,6 +580,7 @@ export class TriadDrillFormComponent implements OnInit {
       name: drill.name,
       fretFrom: drill.fretFrom,
       fretTo: drill.fretTo,
+      sequenceLength: drill.sequenceLength,
       beatsPerChord: drill.beatsPerChord,
     })
     this.selectedScaleId.set(drill.scaleId)
@@ -641,6 +669,7 @@ export class TriadDrillFormComponent implements OnInit {
       inversion: this.inversionMode() === 'fixed' ? this.inversion() : null,
       fretFrom: raw.fretFrom,
       fretTo: raw.fretTo,
+      sequenceLength: raw.sequenceLength,
       advanceMode: this.advanceMode(),
       beatsPerChord: raw.beatsPerChord,
     })

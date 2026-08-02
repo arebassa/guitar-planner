@@ -10,6 +10,7 @@ export interface CreateTriadShapeDrillData {
   inversions: TriadInversion[]
   fretFrom: number
   fretTo: number
+  sequenceLength: number
   timer: TriadShapeDrillTimer
 }
 

@@ -36,6 +36,7 @@ const mkDrill = (
   inversion: 'root',
   fretFrom: 0,
   fretTo: 12,
+  sequenceLength: 8,
   advanceMode: 'bpm',
   beatsPerChord: 4,
   source: 'user',

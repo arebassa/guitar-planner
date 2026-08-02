@@ -7,6 +7,7 @@ import { TriadDrillService } from '../../application/triad-drill.service'
 import { TriadShapeService } from '../../application/triad-shape.service'
 import { ScaleService } from '../../application/scale.service'
 import { FretboardSvgComponent } from '../shared/fretboard-svg.component'
+import { resolveAbsolutePositions, averageFret } from '../../domain/triad-shape-resolution'
 import type { TriadDrill } from '../../domain/triad-drill'
 import type { TriadShape } from '../../domain/triad-shape'
 import type { Scale } from '../../domain/scale'
@@ -65,6 +66,14 @@ const SHAPE_SECOND_OUT_OF_RANGE = mkShape('second', [
   { string: 3, fretOffset: 0 },
   { string: 2, fretOffset: 20 },
 ])
+// Small, plausible offsets, same shape as SHAPE_FIRST — resolves within a
+// wide fret window (root='C' -> frets [5,7,8]), unlike
+// SHAPE_SECOND_OUT_OF_RANGE which is deliberately never in range.
+const SHAPE_SECOND_IN_RANGE = mkShape('second', [
+  { string: 4, fretOffset: 0 },
+  { string: 3, fretOffset: 2 },
+  { string: 2, fretOffset: 3 },
+])
 
 const DRILL_FIXED: TriadDrill = {
   id: 'drill-1',
@@ -76,6 +85,7 @@ const DRILL_FIXED: TriadDrill = {
   inversion: 'root',
   fretFrom: 0,
   fretTo: 22,
+  sequenceLength: 8,
   advanceMode: 'manual',
   beatsPerChord: 4,
   source: 'user',
@@ -172,8 +182,8 @@ describe('TriadChangesExecutionComponent', () => {
     expect(fixture.componentInstance.drillError()).toBe(true)
   })
 
-  describe('queue generation — fixed mode', () => {
-    it('start() called before the drill/scale/shapes fetch resolves still populates the queue once data arrives (Quick Practice auto-start race, issue: blank execution screen)', async () => {
+  describe('sequence generation — fixed mode (issue #519)', () => {
+    it('start() called before the drill/scale/shapes fetch resolves still populates the sequence once data arrives (Quick Practice auto-start race, issue: blank execution screen)', async () => {
       create(DRILL_FIXED, [SHAPE_ROOT])
       // No `await settle()` here — Quick Practice's auto-start
       // (practice-execution-page.component.ts) calls start() synchronously
@@ -186,20 +196,20 @@ describe('TriadChangesExecutionComponent', () => {
       fixture.detectChanges()
 
       expect(fixture.componentInstance.drill()).not.toBeNull()
-      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+      expect(fixture.componentInstance.sequence()).toHaveLength(DRILL_FIXED.sequenceLength)
       expect(fixture.componentInstance.current()).not.toBeNull()
     })
 
-    it('produces exactly one entry per unit, using the drill’s own fixed inversion', async () => {
+    it('produces exactly drill.sequenceLength entries, one per unit, using the drill’s own fixed inversion', async () => {
       create(DRILL_FIXED, [SHAPE_ROOT])
       await settle()
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      const queue = fixture.componentInstance.queue()
+      const sequence = fixture.componentInstance.sequence()
 
-      expect(queue.length).toBeGreaterThan(0)
-      for (const entry of queue) {
+      expect(sequence).toHaveLength(DRILL_FIXED.sequenceLength)
+      for (const entry of sequence) {
         expect(entry).toMatchObject({
           degreeIndex: 0,
           root: 'C',
@@ -211,7 +221,7 @@ describe('TriadChangesExecutionComponent', () => {
     })
   })
 
-  describe('queue generation — all_three mode', () => {
+  describe('sequence generation — all_three mode (issue #519)', () => {
     it('expands each unit into 3 entries, in root → first → second order, when all are in range', async () => {
       const drill: TriadDrill = {
         ...DRILL_FIXED,
@@ -224,13 +234,13 @@ describe('TriadChangesExecutionComponent', () => {
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      const queue = fixture.componentInstance.queue()
+      const sequence = fixture.componentInstance.sequence()
 
-      // Grouped in consecutive triples per unit (batch size is a multiple of
-      // group size only incidentally — check the invariant on the first group).
-      expect(queue[0]).toMatchObject({ inversion: 'root' })
-      expect(queue[1]).toMatchObject({ inversion: 'first' })
-      expect(queue.every((e) => e.degreeIndex === 0 && e.stringSet === '4-3-2')).toBe(true)
+      // Grouped in consecutive triples per unit — check the invariant on the
+      // first group.
+      expect(sequence[0]).toMatchObject({ inversion: 'root' })
+      expect(sequence[1]).toMatchObject({ inversion: 'first' })
+      expect(sequence.every((e) => e.degreeIndex === 0 && e.stringSet === '4-3-2')).toBe(true)
     })
 
     it('drops an individual inversion whose resolved position falls outside fretFrom–fretTo, keeping the others in order', async () => {
@@ -249,12 +259,12 @@ describe('TriadChangesExecutionComponent', () => {
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      const queue = fixture.componentInstance.queue()
+      const sequence = fixture.componentInstance.sequence()
 
-      expect(queue.length).toBeGreaterThan(0)
-      expect(queue.every((e) => e.inversion !== 'second')).toBe(true)
-      expect(queue.some((e) => e.inversion === 'root')).toBe(true)
-      expect(queue.some((e) => e.inversion === 'first')).toBe(true)
+      expect(sequence.length).toBeGreaterThan(0)
+      expect(sequence.every((e) => e.inversion !== 'second')).toBe(true)
+      expect(sequence.some((e) => e.inversion === 'root')).toBe(true)
+      expect(sequence.some((e) => e.inversion === 'first')).toBe(true)
     })
 
     it('never hangs and always returns at least one entry, even when nothing satisfies the fret window', async () => {
@@ -270,11 +280,45 @@ describe('TriadChangesExecutionComponent', () => {
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+      expect(fixture.componentInstance.sequence().length).toBeGreaterThan(0)
+    })
+
+    it('sequenceLength counts final chords, not degrees drawn — overshoots to the next multiple of 3 rather than truncating a unit', async () => {
+      // Single degree/stringSet always drawn, so each unit deterministically
+      // contributes exactly 3 in-range chords (root/first/second). With
+      // sequenceLength: 8, the loop must keep expanding past 8 up to the
+      // next full unit boundary (9 = 3×3) rather than cutting the 3rd
+      // unit's expansion short at 8.
+      const drill: TriadDrill = {
+        ...DRILL_FIXED,
+        inversionMode: 'all_three',
+        inversion: null,
+        fretTo: 22,
+        sequenceLength: 8,
+      }
+      create(drill, [SHAPE_ROOT, SHAPE_FIRST, SHAPE_SECOND_IN_RANGE])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const sequence = fixture.componentInstance.sequence()
+
+      expect(sequence).toHaveLength(9)
+      expect(sequence.map((e) => e.inversion)).toEqual([
+        'root',
+        'first',
+        'second',
+        'root',
+        'first',
+        'second',
+        'root',
+        'first',
+        'second',
+      ])
     })
   })
 
-  describe('queue generation — closest mode', () => {
+  describe('sequence generation — closest mode (issue #519)', () => {
     it('falls back to the root inversion on the very first unit of the session', async () => {
       const drill: TriadDrill = {
         ...DRILL_FIXED,
@@ -287,13 +331,13 @@ describe('TriadChangesExecutionComponent', () => {
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      const queue = fixture.componentInstance.queue()
+      const sequence = fixture.componentInstance.sequence()
 
-      expect(queue.length).toBeGreaterThan(0)
-      expect(queue[0]).toMatchObject({ inversion: 'root' })
+      expect(sequence.length).toBeGreaterThan(0)
+      expect(sequence[0]).toMatchObject({ inversion: 'root' })
     })
 
-    it('produces exactly one entry per unit (never expands like all_three)', async () => {
+    it('produces exactly drill.sequenceLength entries, one per unit (never expands like all_three)', async () => {
       const drill: TriadDrill = {
         ...DRILL_FIXED,
         inversionMode: 'closest',
@@ -305,13 +349,14 @@ describe('TriadChangesExecutionComponent', () => {
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      const queue = fixture.componentInstance.queue()
+      const sequence = fixture.componentInstance.sequence()
 
       // Only one degree/stringSet is ever drawn (drill has just one of each),
       // so every unit's positions are identical to the previous unit's — the
       // closest inversion to "itself" is always the same one it just played,
       // which stays pinned at 'root' round after round (distance 0 always wins).
-      expect(queue.every((e) => e.inversion === 'root')).toBe(true)
+      expect(sequence).toHaveLength(drill.sequenceLength)
+      expect(sequence.every((e) => e.inversion === 'root')).toBe(true)
     })
 
     it('drops an individual inversion whose resolved position falls outside fretFrom–fretTo, same as all_three', async () => {
@@ -330,7 +375,7 @@ describe('TriadChangesExecutionComponent', () => {
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+      expect(fixture.componentInstance.sequence().length).toBeGreaterThan(0)
     })
 
     it('never hangs and always returns at least one entry, even when nothing satisfies the fret window', async () => {
@@ -346,7 +391,60 @@ describe('TriadChangesExecutionComponent', () => {
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+      expect(fixture.componentInstance.sequence().length).toBeGreaterThan(0)
+    })
+
+    it('carries the voice-leading reference across a sequence reloop instead of resetting it (issue #519, #510 continuity)', async () => {
+      // Two degrees (C major scale: I=root C, IV=root F, both major quality)
+      // so the candidate set genuinely differs round to round — with a
+      // single degree the closest choice trivially stays pinned to whatever
+      // was picked before (self-distance 0 always wins), which wouldn't
+      // distinguish "reference preserved" from "reference wrongly reset".
+      const drill: TriadDrill = {
+        ...DRILL_FIXED,
+        selectedDegrees: [0, 3],
+        inversionMode: 'closest',
+        inversion: null,
+        fretTo: 22,
+        sequenceLength: 1, // forces every advance() to reload a fresh 1-chord sequence
+      }
+      const randomSpy = vi.spyOn(Math, 'random')
+      try {
+        // Round 1 (start()): force degreeIndex 0 (root C); no previous
+        // position exists yet, so this falls back to 'root' regardless.
+        randomSpy.mockReturnValueOnce(0.1).mockReturnValueOnce(0.1)
+        create(drill, [SHAPE_ROOT, SHAPE_FIRST])
+        await settle()
+        fixture.detectChanges()
+
+        fixture.componentInstance.start()
+        const round1 = fixture.componentInstance.current()!
+        expect(round1).toMatchObject({ degreeIndex: 0, root: 'C', inversion: 'root' })
+
+        // Round 2 (reloop via advance()): force degreeIndex 3 (root F).
+        randomSpy.mockReturnValueOnce(0.9).mockReturnValueOnce(0.1)
+        fixture.componentInstance.cursorIndex.set(fixture.componentInstance.sequence().length - 1)
+        fixture.componentInstance.advance()
+        const round2 = fixture.componentInstance.current()!
+        expect(round2.degreeIndex).toBe(3)
+
+        // Root='C' avg fret 9 (round1's actual position) is the correct
+        // voice-leading reference for round2. Root='F': the 'root' shape
+        // resolves much lower (avg 2, distance 7) while 'first' resolves
+        // much closer to 9 (avg 8.67, distance 0.33) — so the only way
+        // round2 picks 'first' is if lastGeneratedEntry genuinely carried
+        // round1's real position across the reloop; a wrongly-reset
+        // reference would fall back to 'root' instead.
+        const prevAvg = averageFret(resolveAbsolutePositions(SHAPE_ROOT, 'C'))
+        const rootAvgF = averageFret(resolveAbsolutePositions(SHAPE_ROOT, 'F'))
+        const firstAvgF = averageFret(resolveAbsolutePositions(SHAPE_FIRST, 'F'))
+        const expectedInversion =
+          Math.abs(rootAvgF - prevAvg) <= Math.abs(firstAvgF - prevAvg) ? 'root' : 'first'
+        expect(expectedInversion).toBe('first') // sanity-check the fixture is actually discriminating
+        expect(round2.inversion).toBe(expectedInversion)
+      } finally {
+        randomSpy.mockRestore()
+      }
     })
   })
 
@@ -365,19 +463,38 @@ describe('TriadChangesExecutionComponent', () => {
   })
 
   describe('advance / finish', () => {
-    it('advance() moves to the next draw and extends the queue near the end', async () => {
+    it('advance() moves the cursor to the next entry without regenerating the sequence', async () => {
       create()
       await settle()
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      const initialLength = fixture.componentInstance.queue().length
-      fixture.componentInstance.queueIndex.set(initialLength - 2)
+      const originalSequence = fixture.componentInstance.sequence()
+      fixture.componentInstance.cursorIndex.set(originalSequence.length - 2)
 
       fixture.componentInstance.advance()
 
-      expect(fixture.componentInstance.queueIndex()).toBe(initialLength - 1)
-      expect(fixture.componentInstance.queue().length).toBeGreaterThan(initialLength)
+      expect(fixture.componentInstance.cursorIndex()).toBe(originalSequence.length - 1)
+      expect(fixture.componentInstance.sequence()).toBe(originalSequence)
+    })
+
+    it('advance() past the last entry draws a fresh sequence and resets the cursor (loop, issue #519)', async () => {
+      const shortDrill: TriadDrill = { ...DRILL_FIXED, sequenceLength: 3 }
+      create(shortDrill, [SHAPE_ROOT])
+      await settle()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const firstLap = fixture.componentInstance.sequence()
+      fixture.componentInstance.cursorIndex.set(firstLap.length - 1)
+
+      fixture.componentInstance.advance()
+
+      expect(fixture.componentInstance.cursorIndex()).toBe(0)
+      const secondLap = fixture.componentInstance.sequence()
+      expect(secondLap).toHaveLength(shortDrill.sequenceLength)
+      expect(secondLap).not.toBe(firstLap)
+      expect(fixture.componentInstance.current()).not.toBeNull()
     })
 
     it('emits completed(null) when finishing', async () => {

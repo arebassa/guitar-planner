@@ -28,6 +28,7 @@ export class DatabaseTriadShapeDrillAdapter implements TriadShapeDrillRepository
         inversions: data.inversions as unknown as Prisma.InputJsonValue,
         fretFrom: data.fretFrom,
         fretTo: data.fretTo,
+        sequenceLength: data.sequenceLength,
         timer: data.timer as unknown as Prisma.InputJsonValue,
       },
     })
@@ -64,6 +65,7 @@ export class DatabaseTriadShapeDrillAdapter implements TriadShapeDrillRepository
         }),
         ...(data.fretFrom !== undefined && { fretFrom: data.fretFrom }),
         ...(data.fretTo !== undefined && { fretTo: data.fretTo }),
+        ...(data.sequenceLength !== undefined && { sequenceLength: data.sequenceLength }),
         ...(data.timer !== undefined && { timer: data.timer as unknown as Prisma.InputJsonValue }),
       },
     })
@@ -92,6 +94,7 @@ export class DatabaseTriadShapeDrillAdapter implements TriadShapeDrillRepository
     inversions: unknown
     fretFrom: number
     fretTo: number
+    sequenceLength: number
     timer: unknown
     source: string
     createdAt: Date
@@ -105,6 +108,7 @@ export class DatabaseTriadShapeDrillAdapter implements TriadShapeDrillRepository
       inversions: row.inversions as TriadInversion[],
       fretFrom: row.fretFrom,
       fretTo: row.fretTo,
+      sequenceLength: row.sequenceLength,
       timer: row.timer as TriadShapeDrillTimer,
       source: row.source as 'seed' | 'user',
       createdAt: row.createdAt,

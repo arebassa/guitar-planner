@@ -59,6 +59,11 @@ export class CreateTriadDrill {
     if (data.fretTo <= data.fretFrom) {
       throw Object.assign(new Error('fretTo must be greater than fretFrom'), { status: 422 })
     }
+    if (!Number.isInteger(data.sequenceLength) || data.sequenceLength < 2) {
+      throw Object.assign(new Error('sequenceLength must be an integer of at least 2'), {
+        status: 422,
+      })
+    }
     if (!['bpm', 'manual'].includes(data.advanceMode)) {
       throw Object.assign(new Error('advanceMode must be "bpm" or "manual"'), { status: 422 })
     }

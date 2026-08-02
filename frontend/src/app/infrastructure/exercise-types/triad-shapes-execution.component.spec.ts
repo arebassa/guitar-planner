@@ -40,6 +40,7 @@ const DRILL: TriadShapeDrill = {
   inversions: ['root'],
   fretFrom: 0,
   fretTo: 22,
+  sequenceLength: 8,
   timer: { mode: 'free' },
   source: 'user',
   createdAt: '2026-01-01T00:00:00Z',
@@ -143,17 +144,17 @@ describe('TriadShapesExecutionComponent', () => {
     expect(fixture.componentInstance.isPaused()).toBe(false)
   })
 
-  describe('pool draw', () => {
-    it('start() populates a queue drawing only from the drill’s own roots/qualities/stringSets/inversions', async () => {
+  describe('sequence generation (issue #518)', () => {
+    it('start() draws a sequence of exactly drill.sequenceLength items from the drill’s own roots/qualities/stringSets/inversions', async () => {
       create({ version: 1, triadShapeDrillId: 'drill-1' })
       await fixture.whenStable()
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      const queue = fixture.componentInstance.queue()
+      const sequence = fixture.componentInstance.sequence()
 
-      expect(queue.length).toBeGreaterThan(0)
-      for (const draw of queue) {
+      expect(sequence).toHaveLength(DRILL.sequenceLength)
+      for (const draw of sequence) {
         expect(DRILL.roots).toContain(draw.root)
         expect(DRILL.qualities).toContain(draw.quality)
         expect(DRILL.stringSets).toContain(draw.stringSet)
@@ -167,13 +168,13 @@ describe('TriadShapesExecutionComponent', () => {
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      const queue = fixture.componentInstance.queue()
+      const sequence = fixture.componentInstance.sequence()
 
-      expect(queue.length).toBeGreaterThan(0)
-      expect(queue.every((d) => d.root === 'G')).toBe(true)
+      expect(sequence.length).toBeGreaterThan(0)
+      expect(sequence.every((d) => d.root === 'G')).toBe(true)
     })
 
-    it('start() called before the drill/shapes fetch resolves still populates the queue once data arrives (Quick Practice auto-start race, issue: blank execution screen)', async () => {
+    it('start() called before the drill/shapes fetch resolves still populates the sequence once data arrives (Quick Practice auto-start race, issue: blank execution screen)', async () => {
       create({ version: 1, triadShapeDrillId: 'drill-1' })
       // No `await fixture.whenStable()` here — Quick Practice's auto-start
       // (practice-execution-page.component.ts) calls start() synchronously
@@ -185,23 +186,42 @@ describe('TriadShapesExecutionComponent', () => {
       fixture.detectChanges()
 
       expect(fixture.componentInstance.drill()).toEqual(DRILL)
-      expect(fixture.componentInstance.queue().length).toBeGreaterThan(0)
+      expect(fixture.componentInstance.sequence()).toHaveLength(DRILL.sequenceLength)
       expect(fixture.componentInstance.current()).not.toBeNull()
     })
 
-    it('advance() moves to the next draw and extends the queue near the end', async () => {
+    it('advance() moves the cursor to the next item without regenerating the sequence', async () => {
       create({ version: 1, triadShapeDrillId: 'drill-1' })
       await fixture.whenStable()
       fixture.detectChanges()
 
       fixture.componentInstance.start()
-      const initialLength = fixture.componentInstance.queue().length
-      fixture.componentInstance.queueIndex.set(initialLength - 2)
+      const originalSequence = fixture.componentInstance.sequence()
+      fixture.componentInstance.cursorIndex.set(originalSequence.length - 2)
 
       fixture.componentInstance.advance()
 
-      expect(fixture.componentInstance.queueIndex()).toBe(initialLength - 1)
-      expect(fixture.componentInstance.queue().length).toBeGreaterThan(initialLength)
+      expect(fixture.componentInstance.cursorIndex()).toBe(originalSequence.length - 1)
+      expect(fixture.componentInstance.sequence()).toBe(originalSequence)
+    })
+
+    it('advance() past the last item draws a fresh sequence and resets the cursor (loop, issue #518)', async () => {
+      const shortDrill: TriadShapeDrill = { ...DRILL, sequenceLength: 3 }
+      create({ version: 1, triadShapeDrillId: 'drill-1' }, shortDrill)
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      fixture.componentInstance.start()
+      const firstLap = fixture.componentInstance.sequence()
+      fixture.componentInstance.cursorIndex.set(firstLap.length - 1)
+
+      fixture.componentInstance.advance()
+
+      expect(fixture.componentInstance.cursorIndex()).toBe(0)
+      const secondLap = fixture.componentInstance.sequence()
+      expect(secondLap).toHaveLength(shortDrill.sequenceLength)
+      expect(secondLap).not.toBe(firstLap)
+      expect(fixture.componentInstance.current()).not.toBeNull()
     })
   })
 

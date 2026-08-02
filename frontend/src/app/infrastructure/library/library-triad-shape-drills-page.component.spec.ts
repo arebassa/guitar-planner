@@ -17,6 +17,7 @@ const mkDrill = (
   inversions: ['root'],
   fretFrom: 0,
   fretTo: 12,
+  sequenceLength: 8,
   timer: { mode: 'free' },
   source: 'user',
   createdAt: '2026-01-01T00:00:00Z',
