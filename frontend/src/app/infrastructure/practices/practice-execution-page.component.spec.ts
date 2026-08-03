@@ -271,6 +271,20 @@ describe('PracticeExecutionPageComponent', () => {
     expect(comp.practice()?.state).toBe('in_progress')
   })
 
+  it('also mutes the metronome while paused via the header Pausar/Reanudar, not just the practice state (issue #542)', async () => {
+    comp.practice.set(practice())
+    comp.exerciseStarted.set(true)
+    expect(comp.metronomeRunning()).toBe(true)
+
+    await comp.pause()
+    expect(comp.executionPaused()).toBe(true)
+    expect(comp.metronomeRunning()).toBe(false)
+
+    await comp.resume()
+    expect(comp.executionPaused()).toBe(false)
+    expect(comp.metronomeRunning()).toBe(true)
+  })
+
   it('requires a rating before registering an execution', async () => {
     comp.practice.set(practice())
 
@@ -818,6 +832,18 @@ describe('PracticeExecutionPageComponent', () => {
         // and exerciseStarted are untouched, the exercise keeps running.
         expect(comp.dynamicExecutionCompleted()).toBe(false)
         expect(comp.exerciseStarted()).toBe(true)
+      })
+
+      it('goes false while the exercise is paused (issue #542), and true again on resume', () => {
+        comp.practice.set(practice())
+        comp.exerciseStarted.set(true)
+        expect(comp.metronomeRunning()).toBe(true)
+
+        comp.executionPaused.set(true)
+        expect(comp.metronomeRunning()).toBe(false)
+
+        comp.executionPaused.set(false)
+        expect(comp.metronomeRunning()).toBe(true)
       })
     })
   })
