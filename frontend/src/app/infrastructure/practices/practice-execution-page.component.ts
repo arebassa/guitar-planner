@@ -1332,10 +1332,17 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
    *  a click that keeps playing past the allotted time with no way to know
    *  it's overrunning is confusing, especially in Maximized Mode where the
    *  countdown shrinks to a small corner widget. The exercise itself keeps
-   *  running — this only silences the metronome, it doesn't auto-finish. */
+   *  running — this only silences the metronome, it doesn't auto-finish.
+   *  Also mutes while `executionPaused` — the shared "Pausar" button pauses
+   *  the child execution component's own timer/cursor, but nothing about
+   *  that touched the metronome widget's `started` input independently
+   *  (issue #542). */
   readonly metronomeRunning = computed(
     () =>
-      this.exerciseStarted() && !this.dynamicExecutionCompleted() && !this.exerciseTimerExpired(),
+      this.exerciseStarted() &&
+      !this.dynamicExecutionCompleted() &&
+      !this.exerciseTimerExpired() &&
+      !this.executionPaused(),
   )
 
   // Registry-driven execution component (ADR-0042). A type opts into this path
@@ -1503,14 +1510,36 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Header's own Pausar/Reanudar — persists Practice.state to the backend
+   *  (resumable across reloads), unlike the shell's own pause button
+   *  (`onPauseToggleExecution`, only shown for types with pause()/resume()
+   *  of their own). Also drives `executionPaused` and the current exercise
+   *  component's pause() — previously only the elapsed-time timer stopped,
+   *  the metronome kept clicking (issue #542): CONTEXT.md's Metrónomo entry
+   *  documents it as pausing/resuming "exactly in sync with
+   *  Pausar/Reanudar", which this button — not the shell's — is the one
+   *  always visible to reach that state via, regardless of exercise type. */
+  /** Header's own Pausar/Reanudar — persists Practice.state to the backend
+   *  (resumable across reloads), unlike the shell's own pause button
+   *  (`onPauseToggleExecution`, only shown for types with pause()/resume()
+   *  of their own). Also drives `executionPaused` and the current exercise
+   *  component's pause() — previously only the elapsed-time timer stopped,
+   *  the metronome kept clicking (issue #542): CONTEXT.md's Metrónomo entry
+   *  documents it as pausing/resuming "exactly in sync with
+   *  Pausar/Reanudar", which this button — not the shell's — is the one
+   *  always visible to reach that state via, regardless of exercise type. */
   async pause(): Promise<void> {
     await this.practiceSvc.pause(this.practice()!.id)
     this.practice.update((p) => (p ? { ...p, state: 'paused' } : p))
+    this.dynamicComponentRef()?.instance.pause?.()
+    this.executionPaused.set(true)
   }
 
   async resume(): Promise<void> {
     await this.practiceSvc.resume(this.practice()!.id)
     this.practice.update((p) => (p ? { ...p, state: 'in_progress' } : p))
+    this.dynamicComponentRef()?.instance.resume?.()
+    this.executionPaused.set(false)
   }
 
   async registerExecution(): Promise<void> {
