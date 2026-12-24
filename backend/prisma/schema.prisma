@@ -126,6 +126,7 @@ model Variation {
 
   plannedExercises      PlannedExercise[]
   suggestedProgressions SuggestedProgression[]
+  pinnedInBlocks        Block[]
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
 }
@@ -168,6 +169,8 @@ model Block {
   category             Category?        @relation(fields: [categoryId], references: [id])
   exerciseId           String?
   exercise             Exercise?        @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+  variationId          String? // pinned blocks only; null = the base Exercise (ADR-0075)
+  variation            Variation?       @relation(fields: [variationId], references: [id], onDelete: SetNull)
   durationMode         String           @default("percent") // 'percent' | 'fixed'
   durationPercent      Float?
   durationSeconds      Int?

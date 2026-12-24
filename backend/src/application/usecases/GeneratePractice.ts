@@ -53,6 +53,13 @@ export class GeneratePractice {
           if (!pinned || pinned.archived) continue
           if (pinned.temporaryBlockUntil && pinned.temporaryBlockUntil >= now) continue
 
+          // ADR-0075: exactly the prescribed Variation, or the base Exercise.
+          // An unusable one skips the block rather than silently substituting.
+          const variation = block.variationId
+            ? await this.practiceRepo.findPinnedVariation(pinned.id, block.variationId)
+            : null
+          if (block.variationId && !variation) continue
+
           if (pinned.physicalIntensity > 0) accumulatedLoad += pinned.physicalIntensity
           const blockDurationSeconds = this.blockDurationSeconds(
             template.totalDurationMinutes,
@@ -60,22 +67,21 @@ export class GeneratePractice {
           )
           plannedExercises.push({
             exerciseId: pinned.id,
-            variationId: pinned.acceptedVariation?.id ?? null,
+            variationId: variation?.id ?? null,
             inclusionReasonKey: 'pinned',
             order: 0,
             plannedDurationSeconds: Math.max(1, blockDurationSeconds),
             plannedDurationMode: PLANNED_EXERCISE_DURATION_MODE.TIMED,
             snapshotExerciseName: pinned.name,
-            snapshotDifficulty: pinned.acceptedVariation?.difficulty ?? pinned.difficulty,
-            snapshotBpm: pinned.acceptedVariation?.bpm ?? pinned.bpm,
+            snapshotDifficulty: variation?.difficulty ?? pinned.difficulty,
+            snapshotBpm: variation?.bpm ?? pinned.bpm,
             snapshotCategoryName: pinned.categoryName ?? '',
             snapshotSuccessCriteria: pinned.successCriteria,
-            snapshotVariationName: pinned.acceptedVariation?.name ?? null,
-            snapshotVariationBpm: pinned.acceptedVariation?.bpm ?? null,
-            snapshotVariationDifficulty: pinned.acceptedVariation?.difficulty ?? null,
-            snapshotMetronomePresetId:
-              pinned.acceptedVariation?.metronomePresetId ?? pinned.metronomePresetId,
-            snapshotVariationMetronomePresetId: pinned.acceptedVariation?.metronomePresetId ?? null,
+            snapshotVariationName: variation?.name ?? null,
+            snapshotVariationBpm: variation?.bpm ?? null,
+            snapshotVariationDifficulty: variation?.difficulty ?? null,
+            snapshotMetronomePresetId: variation?.metronomePresetId ?? pinned.metronomePresetId,
+            snapshotVariationMetronomePresetId: variation?.metronomePresetId ?? null,
             snapshotPhysicalIntensity: pinned.physicalIntensity,
             snapshotIsWarmup: pinned.isWarmup,
             snapshotExerciseType: pinned.type,

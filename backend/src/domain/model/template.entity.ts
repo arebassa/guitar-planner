@@ -9,6 +9,8 @@ export interface Block {
   readonly categoryName: string | null
   readonly exerciseId: string | null
   readonly exerciseName: string | null
+  readonly variationId: string | null
+  readonly variationName: string | null
   readonly durationMode: BlockDurationMode
   readonly durationPercent: number | null
   readonly durationSeconds: number | null
@@ -55,7 +57,7 @@ export type BlockWarning =
       readonly blockId: string
       readonly exerciseId: string
       readonly exerciseName: string
-      readonly reason: 'archived' | 'temporarily_blocked'
+      readonly reason: 'archived' | 'temporarily_blocked' | 'variation_unavailable'
     }
 
 export function validateTemplate(name: string): void {
@@ -78,6 +80,7 @@ export function validateBlocks(
     mode?: BlockMode
     categoryId?: string | null
     exerciseId?: string | null
+    variationId?: string | null
   }[],
   totalDurationMinutes?: number | null,
 ): void {
@@ -113,6 +116,9 @@ export function validateBlocks(
     }
     if (mode === 'pinned' && !b.exerciseId) {
       throw Object.assign(new Error('A pinned block requires an exerciseId'), { status: 422 })
+    }
+    if (mode !== 'pinned' && b.variationId) {
+      throw Object.assign(new Error('Only a pinned block can have a variationId'), { status: 422 })
     }
     if (durationMode === 'percent' && (b.durationPercent ?? 0) <= 0) {
       throw Object.assign(new Error('A percent block requires durationPercent'), { status: 422 })

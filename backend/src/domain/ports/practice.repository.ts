@@ -42,6 +42,9 @@ export interface PinnedExercise extends ExerciseForScoring {
   readonly categoryName: string | null
 }
 
+/** The Variation a pinned block asks for, already checked to be usable (ADR-0075). */
+export type PinnedVariation = NonNullable<ExerciseForScoring['acceptedVariation']>
+
 export interface CreatePlannedExerciseData {
   exerciseId: string | null
   variationId: string | null
@@ -94,6 +97,8 @@ export interface PracticeRepository {
   getCategoryDescendantIds(rootId: string): Promise<string[]>
   findEligibleExercises(categoryIds: string[]): Promise<ExerciseForScoring[]>
   findExerciseForPinning(exerciseId: string): Promise<PinnedExercise | null>
+  /** `null` when the Variation is not an accepted, non-archived one of that Exercise. */
+  findPinnedVariation(exerciseId: string, variationId: string): Promise<PinnedVariation | null>
   getExerciseHistories(exerciseIds: string[]): Promise<Map<string, ExerciseHistory>>
   getRecentlyPracticedIds(count: number): Promise<string[]>
   create(data: CreatePracticeData): Promise<Practice>

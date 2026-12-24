@@ -792,6 +792,9 @@
       "reorder": "Reordenar bloque",
       "exercise": "Ejercicio",
       "no_exercise_selected": "Sin ejercicio seleccionado",
+      "variation": "Variación",
+      "base_exercise": "Ejercicio base",
+      "variation_unavailable": "Variación no disponible",
       "select_exercise": "Seleccionar ejercicio...",
       "remove": "Quitar bloque",
       "mode": {
@@ -805,7 +808,8 @@
     },
     "warning": {
       "pinned_archived": "Ejercicio archivado",
-      "pinned_blocked": "Ejercicio bloqueado temporalmente"
+      "pinned_blocked": "Ejercicio bloqueado temporalmente",
+      "pinned_variation_unavailable": "La variación ya no está disponible; el bloque se omitirá"
     }
   },
   "practice": {

@@ -10,6 +10,8 @@ import type {
   UpdateTemplateData,
 } from '../../domain/ports/template.repository.js'
 import type { CreateBlockInput } from './CreateTemplate.js'
+import type { VariationRepository } from '../../domain/ports/variation.repository.js'
+import { validatePinnedVariations } from '../../domain/services/pinned-variation.service.js'
 
 export interface UpdateTemplateInput {
   name?: string
@@ -23,7 +25,10 @@ export interface UpdateTemplateInput {
 }
 
 export class UpdateTemplate {
-  constructor(private readonly repo: TemplateRepository) {}
+  constructor(
+    private readonly repo: TemplateRepository,
+    private readonly variationRepo: VariationRepository,
+  ) {}
 
   async execute(id: string, input: UpdateTemplateInput): Promise<PracticeTemplate> {
     const template = await this.repo.findById(id)
@@ -37,7 +42,10 @@ export class UpdateTemplate {
         ? null
         : (input.totalDurationMinutes ??
           (input.blocks !== undefined ? template.totalDurationMinutes : undefined))
-    if (input.blocks !== undefined) validateBlocks(input.blocks, totalDurationMinutes)
+    if (input.blocks !== undefined) {
+      validateBlocks(input.blocks, totalDurationMinutes)
+      await validatePinnedVariations(input.blocks, this.variationRepo)
+    }
 
     const data: UpdateTemplateData = {}
     if (input.name !== undefined) data.name = input.name
@@ -62,6 +70,7 @@ export class UpdateTemplate {
           mode: b.mode ?? 'category',
           categoryId: b.categoryId ?? null,
           exerciseId: b.exerciseId ?? null,
+          variationId: b.variationId ?? null,
           durationMode: b.durationMode ?? 'percent',
           durationPercent: b.durationMode === 'fixed' ? null : (b.durationPercent ?? 0),
           durationSeconds: b.durationMode === 'fixed' ? (b.durationSeconds ?? null) : null,

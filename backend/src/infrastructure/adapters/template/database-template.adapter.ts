@@ -21,6 +21,8 @@ type PrismaBlock = {
   category: { name: string } | null
   exerciseId: string | null
   exercise: { name: string } | null
+  variationId: string | null
+  variation: { name: string } | null
   durationMode: string
   durationPercent: number | null
   durationSeconds: number | null
@@ -52,6 +54,7 @@ const include = {
     include: {
       category: { select: { name: true } },
       exercise: { select: { name: true } },
+      variation: { select: { name: true } },
     },
     orderBy: { order: 'asc' as const },
   },
@@ -91,6 +94,7 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
             mode: b.mode,
             categoryId: b.categoryId,
             exerciseId: b.exerciseId,
+            variationId: b.variationId,
             durationMode: b.durationMode,
             durationPercent: b.durationPercent,
             durationSeconds: b.durationSeconds,
@@ -138,6 +142,7 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
                 mode: b.mode,
                 categoryId: b.categoryId,
                 exerciseId: b.exerciseId,
+                variationId: b.variationId,
                 durationMode: b.durationMode,
                 durationPercent: b.durationPercent,
                 durationSeconds: b.durationSeconds,
@@ -234,6 +239,8 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
           categoryName: b.category?.name ?? null,
           exerciseId: b.exerciseId,
           exerciseName: b.exercise?.name ?? null,
+          variationId: b.variationId,
+          variationName: b.variation?.name ?? null,
           durationMode: b.durationMode as BlockDurationMode,
           durationPercent: b.durationPercent,
           durationSeconds: b.durationSeconds,

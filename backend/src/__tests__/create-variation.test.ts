@@ -15,6 +15,7 @@ function makeVariationRepo(overrides: Partial<VariationRepository> = {}): Variat
     delete: vi.fn(),
     hasPendingPractices: vi.fn(),
     hasAnyPracticeHistory: vi.fn(),
+    isPinnedInTemplate: vi.fn().mockResolvedValue(false),
     ...overrides,
   }
 }

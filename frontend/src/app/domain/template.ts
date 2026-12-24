@@ -9,6 +9,8 @@ export interface Block {
   categoryName: string | null
   exerciseId: string | null
   exerciseName: string | null
+  variationId: string | null
+  variationName: string | null
   durationMode: BlockDurationMode
   durationPercent: number | null
   durationSeconds: number | null
@@ -49,13 +51,14 @@ export type BlockWarning =
       blockId: string
       exerciseId: string
       exerciseName: string
-      reason: 'archived' | 'temporarily_blocked'
+      reason: 'archived' | 'temporarily_blocked' | 'variation_unavailable'
     }
 
 export interface BlockInput {
   mode: BlockMode
   categoryId: string | null
   exerciseId: string | null
+  variationId: string | null
   durationMode: BlockDurationMode
   durationPercent: number | null
   durationSeconds: number | null

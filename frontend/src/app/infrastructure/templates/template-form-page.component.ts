@@ -22,6 +22,7 @@ import {
   type TemplateBlockOption,
 } from './practice-template-block-editor.component'
 import { CategoryService } from '../../application/category.service'
+import { VariationService } from '../../application/variation.service'
 import { TemplateService, type CreateTemplateInput } from '../../application/template.service'
 import type { CategoryTreeNode } from '../../domain/category'
 import type { BlockDurationMode, BlockInput, BlockMode } from '../../domain/template'
@@ -230,6 +231,8 @@ import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 
           <app-practice-template-block-editor
             [blocks]="blocks()"
+            [variationOptions]="variationOptions()"
+            [baseExerciseLabel]="'template.block.base_exercise' | translate"
             [categoryOptions]="categoryOptions"
             [hasTotalDuration]="hasTotalDuration()"
             [percentageOk]="percentageOk()"
@@ -268,6 +271,8 @@ export class TemplateFormPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute)
   private readonly categorySvc = inject(CategoryService)
   private readonly templateSvc = inject(TemplateService)
+  private readonly variationSvc = inject(VariationService)
+  readonly variationOptions = signal<Record<string, { value: string; label: string }[]>>({})
   private readonly messageService = inject(MessageService)
   private readonly t = inject(TranslateService)
   private _initialized = false
@@ -403,6 +408,7 @@ export class TemplateFormPageComponent implements OnInit {
           categoryId: b.categoryId ?? this.flatCategories[0]?.id ?? '',
           exerciseId: b.exerciseId,
           exerciseName: b.exerciseName,
+          variationId: b.variationId,
           durationMode: b.durationMode ?? 'percent',
           durationPercent: b.durationPercent ?? 0,
           durationSeconds: b.durationSeconds ?? null,
@@ -412,6 +418,7 @@ export class TemplateFormPageComponent implements OnInit {
           order: b.order,
         })),
       )
+      await Promise.all(t.blocks.map((b) => this.loadVariationOptions(b.exerciseId)))
     } catch {
       this.loadError.set(true)
     } finally {
@@ -428,6 +435,7 @@ export class TemplateFormPageComponent implements OnInit {
         categoryId: this.flatCategories[0]?.id ?? '',
         exerciseId: null,
         exerciseName: null,
+        variationId: null,
         durationMode: this.hasTotalDuration() ? 'percent' : 'fixed',
         durationPercent: 0,
         durationSeconds: this.hasTotalDuration() ? null : 120,
@@ -540,6 +548,7 @@ export class TemplateFormPageComponent implements OnInit {
     if (block.mode === 'pinned') {
       block.exerciseId = null
       block.exerciseName = null
+      block.variationId = null
     } else {
       block.categoryId = this.flatCategories[0]?.id ?? ''
       block.minExercises = 1
@@ -616,13 +625,29 @@ export class TemplateFormPageComponent implements OnInit {
     if (block) {
       block.exerciseId = result.id
       block.exerciseName = result.name
+      block.variationId = null
+      void this.loadVariationOptions(result.id)
       this.markBlocksChanged()
+    }
+  }
+
+  private async loadVariationOptions(exerciseId: string | null): Promise<void> {
+    if (!exerciseId) return
+    try {
+      const variations = await this.variationSvc.getAll(exerciseId)
+      const options = variations
+        .filter((v) => v.state === 'accepted' && !v.archived)
+        .map((v) => ({ value: v.id, label: v.name }))
+      this.variationOptions.update((all) => ({ ...all, [exerciseId]: options }))
+    } catch {
+      // Leaves only "Ejercicio base" on offer; the backend still validates.
     }
   }
 
   clearPinnedExercise(block: TemplateBlockDraft): void {
     block.exerciseId = null
     block.exerciseName = null
+    block.variationId = null
     this.markBlocksChanged()
   }
 
@@ -658,6 +683,7 @@ export class TemplateFormPageComponent implements OnInit {
           mode: b.mode,
           categoryId: b.mode === 'category' ? b.categoryId : null,
           exerciseId: b.mode === 'pinned' ? b.exerciseId : null,
+          variationId: b.mode === 'pinned' ? b.variationId : null,
           durationMode: b.durationMode,
           durationPercent: b.durationMode === 'percent' ? b.durationPercent : null,
           durationSeconds: b.durationMode === 'fixed' ? b.durationSeconds : null,

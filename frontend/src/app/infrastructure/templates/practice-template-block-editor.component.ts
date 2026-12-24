@@ -17,6 +17,7 @@ export interface TemplateBlockDraft {
   categoryId: string
   exerciseId: string | null
   exerciseName: string | null
+  variationId: string | null
   durationMode: TemplateBlockDurationMode
   durationPercent: number
   durationSeconds: number | null
@@ -185,6 +186,9 @@ export interface TemplateBlockOption {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      .block-variation-select {
+        min-width: 180px;
       }
       .pinned-exercise-placeholder {
         font-size: 13px;
@@ -396,6 +400,24 @@ export interface TemplateBlockOption {
                   size="small"
                   (onClick)="openExercisePicker.emit(block.order)"
                 />
+                @if (block.exerciseId) {
+                  <p-select
+                    class="block-variation-select"
+                    [(ngModel)]="block.variationId"
+                    [name]="'variation_' + block.order"
+                    [options]="variationOptionsFor(block)"
+                    optionValue="value"
+                    optionLabel="label"
+                    [placeholder]="
+                      (block.variationId
+                        ? 'template.block.variation_unavailable'
+                        : 'template.block.base_exercise'
+                      ) | translate
+                    "
+                    [ariaLabel]="'template.block.variation' | translate"
+                    (ngModelChange)="blocksChanged.emit()"
+                  />
+                }
               </div>
             }
 
@@ -480,6 +502,9 @@ export interface TemplateBlockOption {
 export class PracticeTemplateBlockEditorComponent {
   @Input({ required: true }) blocks: TemplateBlockDraft[] = []
   @Input({ required: true }) categoryOptions: TemplateBlockOption[] = []
+  /** Accepted, non-archived Variations per Exercise id (ADR-0075). */
+  @Input() variationOptions: Record<string, TemplateBlockOption[]> = {}
+  @Input() baseExerciseLabel = ''
   @Input() hasTotalDuration = false
   @Input() percentageOk = false
   @Input() formattedTotalPercent = '0'
@@ -513,4 +538,11 @@ export class PracticeTemplateBlockEditorComponent {
   @Output() readonly openExercisePicker = new EventEmitter<number>()
   @Output() readonly removeBlock = new EventEmitter<number>()
   @Output() readonly addBlock = new EventEmitter<void>()
+
+  variationOptionsFor(block: TemplateBlockDraft): { value: string | null; label: string }[] {
+    return [
+      { value: null, label: this.baseExerciseLabel },
+      ...(this.variationOptions[block.exerciseId ?? ''] ?? []),
+    ]
+  }
 }

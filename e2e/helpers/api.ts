@@ -1372,7 +1372,12 @@ export async function restoreTriadShape(id: string): Promise<TestTriadShape> {
 }
 
 export interface TestPracticeExecutions {
-  plannedExercises: { execution: { durationSeconds: number | null } | null }[]
+  plannedExercises: {
+    variationId: string | null
+    snapshotVariationName: string | null
+    snapshotBpm: number | null
+    execution: { durationSeconds: number | null } | null
+  }[]
 }
 
 export async function getPractice(id: string): Promise<TestPracticeExecutions> {
@@ -1394,4 +1399,29 @@ export async function createFretboardDrill(name: string): Promise<{ id: string }
       onWrongAnswer: 'manual_advance',
     },
   })
+}
+
+export async function createVariation(
+  exerciseId: string,
+  body: { name: string; bpm?: number },
+): Promise<{ id: string }> {
+  return api<{ id: string }>(`/exercises/${exerciseId}/variations`, { method: 'POST', body })
+}
+
+export async function updateVariationBpm(
+  exerciseId: string,
+  variationId: string,
+  bpm: number,
+): Promise<void> {
+  await api(`/exercises/${exerciseId}/variations/${variationId}`, {
+    method: 'PATCH',
+    body: { bpm },
+  })
+}
+
+export async function findTemplateByName(name: string): Promise<TestTemplate> {
+  const templates = await api<TestTemplate[]>('/templates')
+  const found = templates.find((t) => t.name === name)
+  if (!found) throw new Error(`Template not found: ${name}`)
+  return found
 }

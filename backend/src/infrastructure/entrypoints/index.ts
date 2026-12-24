@@ -334,14 +334,14 @@ registerVariationRoutes(app, {
   getOne: new GetVariation(variationRepo, exerciseRepo),
 })
 registerTemplateRoutes(app, {
-  create: new CreateTemplate(templateRepo),
-  update: new UpdateTemplate(templateRepo),
+  create: new CreateTemplate(templateRepo, variationRepo),
+  update: new UpdateTemplate(templateRepo, variationRepo),
   archive: new ArchiveTemplate(templateRepo),
   delete: new DeleteTemplate(templateRepo),
   duplicate: new DuplicateTemplate(templateRepo),
   getAll: new GetTemplates(templateRepo),
   getOne: new GetTemplate(templateRepo),
-  getBlockWarnings: new GetBlockWarnings(templateRepo),
+  getBlockWarnings: new GetBlockWarnings(templateRepo, variationRepo),
 })
 const tipRepo = new DatabaseTipAdapter(prisma)
 const tipSelector = new WeightedRandomTipSelector()

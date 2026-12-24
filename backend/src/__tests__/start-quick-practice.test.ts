@@ -52,6 +52,7 @@ function makePracticeRepo(overrides: Partial<PracticeRepository> = {}): Practice
     getCategoryDescendantIds: vi.fn().mockResolvedValue([]),
     findEligibleExercises: vi.fn().mockResolvedValue([]),
     findExerciseForPinning: vi.fn().mockResolvedValue(pinnedExercise),
+    findPinnedVariation: vi.fn().mockResolvedValue(null),
     getExerciseHistories: vi.fn().mockResolvedValue(new Map()),
     getRecentlyPracticedIds: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue(basePractice),

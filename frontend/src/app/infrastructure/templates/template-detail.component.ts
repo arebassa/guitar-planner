@@ -154,9 +154,10 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
       <div class="block-list">
         @for (b of template.blocks; track b.id) {
           <div class="block-item">
-            <span class="block-category">{{
-              (b.mode === 'pinned' ? b.exerciseName : b.categoryName) ?? ''
-            }}</span>
+            <span class="block-category"
+              >{{ (b.mode === 'pinned' ? b.exerciseName : b.categoryName) ?? ''
+              }}{{ b.variationName ? ' · ' + b.variationName : '' }}</span
+            >
             <span class="block-pct">
               @if (b.durationMode === 'fixed') {
                 {{ formatDuration(b.durationSeconds ?? 0) }}
@@ -200,12 +201,7 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
                 >
               } @else {
                 <p-tag [value]="w.exerciseName" severity="warn" />
-                <span>{{
-                  (w.reason === 'archived'
-                    ? 'template.warning.pinned_archived'
-                    : 'template.warning.pinned_blocked'
-                  ) | translate
-                }}</span>
+                <span>{{ 'template.warning.' + pinnedWarningKeys[w.reason] | translate }}</span>
               }
             </div>
           }
@@ -221,6 +217,11 @@ export class TemplateDetailComponent implements OnInit {
   private readonly templateSvc = inject(TemplateService)
 
   warnings = signal<BlockWarning[]>([])
+  readonly pinnedWarningKeys = {
+    archived: 'pinned_archived',
+    temporarily_blocked: 'pinned_blocked',
+    variation_unavailable: 'pinned_variation_unavailable',
+  } as const
 
   async ngOnInit(): Promise<void> {
     this.warnings.set(await this.templateSvc.getBlockWarnings(this.template.id))

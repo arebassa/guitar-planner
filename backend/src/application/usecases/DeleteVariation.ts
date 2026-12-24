@@ -14,6 +14,12 @@ export class DeleteVariation {
       })
     }
 
+    if (await this.repo.isPinnedInTemplate(id)) {
+      throw Object.assign(new Error('Cannot delete: variation is used by a template block'), {
+        status: 409,
+      })
+    }
+
     await this.repo.delete(id)
   }
 }

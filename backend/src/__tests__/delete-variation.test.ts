@@ -32,6 +32,7 @@ function makeRepo(overrides: Partial<VariationRepository> = {}): VariationReposi
     delete: vi.fn(),
     hasPendingPractices: vi.fn().mockResolvedValue(false),
     hasAnyPracticeHistory: vi.fn().mockResolvedValue(false),
+    isPinnedInTemplate: vi.fn().mockResolvedValue(false),
     ...overrides,
   }
 }
@@ -52,6 +53,12 @@ describe('DeleteVariation', () => {
 
   it('throws 409 when the variation has practice history', async () => {
     const repo = makeRepo({ hasAnyPracticeHistory: vi.fn().mockResolvedValue(true) })
+    await expect(new DeleteVariation(repo).execute('var-1')).rejects.toMatchObject({ status: 409 })
+    expect(repo.delete).not.toHaveBeenCalled()
+  })
+
+  it('throws 409 when a template block pins the variation (ADR-0075)', async () => {
+    const repo = makeRepo({ isPinnedInTemplate: vi.fn().mockResolvedValue(true) })
     await expect(new DeleteVariation(repo).execute('var-1')).rejects.toMatchObject({ status: 409 })
     expect(repo.delete).not.toHaveBeenCalled()
   })
