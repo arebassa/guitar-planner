@@ -45,6 +45,26 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 ---
 
+### [2026-12-24] — feature/issue-546-variation-strumming-pattern
+
+**What went well**
+
+- The existing Variation `payload` avoided a migration; the new E2E passed on its first run.
+
+**What was painful or slow**
+
+- A shell command waited on stdin (`cat` with an empty substitution) and had to be stopped.
+
+**What I'd do differently**
+
+- Check that a glob matches before passing it to another command.
+
+**Workflow improvements to try next iteration**
+
+- None.
+
+---
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>

@@ -33,6 +33,7 @@ function makeRepo(overrides: Partial<VariationRepository> = {}): VariationReposi
     hasPendingPractices: vi.fn().mockResolvedValue(false),
     hasAnyPracticeHistory: vi.fn().mockResolvedValue(false),
     isPinnedInTemplate: vi.fn().mockResolvedValue(false),
+    usesStrummingPattern: vi.fn().mockResolvedValue(false),
     ...overrides,
   }
 }

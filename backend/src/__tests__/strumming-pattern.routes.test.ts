@@ -9,6 +9,7 @@ import { UpdateStrummingPattern } from '../application/usecases/UpdateStrummingP
 import { DeleteStrummingPattern } from '../application/usecases/DeleteStrummingPattern.js'
 import { GetStrummingPatterns } from '../application/usecases/GetStrummingPatterns.js'
 import { GetStrummingPattern } from '../application/usecases/GetStrummingPattern.js'
+import type { VariationRepository } from '../domain/ports/variation.repository.js'
 import type { ExerciseRepository } from '../domain/ports/exercise.repository.js'
 
 let prisma: PrismaClient | null = null
@@ -34,6 +35,7 @@ describe('StrummingPattern routes (integration)', () => {
 
   const p = prisma
   let patternInUse = false
+  let patternInVariation = false
 
   beforeAll(async () => {
     await clean()
@@ -41,6 +43,7 @@ describe('StrummingPattern routes (integration)', () => {
 
   beforeEach(async () => {
     patternInUse = false
+    patternInVariation = false
     await clean()
   })
 
@@ -62,7 +65,9 @@ describe('StrummingPattern routes (integration)', () => {
     registerStrummingPatternRoutes(app, {
       create: new CreateStrummingPattern(repo),
       update: new UpdateStrummingPattern(repo),
-      delete: new DeleteStrummingPattern(repo, exerciseRepo),
+      delete: new DeleteStrummingPattern(repo, exerciseRepo, {
+        usesStrummingPattern: async () => patternInVariation,
+      } as unknown as VariationRepository),
       getAll: new GetStrummingPatterns(repo),
       getOne: new GetStrummingPattern(repo),
     })
@@ -201,5 +206,18 @@ describe('StrummingPattern routes (integration)', () => {
       url: '/library/strumming-patterns/missing',
     })
     expect(missing.statusCode).toBe(404)
+  })
+
+  it('DELETE returns 409 when a variation uses the pattern (ADR-0076)', async () => {
+    const app = await buildApp()
+    const pattern = await createPattern()
+    patternInVariation = true
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/library/strumming-patterns/${pattern.id}`,
+    })
+
+    expect(res.statusCode).toBe(409)
   })
 })

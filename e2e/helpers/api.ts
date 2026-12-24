@@ -181,6 +181,7 @@ export async function createPinnedTemplate(
   name: string,
   exerciseId: string,
   preStartCountdownSeconds = 0,
+  variationId: string | null = null,
 ): Promise<TestTemplate> {
   return api<TestTemplate>('/templates', {
     method: 'POST',
@@ -192,6 +193,7 @@ export async function createPinnedTemplate(
         {
           mode: 'pinned',
           exerciseId,
+          variationId,
           durationMode: 'fixed',
           durationSeconds: 300,
           minExercises: 1,
@@ -1424,4 +1426,15 @@ export async function findTemplateByName(name: string): Promise<TestTemplate> {
   const found = templates.find((t) => t.name === name)
   if (!found) throw new Error(`Template not found: ${name}`)
   return found
+}
+
+export async function updateStrummingPatternCells(
+  id: string,
+  pattern: { beat: number; stroke: string }[],
+): Promise<void> {
+  await api(`/library/strumming-patterns/${id}`, { method: 'PUT', body: { pattern } })
+}
+
+export async function getVariations(exerciseId: string): Promise<{ id: string; name: string }[]> {
+  return api(`/exercises/${exerciseId}/variations`)
 }

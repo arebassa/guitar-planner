@@ -3,6 +3,8 @@ import { validateVariation } from '../../domain/model/variation.entity.js'
 import type { Variation } from '../../domain/model/variation.entity.js'
 import type { VariationRepository } from '../../domain/ports/variation.repository.js'
 import type { ExerciseRepository } from '../../domain/ports/exercise.repository.js'
+import type { StrummingPatternRepository } from '../../domain/ports/strumming-pattern.repository.js'
+import { validateVariationStrummingPattern } from '../../domain/services/variation-strumming-pattern.service.js'
 
 export interface CreateVariationInput {
   exerciseId: string
@@ -22,6 +24,7 @@ export class CreateVariation {
   constructor(
     private readonly repo: VariationRepository,
     private readonly exerciseRepo: ExerciseRepository,
+    private readonly patternRepo: StrummingPatternRepository,
   ) {}
 
   async execute(input: CreateVariationInput): Promise<Variation> {
@@ -29,6 +32,12 @@ export class CreateVariation {
     if (!exercise) throw Object.assign(new Error('Exercise not found'), { status: 404 })
 
     validateVariation(input.name)
+    await validateVariationStrummingPattern(
+      input.payload,
+      input.exerciseId,
+      this.exerciseRepo,
+      this.patternRepo,
+    )
 
     return this.repo.create({
       id: randomUUID(),

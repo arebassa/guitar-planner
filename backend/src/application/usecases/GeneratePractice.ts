@@ -11,6 +11,7 @@ import type {
 } from '../../domain/ports/exercise-scoring.port.js'
 import type { FretboardDrillRepository } from '../../domain/ports/fretboard-drill.repository.js'
 import type { FileStoragePort } from '../../domain/ports/file-storage.port.js'
+import type { StrummingPatternRepository } from '../../domain/ports/strumming-pattern.repository.js'
 import { buildSnapshotPayload } from '../../domain/services/planned-exercise-snapshot.service.js'
 import { PLANNED_EXERCISE_DURATION_MODE } from '../../domain/model/planned-exercise-duration-mode.js'
 
@@ -22,6 +23,7 @@ export class GeneratePractice {
     private readonly varietyGateRecentCount = 3,
     private readonly fretboardDrillRepo?: FretboardDrillRepository,
     private readonly storage?: FileStoragePort,
+    private readonly strummingPatternRepo?: StrummingPatternRepository,
   ) {}
 
   async execute(templateId: string, count = 1, regeneratedFromId?: string): Promise<Practice[]> {
@@ -85,10 +87,16 @@ export class GeneratePractice {
             snapshotPhysicalIntensity: pinned.physicalIntensity,
             snapshotIsWarmup: pinned.isWarmup,
             snapshotExerciseType: pinned.type,
-            snapshotPayload: await buildSnapshotPayload(pinned.type, pinned.payload, {
-              fretboardDrillRepo: this.fretboardDrillRepo,
-              storage: this.storage,
-            }),
+            snapshotPayload: await buildSnapshotPayload(
+              pinned.type,
+              pinned.payload,
+              {
+                fretboardDrillRepo: this.fretboardDrillRepo,
+                storage: this.storage,
+                strummingPatternRepo: this.strummingPatternRepo,
+              },
+              variation?.payload,
+            ),
           })
           continue
         }
@@ -149,10 +157,16 @@ export class GeneratePractice {
         const remainderSeconds = blockDurationSeconds % selected.length
 
         for (const [index, { result, ex }] of selected.entries()) {
-          const snapshotPayload = await buildSnapshotPayload(ex.type, ex.payload, {
-            fretboardDrillRepo: this.fretboardDrillRepo,
-            storage: this.storage,
-          })
+          const snapshotPayload = await buildSnapshotPayload(
+            ex.type,
+            ex.payload,
+            {
+              fretboardDrillRepo: this.fretboardDrillRepo,
+              storage: this.storage,
+              strummingPatternRepo: this.strummingPatternRepo,
+            },
+            ex.acceptedVariation?.payload,
+          )
 
           plannedExercises.push({
             exerciseId: ex.id,

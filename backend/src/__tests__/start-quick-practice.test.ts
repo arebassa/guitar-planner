@@ -1,3 +1,4 @@
+import type { StrummingPatternRepository } from '../domain/ports/strumming-pattern.repository.js'
 import { describe, it, expect, vi } from 'vitest'
 import { StartQuickPractice } from '../application/usecases/StartQuickPractice.js'
 import type { PracticeRepository, PinnedExercise } from '../domain/ports/practice.repository.js'
@@ -211,5 +212,26 @@ describe('StartQuickPractice', () => {
       new StartQuickPractice(practiceRepo).execute('ex-1', 'timed', 300),
     ).resolves.toBeDefined()
     expect(practiceRepo.create).toHaveBeenCalled()
+  })
+})
+
+describe('StartQuickPractice — strumming pattern copy (ADR-0076)', () => {
+  it('stores a copy of the Exercise pattern in the snapshot', async () => {
+    const repo = makePracticeRepo({
+      findExerciseForPinning: vi.fn().mockResolvedValue({
+        ...pinnedExercise,
+        type: 'strumming',
+        payload: { version: 2, strummingPatternId: 'pat-1' },
+      }),
+    })
+    const patterns = {
+      findById: vi.fn().mockResolvedValue({ id: 'pat-1', name: 'Rock' }),
+    } as unknown as StrummingPatternRepository
+
+    await new StartQuickPractice(repo, undefined, undefined, patterns).execute('ex-1', 'timed', 300)
+
+    expect(createdArg(repo).plannedExercises[0].snapshotPayload).toMatchObject({
+      strummingPattern: { id: 'pat-1', name: 'Rock' },
+    })
   })
 })

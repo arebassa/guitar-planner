@@ -325,11 +325,16 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
         </div>
 
         @if (showForm() && !variationBeingEdited()) {
-          <app-variation-form (saved)="onVariationSave($event)" (cancelled)="showForm.set(false)" />
+          <app-variation-form
+            [exerciseType]="exercise.type"
+            (saved)="onVariationSave($event)"
+            (cancelled)="showForm.set(false)"
+          />
         }
 
         @if (variationBeingEdited()) {
           <app-variation-form
+            [exerciseType]="exercise.type"
             [variationToEdit]="variationBeingEdited()"
             (saved)="onVariationSave($event)"
             (cancelled)="cancelVarForm()"
@@ -416,7 +421,9 @@ export class ExerciseDetailComponent implements OnInit {
     if (!variation) return
     this.confirmationService.confirm({
       header: this.t.instant('variation.archive_confirm_header'),
-      message: this.t.instant('variation.archive_confirm_message', { name: variation.name }),
+      message: this.t.instant('variation.archive_confirm_message', {
+        name: variation.name,
+      }),
       icon: 'pi pi-exclamation-triangle',
       accept: async () => {
         try {
@@ -441,7 +448,9 @@ export class ExerciseDetailComponent implements OnInit {
     if (!variation) return
     this.confirmationService.confirm({
       header: this.t.instant('variation.delete_confirm_header'),
-      message: this.t.instant('variation.delete_confirm_message', { name: variation.name }),
+      message: this.t.instant('variation.delete_confirm_message', {
+        name: variation.name,
+      }),
       icon: 'pi pi-exclamation-triangle',
       accept: async () => {
         try {

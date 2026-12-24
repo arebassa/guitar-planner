@@ -12,17 +12,19 @@ Create/edit form for a Variation. Every field is optional except `name` — an u
 
 ## Inputs / Outputs
 
-| Name                | Type                                 | Required | Description                                                  |
-| ------------------- | ------------------------------------ | -------- | ------------------------------------------------------------ |
-| `[variationToEdit]` | `Variation \| null`                  | no       | `null` → create mode. Set → edit mode, prefills every field. |
-| `(saved)`           | `EventEmitter<CreateVariationInput>` | no       | Emitted on submit once `name` is non-blank                   |
-| `(cancelled)`       | `EventEmitter<void>`                 | no       | Emitted when "Cancelar" is clicked                           |
+| Name                | Type                                 | Required | Description                                                          |
+| ------------------- | ------------------------------------ | -------- | -------------------------------------------------------------------- |
+| `[variationToEdit]` | `Variation \| null`                  | no       | `null` → create mode. Set → edit mode, prefills every field.         |
+| `[exerciseType]`    | `string \| null`                     | no       | Type of the parent Exercise. `strumming` shows the pattern selector. |
+| `(saved)`           | `EventEmitter<CreateVariationInput>` | no       | Emitted on submit once `name` is non-blank                           |
+| `(cancelled)`       | `EventEmitter<void>`                 | no       | Emitted when "Cancelar" is clicked                                   |
 
 Note: this component uses template-driven forms (`FormsModule`/`ngModel`), not Reactive Forms — unlike `ExerciseFormBaseFieldsComponent` and every exercise-type form, which are all Reactive Forms. Pre-existing inconsistency, not something to fix as part of documenting this.
 
 ## State
 
 - `metronomePresets = signal<MetronomePreset[]>([])` — populated from `MetronomePresetService.getAll()` in `ngOnInit()`
+- `strummingPatterns = signal<StrummingPattern[]>([])` — loaded in `ngOnInit()` only when `exerciseType === 'strumming'`; `strummingPatternId: string | null = null`
 - `@ViewChild(NgForm) ngForm?: NgForm` — the template-driven form directive, used only to read `.dirty` for validation gating
 - Plain component fields (not signals — template-driven form bindings): `name = ''`, `description = ''`, `difficulty: number | null = null`, `bpm: number | null = null`, `key = ''`, `pattern = ''`, `fingering = ''`, `notes = ''`, `metronomePresetId: string | null = null`
 - `get pendingValidations(): ValidationItem[]` — getter, not a signal. Returns `[]` unless `ngForm.dirty || !!variationToEdit` (i.e. shows nothing in create mode until the user has actually touched something, but shows immediately in edit mode). Only rule: `name.trim()` empty → `{ key: 'validation.variation.name_required', fieldId: 'field-var-name' }`
@@ -89,6 +91,21 @@ form.vform (ngSubmit)="submit()"
       input pInputText name="pattern"
         [(ngModel)]: pattern
 
+  // Strumming pattern (issue #546, ADR-0076)
+  @if (exerciseType === 'strumming')
+    div.field
+      label for="field-var-strumming-pattern": i18n: 'variation.strumming_pattern'
+      p-select inputId="field-var-strumming-pattern" name="strummingPatternId"
+        [options]: strummingPatterns()
+        [(ngModel)]: strummingPatternId
+        optionLabel: "name"
+        optionValue: "id"
+        [filter]: true
+        filterBy: "name"
+        [showClear]: true
+        [placeholder]: 'variation.inherit' | translate
+        styleClass: "w-full"
+
   div.field
     label {{ 'variation.fingering' | translate }}
     input pInputText name="fingering"
@@ -129,6 +146,8 @@ form.vform (ngSubmit)="submit()"
     fingering: fingering || null,
     notes: editorValue(notes),
     metronomePresetId,
+    // only when exerciseType === 'strumming'
+    payload: { ...variationToEdit?.payload, version: 1, strummingPatternId },
   }
   ```
   Then, only in create mode (`!variationToEdit`), calls `reset()` to clear every field back to its initial value (including `metronomePresetId = null`) so the form is ready for another entry. In edit mode nothing is reset — the parent unmounts the form after handling `saved`.
@@ -219,6 +238,7 @@ Not applicable — this is a form, not a list. See `specs/ui/exercise-detail.spe
 | `variation.bpm`                      | BPM                                                                   |
 | `variation.key`                      | Tonalidad                                                             |
 | `variation.pattern`                  | Patrón                                                                |
+| `variation.strumming_pattern`        | Patrón de rasgueo                                                     |
 | `variation.fingering`                | Digitación                                                            |
 | `variation.notes`                    | Notas                                                                 |
 | `variation.inherit`                  | hereda del ejercicio                                                  |

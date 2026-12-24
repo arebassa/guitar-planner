@@ -24,6 +24,7 @@ export interface ExerciseForScoring {
     readonly difficulty: number | null
     readonly bpm: number | null
     readonly metronomePresetId: string | null
+    readonly payload?: Record<string, unknown>
   } | null
   readonly successCriteria: SuccessCriterion | null
 }

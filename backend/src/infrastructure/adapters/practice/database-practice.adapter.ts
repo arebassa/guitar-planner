@@ -41,6 +41,19 @@ const practiceHistoryInclude = {
   timeEvents: true,
 }
 
+const variationSelect = {
+  id: true,
+  name: true,
+  difficulty: true,
+  bpm: true,
+  metronomePresetId: true,
+  payload: true,
+} as const
+
+function toSnapshotVariation<T extends { payload: unknown }>(row: T) {
+  return { ...row, payload: row.payload as Record<string, unknown> }
+}
+
 export class DatabasePracticeAdapter implements PracticeRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -69,7 +82,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       include: {
         variations: {
           where: { state: 'accepted', archived: false },
-          select: { id: true, name: true, difficulty: true, bpm: true, metronomePresetId: true },
+          select: variationSelect,
           take: 1,
         },
       },
@@ -88,7 +101,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       physicalIntensity: ex.physicalIntensity,
       isWarmup: ex.isWarmup,
       metronomePresetId: ex.metronomePresetId,
-      acceptedVariation: ex.variations[0] ?? null,
+      acceptedVariation: ex.variations[0] ? toSnapshotVariation(ex.variations[0]) : null,
       successCriteria:
         (ex.successCriteria as
           | import('../../../domain/model/success-criterion.js').SuccessCriterion
@@ -102,7 +115,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       include: {
         variations: {
           where: { state: 'accepted', archived: false },
-          select: { id: true, name: true, difficulty: true, bpm: true, metronomePresetId: true },
+          select: variationSelect,
           take: 1,
         },
         categories: {
@@ -124,7 +137,7 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       physicalIntensity: ex.physicalIntensity,
       isWarmup: ex.isWarmup,
       metronomePresetId: ex.metronomePresetId,
-      acceptedVariation: ex.variations[0] ?? null,
+      acceptedVariation: ex.variations[0] ? toSnapshotVariation(ex.variations[0]) : null,
       successCriteria:
         (ex.successCriteria as
           | import('../../../domain/model/success-criterion.js').SuccessCriterion
@@ -138,10 +151,11 @@ export class DatabasePracticeAdapter implements PracticeRepository {
     exerciseId: string,
     variationId: string,
   ): Promise<PinnedVariation | null> {
-    return this.prisma.variation.findFirst({
+    const row = await this.prisma.variation.findFirst({
       where: { id: variationId, exerciseId, state: 'accepted', archived: false },
-      select: { id: true, name: true, difficulty: true, bpm: true, metronomePresetId: true },
+      select: variationSelect,
     })
+    return row ? toSnapshotVariation(row) : null
   }
 
   async getExerciseHistories(exerciseIds: string[]): Promise<Map<string, ExerciseHistory>> {

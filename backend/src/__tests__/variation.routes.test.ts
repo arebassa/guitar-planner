@@ -14,6 +14,7 @@ import { DeleteExercise } from '../application/usecases/DeleteExercise.js'
 import { GetExercises } from '../application/usecases/GetExercises.js'
 import { GetExercise } from '../application/usecases/GetExercise.js'
 import { DuplicateExercise } from '../application/usecases/DuplicateExercise.js'
+import { DatabaseStrummingPatternAdapter } from '../infrastructure/adapters/strumming-pattern/database-strumming-pattern.adapter.js'
 import { CreateVariation } from '../application/usecases/CreateVariation.js'
 import { UpdateVariation } from '../application/usecases/UpdateVariation.js'
 import { ArchiveVariation } from '../application/usecases/ArchiveVariation.js'
@@ -118,8 +119,16 @@ describe('Variation routes (integration)', () => {
       storage,
     })
     registerVariationRoutes(app, {
-      create: new CreateVariation(variationRepo, exerciseRepo),
-      update: new UpdateVariation(variationRepo),
+      create: new CreateVariation(
+        variationRepo,
+        exerciseRepo,
+        new DatabaseStrummingPatternAdapter(p),
+      ),
+      update: new UpdateVariation(
+        variationRepo,
+        exerciseRepo,
+        new DatabaseStrummingPatternAdapter(p),
+      ),
       archive: new ArchiveVariation(variationRepo),
       delete: new DeleteVariation(variationRepo),
       getAll: new GetVariations(variationRepo, exerciseRepo),

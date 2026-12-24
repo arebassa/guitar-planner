@@ -300,8 +300,14 @@ const generatePractice = new GeneratePractice(
   DEFAULT_SCORING_CONFIG.varietyGateRecentCount,
   fretboardDrillRepo,
   fileStorage,
+  strummingPatternRepo,
 )
-const startQuickPractice = new StartQuickPractice(practiceRepo, fretboardDrillRepo, fileStorage)
+const startQuickPractice = new StartQuickPractice(
+  practiceRepo,
+  fretboardDrillRepo,
+  fileStorage,
+  strummingPatternRepo,
+)
 
 const app = await createApp()
 
@@ -326,8 +332,8 @@ registerExerciseRoutes(app, {
   storage: fileStorage,
 })
 registerVariationRoutes(app, {
-  create: new CreateVariation(variationRepo, exerciseRepo),
-  update: new UpdateVariation(variationRepo),
+  create: new CreateVariation(variationRepo, exerciseRepo, strummingPatternRepo),
+  update: new UpdateVariation(variationRepo, exerciseRepo, strummingPatternRepo),
   archive: new ArchiveVariation(variationRepo),
   delete: new DeleteVariation(variationRepo),
   getAll: new GetVariations(variationRepo, exerciseRepo),
@@ -404,7 +410,7 @@ registerChordFingeringRoutes(app, {
 registerStrummingPatternRoutes(app, {
   create: new CreateStrummingPattern(strummingPatternRepo),
   update: new UpdateStrummingPattern(strummingPatternRepo),
-  delete: new DeleteStrummingPattern(strummingPatternRepo, exerciseRepo),
+  delete: new DeleteStrummingPattern(strummingPatternRepo, exerciseRepo, variationRepo),
   getAll: new GetStrummingPatterns(strummingPatternRepo),
   getOne: new GetStrummingPattern(strummingPatternRepo),
 })
