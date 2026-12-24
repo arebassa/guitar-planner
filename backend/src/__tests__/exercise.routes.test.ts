@@ -5,6 +5,8 @@ import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerExerciseRoutes } from '../infrastructure/entrypoints/routes/exercise.routes.js'
 import { DatabaseExerciseAdapter } from '../infrastructure/adapters/exercise/database-exercise.adapter.js'
 import { DatabaseCatalogAdapter } from '../infrastructure/adapters/catalog/database-catalog.adapter.js'
+import { StrummingExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/strumming-exercise-type.plugin.js'
+import { DatabaseLibraryReferenceAdapter } from '../infrastructure/adapters/library-reference/database-library-reference.adapter.js'
 import { CreateExercise } from '../application/usecases/CreateExercise.js'
 import { UpdateExercise } from '../application/usecases/UpdateExercise.js'
 import { ArchiveExercise } from '../application/usecases/ArchiveExercise.js'
@@ -125,13 +127,20 @@ describe('Exercise routes (integration)', () => {
     const catalog = new DatabaseCatalogAdapter(p)
     const registry = new ExerciseTypeRegistryAdapter()
     registry.register(new FreeExerciseTypePlugin())
+    registry.register(new StrummingExerciseTypePlugin())
     registry.register(new RepertoireExerciseTypePlugin())
     registry.register(new GuitarProExerciseTypePlugin())
     registry.register(new LooperExerciseTypePlugin())
     const app = await createApp()
     const storage = makeInMemoryStorage()
     registerExerciseRoutes(app, {
-      create: new CreateExercise(repo, catalog, registry),
+      create: new CreateExercise(
+        repo,
+        catalog,
+        registry,
+        undefined,
+        new DatabaseLibraryReferenceAdapter(p),
+      ),
       update: new UpdateExercise(repo, catalog),
       archive: new ArchiveExercise(repo),
       delete: new DeleteExercise(repo),
@@ -552,7 +561,16 @@ describe('Exercise routes (integration)', () => {
   })
 
   describe('guitar_pro', () => {
-    it('creates a guitar_pro exercise with the default placeholder payload', async () => {
+    // What the form sends before uploading the file (ADR-0079: never omitted).
+    const emptyGuitarPro = {
+      version: 1,
+      filePath: '',
+      originalFilename: '',
+      trackIndex: 0,
+      artist: null,
+    }
+
+    it('creates a guitar_pro exercise with the placeholder payload', async () => {
       const app = await buildApp()
       const res = await app.inject({
         method: 'POST',
@@ -562,6 +580,7 @@ describe('Exercise routes (integration)', () => {
           difficulty: 3,
           categoryIds: [categoryId],
           type: 'guitar_pro',
+          payload: emptyGuitarPro,
         },
       })
       expect(res.statusCode).toBe(201)
@@ -581,7 +600,13 @@ describe('Exercise routes (integration)', () => {
       const created = await app.inject({
         method: 'POST',
         url: '/exercises',
-        payload: { name: 'Pieza GP', difficulty: 3, categoryIds: [categoryId], type: 'guitar_pro' },
+        payload: {
+          name: 'Pieza GP',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'guitar_pro',
+          payload: emptyGuitarPro,
+        },
       })
       const { id } = created.json()
 
@@ -625,7 +650,13 @@ describe('Exercise routes (integration)', () => {
       const created = await app.inject({
         method: 'POST',
         url: '/exercises',
-        payload: { name: 'Pieza GP', difficulty: 3, categoryIds: [categoryId], type: 'guitar_pro' },
+        payload: {
+          name: 'Pieza GP',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'guitar_pro',
+          payload: emptyGuitarPro,
+        },
       })
       const { id } = created.json()
 
@@ -701,7 +732,7 @@ describe('Exercise routes (integration)', () => {
       return created.json() as { id: string }
     }
 
-    it('creates a looper exercise with the default payload when none is given', async () => {
+    it('rejects a looper exercise created without a payload (ADR-0079)', async () => {
       const app = await buildApp()
       const res = await app.inject({
         method: 'POST',
@@ -713,12 +744,7 @@ describe('Exercise routes (integration)', () => {
           type: 'looper',
         },
       })
-      expect(res.statusCode).toBe(201)
-      expect(res.json().payload).toEqual({
-        version: 1,
-        mediaSource: { origin: 'uploaded', mediaKind: 'video', filePath: '' },
-        segments: [{ label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }],
-      })
+      expect(res.statusCode).toBe(422)
     })
 
     it('rejects a payload with no Loop Segments', async () => {
@@ -942,5 +968,35 @@ describe('Exercise routes (integration)', () => {
     const url = `/exercises/${created.json().id}`
     await app.inject({ method: 'PATCH', url, payload: { name: 'Editado', source: 'user' } })
     expect((await app.inject({ method: 'GET', url })).json().source).toBe('assistant')
+  })
+
+  it('rejects a payload that points to a missing library item (ADR-0079)', async () => {
+    const app = await buildApp()
+    const payload = { version: 2, strummingPatternId: 'missing' }
+    const res = await app.inject({
+      method: 'POST',
+      url: '/exercises',
+      payload: {
+        name: 'Sin patrón',
+        difficulty: 2,
+        categoryIds: [categoryId],
+        type: 'strumming',
+        payload,
+      },
+    })
+    expect(res.statusCode).toBe(422)
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/exercises',
+      payload: { name: 'Libre', difficulty: 2, categoryIds: [categoryId] },
+    })
+    const updated = await app.inject({
+      method: 'PATCH',
+      url: `/exercises/${created.json().id}`,
+      payload: { payload },
+    })
+    // A free exercise declares no references, so any payload is accepted.
+    expect(updated.statusCode).toBe(200)
   })
 })

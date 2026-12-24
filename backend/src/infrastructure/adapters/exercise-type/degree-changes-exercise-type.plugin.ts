@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { id, object, version, exampleId } from './json-schema.js'
 
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
@@ -26,5 +30,18 @@ export class DegreeChangesExerciseTypePlugin implements ExerciseTypePlugin {
 
   defaultPayload(): Record<string, unknown> {
     return { version: 1, degreesDrillId: '' }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Recall the chord for each degree of a key, as configured by a degrees drill.',
+      payloadSchema: object(['version', 'degreesDrillId'], {
+        version: version(1),
+        degreesDrillId: id('Id of a degrees_drill'),
+      }),
+      example: { version: 1, degreesDrillId: exampleId('degrees_drill') },
+      payloadRequired: true,
+      references: [{ path: 'degreesDrillId', kind: 'degrees_drill' }],
+    }
   }
 }

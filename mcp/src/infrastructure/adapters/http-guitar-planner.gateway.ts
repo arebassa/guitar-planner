@@ -2,6 +2,8 @@ import {
   GatewayError,
   type Category,
   type Exercise,
+  type ExerciseTypeDetail,
+  type ExerciseTypeSummary,
   type GuitarPlannerGateway,
   type StrummingPattern,
   type Template,
@@ -13,6 +15,14 @@ export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
     private readonly baseUrl: string,
     private readonly timeoutMs = 10_000,
   ) {}
+
+  listExerciseTypes(): Promise<ExerciseTypeSummary[]> {
+    return this.get('/exercise-types')
+  }
+
+  getExerciseType(type: string): Promise<ExerciseTypeDetail> {
+    return this.get(`/exercise-types/${encodeURIComponent(type)}`)
+  }
 
   listExercises({ categoryId }: { categoryId?: string }): Promise<Exercise[]> {
     const query = categoryId ? `?categoryId=${encodeURIComponent(categoryId)}` : ''

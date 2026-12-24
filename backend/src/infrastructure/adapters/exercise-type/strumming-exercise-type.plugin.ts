@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { exampleId, id, object, version } from './json-schema.js'
 
 const VALID_TIME_SIGNATURES = new Set(['4/4', '3/4', '2/4', '6/8'])
 const VALID_SUBDIVISIONS = new Set(['eighth', 'sixteenth'])
@@ -79,6 +83,19 @@ export class StrummingExerciseTypePlugin implements ExerciseTypePlugin {
       generationMode: 'fixed',
       pattern: [],
       randomConstraints: null,
+    }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Play a strumming pattern from the library.',
+      payloadSchema: object(['version', 'strummingPatternId'], {
+        version: version(2),
+        strummingPatternId: id('Id of a strumming pattern'),
+      }),
+      example: { version: 2, strummingPatternId: exampleId('strumming_pattern') },
+      payloadRequired: true,
+      references: [{ path: 'strummingPatternId', kind: 'strumming_pattern' }],
     }
   }
 }

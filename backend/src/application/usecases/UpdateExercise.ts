@@ -9,12 +9,17 @@ import type {
 } from '../../domain/ports/exercise.repository.js'
 import type { CatalogPort } from '../../domain/ports/catalog.port.js'
 import type { SuccessCriterionTypeRegistry } from '../../domain/ports/success-criterion.port.js'
+import type { ExerciseTypeRegistry } from '../../domain/ports/exercise-type.port.js'
+import type { LibraryReferencePort } from '../../domain/ports/library-reference.port.js'
+import { validateLibraryReferences } from '../../domain/services/exercise-reference.service.js'
 
 export class UpdateExercise {
   constructor(
     private readonly repo: ExerciseRepository,
     private readonly catalog: CatalogPort,
     private readonly criterionRegistry?: SuccessCriterionTypeRegistry,
+    private readonly registry?: ExerciseTypeRegistry,
+    private readonly library?: LibraryReferencePort,
   ) {}
 
   async execute(id: string, input: UpdateExerciseData): Promise<Exercise> {
@@ -40,6 +45,11 @@ export class UpdateExercise {
       this.criterionRegistry
     ) {
       this.criterionRegistry.validate(input.successCriteria)
+    }
+
+    if (input.payload !== undefined && this.registry && this.library) {
+      const { references } = this.registry.resolve(exercise.type).describe()
+      await validateLibraryReferences(references, input.payload, this.library)
     }
 
     if (input.pieceStatusKey) {

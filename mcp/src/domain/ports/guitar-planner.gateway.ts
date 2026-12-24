@@ -1,5 +1,7 @@
 /** Output port over the Guitar Planner REST API (ADR-0078). Read only for now. */
 export interface GuitarPlannerGateway {
+  listExerciseTypes(): Promise<ExerciseTypeSummary[]>
+  getExerciseType(type: string): Promise<ExerciseTypeDetail>
   listExercises(filters: { categoryId?: string }): Promise<Exercise[]>
   getExercise(id: string): Promise<Exercise>
   listVariations(exerciseId: string): Promise<Variation[]>
@@ -49,6 +51,17 @@ export interface Template {
   name: string
   source: ContentSource
   [field: string]: unknown
+}
+
+export interface ExerciseTypeSummary {
+  type: string
+  creatable: boolean
+  [field: string]: unknown
+}
+
+/** Schemas come from the backend: the MCP server holds none of its own. */
+export interface ExerciseTypeDetail extends ExerciseTypeSummary {
+  payloadSchema: Record<string, unknown>
 }
 
 export type GatewayErrorCode = 'api_unreachable' | 'not_found' | 'api_error'

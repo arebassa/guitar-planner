@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { id, object, version, exampleId } from './json-schema.js'
 
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
@@ -26,5 +30,18 @@ export class SpiderwalkExerciseTypePlugin implements ExerciseTypePlugin {
 
   defaultPayload(): Record<string, unknown> {
     return { version: 1, spiderwalkDrillId: '' }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Finger independence pattern defined by a spiderwalk drill.',
+      payloadSchema: object(['version', 'spiderwalkDrillId'], {
+        version: version(1),
+        spiderwalkDrillId: id('Id of a spiderwalk_drill'),
+      }),
+      example: { version: 1, spiderwalkDrillId: exampleId('spiderwalk_drill') },
+      payloadRequired: true,
+      references: [{ path: 'spiderwalkDrillId', kind: 'spiderwalk_drill' }],
+    }
   }
 }

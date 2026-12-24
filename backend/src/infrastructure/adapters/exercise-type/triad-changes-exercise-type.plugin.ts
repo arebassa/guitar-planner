@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { id, object, version, exampleId, oneOfValues } from './json-schema.js'
 
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
@@ -31,5 +35,20 @@ export class TriadChangesExerciseTypePlugin implements ExerciseTypePlugin {
 
   defaultPayload(): Record<string, unknown> {
     return { version: 1, triadDrillId: '' }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Change between the triads of a triad drill.',
+      payloadSchema: object(['version', 'triadDrillId'], {
+        version: version(1),
+        triadDrillId: id('Id of a triad_drill'),
+        labelMode: oneOfValues('note', 'interval'),
+        viewScope: oneOfValues('current', 'sequence'),
+      }),
+      example: { version: 1, triadDrillId: exampleId('triad_drill') },
+      payloadRequired: true,
+      references: [{ path: 'triadDrillId', kind: 'triad_drill' }],
+    }
   }
 }

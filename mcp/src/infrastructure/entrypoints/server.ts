@@ -69,6 +69,27 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
   )
 
   server.registerTool(
+    'list_exercise_types',
+    {
+      description:
+        'Every exercise type, whether it can be created, and whether it needs its own payload configuration.',
+      annotations: readOnly,
+    },
+    () => answer(async () => ({ exerciseTypes: await gateway.listExerciseTypes() })),
+  )
+
+  server.registerTool(
+    'get_exercise_type_schema',
+    {
+      description:
+        'How to configure one exercise type: JSON Schema of its payload, an example, which fields hold library ids, and the success criterion formats. Placeholders like "<id of a ...>" in the example must be replaced with real ids.',
+      inputSchema: z.object({ type: z.string().min(1).describe('From list_exercise_types') }),
+      annotations: readOnly,
+    },
+    ({ type }) => answer(() => gateway.getExerciseType(type)),
+  )
+
+  server.registerTool(
     'list_categories',
     { description: 'Category tree used to organise exercises.', annotations: readOnly },
     () => answer(async () => ({ categories: await gateway.listCategories() })),

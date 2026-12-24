@@ -1,3 +1,4 @@
+import type { ExerciseTypeDescriptor } from '../domain/ports/exercise-type.port.js'
 import { describe, it, expect } from 'vitest'
 import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise-type/exercise-type-registry.adapter.js'
 import { FreeExerciseTypePlugin } from '../infrastructure/adapters/exercise-type/free-exercise-type.plugin.js'
@@ -42,7 +43,12 @@ describe('ExerciseTypeRegistryAdapter', () => {
 
   it('can register multiple plugins', () => {
     const registry = new ExerciseTypeRegistryAdapter()
-    const fakePlugin = { typeId: 'test', validatePayload: () => {}, defaultPayload: () => ({}) }
+    const fakePlugin = {
+      typeId: 'test',
+      validatePayload: () => {},
+      defaultPayload: () => ({}),
+      describe: () => ({}) as ExerciseTypeDescriptor,
+    }
     registry.register(new FreeExerciseTypePlugin())
     registry.register(fakePlugin)
     expect(registry.resolve('free').typeId).toBe('free')

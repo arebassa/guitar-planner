@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { array, integer, nullableString, object, oneOfValues, version } from './json-schema.js'
 
 const MEDIA_ORIGINS = ['uploaded', 'external_url', 'youtube'] as const
 const MEDIA_KINDS = ['audio', 'video'] as const
@@ -108,6 +112,50 @@ export class LooperExerciseTypePlugin implements ExerciseTypePlugin {
       version: 1,
       mediaSource: { origin: 'uploaded', mediaKind: 'video', filePath: '' },
       segments: [{ label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }],
+    }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description:
+        'Loop fragments of an external audio or video. Only external URL and YouTube sources can be created without uploading a file.',
+      payloadSchema: object(['version', 'mediaSource', 'segments'], {
+        version: version(1),
+        mediaSource: {
+          ...object(['origin', 'mediaKind', 'url'], {
+            origin: oneOfValues('external_url', 'youtube'),
+            mediaKind: oneOfValues(...MEDIA_KINDS),
+            url: { type: 'string', minLength: 1 },
+          }),
+          if: { properties: { origin: { const: 'youtube' } } },
+          then: { properties: { mediaKind: { const: 'video' } } },
+        },
+        segments: array(
+          object(['start', 'end', 'repeatCount', 'playbackRate'], {
+            label: nullableString,
+            start: { type: 'number', minimum: 0, description: 'Seconds' },
+            end: { type: 'number', description: 'Seconds, greater than start' },
+            repeatCount: { anyOf: [integer(1), { const: 'infinite' }] },
+            playbackRate: {
+              type: 'number',
+              minimum: MIN_PLAYBACK_RATE,
+              maximum: MAX_PLAYBACK_RATE,
+            },
+          }),
+          1,
+        ),
+      }),
+      example: {
+        version: 1,
+        mediaSource: {
+          origin: 'youtube',
+          mediaKind: 'video',
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        },
+        segments: [{ label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }],
+      },
+      payloadRequired: true,
+      references: [],
     }
   }
 }

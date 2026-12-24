@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { object, version } from './json-schema.js'
 
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
@@ -37,5 +41,16 @@ export class GuitarProExerciseTypePlugin implements ExerciseTypePlugin {
 
   defaultPayload(): Record<string, unknown> {
     return { version: 1, filePath: '', originalFilename: '', trackIndex: 0, artist: null }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Play along with a Guitar Pro file.',
+      payloadSchema: object(['version'], { version: version(1) }),
+      example: { version: 1 },
+      payloadRequired: true,
+      references: [],
+      unavailableReason: 'Needs a file upload, which is not supported yet.',
+    }
   }
 }

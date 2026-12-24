@@ -1,8 +1,25 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import {
+  array,
+  exampleId,
+  id,
+  nullableString,
+  object,
+  oneOfValues,
+  version,
+} from './json-schema.js'
 
 const VALID_SEQUENCE_TYPES = new Set(['sequential', 'random'])
 const VALID_GENERATION_MODES = new Set(['fixed', 'random'])
+
+const chordRef = object(['chordId'], {
+  chordId: id('Id of a chord'),
+  fingeringId: { ...nullableString, description: 'Id of a fingering of that chord, or null' },
+})
 
 function isChordRef(item: unknown): boolean {
   return (
@@ -74,6 +91,51 @@ export class ChordChangesExerciseTypePlugin implements ExerciseTypePlugin {
       generationMode: 'random',
       sequence: null,
       randomConstraints: null,
+    }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description:
+        'Change between chords. generationMode random draws from chords; fixed follows sequence.',
+      payloadSchema: {
+        ...object(['version', 'sequenceType', 'generationMode'], {
+          version: version(1),
+          sequenceType: oneOfValues(...VALID_SEQUENCE_TYPES),
+          generationMode: oneOfValues(...VALID_GENERATION_MODES),
+          chords: { type: 'array', items: chordRef },
+          sequence: { type: ['array', 'null'], items: chordRef },
+          randomConstraints: {
+            type: ['object', 'null'],
+            properties: { sequenceLength: { type: 'integer', minimum: 1 } },
+          },
+        }),
+        if: { properties: { generationMode: { const: 'random' } } },
+        then: { required: ['chords'], properties: { chords: array(chordRef, 2) } },
+        else: { required: ['sequence'], properties: { sequence: array(chordRef, 2) } },
+      },
+      example: {
+        version: 1,
+        sequenceType: 'sequential',
+        generationMode: 'random',
+        chords: [
+          { chordId: exampleId('chord'), fingeringId: null },
+          { chordId: exampleId('chord'), fingeringId: null },
+        ],
+        sequence: null,
+        randomConstraints: { sequenceLength: 8 },
+      },
+      payloadRequired: true,
+      references: [
+        { path: 'chords[].chordId', kind: 'chord' },
+        { path: 'chords[].fingeringId', kind: 'chord_fingering', parentPath: 'chords[].chordId' },
+        { path: 'sequence[].chordId', kind: 'chord' },
+        {
+          path: 'sequence[].fingeringId',
+          kind: 'chord_fingering',
+          parentPath: 'sequence[].chordId',
+        },
+      ],
     }
   }
 }
