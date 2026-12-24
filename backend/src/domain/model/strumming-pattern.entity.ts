@@ -53,4 +53,7 @@ export function validateStrummingPattern(data: {
     }
     oneOf('pattern stroke', cell.stroke, STROKES)
   }
+  if (new Set(data.pattern.map((cell) => cell.beat)).size < data.pattern.length) {
+    fail('pattern cannot have two strokes on the same beat')
+  }
 }

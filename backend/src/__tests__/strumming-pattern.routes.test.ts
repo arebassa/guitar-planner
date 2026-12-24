@@ -142,6 +142,15 @@ describe('StrummingPattern routes (integration)', () => {
     ['a beat outside the grid', { pattern: [{ beat: 16, stroke: 'down' }] }],
     ['a fractional beat', { pattern: [{ beat: 1.5, stroke: 'down' }] }],
     ['an unknown stroke', { pattern: [{ beat: 0, stroke: 'slap' }] }],
+    [
+      'two strokes on the same beat',
+      {
+        pattern: [
+          { beat: 0, stroke: 'down' },
+          { beat: 0, stroke: 'up' },
+        ],
+      },
+    ],
   ])('POST /library/strumming-patterns returns 422 for %s', async (_, invalid) => {
     const app = await buildApp()
 
