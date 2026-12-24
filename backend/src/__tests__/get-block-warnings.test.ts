@@ -29,6 +29,7 @@ const pinnedBlock = {
 
 const template: PracticeTemplate = {
   id: 'tmpl-1',
+  source: 'user',
   name: 'T',
   description: null,
   totalDurationMinutes: 60,

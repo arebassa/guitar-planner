@@ -1,3 +1,4 @@
+import type { ContentSource } from './content-source.js'
 export interface PatternCell {
   beat: number
   stroke: 'down' | 'up' | 'muted' | 'accent_down' | 'accent_up' | 'rest'
@@ -5,6 +6,7 @@ export interface PatternCell {
 
 export interface StrummingPattern {
   readonly id: string
+  readonly source: ContentSource
   readonly name: string
   readonly timeSignature: string
   readonly subdivision: string

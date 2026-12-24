@@ -1,3 +1,4 @@
+import { creationSource } from '../../domain/model/content-source.js'
 import type {
   StrummingPatternRepository,
   CreateStrummingPatternData,
@@ -11,6 +12,6 @@ export class CreateStrummingPattern {
     if (!data.name?.trim()) {
       throw Object.assign(new Error('Strumming pattern name is required'), { status: 400 })
     }
-    return this.repo.create(data)
+    return this.repo.create({ ...data, source: creationSource(data.source) })
   }
 }

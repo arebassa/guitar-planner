@@ -401,4 +401,20 @@ describe('Variation routes (integration)', () => {
       await p.exercise.update({ where: { id: exerciseId }, data: { metronomePresetId: null } })
     })
   })
+
+  it('keeps the source given on creation through read and edit (ADR-0077)', async () => {
+    const app = await buildApp()
+    const base = `/exercises/${exerciseId}/variations`
+    const create = (extra: object) =>
+      app.inject({ method: 'POST', url: base, payload: { name: 'Fuente', ...extra } })
+
+    expect((await create({})).json().source).toBe('user')
+    expect((await create({ source: 'seed' })).statusCode).toBe(422)
+    const created = await create({ source: 'assistant' })
+    expect(created.json().source).toBe('assistant')
+
+    const url = `${base}/${created.json().id}`
+    await app.inject({ method: 'PATCH', url, payload: { name: 'Editada', source: 'user' } })
+    expect((await app.inject({ method: 'GET', url })).json().source).toBe('assistant')
+  })
 })

@@ -1,3 +1,4 @@
+import type { ContentSource } from './content-source.js'
 export type BlockMode = 'category' | 'pinned'
 export type BlockDurationMode = 'percent' | 'fixed'
 
@@ -24,6 +25,7 @@ export interface Block {
 
 export interface PracticeTemplate {
   readonly id: string
+  readonly source: ContentSource
   readonly name: string
   readonly description: string | null
   readonly totalDurationMinutes: number

@@ -86,6 +86,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
         instructionsGateRecommended: body['instructionsGateRecommended'] as boolean | undefined,
         metronomePresetId: body['metronomePresetId'] as string | null | undefined,
         categoryIds: body['categoryIds'] as string[],
+        source: body['source'] as string | undefined,
         type: body['type'] as never,
         payload: body['payload'] as Record<string, unknown> | undefined,
         url: body['url'] as string | undefined,

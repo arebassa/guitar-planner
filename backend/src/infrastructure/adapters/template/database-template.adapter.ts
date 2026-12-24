@@ -1,3 +1,4 @@
+import type { ContentSource } from '../../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import type { PrismaClient } from '@prisma/client'
 import type {
@@ -36,6 +37,7 @@ type PrismaBlock = {
 
 type PrismaTemplate = {
   id: string
+  source: string
   name: string
   description: string | null
   totalDurationMinutes: number
@@ -81,6 +83,7 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
     const row = await this.prisma.practiceTemplate.create({
       data: {
         id: data.id,
+        source: data.source,
         name: data.name,
         description: data.description,
         totalDurationMinutes: data.totalDurationMinutes,
@@ -222,6 +225,7 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
   private toEntity(row: PrismaTemplate): PracticeTemplate {
     return {
       id: row.id,
+      source: row.source as ContentSource,
       name: row.name,
       description: row.description,
       totalDurationMinutes: row.totalDurationMinutes,

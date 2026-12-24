@@ -12,6 +12,10 @@ _Avoid_: Task, activity, item.
 A specific configuration of an Exercise that allows practicing it with particular parameters without creating separate exercises. Each ExerciseType defines which of its fields are base (identity) and which are variable as Variations. Type-specific Variation parameters live in a versioned JSONB `payload` field whose schema is defined by the ExerciseType plugin. A Variation is never independently executable — what is executed is an Exercise, optionally associated with a Variation. States: proposed, accepted, rejected. Only accepted Variations may appear in generated Practices. A Variation of a strumming Exercise may use a different Strumming Pattern; without one it inherits the Exercise's (ADR-0076). Variations created manually by the user start in `accepted` state. `proposed` state is exclusive to Variations generated automatically by the Suggested Progression algorithm — they require explicit user acceptance before being used in generation. See ADR-0017.
 _Avoid_: Version, instance, config.
 
+**Source**:
+Who created a piece of content: `seed` (Initial Content and Dev Fixtures), `user`, or `assistant` (the external AI teacher). Set on creation and never changed by editing. Informational only — nothing behaves differently because of it (ADR-0065, ADR-0077).
+_Avoid_: Owner, author.
+
 **Repertoire**:
 An ExerciseType representing songs, pieces, or musical studies practiced without an imported digital score/tab file (paper sheet music, by ear, etc.). Type-specific payload: `title`, `artist` (composer), `section`, `status` (RepertoireStatus), `currentBpm`, `targetBpm`. Previously modelled as a special domain subtype; unified into the ExerciseType system to simplify the domain model. Sibling of Guitar Pro, which covers the same "real piece" use case when a Guitar Pro file exists. See ADR-0019.
 _Avoid_: Song, piece (use as examples, not as the term).

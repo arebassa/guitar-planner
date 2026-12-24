@@ -5,6 +5,7 @@ import type { Variation } from '../domain/model/variation.entity.js'
 
 const baseVariation: Variation = {
   id: 'var-1',
+  source: 'user',
   exerciseId: 'ex-1',
   name: 'Test Variation',
   description: null,

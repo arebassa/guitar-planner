@@ -1,3 +1,4 @@
+import { creationSource } from '../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import type {
   PracticeTemplate,
@@ -28,6 +29,8 @@ export interface CreateBlockInput {
 }
 
 export interface CreateTemplateInput {
+  /** Validated by `creationSource`; defaults to `user`. */
+  source?: string
   name: string
   description?: string | null
   totalDurationMinutes?: number | null
@@ -67,6 +70,7 @@ export class CreateTemplate {
 
     return this.repo.create({
       id: randomUUID(),
+      source: creationSource(input.source),
       name: input.name,
       description: input.description ?? null,
       totalDurationMinutes,

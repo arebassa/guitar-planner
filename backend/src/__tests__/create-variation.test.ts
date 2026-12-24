@@ -48,6 +48,7 @@ function makeExerciseRepo(exercise: Exercise | null): ExerciseRepository {
 
 const baseExercise: Exercise = {
   id: 'ex-1',
+  source: 'user',
   name: 'Test Exercise',
   successCriteria: null,
   difficulty: 3,
@@ -83,6 +84,7 @@ const baseExercise: Exercise = {
 
 const baseVariation: Variation = {
   id: 'var-1',
+  source: 'user',
   exerciseId: 'ex-1',
   name: 'Slow version',
   description: null,

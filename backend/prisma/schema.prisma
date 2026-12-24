@@ -91,7 +91,7 @@ model Exercise {
   bookReferences        BookReference[]
   blocks                Block[]
 
-  source    String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
+  source    String   @default("user") // 'seed' | 'user' | 'assistant' (ADR-0077) — traceability only, no behavior tied to it (ADR-0065)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -117,6 +117,7 @@ model Variation {
   pattern               String?
   fingering             String?
   state                 String // VariationState: proposed | accepted | rejected
+  source                String                 @default("user") // 'user' | 'assistant' (ADR-0077) — traceability only
   notes                 String?
   payload               Json                   @default("{}") @db.JsonB
   archived              Boolean                @default(false)
@@ -155,7 +156,7 @@ model PracticeTemplate {
   blocks                   Block[]
   practices                Practice[]
   defaultInUserSettings    UserSettings[]
-  source                   String         @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
+  source                   String         @default("user") // 'seed' | 'user' | 'assistant' (ADR-0077) — traceability only, no behavior tied to it (ADR-0065)
   createdAt                DateTime       @default(now())
   updatedAt                DateTime       @updatedAt
 }
@@ -354,7 +355,7 @@ model StrummingPattern {
   generationMode    String // 'fixed' | 'random'
   pattern           Json     @db.JsonB // PatternCell[]
   randomConstraints Json?    @db.JsonB
-  source            String   @default("user") // 'seed' | 'user' — traceability only, no behavior tied to it (ADR-0065)
+  source            String   @default("user") // 'seed' | 'user' | 'assistant' (ADR-0077) — traceability only, no behavior tied to it (ADR-0065)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }

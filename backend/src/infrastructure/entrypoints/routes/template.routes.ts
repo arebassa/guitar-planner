@@ -25,6 +25,7 @@ export function registerTemplateRoutes(app: FastifyInstance, useCases: TemplateU
     const body = request.body as Record<string, unknown>
     try {
       const template = await useCases.create.execute({
+        source: body['source'] as string | undefined,
         name: body['name'] as string,
         description: body['description'] as string | undefined,
         totalDurationMinutes: body['totalDurationMinutes'] as number,

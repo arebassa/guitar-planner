@@ -1,3 +1,4 @@
+import { creationSource } from '../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import { validateVariation } from '../../domain/model/variation.entity.js'
 import type { Variation } from '../../domain/model/variation.entity.js'
@@ -7,6 +8,8 @@ import type { StrummingPatternRepository } from '../../domain/ports/strumming-pa
 import { validateVariationStrummingPattern } from '../../domain/services/variation-strumming-pattern.service.js'
 
 export interface CreateVariationInput {
+  /** Validated by `creationSource`; defaults to `user`. */
+  source?: string
   exerciseId: string
   name: string
   description?: string | null
@@ -41,6 +44,7 @@ export class CreateVariation {
 
     return this.repo.create({
       id: randomUUID(),
+      source: creationSource(input.source),
       exerciseId: input.exerciseId,
       name: input.name,
       description: input.description,

@@ -35,6 +35,7 @@ const baseBlock = {
 
 const baseTemplate: PracticeTemplate = {
   id: 'tmpl-1',
+  source: 'user',
   name: 'Rutina',
   description: null,
   totalDurationMinutes: 60,

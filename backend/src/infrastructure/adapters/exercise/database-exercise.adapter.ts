@@ -1,3 +1,4 @@
+import type { ContentSource } from '../../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import { Prisma, type PrismaClient } from '@prisma/client'
 import type {
@@ -12,6 +13,7 @@ import type { Category } from '../../../domain/model/category.entity.js'
 
 type PrismaExercise = {
   id: string
+  source: string
   name: string
   successCriteria: unknown
   difficulty: number
@@ -93,6 +95,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
     const row = await this.prisma.exercise.create({
       data: {
         id: data.id,
+        source: data.source,
         name: data.name,
         successCriteria:
           data.successCriteria != null
@@ -360,6 +363,7 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
   private toEntity(row: PrismaExercise): Exercise {
     return {
       id: row.id,
+      source: row.source as ContentSource,
       name: row.name,
       successCriteria: (row.successCriteria as SuccessCriterion | null) ?? null,
       difficulty: row.difficulty,

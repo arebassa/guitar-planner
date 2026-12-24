@@ -15,6 +15,7 @@ function makeRepo(overrides: Partial<ExerciseRepository> = {}): ExerciseReposito
       async (data) =>
         ({
           id: 'new-id',
+          source: 'user',
           name: data.name,
           successCriteria: data.successCriteria ?? null,
           difficulty: data.difficulty,

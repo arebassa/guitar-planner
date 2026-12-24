@@ -5,6 +5,7 @@ import type { PracticeTemplate } from '../domain/model/template.entity.js'
 
 const baseTemplate: PracticeTemplate = {
   id: 'tmpl-1',
+  source: 'user',
   name: 'Rutina básica',
   description: null,
   totalDurationMinutes: 60,
