@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process'
 import { Client } from 'pg'
+import { assertTestDatabase } from './assert-test-database.mjs'
 
 const testUrl = process.env.DATABASE_URL
 if (!testUrl) {
@@ -11,15 +12,8 @@ if (!testUrl) {
 const url = new URL(testUrl)
 const dbName = url.pathname.slice(1)
 
-// Safety net: this script creates databases and runs `migrate deploy` — refuse
-// to run against anything that isn't clearly the test database, so a future
-// env-loading regression fails loudly instead of silently touching dev/prod.
-if (!dbName.includes('test')) {
-  throw new Error(
-    `Refusing to run: DATABASE_URL resolved to "${dbName}", which doesn't look like a test database. ` +
-      'Check that .env.test is actually being loaded (dotenv override) before this script runs.',
-  )
-}
+// Safety net: this script creates databases and runs `migrate deploy`.
+assertTestDatabase(testUrl)
 
 const adminUrl = new URL(testUrl)
 adminUrl.pathname = '/postgres'

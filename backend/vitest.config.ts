@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
 
@@ -7,6 +7,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 export default defineConfig({
   test: {
     environment: 'node',
+    // The tests delete data: nothing runs unless the database is the test one.
+    globalSetup: [resolve(__dirname, 'scripts/vitest-global-setup.mjs')],
+    // dist/ holds stale compiled copies of the tests.
+    exclude: [...configDefaults.exclude, 'dist/**'],
     fileParallelism: false,
     coverage: {
       provider: 'v8',
