@@ -12,6 +12,10 @@ _Avoid_: Task, activity, item.
 A specific configuration of an Exercise that allows practicing it with particular parameters without creating separate exercises. Each ExerciseType defines which of its fields are base (identity) and which are variable as Variations. Type-specific Variation parameters live in a versioned JSONB `payload` field whose schema is defined by the ExerciseType plugin. A Variation is never independently executable — what is executed is an Exercise, optionally associated with a Variation. States: proposed, accepted, rejected. Only accepted Variations may appear in generated Practices. A Variation of a strumming Exercise may use a different Strumming Pattern; without one it inherits the Exercise's (ADR-0076). Variations created manually by the user start in `accepted` state. `proposed` state is exclusive to Variations generated automatically by the Suggested Progression algorithm — they require explicit user acceptance before being used in generation. See ADR-0017.
 _Avoid_: Version, instance, config.
 
+**Teacher**:
+The external AI assistant that acts as the user's personal guitar teacher: it reads the library and interprets practice results through the MCP server. Not a user account and not part of the application; content it creates has Source `assistant` (ADR-0078).
+_Avoid_: Agent, bot, tutor.
+
 **Source**:
 Who created a piece of content: `seed` (Initial Content and Dev Fixtures), `user`, or `assistant` (the external AI teacher). Set on creation and never changed by editing. Informational only — nothing behaves differently because of it (ADR-0065, ADR-0077).
 _Avoid_: Owner, author.

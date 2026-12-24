@@ -68,6 +68,21 @@ services:
       - ./e2e:/app
       - e2e_modules:/app/node_modules
 
+  # MCP server for an external AI teacher (ADR-0078). Speaks STDIO, so the MCP client
+  # launches it on demand; gated behind a profile so `docker compose up` skips it.
+  mcp:
+    build:
+      context: ./mcp
+      target: dev
+    profiles: [mcp]
+    environment:
+      GUITAR_PLANNER_API_URL: ${GUITAR_PLANNER_API_URL:-http://backend:3000}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ./mcp:/app
+      - mcp_modules:/app/node_modules
+
   db:
     image: postgres:16-alpine
     environment:
@@ -90,3 +105,4 @@ volumes:
   frontend_modules:
   uploads_data:
   e2e_modules:
+  mcp_modules:

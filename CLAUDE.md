@@ -69,6 +69,12 @@ docker compose up
 docker compose run --rm backend npm test
 docker compose run --rm frontend npm test
 
+# MCP server (mcp/, ADR-0078) — setup for ChatGPT Desktop and Codex in mcp/README.md
+docker compose build mcp
+docker compose run --rm --no-deps mcp npm run typecheck
+docker compose run --rm --no-deps mcp npm test
+docker compose run --rm mcp npm run test:live   # needs `docker compose up`
+
 # Run E2E tests (real Chromium against the running dev stack — requires `docker compose up` first)
 docker compose run --rm e2e npm test
 
@@ -143,6 +149,10 @@ docker compose run --rm backend npm test
 docker compose run --rm frontend npm run build
 docker compose run --rm frontend npm test
 docker compose run --rm e2e npm test
+# If mcp/ or the API it reads changed:
+docker compose run --rm --no-deps mcp npm run typecheck
+docker compose run --rm --no-deps mcp npm test
+docker compose run --rm mcp npm run test:live
 
 # 4. Push and open PR
 git push -u origin feature/issue-N-short-description
