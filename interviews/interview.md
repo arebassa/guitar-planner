@@ -165,6 +165,25 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 ---
 
+### [2026-12-24] — feature/issue-551-mcp-results
+
+**What went well**
+
+- The API already served everything: results are a projection in the MCP server, with no backend change.
+
+**What was painful or slow**
+
+- A played Practice cannot be deleted, so the whole-journey test needs a disposable API.
+- `criteriaMet: false` on repetition criteria cannot be told apart from an unused counter.
+
+**What I'd do differently**
+
+- Check what the UI records before designing a results contract.
+
+**Workflow improvements to try next iteration**
+
+- Run the real teacher against the finished MVP before adding tools.
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>

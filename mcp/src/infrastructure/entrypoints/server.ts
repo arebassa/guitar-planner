@@ -8,6 +8,7 @@ import { answer } from './answer.js'
 import { registerWriteTools } from './write-tools.js'
 import { listLibraryItems } from '../../application/list-library-items.js'
 import { searchExercises } from '../../application/search-exercises.js'
+import { getPracticeResults, listPracticeHistory } from '../../application/practice-results.js'
 
 const readOnly = { readOnlyHint: true, openWorldHint: false }
 
@@ -16,7 +17,7 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     { name: 'guitar-planner', version: '0.1.0' },
     {
       instructions:
-        "Read the user's Guitar Planner library: exercises, their variations, categories, strumming patterns and practice templates, and add exercises, variations, strumming patterns, templates and scheduled practices. Nothing can be edited or deleted. `source` says who created each item: seed, user or assistant.",
+        "Read the user's Guitar Planner library: exercises, their variations, categories, strumming patterns and practice templates, the results of finished practices, and add exercises, variations, strumming patterns, templates and scheduled practices. Nothing can be edited or deleted. `source` says who created each item: seed, user or assistant.",
     },
   )
 
@@ -104,6 +105,31 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
       annotations: readOnly,
     },
     ({ date }) => answer(async () => ({ practices: await gateway.listPractices(date) })),
+  )
+
+  server.registerTool(
+    'list_practice_history',
+    {
+      description:
+        'Finished practices (completed or partially completed), most recent first, one page at a time. Each exercise carries its ids, state (performed, skipped or not_performed) and execution date; get_practice_results has the results.',
+      inputSchema: z.object({
+        page: z.number().int().min(1).default(1),
+        pageSize: z.number().int().min(1).max(100).default(20),
+      }),
+      annotations: readOnly,
+    },
+    ({ page, pageSize }) => answer(() => listPracticeHistory(gateway, page, pageSize)),
+  )
+
+  server.registerTool(
+    'get_practice_results',
+    {
+      description:
+        "Everything recorded about one practice. configuration and successCriteria are what was frozen when it was generated; changes made while playing (e.g. on the metronome) are not recorded. rating is the student's, 1 to 5. null means unknown, never zero. For repetition criteria, criteriaMet false can also mean the on-screen counter was not used.",
+      inputSchema: z.object({ practiceId: z.string().min(1) }),
+      annotations: readOnly,
+    },
+    ({ practiceId }) => answer(() => getPracticeResults(gateway, practiceId)),
   )
 
   server.registerTool(
