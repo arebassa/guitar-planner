@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 // Real API calls, matching the helpers/api.ts convention, to clean up
 // whatever the form creates through the UI (never depends on pre-existing rows).
-const API_URL = process.env['API_URL'] ?? 'http://backend:3000'
+const API_URL = process.env['API_URL'] ?? 'http://e2e-backend:3000'
 
 async function deleteSpiderwalkDrillByName(name: string): Promise<void> {
   const res = await fetch(`${API_URL}/library/spiderwalk-drills?q=${encodeURIComponent(name)}`)

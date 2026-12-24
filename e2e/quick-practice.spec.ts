@@ -7,7 +7,7 @@ import { createQuickPracticeExercise, teardownQuickPracticeExercise } from './he
 // startPractice()/completePractice() helper), a Quick Practice is created
 // already in_progress and is deliberately exempt from the "only one active
 // Practice" rule — so it can never collide with a developer's own real,
-// concurrent session on this shared dev stack.
+// concurrent session on this shared E2E stack.
 test.describe('Quick Practice (issue #492, ADR-0067)', () => {
   test('launches from /practices/quick, auto-starts on arrival (no second Empezar, no Saltar), completes with a rating, and auto-returns with no Finalizar step', async ({
     page,

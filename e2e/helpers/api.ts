@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises'
 
-// Real API calls against the running dev backend (ADR-0048) — each test
+// Real API calls against the E2E backend (ADR-0048) — each test
 // creates its own data here and tears it down again in afterEach/afterAll,
 // never depending on specific pre-existing rows.
-const API_URL = process.env['API_URL'] ?? 'http://backend:3000'
+const API_URL = process.env['API_URL'] ?? 'http://e2e-backend:3000'
 
 async function api<T>(path: string, init?: RequestInit & { body?: unknown }): Promise<T> {
   const { body, headers, ...rest } = init ?? {}
@@ -268,7 +268,7 @@ export async function generatePractice(templateId: string): Promise<TestPractice
 // Deliberately no startPractice()/completePractice() helper: this app only
 // allows one active practice system-wide (StartPractice.findActive()), so
 // starting a practice from a test risks colliding with the developer's own
-// real, concurrent practice session on this shared dev stack — confirmed to
+// real, concurrent practice session on this shared E2E stack — confirmed to
 // happen in practice. Scenarios needing an in_progress practice are covered
 // at the unit level instead (practice-execution-page.component.spec.ts).
 export async function deletePractice(id: string): Promise<void> {
@@ -1477,6 +1477,39 @@ export async function getExerciseTypes(): Promise<TestExerciseType[]> {
 
 export async function getExerciseTypeExample(type: string): Promise<Record<string, unknown>> {
   return (await api<{ example: Record<string, unknown> }>(`/exercise-types/${type}`)).example
+}
+
+/** The seed has no triad drills, so a test that needs one creates it. */
+export async function createLibraryDrill(
+  path: 'triad-shape-drills' | 'triad-drills',
+  name: string,
+  scaleId: string,
+): Promise<string> {
+  const common = { name, stringSets: ['4-3-2'], fretFrom: 0, fretTo: 22, sequenceLength: 8 }
+  const body =
+    path === 'triad-shape-drills'
+      ? {
+          ...common,
+          roots: ['C'],
+          qualities: ['major'],
+          inversions: ['root'],
+          timer: { mode: 'free' },
+          beatsPerShape: 1,
+        }
+      : {
+          ...common,
+          scaleId,
+          selectedDegrees: [0],
+          inversionMode: 'fixed',
+          inversion: 'root',
+          advanceMode: 'manual',
+          beatsPerChord: 4,
+        }
+  return (await api<{ id: string }>(`/library/${path}`, { method: 'POST', body })).id
+}
+
+export async function deleteLibraryDrill(path: string, id: string): Promise<void> {
+  await api(`/library/${path}/${id}`, { method: 'DELETE' })
 }
 
 export async function getFirstLibraryId(path: string): Promise<string> {

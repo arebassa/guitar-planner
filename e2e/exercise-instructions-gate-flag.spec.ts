@@ -48,7 +48,7 @@ test.describe('Instructions Gate flag on the Exercise form (issue #498, ADR-0068
       await expect(page).toHaveURL(/\/exercises$/)
 
       const created = await fetch(
-        `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+        `${process.env['API_URL'] ?? 'http://e2e-backend:3000'}/exercises?categoryId=${category.id}`,
       ).then((r) => r.json() as Promise<{ id: string; instructionsGateRecommended: boolean }[]>)
       expect(created).toHaveLength(1)
       expect(created[0]!.instructionsGateRecommended).toBe(true)
@@ -59,7 +59,7 @@ test.describe('Instructions Gate flag on the Exercise form (issue #498, ADR-0068
       await expect(gateSwitch).toBeChecked()
     } finally {
       const exercises = await fetch(
-        `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+        `${process.env['API_URL'] ?? 'http://e2e-backend:3000'}/exercises?categoryId=${category.id}`,
       ).then((r) => r.json() as Promise<{ id: string }[]>)
       for (const ex of exercises) await deleteExercise(ex.id)
       await archiveCategory(category.id)
@@ -112,7 +112,7 @@ test.describe('Instructions Gate flag on the Exercise form (issue #498, ADR-0068
       await expect(gateSwitch).toBeDisabled()
     } finally {
       const exercises = await fetch(
-        `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+        `${process.env['API_URL'] ?? 'http://e2e-backend:3000'}/exercises?categoryId=${category.id}`,
       ).then((r) => r.json() as Promise<{ id: string }[]>)
       for (const ex of exercises) await deleteExercise(ex.id)
       await archiveCategory(category.id)

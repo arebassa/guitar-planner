@@ -9,7 +9,7 @@ import {
 } from './helpers/api'
 
 // Real network dependency on youtube.com (unlike the rest of the suite,
-// which is 100% self-contained against the local dev stack) — deliberate,
+// which is 100% self-contained against the local E2E stack) — deliberate,
 // per issue #398's acceptance criteria and ADR-0048. "dQw4w9WgXcQ" (Rick
 // Astley — Never Gonna Give You Up) is used across countless real-world test
 // suites for exactly this reason: a long-lived, always-embeddable public

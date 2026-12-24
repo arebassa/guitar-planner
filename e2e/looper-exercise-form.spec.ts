@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 // Real API calls, matching the helpers/api.ts convention — no direct
 // exercise-delete endpoint exists, only archive (see helpers/api.ts).
-const API_URL = process.env['API_URL'] ?? 'http://backend:3000'
+const API_URL = process.env['API_URL'] ?? 'http://e2e-backend:3000'
 
 async function createTestCategory(name: string): Promise<{ id: string; name: string }> {
   const res = await fetch(`${API_URL}/categories`, {

@@ -15,6 +15,8 @@ import {
   getExerciseTypes,
   getFirstLibraryId,
   getFirstScaleWithFingering,
+  createLibraryDrill,
+  deleteLibraryDrill,
 } from './helpers/api'
 
 // Issue #560 (ADR-0079): the published example of each type, with its library
@@ -63,6 +65,7 @@ for (const type of TYPES) {
     let exerciseId: string | undefined
     let templateId: string | undefined
     let practiceId: string | undefined
+    const drills: { path: string; id: string }[] = []
 
     try {
       let json = JSON.stringify(await getExerciseTypeExample(type))
@@ -72,9 +75,15 @@ for (const type of TYPES) {
         .replaceAll('<id of a scale>', scale.scaleId)
         .replaceAll('<id of a scale_fingering>', scale.scaleFingerId)
       for (const [kind, path] of Object.entries(DRILL_PATHS)) {
-        if (json.includes(`<id of a ${kind}>`)) {
-          json = json.replaceAll(`<id of a ${kind}>`, await getFirstLibraryId(path))
+        if (!json.includes(`<id of a ${kind}>`)) continue
+        let id: string
+        if (path === 'triad-shape-drills' || path === 'triad-drills') {
+          id = await createLibraryDrill(path, `${name} drill`, scale.scaleId)
+          drills.push({ path, id })
+        } else {
+          id = await getFirstLibraryId(path)
         }
+        json = json.replaceAll(`<id of a ${kind}>`, id)
       }
       exerciseId = (
         await createExercise({
@@ -102,6 +111,7 @@ for (const type of TYPES) {
       if (practiceId) await deletePractice(practiceId)
       if (templateId) await deleteTemplate(templateId)
       if (exerciseId) await deleteExercise(exerciseId)
+      for (const drill of drills) await deleteLibraryDrill(drill.path, drill.id)
       await deleteChord(chord.id)
       await archiveCategory(category.id)
     }
