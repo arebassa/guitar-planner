@@ -9,6 +9,7 @@ import { DatabasePracticeAdapter } from '../infrastructure/adapters/practice/dat
 import { DatabaseExecutionAdapter } from '../infrastructure/adapters/execution/database-execution.adapter.js'
 import { WeightedScoringAdapter } from '../infrastructure/adapters/scoring/weighted-scoring.adapter.js'
 import { DEFAULT_SCORING_CONFIG } from '../infrastructure/adapters/scoring/ScoringConfig.js'
+import { DatabaseVariationAdapter } from '../infrastructure/adapters/variation/database-variation.adapter.js'
 import { CreateTemplate } from '../application/usecases/CreateTemplate.js'
 import { UpdateTemplate } from '../application/usecases/UpdateTemplate.js'
 import { ArchiveTemplate } from '../application/usecases/ArchiveTemplate.js'
@@ -108,14 +109,14 @@ describe('Execution routes (integration)', () => {
     )
     const app = await createApp()
     registerTemplateRoutes(app, {
-      create: new CreateTemplate(templateRepo),
-      update: new UpdateTemplate(templateRepo),
+      create: new CreateTemplate(templateRepo, new DatabaseVariationAdapter(p)),
+      update: new UpdateTemplate(templateRepo, new DatabaseVariationAdapter(p)),
       archive: new ArchiveTemplate(templateRepo),
       delete: new DeleteTemplate(templateRepo),
       duplicate: new DuplicateTemplate(templateRepo),
       getAll: new GetTemplates(templateRepo),
       getOne: new GetTemplate(templateRepo),
-      getBlockWarnings: new GetBlockWarnings(templateRepo),
+      getBlockWarnings: new GetBlockWarnings(templateRepo, new DatabaseVariationAdapter(p)),
     })
     registerPracticeRoutes(app, {
       generate,

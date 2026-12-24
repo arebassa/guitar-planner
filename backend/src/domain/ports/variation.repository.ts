@@ -39,4 +39,5 @@ export interface VariationRepository {
   delete(id: string): Promise<void>
   hasPendingPractices(id: string): Promise<boolean>
   hasAnyPracticeHistory(id: string): Promise<boolean>
+  isPinnedInTemplate(id: string): Promise<boolean>
 }

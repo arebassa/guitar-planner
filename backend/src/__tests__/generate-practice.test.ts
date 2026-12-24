@@ -18,6 +18,8 @@ const baseBlock = {
   categoryName: 'Técnica',
   exerciseId: null,
   exerciseName: null,
+  variationId: null,
+  variationName: null,
   durationMode: 'percent' as const,
   durationPercent: 100,
   durationSeconds: null,
@@ -101,6 +103,7 @@ function makePracticeRepo(overrides: Partial<PracticeRepository> = {}): Practice
     getCategoryDescendantIds: vi.fn().mockResolvedValue(['cat-1', 'cat-child-1']),
     findEligibleExercises: vi.fn().mockResolvedValue([eligibleExercise]),
     findExerciseForPinning: vi.fn().mockResolvedValue(null),
+    findPinnedVariation: vi.fn().mockResolvedValue(null),
     getExerciseHistories: vi.fn().mockResolvedValue(new Map()),
     getRecentlyPracticedIds: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue(basePractice),
@@ -410,5 +413,92 @@ describe('GeneratePractice', () => {
     })
     await new GeneratePractice(tmplRepo, practiceRepo, makeScoring()).execute('tmpl-1', 1)
     expect(createdArg(practiceRepo).plannedExercises).toHaveLength(0)
+  })
+})
+
+describe('GeneratePractice — pinned Variation (ADR-0075)', () => {
+  const exercise = {
+    ...eligibleExercise,
+    bpm: 60,
+    archived: false,
+    categoryName: 'Técnica',
+    // An accepted Variation exists, but only the prescribed one may be used.
+    acceptedVariation: {
+      id: 'var-other',
+      name: 'Other',
+      difficulty: 5,
+      bpm: 200,
+      metronomePresetId: 'preset-other',
+    },
+  }
+  const pinnedBlock = (order: number, variationId: string | null) => ({
+    ...baseBlock,
+    id: `block-${order}`,
+    mode: 'pinned' as const,
+    categoryId: null,
+    categoryName: null,
+    exerciseId: 'ex-1',
+    exerciseName: 'Escala mayor',
+    variationId,
+    durationPercent: 25,
+    order,
+  })
+
+  async function generate(variationIds: (string | null)[], found: string[] = []) {
+    const templateRepo = makeTemplateRepo({
+      findById: vi.fn().mockResolvedValue({
+        ...baseTemplate,
+        blocks: variationIds.map((id, i) => pinnedBlock(i + 1, id)),
+      }),
+    })
+    const practiceRepo = makePracticeRepo({
+      findExerciseForPinning: vi.fn().mockResolvedValue(exercise),
+      findPinnedVariation: vi
+        .fn()
+        .mockImplementation((_: string, id: string) =>
+          Promise.resolve(
+            found.includes(id)
+              ? { id, name: `Name ${id}`, difficulty: 4, bpm: 90, metronomePresetId: `p-${id}` }
+              : null,
+          ),
+        ),
+    })
+    await new GeneratePractice(templateRepo, practiceRepo, makeScoring()).execute('tmpl-1')
+    return vi.mocked(practiceRepo.create).mock.calls[0]![0].plannedExercises
+  }
+
+  it('freezes the effective configuration of the prescribed Variation', async () => {
+    const [planned] = await generate(['var-1'], ['var-1'])
+    expect(planned).toMatchObject({
+      variationId: 'var-1',
+      snapshotVariationName: 'Name var-1',
+      snapshotBpm: 90,
+      snapshotDifficulty: 4,
+      snapshotMetronomePresetId: 'p-var-1',
+    })
+  })
+
+  it('uses the base Exercise when the block has no variationId', async () => {
+    const [planned] = await generate([null])
+    expect(planned).toMatchObject({
+      variationId: null,
+      snapshotVariationName: null,
+      snapshotVariationBpm: null,
+      snapshotBpm: 60,
+      snapshotDifficulty: 3,
+    })
+  })
+
+  it('skips a block whose Variation is no longer usable', async () => {
+    const planned = await generate(['var-gone', null])
+    expect(planned).toHaveLength(1)
+    expect(planned[0]!.variationId).toBeNull()
+  })
+
+  it('keeps the block order for four Variations of the same Exercise', async () => {
+    const ids = ['var-1', 'var-2', 'var-3', 'var-4']
+    const planned = await generate(ids, ids)
+    expect(planned.map((p) => p.variationId)).toEqual(ids)
+    expect(planned.map((p) => p.order)).toEqual([1, 2, 3, 4])
   })
 })

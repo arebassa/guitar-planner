@@ -390,6 +390,16 @@ div.sticky-header
                     [label]: (block.exerciseId ? 'action.change' : 'template.block.select_exercise') | translate
                     (onClick): openExercisePicker(block.order)
 
+                  // Variation selector (issue #545, ADR-0075)
+                  @if (block.exerciseId)
+                    p-select.block-variation-select
+                      [(ngModel)]: block.variationId
+                      [name]: 'variation_' + block.order
+                      [options]: [{ value: null, label: 'template.block.base_exercise' }, ...accepted non-archived Variations]
+                      [placeholder]: block.variationId ? 'template.block.variation_unavailable' : 'template.block.base_exercise'
+                      [ariaLabel]: 'template.block.variation' | translate
+                      (ngModelChange): blocksDirty.set(true)
+
                   // Duration mode toggle — % vs fixed
                   div.duration-mode-toggle
                     p-button type="button" size="small"
@@ -516,7 +526,7 @@ app-exercise-picker-dialog
 
 - **`removeBlock(order)`**: removes block, re-indexes `order` from 1. Sets `blocksDirty.set(true)`.
 
-- **`setBlockMode(block, mode)`**: no-op if mode unchanged. If switching to `pinned`: `block.exerciseId = null`, `block.exerciseName = null`. If switching to `category`: `block.categoryId` = first category id, resets min/max/inherit. Calls `blocks.update(arr => [...arr])`. Sets `blocksDirty.set(true)`.
+- **`setBlockMode(block, mode)`**: no-op if mode unchanged. If switching to `pinned`: `block.exerciseId = null`, `block.exerciseName = null`, `block.variationId = null`. If switching to `category`: `block.categoryId` = first category id, resets min/max/inherit. Calls `blocks.update(arr => [...arr])`. Sets `blocksDirty.set(true)`.
 
 - **`setBlockDurationMode(block, mode)`**: no-op if mode unchanged or if `mode === 'percent' && !hasTotalDuration()`.
 
@@ -632,9 +642,9 @@ app-exercise-picker-dialog
 
 - **`openExercisePicker(order)`**: `pickingForBlockOrder.set(order); showExercisePicker.set(true)`.
 
-- **`onExerciseSelected(result)`**: finds block by `order === pickingForBlockOrder()`, sets `exerciseId`/`exerciseName`. Calls `blocks.update(arr => [...arr])`. Sets `blocksDirty.set(true)`.
+- **`onExerciseSelected(result)`**: finds block by `order === pickingForBlockOrder()`, sets `exerciseId`/`exerciseName`, resets `variationId` to `null` and loads that Exercise's Variations (`VariationService.getAll`; also loaded for every pinned block when editing). Calls `blocks.update(arr => [...arr])`. Sets `blocksDirty.set(true)`.
 
-- **`clearPinnedExercise(block)`**: `block.exerciseId = null; block.exerciseName = null`. Calls `blocks.update(arr => [...arr])`. Sets `blocksDirty.set(true)`.
+- **`clearPinnedExercise(block)`**: `block.exerciseId = null; block.exerciseName = null; block.variationId = null`. Calls `blocks.update(arr => [...arr])`. Sets `blocksDirty.set(true)`.
 
 - **`blocksValid()`**: returns true when:
   - Every `category` block has non-empty `categoryId` and `minExercises <= maxExercises`
@@ -963,6 +973,10 @@ Edit mode: `loading()` shows two `p-skeleton` in `.page-content`. Sticky header 
   flex-shrink: 0;
 }
 
+.block-variation-select {
+  min-width: 180px;
+}
+
 .add-block-row {
   margin-top: 12px;
 }
@@ -1018,6 +1032,9 @@ Edit mode: `loading()` shows two `p-skeleton` in `.page-content`. Sticky header 
 | `template.percent_must_be_100`         | debe sumar 100%                                                                        |
 | `template.block.mode.category`         | Por categoría                                                                          |
 | `template.block.mode.pinned`           | Ejercicio fijado                                                                       |
+| `template.block.variation`             | Variación                                                                              |
+| `template.block.base_exercise`         | Ejercicio base                                                                         |
+| `template.block.variation_unavailable` | Variación no disponible                                                                |
 | `template.block.duration_mode.percent` | Duración en porcentaje                                                                 |
 | `template.block.duration_mode.fixed`   | Duración fija (MM:SS)                                                                  |
 | `template.block.category_placeholder`  | Categoría...                                                                           |

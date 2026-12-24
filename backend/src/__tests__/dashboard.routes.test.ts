@@ -35,6 +35,7 @@ import { GetPracticeLabels } from '../application/usecases/GetPracticeLabels.js'
 import { BulkGeneratePractices } from '../application/usecases/BulkGeneratePractices.js'
 import { CountPendingPractices } from '../application/usecases/CountPendingPractices.js'
 import { BulkDiscardPractices } from '../application/usecases/BulkDiscardPractices.js'
+import { DatabaseVariationAdapter } from '../infrastructure/adapters/variation/database-variation.adapter.js'
 import { CreateTemplate } from '../application/usecases/CreateTemplate.js'
 import { UpdateTemplate } from '../application/usecases/UpdateTemplate.js'
 import { ArchiveTemplate } from '../application/usecases/ArchiveTemplate.js'
@@ -114,14 +115,14 @@ describe('Dashboard routes (integration)', () => {
     const app = await createApp()
     registerDashboardRoutes(app, new GetDashboard(dashRepo, tipRepo, selector))
     registerTemplateRoutes(app, {
-      create: new CreateTemplate(templateRepo),
-      update: new UpdateTemplate(templateRepo),
+      create: new CreateTemplate(templateRepo, new DatabaseVariationAdapter(p)),
+      update: new UpdateTemplate(templateRepo, new DatabaseVariationAdapter(p)),
       archive: new ArchiveTemplate(templateRepo),
       delete: new DeleteTemplate(templateRepo),
       duplicate: new DuplicateTemplate(templateRepo),
       getAll: new GetTemplates(templateRepo),
       getOne: new GetTemplate(templateRepo),
-      getBlockWarnings: new GetBlockWarnings(templateRepo),
+      getBlockWarnings: new GetBlockWarnings(templateRepo, new DatabaseVariationAdapter(p)),
     })
     registerPracticeRoutes(app, {
       generate,

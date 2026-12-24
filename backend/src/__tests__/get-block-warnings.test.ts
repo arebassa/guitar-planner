@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from 'vitest'
 import { GetBlockWarnings } from '../application/usecases/GetBlockWarnings.js'
 import type { TemplateRepository } from '../domain/ports/template.repository.js'
 import type { PracticeTemplate } from '../domain/model/template.entity.js'
+import type { VariationRepository } from '../domain/ports/variation.repository.js'
+
+const noVariations = { findById: vi.fn().mockResolvedValue(null) } as unknown as VariationRepository
 
 const pinnedBlock = {
   id: 'block-1',
@@ -11,6 +14,8 @@ const pinnedBlock = {
   categoryName: null,
   exerciseId: 'ex-1',
   exerciseName: 'Calentamiento',
+  variationId: null,
+  variationName: null,
   durationMode: 'percent' as const,
   durationPercent: 100,
   durationSeconds: null,
@@ -60,7 +65,7 @@ describe('GetBlockWarnings — pinned blocks (ADR-0035)', () => {
         .fn()
         .mockResolvedValue({ name: 'Calentamiento', archived: true, temporaryBlockUntil: null }),
     })
-    const warnings = await new GetBlockWarnings(repo).execute('tmpl-1')
+    const warnings = await new GetBlockWarnings(repo, noVariations).execute('tmpl-1')
     expect(warnings).toEqual([
       {
         kind: 'pinned',
@@ -80,7 +85,7 @@ describe('GetBlockWarnings — pinned blocks (ADR-0035)', () => {
         temporaryBlockUntil: new Date(Date.now() + 86_400_000),
       }),
     })
-    const warnings = await new GetBlockWarnings(repo).execute('tmpl-1')
+    const warnings = await new GetBlockWarnings(repo, noVariations).execute('tmpl-1')
     expect(warnings[0]).toMatchObject({ kind: 'pinned', reason: 'temporarily_blocked' })
   })
 
@@ -90,7 +95,21 @@ describe('GetBlockWarnings — pinned blocks (ADR-0035)', () => {
         .fn()
         .mockResolvedValue({ name: 'Calentamiento', archived: false, temporaryBlockUntil: null }),
     })
-    const warnings = await new GetBlockWarnings(repo).execute('tmpl-1')
+    const warnings = await new GetBlockWarnings(repo, noVariations).execute('tmpl-1')
     expect(warnings).toHaveLength(0)
+  })
+
+  it('warns when the pinned Variation is no longer usable (ADR-0075)', async () => {
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue({
+        ...template,
+        blocks: [{ ...pinnedBlock, variationId: 'var-1' }],
+      }),
+      getPinnedExerciseStatus: vi
+        .fn()
+        .mockResolvedValue({ name: 'Calentamiento', archived: false, temporaryBlockUntil: null }),
+    })
+    const warnings = await new GetBlockWarnings(repo, noVariations).execute('tmpl-1')
+    expect(warnings[0]).toMatchObject({ kind: 'pinned', reason: 'variation_unavailable' })
   })
 })

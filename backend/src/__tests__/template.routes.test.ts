@@ -4,6 +4,8 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { createApp } from '../infrastructure/entrypoints/app.js'
 import { registerTemplateRoutes } from '../infrastructure/entrypoints/routes/template.routes.js'
 import { DatabaseTemplateAdapter } from '../infrastructure/adapters/template/database-template.adapter.js'
+import { DatabaseVariationAdapter } from '../infrastructure/adapters/variation/database-variation.adapter.js'
+import { DeleteVariation } from '../application/usecases/DeleteVariation.js'
 import { CreateTemplate } from '../application/usecases/CreateTemplate.js'
 import { UpdateTemplate } from '../application/usecases/UpdateTemplate.js'
 import { ArchiveTemplate } from '../application/usecases/ArchiveTemplate.js'
@@ -57,14 +59,14 @@ describe('Template routes (integration)', () => {
     const repo = new DatabaseTemplateAdapter(p)
     const app = await createApp()
     registerTemplateRoutes(app, {
-      create: new CreateTemplate(repo),
-      update: new UpdateTemplate(repo),
+      create: new CreateTemplate(repo, new DatabaseVariationAdapter(p)),
+      update: new UpdateTemplate(repo, new DatabaseVariationAdapter(p)),
       archive: new ArchiveTemplate(repo),
       delete: new DeleteTemplate(repo),
       duplicate: new DuplicateTemplate(repo),
       getAll: new GetTemplates(repo),
       getOne: new GetTemplate(repo),
-      getBlockWarnings: new GetBlockWarnings(repo),
+      getBlockWarnings: new GetBlockWarnings(repo, new DatabaseVariationAdapter(p)),
     })
     return app
   }
@@ -381,5 +383,51 @@ describe('Template routes (integration)', () => {
     expect(Array.isArray(warnings)).toBe(true)
     expect(warnings[0].minExercises).toBe(10)
     expect(warnings[0].eligibleCount).toBe(0)
+  })
+
+  it('pins a Variation through create and duplicate, and blocks its deletion', async () => {
+    const app = await buildApp()
+    const exercise = await p.exercise.create({
+      data: { name: 'Rasgueo', difficulty: 2, categories: { create: { categoryId } } },
+    })
+    const variation = await p.variation.create({
+      data: { exerciseId: exercise.id, name: '80 BPM', state: 'accepted', bpm: 80 },
+    })
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Con variación',
+        totalDurationMinutes: 10,
+        blocks: [
+          {
+            mode: 'pinned',
+            exerciseId: exercise.id,
+            variationId: variation.id,
+            durationPercent: 100,
+            minExercises: 1,
+            maxExercises: 1,
+            order: 1,
+          },
+        ],
+      },
+    })
+    expect(created.statusCode).toBe(201)
+    expect(created.json().blocks[0]).toMatchObject({
+      variationId: variation.id,
+      variationName: '80 BPM',
+    })
+
+    const copy = await app.inject({
+      method: 'POST',
+      url: `/templates/${created.json().id}/duplicate`,
+    })
+    expect(copy.json().blocks[0].variationId).toBe(variation.id)
+
+    const repo = new DatabaseVariationAdapter(p)
+    await expect(new DeleteVariation(repo).execute(variation.id)).rejects.toMatchObject({
+      status: 409,
+    })
   })
 })

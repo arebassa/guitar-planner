@@ -24,24 +24,37 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 ---
 
+### [2026-12-24] — feature/issue-545-pinned-block-variation
+
+**What went well**
+
+- One domain rule (`isPinnableVariation`) shared by create, update and block warnings.
+
+**What was painful or slow**
+
+- `prisma migrate dev` wanted to reset the dev DB because an old migration was edited after being applied; wrote the migration SQL and used `migrate deploy` instead.
+- The dev backend kept the old Prisma client after `prisma generate`; it needed a hot reload.
+
+**What I'd do differently**
+
+- Generate the Prisma client before touching the adapters that use the new field.
+
+**Workflow improvements to try next iteration**
+
+- Never edit an applied migration.
+
+---
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>
 
 **What went well**
 
--
+- **What was painful or slow**
 
-**What was painful or slow**
+- **What I'd do differently**
 
--
+- **Workflow improvements to try next iteration**
 
-**What I'd do differently**
-
--
-
-**Workflow improvements to try next iteration**
-
--
-
----
+- ***

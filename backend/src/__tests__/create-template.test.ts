@@ -3,6 +3,9 @@ import { CreateTemplate } from '../application/usecases/CreateTemplate.js'
 import { ArchiveTemplate } from '../application/usecases/ArchiveTemplate.js'
 import type { TemplateRepository } from '../domain/ports/template.repository.js'
 import type { PracticeTemplate } from '../domain/model/template.entity.js'
+import type { VariationRepository } from '../domain/ports/variation.repository.js'
+
+const noVariations = { findById: vi.fn().mockResolvedValue(null) } as unknown as VariationRepository
 
 const baseBlock = {
   id: 'block-1',
@@ -12,6 +15,8 @@ const baseBlock = {
   categoryName: 'Técnica',
   exerciseId: null,
   exerciseName: null,
+  variationId: null,
+  variationName: null,
   durationMode: 'percent' as const,
   durationPercent: 100,
   durationSeconds: null,
@@ -57,7 +62,7 @@ function makeRepo(overrides: Partial<TemplateRepository> = {}): TemplateReposito
 describe('CreateTemplate', () => {
   it('creates a template when block percentages sum to 100', async () => {
     const repo = makeRepo()
-    const uc = new CreateTemplate(repo)
+    const uc = new CreateTemplate(repo, noVariations)
     await uc.execute({
       name: 'Rutina',
       totalDurationMinutes: 60,
@@ -71,7 +76,7 @@ describe('CreateTemplate', () => {
 
   it('throws 422 when block percentages do not sum to 100', async () => {
     const repo = makeRepo()
-    const uc = new CreateTemplate(repo)
+    const uc = new CreateTemplate(repo, noVariations)
     await expect(
       uc.execute({
         name: 'Rutina',
@@ -86,7 +91,7 @@ describe('CreateTemplate', () => {
 
   it('accepts fixed-duration blocks without an explicit total and derives persisted minutes', async () => {
     const repo = makeRepo()
-    const uc = new CreateTemplate(repo)
+    const uc = new CreateTemplate(repo, noVariations)
 
     await uc.execute({
       name: 'Rutina fija',
@@ -120,7 +125,7 @@ describe('CreateTemplate', () => {
 
   it('throws 422 when no blocks provided', async () => {
     const repo = makeRepo()
-    const uc = new CreateTemplate(repo)
+    const uc = new CreateTemplate(repo, noVariations)
     await expect(
       uc.execute({ name: 'Rutina', totalDurationMinutes: 60, blocks: [] }),
     ).rejects.toMatchObject({ status: 422 })
@@ -128,7 +133,7 @@ describe('CreateTemplate', () => {
 
   it('throws when name is empty', async () => {
     const repo = makeRepo()
-    const uc = new CreateTemplate(repo)
+    const uc = new CreateTemplate(repo, noVariations)
     await expect(
       uc.execute({
         name: '   ',
@@ -142,7 +147,7 @@ describe('CreateTemplate', () => {
 
   it('defaults preStartCountdownSeconds to 0 when omitted', async () => {
     const repo = makeRepo()
-    const uc = new CreateTemplate(repo)
+    const uc = new CreateTemplate(repo, noVariations)
     await uc.execute({
       name: 'Rutina',
       totalDurationMinutes: 60,
@@ -157,7 +162,7 @@ describe('CreateTemplate', () => {
 
   it('persists an explicit preStartCountdownSeconds', async () => {
     const repo = makeRepo()
-    const uc = new CreateTemplate(repo)
+    const uc = new CreateTemplate(repo, noVariations)
     await uc.execute({
       name: 'Rutina',
       totalDurationMinutes: 60,
@@ -175,7 +180,7 @@ describe('CreateTemplate', () => {
     'throws 422 when preStartCountdownSeconds is out of range (%s)',
     async (value) => {
       const repo = makeRepo()
-      const uc = new CreateTemplate(repo)
+      const uc = new CreateTemplate(repo, noVariations)
       await expect(
         uc.execute({
           name: 'Rutina',
@@ -214,5 +219,49 @@ describe('ArchiveTemplate', () => {
     const repo = makeRepo({ findById: vi.fn().mockResolvedValue(null) })
     const uc = new ArchiveTemplate(repo)
     await expect(uc.execute('missing')).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('CreateTemplate — pinned Variation (ADR-0075)', () => {
+  const usable = { exerciseId: 'ex-1', state: 'accepted', archived: false }
+  const variations = (found: unknown) =>
+    ({ findById: vi.fn().mockResolvedValue(found) }) as unknown as VariationRepository
+  const pinned = {
+    mode: 'pinned' as const,
+    exerciseId: 'ex-1',
+    variationId: 'var-1',
+    durationPercent: 100,
+    minExercises: 1,
+    maxExercises: 1,
+    order: 1,
+  }
+  const input = { name: 'Rutina', totalDurationMinutes: 30, blocks: [pinned] }
+
+  it('stores the variationId of an accepted Variation of the Exercise', async () => {
+    const repo = makeRepo()
+    await new CreateTemplate(repo, variations(usable)).execute(input)
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ blocks: [expect.objectContaining({ variationId: 'var-1' })] }),
+    )
+  })
+
+  it.each([
+    ['does not exist', null],
+    ['belongs to another Exercise', { ...usable, exerciseId: 'ex-2' }],
+    ['is not accepted', { ...usable, state: 'proposed' }],
+    ['is archived', { ...usable, archived: true }],
+  ])('throws 422 when the Variation %s', async (_, found) => {
+    const repo = makeRepo()
+    await expect(new CreateTemplate(repo, variations(found)).execute(input)).rejects.toMatchObject({
+      status: 422,
+    })
+    expect(repo.create).not.toHaveBeenCalled()
+  })
+
+  it('throws 422 for a variationId on a category block', async () => {
+    const block = { ...pinned, mode: 'category' as const, categoryId: 'cat-1' }
+    await expect(
+      new CreateTemplate(makeRepo(), variations(usable)).execute({ ...input, blocks: [block] }),
+    ).rejects.toMatchObject({ status: 422 })
   })
 })

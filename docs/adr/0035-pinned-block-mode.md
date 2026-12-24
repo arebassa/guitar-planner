@@ -4,6 +4,8 @@
 
 Accepted
 
+> The Variation rule below is superseded by ADR-0075.
+
 ## Context
 
 A Block in a Practice Template has always been associated with exactly one Category. The Selection Algorithm picks exercises from that Category at generation time. This gives variability across sessions but removes the user's ability to guarantee that a specific Exercise will always appear in Practices generated from a given Template.

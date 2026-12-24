@@ -5,6 +5,7 @@ import type {
   ExerciseForScoring,
   ExerciseHistory,
   PinnedExercise,
+  PinnedVariation,
   CreatePracticeData,
   UpdateScheduleData,
 } from '../../../domain/ports/practice.repository.js'
@@ -131,6 +132,16 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       archived: ex.archived,
       categoryName: ex.categories[0]?.category.name ?? null,
     }
+  }
+
+  async findPinnedVariation(
+    exerciseId: string,
+    variationId: string,
+  ): Promise<PinnedVariation | null> {
+    return this.prisma.variation.findFirst({
+      where: { id: variationId, exerciseId, state: 'accepted', archived: false },
+      select: { id: true, name: true, difficulty: true, bpm: true, metronomePresetId: true },
+    })
   }
 
   async getExerciseHistories(exerciseIds: string[]): Promise<Map<string, ExerciseHistory>> {

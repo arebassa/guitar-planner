@@ -112,6 +112,11 @@ export class DatabaseVariationAdapter implements VariationRepository {
     return count > 0
   }
 
+  async isPinnedInTemplate(id: string): Promise<boolean> {
+    const count = await this.prisma.block.count({ where: { variationId: id } })
+    return count > 0
+  }
+
   private toEntity(row: PrismaVariation): Variation {
     return {
       id: row.id,

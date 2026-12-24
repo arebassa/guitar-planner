@@ -22,6 +22,7 @@ export class DuplicateTemplate {
         mode: b.mode,
         categoryId: b.categoryId,
         exerciseId: b.exerciseId,
+        variationId: b.variationId,
         durationMode: b.durationMode,
         durationPercent: b.durationPercent,
         durationSeconds: b.durationSeconds,

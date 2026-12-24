@@ -4,6 +4,7 @@ export interface CreateBlockData {
   mode: BlockMode
   categoryId: string | null
   exerciseId: string | null
+  variationId: string | null
   durationMode: BlockDurationMode
   durationPercent: number | null
   durationSeconds: number | null
