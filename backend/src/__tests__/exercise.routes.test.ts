@@ -561,7 +561,16 @@ describe('Exercise routes (integration)', () => {
   })
 
   describe('guitar_pro', () => {
-    it('creates a guitar_pro exercise with the default placeholder payload', async () => {
+    // What the form sends before uploading the file (ADR-0079: never omitted).
+    const emptyGuitarPro = {
+      version: 1,
+      filePath: '',
+      originalFilename: '',
+      trackIndex: 0,
+      artist: null,
+    }
+
+    it('creates a guitar_pro exercise with the placeholder payload', async () => {
       const app = await buildApp()
       const res = await app.inject({
         method: 'POST',
@@ -571,6 +580,7 @@ describe('Exercise routes (integration)', () => {
           difficulty: 3,
           categoryIds: [categoryId],
           type: 'guitar_pro',
+          payload: emptyGuitarPro,
         },
       })
       expect(res.statusCode).toBe(201)
@@ -590,7 +600,13 @@ describe('Exercise routes (integration)', () => {
       const created = await app.inject({
         method: 'POST',
         url: '/exercises',
-        payload: { name: 'Pieza GP', difficulty: 3, categoryIds: [categoryId], type: 'guitar_pro' },
+        payload: {
+          name: 'Pieza GP',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'guitar_pro',
+          payload: emptyGuitarPro,
+        },
       })
       const { id } = created.json()
 
@@ -634,7 +650,13 @@ describe('Exercise routes (integration)', () => {
       const created = await app.inject({
         method: 'POST',
         url: '/exercises',
-        payload: { name: 'Pieza GP', difficulty: 3, categoryIds: [categoryId], type: 'guitar_pro' },
+        payload: {
+          name: 'Pieza GP',
+          difficulty: 3,
+          categoryIds: [categoryId],
+          type: 'guitar_pro',
+          payload: emptyGuitarPro,
+        },
       })
       const { id } = created.json()
 
@@ -710,7 +732,7 @@ describe('Exercise routes (integration)', () => {
       return created.json() as { id: string }
     }
 
-    it('creates a looper exercise with the default payload when none is given', async () => {
+    it('rejects a looper exercise created without a payload (ADR-0079)', async () => {
       const app = await buildApp()
       const res = await app.inject({
         method: 'POST',
@@ -722,12 +744,7 @@ describe('Exercise routes (integration)', () => {
           type: 'looper',
         },
       })
-      expect(res.statusCode).toBe(201)
-      expect(res.json().payload).toEqual({
-        version: 1,
-        mediaSource: { origin: 'uploaded', mediaKind: 'video', filePath: '' },
-        segments: [{ label: null, start: 0, end: 10, repeatCount: 3, playbackRate: 1 }],
-      })
+      expect(res.statusCode).toBe(422)
     })
 
     it('rejects a payload with no Loop Segments', async () => {

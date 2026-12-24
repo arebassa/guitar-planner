@@ -65,6 +65,10 @@ export class CreateExercise {
     const type = input.type ?? EXERCISE_TYPE.FREE
     const plugin = this.registry.resolve(type)
 
+    if (input.payload === undefined && plugin.describe().payloadRequired) {
+      throw Object.assign(new Error(`Exercise type "${type}" requires a payload`), { status: 422 })
+    }
+
     if (input.payload !== undefined) {
       plugin.validatePayload(input.payload)
       if (this.library) {

@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { Ajv } from 'ajv'
+import { CreateExercise } from '../application/usecases/CreateExercise.js'
+import { ExerciseTypeRegistryAdapter } from '../infrastructure/adapters/exercise-type/exercise-type-registry.adapter.js'
 import { EXERCISE_TYPE } from '../domain/model/exercise-type.js'
 import { SUCCESS_CRITERION_TYPE } from '../domain/model/success-criterion.js'
 import type { ExerciseTypePlugin } from '../domain/ports/exercise-type.port.js'
@@ -135,4 +137,40 @@ describe('Exercise type catalog (ADR-0079)', () => {
       expect(criterion.validate(example)).toBe(true)
     },
   )
+})
+
+describe('CreateExercise without a configuration (ADR-0079)', () => {
+  const registry = new ExerciseTypeRegistryAdapter()
+  for (const plugin of plugins) registry.register(plugin)
+  const repo = { create: vi.fn(async (data: unknown) => data) }
+  const useCase = new CreateExercise(repo as never, {} as never, registry)
+  const create = (type: string, payload?: Record<string, unknown>) =>
+    useCase.execute({
+      name: 'x',
+      difficulty: 1,
+      categoryIds: ['c'],
+      type: type as never,
+      payload,
+    })
+
+  const needsPayload = plugins.filter((p) => p.describe().payloadRequired)
+  const usableDefault = plugins.filter((p) => !p.describe().payloadRequired)
+
+  it.each(needsPayload.map((p) => [p.typeId]))('%s: rejects an omitted payload', async (type) => {
+    await expect(create(type)).rejects.toMatchObject({ status: 422 })
+  })
+
+  it.each(usableDefault.map((p) => [p.typeId]))('%s: uses the default payload', async (type) => {
+    await expect(create(type)).resolves.toMatchObject({ payload: { version: 1 } })
+  })
+
+  // Excluded: the app creates guitar_pro and uploaded looper media empty and
+  // uploads the file afterwards; strumming's legacy v1 validator accepts an
+  // empty pattern.
+  const acceptsEmptyDefault = ['guitar_pro', 'looper', 'strumming']
+  it.each(
+    needsPayload.filter((p) => !acceptsEmptyDefault.includes(p.typeId)).map((p) => [p.typeId, p]),
+  )('%s: rejects the empty default payload sent explicitly', async (type, plugin) => {
+    await expect(create(type, plugin.defaultPayload())).rejects.toMatchObject({ status: 422 })
+  })
 })
