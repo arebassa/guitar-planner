@@ -1,33 +1,22 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod/v4'
 import {
-  GatewayError,
+  LIBRARY_KINDS,
   type GuitarPlannerGateway,
 } from '../../domain/ports/guitar-planner.gateway.js'
+import { answer } from './answer.js'
+import { registerWriteTools } from './write-tools.js'
+import { listLibraryItems } from '../../application/list-library-items.js'
 import { searchExercises } from '../../application/search-exercises.js'
 
 const readOnly = { readOnlyHint: true, openWorldHint: false }
-
-async function answer(run: () => Promise<unknown>) {
-  try {
-    return { content: [{ type: 'text' as const, text: JSON.stringify(await run()) }] }
-  } catch (err) {
-    const code = err instanceof GatewayError ? err.code : 'internal_error'
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    if (code === 'internal_error') console.error(err)
-    return {
-      isError: true,
-      content: [{ type: 'text' as const, text: JSON.stringify({ code, message }) }],
-    }
-  }
-}
 
 export function createServer(gateway: GuitarPlannerGateway): McpServer {
   const server = new McpServer(
     { name: 'guitar-planner', version: '0.1.0' },
     {
       instructions:
-        "Read the user's Guitar Planner library: exercises, their variations, categories, strumming patterns and practice templates. Read only. `source` says who created each item: seed, user or assistant.",
+        "Read the user's Guitar Planner library: exercises, their variations, categories, strumming patterns and practice templates, and add exercises, variations and strumming patterns. Nothing can be edited or deleted. `source` says who created each item: seed, user or assistant.",
     },
   )
 
@@ -90,6 +79,23 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
   )
 
   server.registerTool(
+    'list_library_items',
+    {
+      description:
+        'Library items of one kind with their full configuration, to choose the ids an exercise needs. Strumming patterns have their own tool.',
+      inputSchema: z.object({
+        kind: z.enum(LIBRARY_KINDS),
+        query: z.string().optional().describe('Text in the name (chords: searched by the API)'),
+        chordId: z.string().optional().describe('Required for chord_fingering'),
+        limit: z.number().int().min(1).max(200).default(50),
+      }),
+      annotations: readOnly,
+    },
+    ({ kind, query, chordId, limit }) =>
+      answer(() => listLibraryItems(gateway, { kind, query, chordId, limit })),
+  )
+
+  server.registerTool(
     'list_categories',
     { description: 'Category tree used to organise exercises.', annotations: readOnly },
     () => answer(async () => ({ categories: await gateway.listCategories() })),
@@ -116,6 +122,8 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     },
     ({ templateId }) => answer(() => gateway.getTemplate(templateId)),
   )
+
+  registerWriteTools(server, gateway)
 
   return server
 }

@@ -1,14 +1,30 @@
 import {
   GatewayError,
+  type GatewayErrorCode,
   type Category,
   type Exercise,
   type ExerciseTypeDetail,
   type ExerciseTypeSummary,
   type GuitarPlannerGateway,
+  type LibraryFilters,
+  type LibraryKind,
+  type NewContent,
   type StrummingPattern,
   type Template,
   type Variation,
 } from '../../domain/ports/guitar-planner.gateway.js'
+
+const LIBRARY_PATHS: Record<Exclude<LibraryKind, 'chord' | 'chord_fingering'>, string> = {
+  fretboard_drill: '/library/fretboard-drills',
+  sweep_drill: '/library/sweep-drills',
+  degrees_drill: '/library/degrees-drills',
+  spiderwalk_drill: '/library/spiderwalk-drills',
+  triad_shape_drill: '/library/triad-shape-drills',
+  triad_drill: '/library/triad-drills',
+  scale: '/library/scales',
+  metronome_preset: '/metronome/presets',
+  repertoire_status: '/catalogs/repertoire_status',
+}
 
 export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
   constructor(
@@ -53,10 +69,45 @@ export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
     return this.get(`/templates/${encodeURIComponent(id)}`)
   }
 
-  private async get<T>(path: string): Promise<T> {
+  listLibraryItems(kind: LibraryKind, { query, chordId }: LibraryFilters): Promise<unknown[]> {
+    if (kind === 'chord') {
+      return this.get(`/library/chords${query ? `?q=${encodeURIComponent(query)}` : ''}`)
+    }
+    if (kind === 'chord_fingering') {
+      return this.get(`/library/chords/${encodeURIComponent(chordId ?? '')}/fingerings`)
+    }
+    return this.get(LIBRARY_PATHS[kind])
+  }
+
+  createExercise(body: NewContent): Promise<Exercise> {
+    return this.post('/exercises', body)
+  }
+
+  createVariation(exerciseId: string, body: NewContent): Promise<Variation> {
+    return this.post(`/exercises/${encodeURIComponent(exerciseId)}/variations`, body)
+  }
+
+  createStrummingPattern(body: NewContent): Promise<StrummingPattern> {
+    return this.post('/library/strumming-patterns', body)
+  }
+
+  private get<T>(path: string): Promise<T> {
+    return this.request(path)
+  }
+
+  private post<T>(path: string, body: unknown): Promise<T> {
+    return this.request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+
+  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     let response: Response
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
+        ...init,
         signal: AbortSignal.timeout(this.timeoutMs),
       })
     } catch {
@@ -69,10 +120,15 @@ export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
       const body = (await response.json().catch(() => null)) as { error?: unknown } | null
       const detail = typeof body?.error === 'string' ? body.error : response.statusText
       throw new GatewayError(
-        response.status === 404 ? 'not_found' : 'api_error',
+        errorCode(response.status),
         `Guitar Planner API answered ${response.status}: ${detail}`,
       )
     }
     return (await response.json()) as T
   }
+}
+
+function errorCode(status: number): GatewayErrorCode {
+  if (status === 404) return 'not_found'
+  return status === 400 || status === 422 ? 'invalid_data' : 'api_error'
 }

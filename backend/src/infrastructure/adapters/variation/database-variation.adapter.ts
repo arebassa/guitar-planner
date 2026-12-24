@@ -1,3 +1,4 @@
+import { rejectUnknownRelation } from '../unknown-relation.js'
 import type { ContentSource } from '../../../domain/model/content-source.js'
 import type { PrismaClient } from '@prisma/client'
 import type {
@@ -48,24 +49,26 @@ export class DatabaseVariationAdapter implements VariationRepository {
   }
 
   async create(data: CreateVariationData): Promise<Variation> {
-    const row = await this.prisma.variation.create({
-      data: {
-        id: data.id,
-        source: data.source,
-        exerciseId: data.exerciseId,
-        name: data.name,
-        description: data.description ?? null,
-        difficulty: data.difficulty ?? null,
-        bpm: data.bpm ?? null,
-        key: data.key ?? null,
-        pattern: data.pattern ?? null,
-        fingering: data.fingering ?? null,
-        state: data.state,
-        notes: data.notes ?? null,
-        payload: (data.payload ?? { version: 1 }) as never,
-        metronomePresetId: data.metronomePresetId ?? null,
-      },
-    })
+    const row = await rejectUnknownRelation(
+      this.prisma.variation.create({
+        data: {
+          id: data.id,
+          source: data.source,
+          exerciseId: data.exerciseId,
+          name: data.name,
+          description: data.description ?? null,
+          difficulty: data.difficulty ?? null,
+          bpm: data.bpm ?? null,
+          key: data.key ?? null,
+          pattern: data.pattern ?? null,
+          fingering: data.fingering ?? null,
+          state: data.state,
+          notes: data.notes ?? null,
+          payload: (data.payload ?? { version: 1 }) as never,
+          metronomePresetId: data.metronomePresetId ?? null,
+        },
+      }),
+    )
     return this.toEntity(row)
   }
 

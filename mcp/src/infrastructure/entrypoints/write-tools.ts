@@ -1,0 +1,126 @@
+import type { McpServer } from '@modelcontextprotocol/server'
+import * as z from 'zod/v4'
+import type { GuitarPlannerGateway } from '../../domain/ports/guitar-planner.gateway.js'
+import { ContentCreator } from '../../application/create-content.js'
+import { answer } from './answer.js'
+
+/** Adds content; never edits, archives or deletes. */
+const additive = { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
+
+const name = z.string().trim().min(1)
+const difficulty = z.number().int().min(1).max(5)
+const bpm = z.number().int().min(20).max(300)
+const minutes = z.number().int().min(1)
+const level = z.enum(['low', 'medium', 'high'])
+
+const RETRY_NOTE =
+  'Safe to retry: if the name is already taken nothing is created and the answer is {created: false} with the existing item, which may differ from what you asked for.'
+
+export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGateway): void {
+  const creator = new ContentCreator(gateway)
+
+  server.registerTool(
+    'create_exercise',
+    {
+      description: `Create an exercise of any creatable type. Call get_exercise_type_schema first for the payload and success criterion formats; take library ids from list_library_items or list_strumming_patterns. ${RETRY_NOTE}`,
+      inputSchema: z.strictObject({
+        name,
+        type: z.string().min(1).describe('From list_exercise_types'),
+        difficulty,
+        categoryIds: z.array(z.string().min(1)).min(1).describe('From list_categories'),
+        payload: z
+          .record(z.string(), z.unknown())
+          .optional()
+          .describe('Required by the types whose payloadRequired is true'),
+        instructions: z.string().optional().describe('Rich text (HTML)'),
+        instructionsGateRecommended: z.boolean().optional(),
+        successCriteria: z
+          .record(z.string(), z.unknown())
+          .optional()
+          .describe('One of the successCriteria formats of get_exercise_type_schema'),
+        physicalIntensity: z.number().int().min(0).max(5).optional().describe('Physical load'),
+        isWarmup: z.boolean().optional(),
+        bpm: bpm.optional(),
+        bpmProgressionStep: z.number().int().min(1).optional(),
+        metronomePresetId: z.string().min(1).optional(),
+        fixedDuration: z.boolean().optional(),
+        minDurationMinutes: minutes.optional(),
+        maxDurationMinutes: minutes.optional(),
+        targetDurationMinutes: minutes.optional(),
+        manualPriority: z.enum(['low', 'normal', 'high']).optional(),
+        maintenanceFrequency: level.optional(),
+        favorite: z.boolean().optional(),
+        url: z.url().optional(),
+        title: z.string().optional().describe('repertoire: title of the piece'),
+        artistComposer: z.string().optional().describe('repertoire'),
+        section: z.string().optional().describe('repertoire: part of the piece'),
+        pieceStatusKey: z
+          .string()
+          .optional()
+          .describe('repertoire: key from list_library_items(repertoire_status)'),
+        currentBpm: bpm.optional().describe('repertoire'),
+        targetBpm: bpm.optional().describe('repertoire'),
+      }),
+      annotations: additive,
+    },
+    (input) => answer(() => creator.exercise(input)),
+  )
+
+  server.registerTool(
+    'create_variation',
+    {
+      description: `Add a variation to an exercise. Omitted values are inherited from the exercise; the success criterion always is. ${RETRY_NOTE} The name only has to be unique within the exercise.`,
+      inputSchema: z.strictObject({
+        exerciseId: z.string().min(1),
+        name,
+        description: z.string().optional(),
+        difficulty: difficulty.optional(),
+        bpm: bpm.optional(),
+        strummingPatternId: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Only for strumming exercises: pattern that replaces the exercise one'),
+        metronomePresetId: z.string().min(1).optional(),
+        key: z.string().optional(),
+        pattern: z.string().optional().describe('Free text'),
+        fingering: z.string().optional().describe('Free text'),
+        notes: z.string().optional(),
+      }),
+      annotations: additive,
+    },
+    ({ exerciseId, strummingPatternId, ...fields }) =>
+      answer(() =>
+        creator.variation(exerciseId, {
+          ...fields,
+          ...(strummingPatternId && { payload: { version: 1, strummingPatternId } }),
+        }),
+      ),
+  )
+
+  server.registerTool(
+    'create_strumming_pattern',
+    {
+      description: `Add a strumming pattern to the library. The grid has bars x beats x (2 for eighth, 4 for sixteenth) cells, numbered from 0; 6/8 counts 6 beats. Only the cells with a stroke are listed. ${RETRY_NOTE}`,
+      inputSchema: z.strictObject({
+        name,
+        timeSignature: z.enum(['4/4', '3/4', '2/4', '6/8']),
+        subdivision: z.enum(['eighth', 'sixteenth']),
+        bars: z.number().int().min(1).max(8).default(1),
+        pattern: z
+          .array(
+            z.object({
+              beat: z.number().int().min(0).describe('Cell number'),
+              stroke: z.enum(['down', 'up', 'muted', 'accent_down', 'accent_up', 'rest']),
+            }),
+          )
+          .min(1),
+      }),
+      annotations: additive,
+    },
+    (input) =>
+      answer(() =>
+        creator.strummingPattern({ ...input, generationMode: 'fixed', randomConstraints: null }),
+      ),
+  )
+}

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { LIBRARY_KINDS } from '../domain/ports/guitar-planner.gateway.js'
 import { connectOverStdio, callText } from './stdio-client.js'
 
 /** `npm run test:live`: needs the backend running. Fails, rather than skips, without it. */
@@ -30,6 +31,28 @@ describe('MCP server against the running API', () => {
         '"payloadSchema"',
       )
     }
+    for (const kind of LIBRARY_KINDS.filter((k) => k !== 'chord_fingering')) {
+      const listed = await callText(client, 'list_library_items', { kind, limit: 1 })
+      expect(listed).toContain('"total"')
+    }
+    const chords = JSON.parse(
+      await callText(client, 'list_library_items', { kind: 'chord', limit: 1 }),
+    )
+    expect(
+      await callText(client, 'list_library_items', {
+        kind: 'chord_fingering',
+        chordId: chords.items[0].id,
+      }),
+    ).toContain('"total"')
+
+    // Invalid input only: a live test must not leave content behind.
+    const rejected = await callText(client, 'create_exercise', {
+      name: `live ${Date.now()}`,
+      type: 'scales',
+      difficulty: 1,
+      categoryIds: ['missing'],
+    })
+    expect(JSON.parse(rejected)).toMatchObject({ code: 'invalid_data' })
     await client.close()
   })
 })

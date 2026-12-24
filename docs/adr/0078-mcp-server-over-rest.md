@@ -13,7 +13,8 @@ An external AI assistant must act as the user's guitar teacher through MCP. It c
 - A separate package `mcp/`, TypeScript, STDIO, run in Docker.
 - It depends on an output port `GuitarPlannerGateway` implemented over the REST API. No Prisma and no database access.
 - Rules, validation, persistence and objective metrics stay in the backend; pedagogical interpretation is the assistant's.
-- No tool edits, archives or deletes. This version is read only.
+- No tool edits, archives or deletes. Writing (issue #549) only adds content, marked `source: assistant`.
+- The API does not enforce unique names, so creation tools look the name up first and serialise their calls, which makes a retry safe within one server process.
 - Errors reach the client as `{ code, message }`. Logs go to stderr only.
 
 ## Alternatives considered

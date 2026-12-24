@@ -132,7 +132,8 @@ export function extractStrummingPatternPayload(
     subdivision: v.subdivision,
     bars: v.bars,
     generationMode: v.generationMode,
-    pattern: v.pattern,
+    // Cells painted before the grid shrank stay in the control, unseen.
+    pattern: v.pattern.filter((c) => c.beat < cellsPerBar(v.timeSignature, v.subdivision) * v.bars),
     randomConstraints: null,
   }
 }
