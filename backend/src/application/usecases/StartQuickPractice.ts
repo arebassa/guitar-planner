@@ -3,6 +3,7 @@ import type { Practice } from '../../domain/model/practice.entity.js'
 import type { PracticeRepository } from '../../domain/ports/practice.repository.js'
 import type { FretboardDrillRepository } from '../../domain/ports/fretboard-drill.repository.js'
 import type { FileStoragePort } from '../../domain/ports/file-storage.port.js'
+import type { StrummingPatternRepository } from '../../domain/ports/strumming-pattern.repository.js'
 import { buildSnapshotPayload } from '../../domain/services/planned-exercise-snapshot.service.js'
 import { validatePlannedExerciseDuration } from '../../domain/services/planned-exercise-duration.service.js'
 import type { PlannedExerciseDurationMode } from '../../domain/model/planned-exercise-duration-mode.js'
@@ -19,6 +20,7 @@ export class StartQuickPractice {
     private readonly practiceRepo: PracticeRepository,
     private readonly fretboardDrillRepo?: FretboardDrillRepository,
     private readonly storage?: FileStoragePort,
+    private readonly strummingPatternRepo?: StrummingPatternRepository,
   ) {}
 
   async execute(
@@ -44,6 +46,7 @@ export class StartQuickPractice {
     const snapshotPayload = await buildSnapshotPayload(exercise.type, exercise.payload, {
       fretboardDrillRepo: this.fretboardDrillRepo,
       storage: this.storage,
+      strummingPatternRepo: this.strummingPatternRepo,
     })
 
     return this.practiceRepo.create({

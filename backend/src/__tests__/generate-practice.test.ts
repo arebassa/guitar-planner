@@ -1,3 +1,5 @@
+import { buildSnapshotPayload } from '../domain/services/planned-exercise-snapshot.service.js'
+import type { StrummingPatternRepository } from '../domain/ports/strumming-pattern.repository.js'
 import { describe, it, expect, vi } from 'vitest'
 import { GeneratePractice } from '../application/usecases/GeneratePractice.js'
 import type { TemplateRepository } from '../domain/ports/template.repository.js'
@@ -500,5 +502,33 @@ describe('GeneratePractice — pinned Variation (ADR-0075)', () => {
     const planned = await generate(ids, ids)
     expect(planned.map((p) => p.variationId)).toEqual(ids)
     expect(planned.map((p) => p.order)).toEqual([1, 2, 3, 4])
+  })
+})
+
+describe('buildSnapshotPayload — strumming pattern (ADR-0076)', () => {
+  const patterns = {
+    findById: vi.fn().mockImplementation((id: string) => Promise.resolve({ id, name: id })),
+  } as unknown as StrummingPatternRepository
+  const exercisePayload = { version: 2, strummingPatternId: 'pat-exercise' }
+  const build = (variationPayload?: Record<string, unknown>) =>
+    buildSnapshotPayload(
+      'strumming',
+      exercisePayload,
+      { strummingPatternRepo: patterns },
+      variationPayload,
+    )
+
+  it("copies the Exercise's pattern when the Variation has none", async () => {
+    expect(await build({ version: 1 })).toEqual({
+      version: 2,
+      strummingPatternId: 'pat-exercise',
+      strummingPattern: { id: 'pat-exercise', name: 'pat-exercise' },
+    })
+  })
+
+  it("copies the Variation's pattern when it overrides it", async () => {
+    expect(await build({ strummingPatternId: 'pat-variation' })).toMatchObject({
+      strummingPattern: { id: 'pat-variation' },
+    })
   })
 })

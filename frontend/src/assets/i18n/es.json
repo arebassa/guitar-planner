@@ -1770,6 +1770,7 @@
     "delete_error": "Error al eliminar la variación",
     "delete_blocked": "No se puede eliminar: tiene historial de práctica. Archívala en su lugar.",
     "empty": "No hay variaciones.",
+    "strumming_pattern": "Patrón de rasgueo",
     "inherit": "hereda del ejercicio",
     "inherited": "Heredado",
     "name": "Nombre",

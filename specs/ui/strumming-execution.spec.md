@@ -30,6 +30,7 @@ strummingSvc = inject(StrummingPatternService)
 
 Payload tiene dos formas posibles:
 
+- **Copia congelada** (issue #546, ADR-0076): si `payload.strummingPattern` existe, usarlo tal cual, sin llamada a red. Tiene prioridad sobre los casos siguientes.
 - **v2** (referencia a biblioteca): `{ version: 2, strummingPatternId: string, ... }` → cargar vía `strummingSvc.getById(payload.strummingPatternId)`.
 - **v1** (patrón embebido): `{ timeSignature, subdivision, bars, generationMode, pattern, randomConstraints }` (sin `version`, o con `pattern` como array) → adaptar inline a `StrummingPattern` sin llamada a servicio, igual que `adaptEmbeddedStrumming()` hacía en `practice-execution-page.component.ts`:
   ```ts
@@ -66,7 +67,7 @@ div.strumming-execution
 
 ## Interactions
 
-- **ngOnInit()**: lee `payload`. Si `payload.version === 2` y `payload.strummingPatternId` es string, llama `strummingSvc.getById(id)`; en caso de error, `loadError.set(true)`. Si no, y `payload.pattern` es un array, adapta el patrón embebido inline (sin llamada a red). Si no encaja ninguno de los dos casos, `loadError.set(true)`.
+- **ngOnInit()**: lee `payload`. Si trae `strummingPattern`, lo muestra y termina. Si no, y si `payload.version === 2` y `payload.strummingPatternId` es string, llama `strummingSvc.getById(id)`; en caso de error, `loadError.set(true)`. Si no, y `payload.pattern` es un array, adapta el patrón embebido inline (sin llamada a red). Si no encaja ninguno de los dos casos, `loadError.set(true)`.
 - **finish()**: `this.completed.emit(null)`. `null` porque `strumming` no es autoevaluable — el criterio de éxito, si existe, lo confirma el usuario manualmente vía el widget compartido de la carcasa. Llamado por el botón "Terminar" del shell compartido.
 
 ## Layout

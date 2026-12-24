@@ -40,4 +40,5 @@ export interface VariationRepository {
   hasPendingPractices(id: string): Promise<boolean>
   hasAnyPracticeHistory(id: string): Promise<boolean>
   isPinnedInTemplate(id: string): Promise<boolean>
+  usesStrummingPattern(strummingPatternId: string): Promise<boolean>
 }

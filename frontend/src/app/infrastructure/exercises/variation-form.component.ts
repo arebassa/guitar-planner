@@ -18,6 +18,8 @@ import { Tooltip } from 'primeng/tooltip'
 import { ValidationSummaryComponent, ValidationItem } from '../shared/validation-summary.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 import { MetronomePresetService } from '../../application/metronome-preset.service'
+import { StrummingPatternService } from '../../application/strumming-pattern.service'
+import type { StrummingPattern } from '../../domain/strumming-pattern'
 import type { CreateVariationInput, Variation } from '../../domain/variation'
 import type { MetronomePreset } from '../../domain/metronome-preset'
 
@@ -131,6 +133,26 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
           <input pInputText [(ngModel)]="pattern" name="pattern" />
         </div>
       </div>
+      @if (exerciseType === 'strumming') {
+        <div class="field">
+          <label for="field-var-strumming-pattern">{{
+            'variation.strumming_pattern' | translate
+          }}</label>
+          <p-select
+            inputId="field-var-strumming-pattern"
+            [options]="strummingPatterns()"
+            [(ngModel)]="strummingPatternId"
+            name="strummingPatternId"
+            optionLabel="name"
+            optionValue="id"
+            [filter]="true"
+            filterBy="name"
+            [showClear]="true"
+            [placeholder]="'variation.inherit' | translate"
+            styleClass="w-full"
+          />
+        </div>
+      }
       <div class="field">
         <label>{{ 'variation.fingering' | translate }}</label>
         <input pInputText [(ngModel)]="fingering" name="fingering" />
@@ -161,6 +183,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
 })
 export class VariationFormComponent implements OnInit {
   @Input() variationToEdit: Variation | null = null
+  @Input() exerciseType: string | null = null
   @Output() saved = new EventEmitter<CreateVariationInput>()
   @Output() cancelled = new EventEmitter<void>()
 
@@ -168,13 +191,18 @@ export class VariationFormComponent implements OnInit {
   private readonly t = inject(TranslateService)
   private readonly metronomePresetService = inject(MetronomePresetService)
   readonly metronomePresets = signal<MetronomePreset[]>([])
+  private readonly strummingPatternService = inject(StrummingPatternService)
+  readonly strummingPatterns = signal<StrummingPattern[]>([])
 
   get pendingValidations(): ValidationItem[] {
     const shouldShow = (this.ngForm?.dirty ?? false) || !!this.variationToEdit
     if (!shouldShow) return []
     const items: ValidationItem[] = []
     if (!this.name.trim())
-      items.push({ key: 'validation.variation.name_required', fieldId: 'field-var-name' })
+      items.push({
+        key: 'validation.variation.name_required',
+        fieldId: 'field-var-name',
+      })
     return items
   }
 
@@ -192,9 +220,13 @@ export class VariationFormComponent implements OnInit {
   fingering = ''
   notes = ''
   metronomePresetId: string | null = null
+  strummingPatternId: string | null = null
 
   async ngOnInit(): Promise<void> {
     this.metronomePresets.set(await this.metronomePresetService.getAll())
+    if (this.exerciseType === 'strumming') {
+      this.strummingPatterns.set(await this.strummingPatternService.getAll())
+    }
     if (this.variationToEdit) {
       const v = this.variationToEdit
       this.name = v.name
@@ -206,6 +238,7 @@ export class VariationFormComponent implements OnInit {
       this.fingering = v.fingering ?? ''
       this.notes = v.notes ?? ''
       this.metronomePresetId = v.metronomePresetId
+      this.strummingPatternId = (v.payload?.['strummingPatternId'] as string | undefined) ?? null
     }
   }
 
@@ -221,8 +254,20 @@ export class VariationFormComponent implements OnInit {
       fingering: this.fingering || null,
       notes: this.editorValue(this.notes),
       metronomePresetId: this.metronomePresetId,
+      ...(this.exerciseType === 'strumming' && {
+        payload: this.strummingPayload(),
+      }),
     })
     if (!this.variationToEdit) this.reset()
+  }
+
+  /** `null` means "inherit the Exercise's pattern" (ADR-0076). */
+  private strummingPayload(): Record<string, unknown> {
+    return {
+      ...this.variationToEdit?.payload,
+      version: 1,
+      strummingPatternId: this.strummingPatternId,
+    }
   }
 
   private editorValue(html: string): string | null {
@@ -240,5 +285,6 @@ export class VariationFormComponent implements OnInit {
     this.fingering = ''
     this.notes = ''
     this.metronomePresetId = null
+    this.strummingPatternId = null
   }
 }

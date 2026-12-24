@@ -117,6 +117,16 @@ export class DatabaseVariationAdapter implements VariationRepository {
     return count > 0
   }
 
+  async usesStrummingPattern(strummingPatternId: string): Promise<boolean> {
+    const count = await this.prisma.variation.count({
+      where: {
+        archived: false,
+        payload: { path: ['strummingPatternId'], equals: strummingPatternId },
+      },
+    })
+    return count > 0
+  }
+
   private toEntity(row: PrismaVariation): Variation {
     return {
       id: row.id,

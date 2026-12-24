@@ -59,6 +59,11 @@ export class StrummingExecutionComponent implements ExerciseExecutionComponent, 
 
   async ngOnInit(): Promise<void> {
     const payload = this.payload
+    // The Practice's own copy (ADR-0076). Older Practices only carry the id.
+    if (payload['strummingPattern']) {
+      this.strummingPattern.set(payload['strummingPattern'] as StrummingPattern)
+      return
+    }
     if (payload['version'] === 2 && typeof payload['strummingPatternId'] === 'string') {
       try {
         this.strummingPattern.set(await this.strummingSvc.getById(payload['strummingPatternId']))

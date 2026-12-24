@@ -1,6 +1,9 @@
 import { validateVariation } from '../../domain/model/variation.entity.js'
 import type { Variation } from '../../domain/model/variation.entity.js'
 import type { VariationRepository } from '../../domain/ports/variation.repository.js'
+import type { ExerciseRepository } from '../../domain/ports/exercise.repository.js'
+import type { StrummingPatternRepository } from '../../domain/ports/strumming-pattern.repository.js'
+import { validateVariationStrummingPattern } from '../../domain/services/variation-strumming-pattern.service.js'
 
 export interface UpdateVariationInput {
   name?: string
@@ -16,13 +19,24 @@ export interface UpdateVariationInput {
 }
 
 export class UpdateVariation {
-  constructor(private readonly repo: VariationRepository) {}
+  constructor(
+    private readonly repo: VariationRepository,
+    private readonly exerciseRepo: ExerciseRepository,
+    private readonly patternRepo: StrummingPatternRepository,
+  ) {}
 
   async execute(id: string, input: UpdateVariationInput): Promise<Variation> {
     const existing = await this.repo.findById(id)
     if (!existing) throw Object.assign(new Error('Variation not found'), { status: 404 })
 
     if (input.name !== undefined) validateVariation(input.name)
+
+    await validateVariationStrummingPattern(
+      input.payload,
+      existing.exerciseId,
+      this.exerciseRepo,
+      this.patternRepo,
+    )
 
     return this.repo.update(id, input)
   }

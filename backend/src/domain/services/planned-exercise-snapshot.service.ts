@@ -1,9 +1,12 @@
 import type { FretboardDrillRepository } from '../ports/fretboard-drill.repository.js'
 import type { FileStoragePort } from '../ports/file-storage.port.js'
+import type { StrummingPatternRepository } from '../ports/strumming-pattern.repository.js'
+import { strummingPatternIdOf } from './variation-strumming-pattern.service.js'
 
 export interface SnapshotPayloadDeps {
   fretboardDrillRepo?: FretboardDrillRepository
   storage?: FileStoragePort
+  strummingPatternRepo?: StrummingPatternRepository
 }
 
 /**
@@ -20,7 +23,18 @@ export async function buildSnapshotPayload(
   type: string,
   payload: Record<string, unknown> | undefined,
   deps: SnapshotPayloadDeps,
+  variationPayload?: Record<string, unknown>,
 ): Promise<Record<string, unknown> | undefined> {
+  // ADR-0076: the Practice keeps its own copy of the effective pattern (the
+  // Variation's, else the Exercise's), so later library edits don't reach it.
+  if (type === 'strumming' && deps.strummingPatternRepo) {
+    for (const source of [variationPayload, payload]) {
+      const id = strummingPatternIdOf(source)
+      const pattern = id ? await deps.strummingPatternRepo.findById(id) : null
+      if (pattern) return { version: 2, strummingPatternId: id, strummingPattern: pattern }
+    }
+  }
+
   if (
     type === 'fretboard_notes' &&
     payload &&
