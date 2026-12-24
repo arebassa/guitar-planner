@@ -1438,3 +1438,22 @@ export async function updateStrummingPatternCells(
 export async function getVariations(exerciseId: string): Promise<{ id: string; name: string }[]> {
   return api(`/exercises/${exerciseId}/variations`)
 }
+
+export interface TestExerciseType {
+  type: string
+  creatable: boolean
+}
+
+export async function getExerciseTypes(): Promise<TestExerciseType[]> {
+  return api('/exercise-types')
+}
+
+export async function getExerciseTypeExample(type: string): Promise<Record<string, unknown>> {
+  return (await api<{ example: Record<string, unknown> }>(`/exercise-types/${type}`)).example
+}
+
+export async function getFirstLibraryId(path: string): Promise<string> {
+  const [first] = await api<{ id: string }[]>(`/library/${path}`)
+  if (!first) throw new Error(`No library item found under /library/${path}`)
+  return first.id
+}

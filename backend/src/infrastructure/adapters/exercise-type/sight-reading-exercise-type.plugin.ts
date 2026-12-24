@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { array, exampleId, id, integer, object, oneOfValues, version } from './json-schema.js'
 
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
@@ -80,6 +84,73 @@ export class SightReadingExerciseTypePlugin implements ExerciseTypePlugin {
       melodicContour: 'mixed',
       noteRanges: [],
       showPreparationScreen: true,
+    }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Read randomly generated bars in one scale fingering.',
+      payloadSchema: object(
+        [
+          'version',
+          'scaleId',
+          'scaleFingerId',
+          'timeSignature',
+          'barCount',
+          'noteFigures',
+          'melodicContour',
+          'noteRanges',
+        ],
+        {
+          version: version(1),
+          scaleId: id('Id of a scale'),
+          scaleFingerId: id('Id of a fingering of that scale'),
+          timeSignature: oneOfValues('4/4', '3/4', '2/4'),
+          barCount: integer(1),
+          noteFigures: {
+            type: 'object',
+            description: 'At least one must be true',
+            properties: {
+              half: { type: 'boolean' },
+              quarter: { type: 'boolean' },
+              eighth: { type: 'boolean' },
+              sixteenth: { type: 'boolean' },
+            },
+            anyOf: ['half', 'quarter', 'eighth', 'sixteenth'].map((figure) => ({
+              required: [figure],
+              properties: { [figure]: { const: true } },
+            })),
+          },
+          includeRests: { type: 'boolean' },
+          melodicContour: oneOfValues('stepwise', 'mixed', 'random'),
+          noteRanges: array(
+            object(['from', 'to'], {
+              name: { type: 'string' },
+              from: { type: 'string', pattern: '^[A-G]#?[0-9]$' },
+              to: { type: 'string', pattern: '^[A-G]#?[0-9]$', description: 'Higher than from' },
+            }),
+            1,
+          ),
+          showPreparationScreen: { type: 'boolean' },
+        },
+      ),
+      example: {
+        version: 1,
+        scaleId: exampleId('scale'),
+        scaleFingerId: exampleId('scale_fingering'),
+        timeSignature: '4/4',
+        barCount: 8,
+        noteFigures: { half: false, quarter: true, eighth: true, sixteenth: false },
+        includeRests: false,
+        melodicContour: 'mixed',
+        noteRanges: [{ from: 'C4', to: 'C5' }],
+        showPreparationScreen: true,
+      },
+      payloadRequired: true,
+      references: [
+        { path: 'scaleId', kind: 'scale' },
+        { path: 'scaleFingerId', kind: 'scale_fingering', parentPath: 'scaleId' },
+      ],
     }
   }
 }

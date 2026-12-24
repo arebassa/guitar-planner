@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { exampleId, id, nullableString, object, oneOfValues, version } from './json-schema.js'
 
 const DISPLAY_MODES = ['empty', 'note', 'interval', 'finger'] as const
 const DIRECTIONS = ['ascending', 'descending', 'both'] as const
@@ -33,6 +37,34 @@ export class ScalesExerciseTypePlugin implements ExerciseTypePlugin {
       scaleFingerId: null,
       displayMode: 'note',
       direction: 'both',
+    }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Practise a scale from the library, optionally in one fingering.',
+      payloadSchema: object(['version', 'scaleId', 'scaleFingerId', 'displayMode', 'direction'], {
+        version: version(1),
+        scaleId: id('Id of a scale'),
+        scaleFingerId: {
+          ...nullableString,
+          description: 'Id of a fingering of that scale, or null',
+        },
+        displayMode: oneOfValues(...DISPLAY_MODES),
+        direction: oneOfValues(...DIRECTIONS),
+      }),
+      example: {
+        version: 1,
+        scaleId: exampleId('scale'),
+        scaleFingerId: null,
+        displayMode: 'note',
+        direction: 'both',
+      },
+      payloadRequired: true,
+      references: [
+        { path: 'scaleId', kind: 'scale' },
+        { path: 'scaleFingerId', kind: 'scale_fingering', parentPath: 'scaleId' },
+      ],
     }
   }
 }

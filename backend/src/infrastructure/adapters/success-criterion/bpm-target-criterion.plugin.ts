@@ -1,4 +1,7 @@
-import type { SuccessCriterionPlugin } from '../../../domain/ports/success-criterion.port.js'
+import type {
+  SuccessCriterionDescriptor,
+  SuccessCriterionPlugin,
+} from '../../../domain/ports/success-criterion.port.js'
 
 export class BpmTargetCriterionPlugin implements SuccessCriterionPlugin {
   readonly type = 'bpm_target'
@@ -13,5 +16,20 @@ export class BpmTargetCriterionPlugin implements SuccessCriterionPlugin {
       (v['bpm'] as number) >= 20 &&
       (v['bpm'] as number) <= 300
     )
+  }
+
+  describe(): SuccessCriterionDescriptor {
+    return {
+      schema: {
+        type: 'object',
+        required: ['version', 'type', 'bpm'],
+        properties: {
+          version: { const: 1 },
+          type: { const: 'bpm_target' },
+          bpm: { type: 'number', minimum: 20, maximum: 300 },
+        },
+      },
+      example: { version: 1, type: 'bpm_target', bpm: 90 },
+    }
   }
 }

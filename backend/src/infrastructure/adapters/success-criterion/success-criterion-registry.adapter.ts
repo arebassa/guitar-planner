@@ -11,6 +11,10 @@ export class SuccessCriterionRegistryAdapter implements SuccessCriterionTypeRegi
     this.plugins.set(plugin.type, plugin)
   }
 
+  list(): SuccessCriterionPlugin[] {
+    return [...this.plugins.values()]
+  }
+
   validate(criterion: unknown): SuccessCriterion {
     if (!criterion || typeof criterion !== 'object') {
       throw Object.assign(new Error('Invalid success criterion: must be an object'), {

@@ -10,6 +10,10 @@ export class ExerciseTypeRegistryAdapter implements ExerciseTypeRegistry {
     this.plugins.set(plugin.typeId, plugin)
   }
 
+  list(): ExerciseTypePlugin[] {
+    return [...this.plugins.values()]
+  }
+
   resolve(typeId: string): ExerciseTypePlugin {
     const plugin = this.plugins.get(typeId)
     if (!plugin)

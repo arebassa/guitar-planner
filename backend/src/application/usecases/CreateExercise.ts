@@ -13,6 +13,8 @@ import type { ExerciseRepository } from '../../domain/ports/exercise.repository.
 import type { CatalogPort } from '../../domain/ports/catalog.port.js'
 import type { ExerciseTypeRegistry } from '../../domain/ports/exercise-type.port.js'
 import type { SuccessCriterionTypeRegistry } from '../../domain/ports/success-criterion.port.js'
+import type { LibraryReferencePort } from '../../domain/ports/library-reference.port.js'
+import { validateLibraryReferences } from '../../domain/services/exercise-reference.service.js'
 
 export interface CreateExerciseInput {
   /** Validated by `creationSource`; defaults to `user`. */
@@ -53,6 +55,7 @@ export class CreateExercise {
     private readonly catalog: CatalogPort,
     private readonly registry: ExerciseTypeRegistry,
     private readonly criterionRegistry?: SuccessCriterionTypeRegistry,
+    private readonly library?: LibraryReferencePort,
   ) {}
 
   async execute(input: CreateExerciseInput): Promise<Exercise> {
@@ -64,6 +67,9 @@ export class CreateExercise {
 
     if (input.payload !== undefined) {
       plugin.validatePayload(input.payload)
+      if (this.library) {
+        await validateLibraryReferences(plugin.describe().references, input.payload, this.library)
+      }
     }
 
     if (

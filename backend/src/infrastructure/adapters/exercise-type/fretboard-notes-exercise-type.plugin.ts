@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { id, object, version, exampleId } from './json-schema.js'
 
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
@@ -32,5 +36,18 @@ export class FretboardNotesExerciseTypePlugin implements ExerciseTypePlugin {
 
   defaultPayload(): Record<string, unknown> {
     return { version: 1, fretboardDrillId: '' }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Identify notes on the fretboard, as configured by a fretboard drill.',
+      payloadSchema: object(['version', 'fretboardDrillId'], {
+        version: version(1),
+        fretboardDrillId: id('Id of a fretboard_drill'),
+      }),
+      example: { version: 1, fretboardDrillId: exampleId('fretboard_drill') },
+      payloadRequired: true,
+      references: [{ path: 'fretboardDrillId', kind: 'fretboard_drill' }],
+    }
   }
 }

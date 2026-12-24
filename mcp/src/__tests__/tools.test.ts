@@ -18,6 +18,10 @@ const exercise = (id: string, name: string, type = 'free') => ({
 
 function fakeGateway(overrides: Partial<GuitarPlannerGateway> = {}): GuitarPlannerGateway {
   return {
+    listExerciseTypes: vi.fn().mockResolvedValue([{ type: 'free', creatable: true }]),
+    getExerciseType: vi
+      .fn()
+      .mockResolvedValue({ type: 'free', creatable: true, payloadSchema: { type: 'object' } }),
     listExercises: vi
       .fn()
       .mockResolvedValue([exercise('1', 'Rasgueo pop', 'strumming'), exercise('2', 'Escala')]),
@@ -46,12 +50,14 @@ async function call(client: Client, name: string, args: Record<string, unknown> 
 }
 
 describe('MCP tools', () => {
-  it('exposes exactly the six read-only tools', async () => {
+  it('exposes exactly the eight read-only tools', async () => {
     const { tools } = await (await connect(fakeGateway())).listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([
       'get_exercise',
+      'get_exercise_type_schema',
       'get_template',
       'list_categories',
+      'list_exercise_types',
       'list_strumming_patterns',
       'list_templates',
       'search_exercises',
@@ -88,6 +94,8 @@ describe('MCP tools', () => {
     ['list_strumming_patterns', {}, 'strummingPatterns'],
     ['list_templates', {}, 'templates'],
     ['get_template', { templateId: 't1' }, 'blocks'],
+    ['list_exercise_types', {}, 'exerciseTypes'],
+    ['get_exercise_type_schema', { type: 'free' }, 'payloadSchema'],
   ])('%s returns the library data', async (name, args, key) => {
     const { isError, text } = await call(await connect(fakeGateway()), name, args)
     expect(isError).toBe(false)

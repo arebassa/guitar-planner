@@ -235,6 +235,10 @@ import { DeleteChecklistTemplate } from '../../application/usecases/DeleteCheckl
 import { GetChecklistTemplates } from '../../application/usecases/GetChecklistTemplates.js'
 import { GetChecklistTemplate } from '../../application/usecases/GetChecklistTemplate.js'
 import { GetChecklistTemplateTags } from '../../application/usecases/GetChecklistTemplateTags.js'
+import { registerExerciseTypeRoutes } from './routes/exercise-type.routes.js'
+import { GetExerciseTypes } from '../../application/usecases/GetExerciseTypes.js'
+import { GetExerciseType } from '../../application/usecases/GetExerciseType.js'
+import { DatabaseLibraryReferenceAdapter } from '../adapters/library-reference/database-library-reference.adapter.js'
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
@@ -286,6 +290,7 @@ criterionRegistry.register(new ConsecutiveRepetitionsCriterionPlugin())
 criterionRegistry.register(new ChecklistCriterionPlugin())
 
 const catalog = new DatabaseCatalogAdapter(prisma)
+const libraryReferences = new DatabaseLibraryReferenceAdapter(prisma)
 const categoryRepo = new DatabaseCategoryAdapter(prisma)
 const exerciseRepo = new DatabaseExerciseAdapter(prisma)
 const variationRepo = new DatabaseVariationAdapter(prisma)
@@ -311,6 +316,10 @@ const startQuickPractice = new StartQuickPractice(
 
 const app = await createApp()
 
+registerExerciseTypeRoutes(app, {
+  getAll: new GetExerciseTypes(exerciseTypeRegistry),
+  getOne: new GetExerciseType(exerciseTypeRegistry, criterionRegistry),
+})
 registerCatalogRoutes(app, catalog)
 registerCategoryRoutes(app, {
   create: new CreateCategory(categoryRepo),
@@ -320,8 +329,20 @@ registerCategoryRoutes(app, {
   getAll: new GetCategories(categoryRepo),
 })
 registerExerciseRoutes(app, {
-  create: new CreateExercise(exerciseRepo, catalog, exerciseTypeRegistry, criterionRegistry),
-  update: new UpdateExercise(exerciseRepo, catalog, criterionRegistry),
+  create: new CreateExercise(
+    exerciseRepo,
+    catalog,
+    exerciseTypeRegistry,
+    criterionRegistry,
+    libraryReferences,
+  ),
+  update: new UpdateExercise(
+    exerciseRepo,
+    catalog,
+    criterionRegistry,
+    exerciseTypeRegistry,
+    libraryReferences,
+  ),
   archive: new ArchiveExercise(exerciseRepo),
   delete: new DeleteExercise(exerciseRepo),
   getAll: new GetExercises(exerciseRepo),

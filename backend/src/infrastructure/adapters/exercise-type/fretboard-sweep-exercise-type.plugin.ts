@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { id, object, version, exampleId } from './json-schema.js'
 
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
@@ -26,5 +30,18 @@ export class FretboardSweepExerciseTypePlugin implements ExerciseTypePlugin {
 
   defaultPayload(): Record<string, unknown> {
     return { version: 1, sweepDrillId: '' }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Find the same notes across strings, as configured by a sweep drill.',
+      payloadSchema: object(['version', 'sweepDrillId'], {
+        version: version(1),
+        sweepDrillId: id('Id of a sweep_drill'),
+      }),
+      example: { version: 1, sweepDrillId: exampleId('sweep_drill') },
+      payloadRequired: true,
+      references: [{ path: 'sweepDrillId', kind: 'sweep_drill' }],
+    }
   }
 }

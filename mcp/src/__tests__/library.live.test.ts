@@ -24,6 +24,12 @@ describe('MCP server against the running API', () => {
     expect(await callText(client, 'get_template', { templateId: templates[0].id })).toContain(
       '"blocks"',
     )
+    const { exerciseTypes } = JSON.parse(await callText(client, 'list_exercise_types'))
+    for (const { type } of exerciseTypes) {
+      expect(await callText(client, 'get_exercise_type_schema', { type })).toContain(
+        '"payloadSchema"',
+      )
+    }
     await client.close()
   })
 })

@@ -2,7 +2,7 @@
 
 Lets an external AI assistant (the _Teacher_) read your library. STDIO, runs in Docker, talks only to the REST API (ADR-0078). Read only.
 
-Tools: `search_exercises`, `get_exercise` (with variations), `list_categories`, `list_strumming_patterns`, `list_templates`, `get_template`.
+Tools: `list_exercise_types`, `get_exercise_type_schema`, `search_exercises`, `get_exercise` (with variations), `list_categories`, `list_strumming_patterns`, `list_templates`, `get_template`.
 
 ## Requirements
 

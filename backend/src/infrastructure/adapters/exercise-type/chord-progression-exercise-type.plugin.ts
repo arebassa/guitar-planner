@@ -1,5 +1,9 @@
 import { EXERCISE_TYPE } from '../../../domain/model/exercise-type.js'
-import type { ExerciseTypePlugin } from '../../../domain/ports/exercise-type.port.js'
+import type {
+  ExerciseTypeDescriptor,
+  ExerciseTypePlugin,
+} from '../../../domain/ports/exercise-type.port.js'
+import { array, exampleId, id, integer, object, oneOfValues, version } from './json-schema.js'
 
 const VALID_MODES = ['major', 'minor'] as const
 const VALID_QUALITIES = [
@@ -78,6 +82,42 @@ export class ChordProgressionExerciseTypePlugin implements ExerciseTypePlugin {
       strummingPatternRef: null,
       generationMode: 'fixed',
       randomConstraints: null,
+    }
+  }
+
+  describe(): ExerciseTypeDescriptor {
+    return {
+      description: 'Play a degree progression in any key with a library strumming pattern.',
+      payloadSchema: object(
+        ['version', 'mode', 'degrees', 'strummingPatternRef', 'generationMode'],
+        {
+          version: version(1),
+          mode: oneOfValues(...VALID_MODES),
+          degrees: array(
+            object(['degree', 'quality'], {
+              degree: integer(1, 7),
+              quality: oneOfValues(...VALID_QUALITIES),
+            }),
+            1,
+          ),
+          strummingPatternRef: id('Id of a strumming pattern'),
+          generationMode: oneOfValues(...VALID_GENERATION_MODES),
+          randomConstraints: { type: ['object', 'null'] },
+        },
+      ),
+      example: {
+        version: 1,
+        mode: 'major',
+        degrees: [
+          { degree: 1, quality: 'major' },
+          { degree: 5, quality: 'major' },
+        ],
+        strummingPatternRef: exampleId('strumming_pattern'),
+        generationMode: 'fixed',
+        randomConstraints: null,
+      },
+      payloadRequired: true,
+      references: [{ path: 'strummingPatternRef', kind: 'strumming_pattern' }],
     }
   }
 }

@@ -105,6 +105,26 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 ---
 
+### [2026-12-24] — feature/issue-560-exercise-type-catalog
+
+**What went well**
+
+- Running every published example in the real execution screen; describing the validators surfaced a CAGED bug (manual mode).
+
+**What was painful or slow**
+
+- Components that render nothing before Empezar made the first E2E version fail.
+
+**What I'd do differently**
+
+- Start the E2E from the user's flow, including pressing Empezar.
+
+**Workflow improvements to try next iteration**
+
+- None.
+
+---
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>
