@@ -85,6 +85,26 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 ---
 
+### [2026-12-24] — feature/issue-548-mcp-read-library
+
+**What went well**
+
+- The SDK's in-memory transport made the tool contract tests fast; probing the exact launch command from the host confirmed stdout stays clean.
+
+**What was painful or slow**
+
+- The SDK moved to v2 package names; the docs had to be read before writing code.
+
+**What I'd do differently**
+
+- Nothing significant.
+
+**Workflow improvements to try next iteration**
+
+- None.
+
+---
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>

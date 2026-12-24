@@ -60,6 +60,10 @@ docker compose exec backend npm install <package>
 docker compose exec frontend npm install <package>
 ```
 
+## AI teacher (MCP server)
+
+To connect ChatGPT Desktop or Codex to your library, see [`mcp/README.md`](mcp/README.md).
+
 ## Production build
 
 Production is a single image: the root `Dockerfile` compiles the backend, builds the Angular

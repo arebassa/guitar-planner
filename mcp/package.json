@@ -1,0 +1,28 @@
+{
+  "name": "guitar-planner-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude '**/*.live.test.ts'",
+    "test:live": "vitest run live"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "tsx": "^4.7.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^4.1.9"
+  },
+  "allowScripts": {
+    "esbuild": true
+  }
+}

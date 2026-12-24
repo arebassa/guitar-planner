@@ -1,0 +1,100 @@
+import { McpServer } from '@modelcontextprotocol/server'
+import * as z from 'zod/v4'
+import {
+  GatewayError,
+  type GuitarPlannerGateway,
+} from '../../domain/ports/guitar-planner.gateway.js'
+import { searchExercises } from '../../application/search-exercises.js'
+
+const readOnly = { readOnlyHint: true, openWorldHint: false }
+
+async function answer(run: () => Promise<unknown>) {
+  try {
+    return { content: [{ type: 'text' as const, text: JSON.stringify(await run()) }] }
+  } catch (err) {
+    const code = err instanceof GatewayError ? err.code : 'internal_error'
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    if (code === 'internal_error') console.error(err)
+    return {
+      isError: true,
+      content: [{ type: 'text' as const, text: JSON.stringify({ code, message }) }],
+    }
+  }
+}
+
+export function createServer(gateway: GuitarPlannerGateway): McpServer {
+  const server = new McpServer(
+    { name: 'guitar-planner', version: '0.1.0' },
+    {
+      instructions:
+        "Read the user's Guitar Planner library: exercises, their variations, categories, strumming patterns and practice templates. Read only. `source` says who created each item: seed, user or assistant.",
+    },
+  )
+
+  server.registerTool(
+    'search_exercises',
+    {
+      description:
+        'Search non-archived exercises in the library. All filters are optional. Returns summaries; use get_exercise for the full detail.',
+      inputSchema: z.object({
+        query: z.string().optional().describe('Text contained in the exercise name'),
+        type: z
+          .string()
+          .optional()
+          .describe('Exercise type, e.g. free, strumming, scales, chord_changes, repertoire'),
+        categoryId: z.string().optional().describe('Id from list_categories'),
+        limit: z.number().int().min(1).max(200).default(50),
+      }),
+      annotations: readOnly,
+    },
+    (input) => answer(() => searchExercises(gateway, input)),
+  )
+
+  server.registerTool(
+    'get_exercise',
+    {
+      description:
+        'Full detail of one exercise (instructions, success criteria, type payload) with its non-archived variations. A null or absent variation field is inherited from the exercise.',
+      inputSchema: z.object({ exerciseId: z.string().min(1) }),
+      annotations: readOnly,
+    },
+    ({ exerciseId }) =>
+      answer(async () => {
+        const [exercise, variations] = await Promise.all([
+          gateway.getExercise(exerciseId),
+          gateway.listVariations(exerciseId),
+        ])
+        return { ...exercise, variations }
+      }),
+  )
+
+  server.registerTool(
+    'list_categories',
+    { description: 'Category tree used to organise exercises.', annotations: readOnly },
+    () => answer(async () => ({ categories: await gateway.listCategories() })),
+  )
+
+  server.registerTool(
+    'list_strumming_patterns',
+    { description: 'Strumming patterns in the library.', annotations: readOnly },
+    () => answer(async () => ({ strummingPatterns: await gateway.listStrummingPatterns() })),
+  )
+
+  server.registerTool(
+    'list_templates',
+    { description: 'Non-archived practice templates with their blocks.', annotations: readOnly },
+    () => answer(async () => ({ templates: await gateway.listTemplates() })),
+  )
+
+  server.registerTool(
+    'get_template',
+    {
+      description: 'One practice template with its blocks.',
+      inputSchema: z.object({ templateId: z.string().min(1) }),
+      annotations: readOnly,
+    },
+    ({ templateId }) => answer(() => gateway.getTemplate(templateId)),
+  )
+
+  return server
+}
