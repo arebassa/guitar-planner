@@ -58,7 +58,7 @@ src/app/
 Three separate databases, three separate concerns — never mix them (see ADR-0043):
 
 - **Development** (`guitar_planner`, via `docker-compose.yml`) — for building features. Safe to reseed or reset.
-- **Test** (`guitar_planner_test`, same Postgres instance as dev, different database) — used exclusively by the backend's automated test suite, which wipes tables between runs (`deleteMany()` in `beforeEach`/`beforeAll`). Provisioned automatically — never touches dev data.
+- **Test** (`guitar_planner_test`, same Postgres instance as dev, different database) — used exclusively by the backend's automated test suite, which wipes tables between runs (`deleteMany()` in `beforeEach`/`beforeAll`). Provisioned automatically — never touches dev data. vitest refuses to run against any other database, so run a single file with `npm test -- <filter>` (ADR-0043).
 - **Real use** (`guitar_planner_prod`, via `docker-compose.prod.yml`) — the actual practice-tracking data. A real production build (no hot reload); rebuild it to pick up merged changes.
 
 ```bash

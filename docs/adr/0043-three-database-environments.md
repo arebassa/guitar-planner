@@ -42,3 +42,12 @@ Decided to give each concern its own database:
   "production" is never actually exercised end-to-end, and the repo already has a real prod
   stack sitting unused. Chose to make that stack actually usable instead of building a parallel
   one.
+
+## Guard (issue #565)
+
+Loading `.env.test` in the npm scripts did not protect a test file started directly
+(`npx vitest run <file>`): it kept the container's development `DATABASE_URL` and emptied
+development tables. A vitest `globalSetup` now refuses to run anything unless the database
+in `DATABASE_URL` is named exactly `guitar_planner_test`, whatever the command; running a
+pure unit test that way is refused too. `prepare-test-db.mjs` shares the check, and vitest
+ignores the stale test copies in `dist/`.
