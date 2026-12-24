@@ -51,6 +51,10 @@ export interface ExerciseExecutionComponent {
    *  criterion was met when the component can auto-evaluate it, `null`
    *  otherwise (criterion is then confirmed manually via the shared widget). */
   readonly completed: EventEmitter<boolean | null>
+  /** Implement only if the component can end its session on its own while
+   *  still showing content before `completed` (e.g. `fretboard_notes`'
+   *  results screen), so the actual duration stops there (issue #544). */
+  readonly sessionEnded?: EventEmitter<void>
   /** Called once the student presses the shared shell's "Empezar" button
    *  (and, if the Practice Template configures one, the Pre-Start Countdown
    *  finishes or is skipped). Must start whatever the type's own logic is

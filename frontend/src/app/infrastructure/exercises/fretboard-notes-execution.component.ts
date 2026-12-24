@@ -328,6 +328,8 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
 
   private readonly countdownTimer = inject(CountdownTimerService)
 
+  @Output() readonly sessionEnded = new EventEmitter<void>()
+
   readonly phase = signal<ExecutionPhase>('answering')
   readonly correctCount = signal(0)
   readonly wrongCount = signal(0)
@@ -492,6 +494,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   private endSession(): void {
     this.clearTimers()
     this.phase.set('results')
+    this.sessionEnded.emit()
   }
 
   /** First call (from "answering"/"feedback") shows the results summary;

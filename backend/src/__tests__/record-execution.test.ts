@@ -97,6 +97,21 @@ describe('RecordExecution — rating validation', () => {
     expect(repo.execute).toHaveBeenCalledWith('p-1', 'pe-1', { rating: 4 })
   })
 
+  it.each([-1, 1.5, '60'])('throws 400 when durationSeconds is %s', async (durationSeconds) => {
+    const repo = makeRepo()
+    const uc = new RecordExecution(repo)
+    await expect(
+      uc.execute('p-1', 'pe-1', { rating: 3, durationSeconds: durationSeconds as number }),
+    ).rejects.toMatchObject({ status: 400 })
+    expect(repo.execute).not.toHaveBeenCalled()
+  })
+
+  it.each([0, 720, null])('accepts durationSeconds %s', async (durationSeconds) => {
+    const repo = makeRepo()
+    await new RecordExecution(repo).execute('p-1', 'pe-1', { rating: 3, durationSeconds })
+    expect(repo.execute).toHaveBeenCalledWith('p-1', 'pe-1', { rating: 3, durationSeconds })
+  })
+
   it('throws 409 when practice is not in_progress', async () => {
     const repo = makeRepo({
       findById: vi.fn().mockResolvedValue(makePractice({ state: 'pending' })),

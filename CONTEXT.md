@@ -72,7 +72,7 @@ Carries a **`plannedDurationMode`**: `timed` (the normal case — `plannedDurati
 \_Avoid*: Planned item, exercise slot; a bare nullable `plannedDurationSeconds` (rejected — see above).
 
 **Execution** (`Ejecucion`):
-The record of what actually happened when a Planned Exercise was performed. Rating is mandatory (1–5). Linked to exactly one Planned Exercise in state `performed`.
+The record of what actually happened when a Planned Exercise was performed. Rating is mandatory (1–5). Linked to exactly one Planned Exercise in state `performed`. Carries the **actual duration**: active practice time, from the moment the exercise starts (after any Pre-Start Countdown) until the player ends it, including time beyond the planned duration and excluding pauses (of the Practice or of the exercise), Instructions Gate, preparation, the exercise's own results screen, Rest and rating. The on-screen countdown measures this same time. Unknown is left empty — never estimated, never zero — and it is independent of the planned duration.
 _Avoid_: Result, record, log.
 
 **Exercise Start** (`Empezar`):
@@ -105,7 +105,7 @@ A reusable named list of text items stored as a library entity. General-purpose 
 _Avoid_: Checklist preset, criteria list template, criterion template.
 
 **Success Criterion**:
-A condition defined on an Exercise or Variation that the user validates manually to consider an Execution satisfactory. If a Variation defines its own criterion, it overrides the Exercise criterion for that Execution. Types: `free` (rich text), `bpm_target`, `repetitions`, `consecutive_repetitions`, `checklist` (a user-defined list of named conditions with no upper limit, each checked individually during execution; overall `criteriaMet` is set independently via explicit "Lo conseguí / No lo conseguí" action). When type is `checklist`, the Execution stores a `checklistResults` snapshot — an array of `{ text, met }` pairs capturing the item text at execution time to remain valid even if the Exercise criterion is later edited.
+A condition defined on an Exercise or Variation that the user validates manually to consider an Execution satisfactory. If a Variation defines its own criterion, it overrides the Exercise criterion for that Execution. **Temporary limitation:** a Variation cannot yet define its own criterion — every Variation inherits the Exercise's. The override rule above is the intended behaviour, deferred until a real use case justifies it. Types: `free` (rich text), `bpm_target`, `repetitions`, `consecutive_repetitions`, `checklist` (a user-defined list of named conditions with no upper limit, each checked individually during execution; overall `criteriaMet` is set independently via explicit "Lo conseguí / No lo conseguí" action). When type is `checklist`, the Execution stores a `checklistResults` snapshot — an array of `{ text, met }` pairs capturing the item text at execution time to remain valid even if the Exercise criterion is later edited.
 _Avoid_: Goal, target, pass condition.
 
 **Difficulty**:
