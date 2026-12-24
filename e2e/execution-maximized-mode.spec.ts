@@ -105,7 +105,7 @@ test.describe('Maximized Execution Mode (issue #373)', () => {
   // the unit level only (practice-execution-page.component.spec.ts) — not
   // here. Verifying it in a real browser requires starting a practice via
   // the API, and this app only allows one active practice system-wide
-  // (StartPractice.findActive()); doing that against this shared dev stack
+  // (StartPractice.findActive()); doing that against this shared E2E stack
   // risks colliding with the developer's own real, concurrent practice
   // session (confirmed to happen in practice while writing this suite).
 })

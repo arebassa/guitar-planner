@@ -69,7 +69,7 @@
           "options": {
             "proxyConfig": "proxy.conf.mjs",
             "prebundle": { "exclude": ["@coderline/alphatab"] },
-            "allowedHosts": ["frontend"]
+            "allowedHosts": ["frontend", "e2e-frontend"]
           },
           "configurations": {
             "production": { "buildTarget": "guitar-planner:build:production" },

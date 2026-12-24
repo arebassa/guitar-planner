@@ -55,10 +55,11 @@ src/app/
 
 **Everything runs inside Docker containers. Do not install Node.js, npm, or PostgreSQL on the host.**
 
-Three separate databases, three separate concerns — never mix them (see ADR-0043):
+Separate databases for separate concerns — never mix them (see ADR-0043):
 
 - **Development** (`guitar_planner`, via `docker-compose.yml`) — for building features. Safe to reseed or reset.
 - **Test** (`guitar_planner_test`, same Postgres instance as dev, different database) — used exclusively by the backend's automated test suite, which wipes tables between runs (`deleteMany()` in `beforeEach`/`beforeAll`). Provisioned automatically — never touches dev data. vitest refuses to run against any other database, so run a single file with `npm test -- <filter>` (ADR-0043).
+- **E2E** (`guitar_planner_e2e`, same Postgres instance, own backend, frontend and uploads volume) — used only by the Playwright suite and the MCP tests that write. Created, migrated and seeded when the `e2e-backend` service starts (ADR-0048).
 - **Real use** (`guitar_planner_prod`, via `docker-compose.prod.yml`) — the actual practice-tracking data. A real production build (no hot reload); rebuild it to pick up merged changes.
 
 ```bash
@@ -73,10 +74,18 @@ docker compose run --rm frontend npm test
 docker compose build mcp
 docker compose run --rm --no-deps mcp npm run typecheck
 docker compose run --rm --no-deps mcp npm test
-docker compose run --rm mcp npm run test:live   # needs `docker compose up`
+docker compose run --rm mcp npm run test:live   # read-only tests against dev; needs `docker compose up`
 
-# Run E2E tests (real Chromium against the running dev stack — requires `docker compose up` first)
+# Run E2E tests (real Chromium against their own backend, frontend and database;
+# the command starts that stack, the dev one is not needed — ADR-0048)
 docker compose run --rm e2e npm test
+# The E2E stack keeps running afterwards. Recreate it after a new migration or dependency:
+docker compose --profile e2e rm -sf e2e-backend e2e-frontend
+
+# MCP live tests that write content, against the E2E stack
+docker compose --profile e2e up -d --wait e2e-backend
+docker compose run --rm --no-deps -e GUITAR_PLANNER_API_URL=http://e2e-backend:3000 \
+  -e GUITAR_PLANNER_DISPOSABLE_API=true mcp npm run test:live
 
 # Run a Prisma migration against the DEV database (always inside the container)
 docker compose exec backend npx prisma migrate dev --name <migration-name>
@@ -113,9 +122,8 @@ The `backend/` and `frontend/` directories are mounted as volumes — code chang
 full stack — a layer neither the backend's Postgres-only integration tests nor the frontend's
 `jsdom`-based component tests cover. See ADR-0048.
 
-- Runs against the already-running dev stack (`docker compose up`, `guitar_planner` dev DB) — not
-  a dedicated test database. Dev is safe to reseed/reset (ADR-0043); it was never real
-  practice-tracking data (that's `guitar_planner_prod`).
+- Runs against its own stack (`e2e-backend`, `e2e-frontend`, `guitar_planner_e2e` database),
+  never the development or real-use one; Playwright refuses any other host.
 - Each test creates whatever data it needs via real API calls and deletes it again in
   `afterEach`/`afterAll` — never depends on specific pre-existing rows. Tests needing real binary
   file content impossible to fabricate via API (e.g. a valid Guitar Pro file) use a small fixture
@@ -152,7 +160,7 @@ docker compose run --rm e2e npm test
 # If mcp/ or the API it reads changed:
 docker compose run --rm --no-deps mcp npm run typecheck
 docker compose run --rm --no-deps mcp npm test
-docker compose run --rm mcp npm run test:live
+docker compose run --rm mcp npm run test:live   # and the writing ones, see "Development workflow"
 
 # 4. Push and open PR
 git push -u origin feature/issue-N-short-description
@@ -226,4 +234,4 @@ See `docs/adr/` for all recorded decisions. Summary of the most impactful ones:
 - **Physical intensity separate from difficulty.** `physicalIntensity: Int` (0–5) on Exercise captures muscular/tendon load, orthogonal to `difficulty` (technical demand). 0 = zero load (ear training, theory), 5 = maximum. Default 3. Used by the Selection Algorithm to cap cumulative load per session and order exercises within a generated Practice. Not overridable at Variation level. (ADR-0030)
 - **Warmup as a flag, not a type.** `isWarmup: boolean` on Exercise marks it as session-opening material. Warmup exercises are promoted to the front of a generated Practice (before intensity ordering), but selection still goes through the normal Block system. Same exercise can serve as warmup or main content depending on the session. (ADR-0031)
 - **Session Load derived from Execution history.** Cross-session physical fatigue is a calculated metric (no new table) — sum of `physicalIntensity` weights from recent Executions, decayed by days elapsed, over a configurable window (default 7 days). High load increases the penalty for selecting further high-intensity exercises. Shown as low/moderate/high indicator on dashboard. (ADR-0032)
-- **E2E testing with Playwright, mandatory per UI change.** `e2e/` (top-level) runs real-browser tests against the dev stack (never a dedicated test DB — dev is already safe to reseed, ADR-0043). Self-contained tests create/delete their own data via API. Chromium-only, headless, run manually before opening a PR — not on every commit. Every issue/bugfix touching UI must add or update an E2E test in the same PR. (ADR-0048)
+- **E2E testing with Playwright, mandatory per UI change.** `e2e/` (top-level) runs real-browser tests against its own stack and database (`guitar_planner_e2e`), never development data. Self-contained tests create/delete their own data via API. Chromium-only, headless, run manually before opening a PR — not on every commit. Every issue/bugfix touching UI must add or update an E2E test in the same PR. (ADR-0048)

@@ -9,7 +9,8 @@ function spaBypass(req) {
 }
 
 const backendProxy = (extraOptions = {}) => ({
-  target: 'http://backend:3000',
+  // The E2E stack points its own dev server at its own backend.
+  target: process.env.API_PROXY_TARGET ?? 'http://backend:3000',
   secure: false,
   changeOrigin: true,
   bypass: spaBypass,
