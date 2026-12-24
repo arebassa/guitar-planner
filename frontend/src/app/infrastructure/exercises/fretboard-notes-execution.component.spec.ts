@@ -46,6 +46,16 @@ describe('FretboardNotesExecutionComponent', () => {
     expect(labels).toEqual(expect.arrayContaining(['e', 'B', 'G']))
   })
 
+  it('emits sessionEnded on reaching the results screen, so the time stops there (issue #544)', () => {
+    create()
+    let ended = 0
+    fixture.componentInstance.sessionEnded.subscribe(() => ended++)
+
+    fixture.componentInstance.finish()
+
+    expect(ended).toBe(1)
+  })
+
   it('finish() first shows the results phase, only completing on a second call', () => {
     // The shared shell's "Terminar" button calls finish() — the first call
     // moves it to the results phase (shows accuracy/streak summary); only a

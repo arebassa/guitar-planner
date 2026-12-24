@@ -1370,3 +1370,28 @@ export async function getMajorTriadShape(): Promise<TestTriadShape> {
 export async function restoreTriadShape(id: string): Promise<TestTriadShape> {
   return api<TestTriadShape>(`/library/triad-shapes/${id}/restore`, { method: 'POST' })
 }
+
+export interface TestPracticeExecutions {
+  plannedExercises: { execution: { durationSeconds: number | null } | null }[]
+}
+
+export async function getPractice(id: string): Promise<TestPracticeExecutions> {
+  return api<TestPracticeExecutions>(`/practices/${id}`)
+}
+
+export async function createFretboardDrill(name: string): Promise<{ id: string }> {
+  return api<{ id: string }>('/library/fretboard-drills', {
+    method: 'POST',
+    body: {
+      name,
+      fretFrom: 0,
+      fretTo: 5,
+      strings: [1, 2, 3],
+      allowedNotes: ['C', 'D', 'E'],
+      noteCount: null,
+      timer: { mode: 'free' },
+      answerMode: { mode: 'pool_only' },
+      onWrongAnswer: 'manual_advance',
+    },
+  })
+}

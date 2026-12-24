@@ -10,6 +10,12 @@ export class RecordExecution {
         status: 400,
       })
     }
+    const { durationSeconds } = data
+    if (durationSeconds != null && (!Number.isInteger(durationSeconds) || durationSeconds < 0)) {
+      throw Object.assign(new Error('durationSeconds must be a non-negative integer'), {
+        status: 400,
+      })
+    }
     const practice = await this.repo.findById(practiceId)
     if (!practice) {
       throw Object.assign(new Error(`Practice not found: ${practiceId}`), { status: 404 })

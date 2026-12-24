@@ -37,6 +37,7 @@ import {
 import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { MetronomePreset } from '../../domain/metronome-preset'
 import type { BookReference } from '../../domain/book-reference'
+import { ActiveTimeStopwatch } from './active-time-stopwatch'
 import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator'
 import { ExerciseExecutionShellComponent } from '../shared/exercise-execution-shell.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
@@ -1009,8 +1010,12 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       ref.setInput('keybindings', this.keybindings())
       ref.setInput('guitarProDisplay', this.guitarProDisplay())
       ref.setInput('maximized', this.maximized())
-      this.dynamicComponentSub = ref.instance.completed.subscribe(() =>
-        this.dynamicExecutionCompleted.set(true),
+      this.dynamicComponentSub = ref.instance.completed.subscribe(() => {
+        this.stopwatch.stop()
+        this.dynamicExecutionCompleted.set(true)
+      })
+      this.dynamicComponentSub.add(
+        ref.instance.sessionEnded?.subscribe(() => this.stopwatch.stop()),
       )
       this.dynamicDisplayPrefsSub =
         ref.instance.guitarProDisplayChange?.subscribe((partial) =>
@@ -1133,6 +1138,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       instance.pause?.()
       this.executionPaused.set(true)
     }
+    this.syncStopwatchPause()
   }
 
   readonly practice = signal<Practice | null>(null)
@@ -1189,6 +1195,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
    *  or is skipped). */
   readonly exerciseStarted = signal(false)
   private preStartCountdownSeconds = 0
+  private readonly stopwatch = new ActiveTimeStopwatch()
   private hasAutoStartedQuickPractice = false
   readonly preStartCountdownActive = signal(false)
   readonly preStartCountdownRemaining = signal(0)
@@ -1236,7 +1243,26 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   private activateExercise(): void {
     this.exerciseStarted.set(true)
+    const pe = this.currentExercise()
+    if (pe) {
+      this.stopwatch.start(pe.id)
+      this.syncStopwatchPause()
+    }
     this.dynamicComponentRef()?.instance.start()
+  }
+
+  /** The stopwatch is the only source of the exercise's active time: the
+   *  countdown and the recorded duration both derive from it (issue #544). */
+  private refreshExerciseElapsed(): void {
+    const pe = this.currentExercise()
+    if (!pe) return
+    const seconds = this.stopwatch.seconds(pe.id)
+    if (seconds !== null) this.exerciseElapsedSeconds.set(seconds)
+  }
+
+  /** Either pause button freezes the stopwatch. */
+  private syncStopwatchPause(): void {
+    this.stopwatch.setPaused(this.practice()?.state !== 'in_progress' || this.executionPaused())
   }
 
   /** Instructions Gate (issue #500, ADR-0068) — a new phase before the
@@ -1408,6 +1434,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   private timerRef: ReturnType<typeof setInterval> | null = null
+  private stopwatchRefreshRef: ReturnType<typeof setInterval> | null = null
   private restRef: ReturnType<typeof setInterval> | null = null
   private boundKeydown: ((e: KeyboardEvent) => void) | null = null
 
@@ -1453,16 +1480,12 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.timerRef = setInterval(() => {
       if (this.practice()?.state === 'in_progress') {
         this.elapsedSeconds.update((s) => s + 1)
-        // Freeze the per-exercise timer once the exercise's active phase is done
-        // (a criterion-owning exercise the user is now rating, not practising),
-        // and don't let it tick at all before the student presses "Empezar"
-        // (issue #386, ADR-0049).
-        if (!this.dynamicExecutionCompleted() && this.exerciseStarted()) {
-          this.exerciseElapsedSeconds.update((s) => s + 1)
-        }
         this.cdr.markForCheck()
       }
     }, 1000)
+    // Sampled faster than once a second so the countdown never visibly skips:
+    // the stopwatch's seconds don't line up with this interval's ticks.
+    this.stopwatchRefreshRef = setInterval(() => this.refreshExerciseElapsed(), 250)
 
     if (!IS_TOUCH) {
       this.boundKeydown = (e: KeyboardEvent) => this.onKeydown(e)
@@ -1500,6 +1523,10 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       clearInterval(this.timerRef)
       this.timerRef = null
     }
+    if (this.stopwatchRefreshRef) {
+      clearInterval(this.stopwatchRefreshRef)
+      this.stopwatchRefreshRef = null
+    }
     if (this.restRef) {
       clearInterval(this.restRef)
       this.restRef = null
@@ -1533,6 +1560,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.practice.update((p) => (p ? { ...p, state: 'paused' } : p))
     this.dynamicComponentRef()?.instance.pause?.()
     this.executionPaused.set(true)
+    this.syncStopwatchPause()
   }
 
   async resume(): Promise<void> {
@@ -1540,6 +1568,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.practice.update((p) => (p ? { ...p, state: 'in_progress' } : p))
     this.dynamicComponentRef()?.instance.resume?.()
     this.executionPaused.set(false)
+    this.syncStopwatchPause()
   }
 
   async registerExecution(): Promise<void> {
@@ -1556,6 +1585,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
         actualBpm: this.actualBpm(),
         criteriaMet: this.resolveCriteriaMet(pe),
         notes: this.execNotes(),
+        durationSeconds: this.stopwatch.seconds(pe.id),
         checklistResults:
           pe.snapshotSuccessCriteria?.type === 'checklist' ? this.checklistResults() : null,
       })

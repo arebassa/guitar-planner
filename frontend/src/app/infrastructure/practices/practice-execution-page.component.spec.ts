@@ -203,6 +203,98 @@ describe('PracticeExecutionPageComponent', () => {
     expect(comp.currentBookRefs()).toEqual([BOOK_REF])
   })
 
+  it('sends the active time as durationSeconds, excluding both pauses (issue #544)', async () => {
+    await comp.ngOnInit()
+    await nextTick()
+    comp.onStartClicked()
+    vi.advanceTimersByTime(20_000)
+    await comp.pause()
+    vi.advanceTimersByTime(60_000)
+    await comp.resume()
+    vi.advanceTimersByTime(15_000)
+    comp.rating.set(4)
+
+    await comp.registerExecution()
+
+    expect(practiceSvc.execute).toHaveBeenCalledWith(
+      'practice-1',
+      'pe-1',
+      expect.objectContaining({ durationSeconds: 35 }),
+    )
+  })
+
+  const fakeExecutionInstance = () => ({
+    start: vi.fn(),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    finish: vi.fn(),
+  })
+
+  const useExecutionInstance = (): void => {
+    const internals = comp as unknown as {
+      dynamicComponentRef: { set(ref: unknown): void }
+    }
+    internals.dynamicComponentRef.set({ instance: fakeExecutionInstance(), destroy: vi.fn() })
+  }
+
+  it.each([
+    ['the session', async () => comp.pause(), async () => comp.resume()],
+    [
+      'the exercise',
+      async () => comp.onPauseToggleExecution(),
+      async () => comp.onPauseToggleExecution(),
+    ],
+  ])('freezes the countdown while %s is paused (issue #544)', async (_, pause, resume) => {
+    await comp.ngOnInit()
+    await nextTick()
+    comp.onStartClicked()
+    vi.advanceTimersByTime(20_000)
+    expect(comp.exerciseCountdownFormatted()).toBe('01:40')
+
+    // Injected only now: with no view, pending effects would discard it.
+    useExecutionInstance()
+    await pause()
+    vi.advanceTimersByTime(60_000)
+    expect(comp.exerciseCountdownFormatted()).toBe('01:40')
+
+    useExecutionInstance()
+    await resume()
+    vi.advanceTimersByTime(10_000)
+    expect(comp.exerciseCountdownFormatted()).toBe('01:30')
+  })
+
+  it('stays at 00:00 after the planned time and keeps recording the extra time', async () => {
+    await comp.ngOnInit()
+    await nextTick()
+    comp.onStartClicked()
+    vi.advanceTimersByTime(150_000)
+    expect(comp.exerciseCountdownFormatted()).toBe('00:00')
+    expect(comp.exerciseTimerExpired()).toBe(true)
+    comp.rating.set(4)
+
+    await comp.registerExecution()
+
+    expect(practiceSvc.execute).toHaveBeenCalledWith(
+      'practice-1',
+      'pe-1',
+      expect.objectContaining({ durationSeconds: 150 }),
+    )
+  })
+
+  it('sends a null durationSeconds when the exercise was never started', async () => {
+    await comp.ngOnInit()
+    await nextTick()
+    comp.rating.set(4)
+
+    await comp.registerExecution()
+
+    expect(practiceSvc.execute).toHaveBeenCalledWith(
+      'practice-1',
+      'pe-1',
+      expect.objectContaining({ durationSeconds: null }),
+    )
+  })
+
   it('sets load error when practice cannot be fetched', async () => {
     practiceSvc.getById.mockRejectedValueOnce(new Error('network'))
 
@@ -314,6 +406,7 @@ describe('PracticeExecutionPageComponent', () => {
       actualBpm: 105,
       criteriaMet: true,
       notes: 'clean',
+      durationSeconds: null,
       checklistResults: null,
     })
     expect(comp.rating()).toBe(0)
