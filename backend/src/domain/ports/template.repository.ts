@@ -1,3 +1,4 @@
+import type { ContentSource } from '../model/content-source.js'
 import type { PracticeTemplate, BlockDurationMode, BlockMode } from '../model/template.entity.js'
 
 export interface CreateBlockData {
@@ -21,6 +22,7 @@ export interface PinnedExerciseStatus {
 }
 
 export interface CreateTemplateData {
+  source?: ContentSource
   id: string
   name: string
   description?: string | null

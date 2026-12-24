@@ -1,3 +1,4 @@
+import type { ContentSource } from '../../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import { Prisma, type PrismaClient } from '@prisma/client'
 import type {
@@ -17,6 +18,7 @@ export class DatabaseStrummingPatternAdapter implements StrummingPatternReposito
     const row = await this.prisma.strummingPattern.create({
       data: {
         id: randomUUID(),
+        source: data.source,
         name: data.name,
         timeSignature: data.timeSignature,
         subdivision: data.subdivision,
@@ -69,6 +71,7 @@ export class DatabaseStrummingPatternAdapter implements StrummingPatternReposito
 
   private toEntity(row: {
     id: string
+    source: string
     name: string
     timeSignature: string
     subdivision: string
@@ -81,6 +84,7 @@ export class DatabaseStrummingPatternAdapter implements StrummingPatternReposito
   }): StrummingPattern {
     return {
       id: row.id,
+      source: row.source as ContentSource,
       name: row.name,
       timeSignature: row.timeSignature,
       subdivision: row.subdivision,

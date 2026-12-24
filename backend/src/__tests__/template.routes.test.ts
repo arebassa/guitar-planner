@@ -430,4 +430,24 @@ describe('Template routes (integration)', () => {
       status: 409,
     })
   })
+
+  it('keeps the source given on creation through read and edit (ADR-0077)', async () => {
+    const app = await buildApp()
+    const body = {
+      name: 'Fuente',
+      totalDurationMinutes: 10,
+      blocks: [{ categoryId, durationPercent: 100, minExercises: 1, maxExercises: 1, order: 1 }],
+    }
+    const create = (extra: object) =>
+      app.inject({ method: 'POST', url: '/templates', payload: { ...body, ...extra } })
+
+    expect((await create({})).json().source).toBe('user')
+    expect((await create({ source: 'seed' })).statusCode).toBe(422)
+    const created = await create({ source: 'assistant' })
+    expect(created.json().source).toBe('assistant')
+
+    const url = `/templates/${created.json().id}`
+    await app.inject({ method: 'PATCH', url, payload: { name: 'Editada', source: 'user' } })
+    expect((await app.inject({ method: 'GET', url })).json().source).toBe('assistant')
+  })
 })

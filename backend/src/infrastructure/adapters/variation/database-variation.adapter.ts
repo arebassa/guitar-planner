@@ -1,3 +1,4 @@
+import type { ContentSource } from '../../../domain/model/content-source.js'
 import type { PrismaClient } from '@prisma/client'
 import type {
   VariationRepository,
@@ -9,6 +10,7 @@ import type { VariationState } from '../../../domain/model/variation-state.js'
 
 type PrismaVariation = {
   id: string
+  source: string
   exerciseId: string
   name: string
   description: string | null
@@ -49,6 +51,7 @@ export class DatabaseVariationAdapter implements VariationRepository {
     const row = await this.prisma.variation.create({
       data: {
         id: data.id,
+        source: data.source,
         exerciseId: data.exerciseId,
         name: data.name,
         description: data.description ?? null,
@@ -130,6 +133,7 @@ export class DatabaseVariationAdapter implements VariationRepository {
   private toEntity(row: PrismaVariation): Variation {
     return {
       id: row.id,
+      source: row.source as ContentSource,
       exerciseId: row.exerciseId,
       name: row.name,
       description: row.description,

@@ -6,6 +6,7 @@ import type { Exercise } from '../domain/model/exercise.entity.js'
 function makeExercise(id = 'ex-1'): Exercise {
   return {
     id,
+    source: 'user',
     name: 'Test',
     successCriteria: null,
     difficulty: 3,

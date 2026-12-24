@@ -1,7 +1,9 @@
+import type { ContentSource } from './content-source.js'
 import type { VariationState } from './variation-state.js'
 
 export interface Variation {
   readonly id: string
+  readonly source: ContentSource
   readonly exerciseId: string
   readonly name: string
   readonly description: string | null

@@ -65,6 +65,26 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 ---
 
+### [2026-12-24] — feature/issue-547-assistant-source
+
+**What went well**
+
+- With the dev DB reset, `prisma migrate dev` created the migration normally.
+
+**What was painful or slow**
+
+- A required entity field meant touching many test fixtures.
+
+**What I'd do differently**
+
+- Share entity fixture builders between tests.
+
+**Workflow improvements to try next iteration**
+
+- None.
+
+---
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>

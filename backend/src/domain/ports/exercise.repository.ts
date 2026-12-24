@@ -1,8 +1,10 @@
+import type { ContentSource } from '../model/content-source.js'
 import type { Exercise } from '../model/exercise.entity.js'
 import type { ManualPriority } from '../model/manual-priority.js'
 import type { SuccessCriterion } from '../model/success-criterion.js'
 
 export interface CreateExerciseData {
+  source?: ContentSource
   id: string
   name: string
   successCriteria?: SuccessCriterion | null

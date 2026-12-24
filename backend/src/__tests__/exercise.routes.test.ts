@@ -927,4 +927,20 @@ describe('Exercise routes (integration)', () => {
       expect(res.statusCode).toBe(404)
     })
   })
+
+  it('keeps the source given on creation through read and edit (ADR-0077)', async () => {
+    const app = await buildApp()
+    const base = { name: 'Del asistente', difficulty: 2, categoryIds: [categoryId] }
+    const create = (extra: object) =>
+      app.inject({ method: 'POST', url: '/exercises', payload: { ...base, ...extra } })
+
+    expect((await create({})).json().source).toBe('user')
+    expect((await create({ source: 'seed' })).statusCode).toBe(422)
+    const created = await create({ source: 'assistant' })
+    expect(created.json().source).toBe('assistant')
+
+    const url = `/exercises/${created.json().id}`
+    await app.inject({ method: 'PATCH', url, payload: { name: 'Editado', source: 'user' } })
+    expect((await app.inject({ method: 'GET', url })).json().source).toBe('assistant')
+  })
 })

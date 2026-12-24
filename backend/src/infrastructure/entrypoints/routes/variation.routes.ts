@@ -23,6 +23,7 @@ export function registerVariationRoutes(app: FastifyInstance, useCases: Variatio
       try {
         const variation = await useCases.create.execute({
           exerciseId: request.params.exerciseId,
+          source: body['source'] as string | undefined,
           name: body['name'] as string,
           description: body['description'] as string | undefined,
           difficulty: body['difficulty'] as number | undefined,

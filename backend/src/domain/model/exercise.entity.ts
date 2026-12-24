@@ -1,3 +1,4 @@
+import type { ContentSource } from './content-source.js'
 import type { ManualPriority } from './manual-priority.js'
 import type { ExerciseType } from './exercise-type.js'
 import type { Category } from './category.entity.js'
@@ -5,6 +6,7 @@ import type { SuccessCriterion } from './success-criterion.js'
 
 export interface Exercise {
   readonly id: string
+  readonly source: ContentSource
   readonly name: string
   readonly successCriteria: SuccessCriterion | null
   readonly difficulty: number

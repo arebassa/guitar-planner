@@ -1,6 +1,8 @@
+import type { ContentSource } from '../model/content-source.js'
 import type { StrummingPattern, PatternCell } from '../model/strumming-pattern.entity.js'
 
 export interface CreateStrummingPatternData {
+  source?: ContentSource
   name: string
   timeSignature: string
   subdivision: string

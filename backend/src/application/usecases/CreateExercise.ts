@@ -1,3 +1,4 @@
+import { creationSource } from '../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import {
   validateExercise,
@@ -14,6 +15,8 @@ import type { ExerciseTypeRegistry } from '../../domain/ports/exercise-type.port
 import type { SuccessCriterionTypeRegistry } from '../../domain/ports/success-criterion.port.js'
 
 export interface CreateExerciseInput {
+  /** Validated by `creationSource`; defaults to `user`. */
+  source?: string
   name: string
   successCriteria?: SuccessCriterion | null
   difficulty: number
@@ -83,6 +86,7 @@ export class CreateExercise {
 
     return this.repo.create({
       id: randomUUID(),
+      source: creationSource(input.source),
       name: input.name,
       successCriteria: input.successCriteria,
       difficulty: input.difficulty,

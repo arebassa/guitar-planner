@@ -1,7 +1,9 @@
+import type { ContentSource } from '../model/content-source.js'
 import type { Variation } from '../model/variation.entity.js'
 import type { VariationState } from '../model/variation-state.js'
 
 export interface CreateVariationData {
+  source?: ContentSource
   id: string
   exerciseId: string
   name: string
