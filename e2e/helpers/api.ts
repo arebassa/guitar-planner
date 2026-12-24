@@ -1188,8 +1188,8 @@ export async function createStrummingPattern(name: string): Promise<TestStrummin
       bars: 1,
       generationMode: 'fixed',
       pattern: [
-        { beat: 1, stroke: 'down' },
-        { beat: 1.5, stroke: 'up' },
+        { beat: 4, stroke: 'down' },
+        { beat: 6, stroke: 'up' },
       ],
       randomConstraints: null,
     },

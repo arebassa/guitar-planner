@@ -1,3 +1,4 @@
+import { rejectUnknownRelation } from '../unknown-relation.js'
 import type { ContentSource } from '../../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import { Prisma, type PrismaClient } from '@prisma/client'
@@ -92,46 +93,48 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
   }
 
   async create(data: CreateExerciseData): Promise<Exercise> {
-    const row = await this.prisma.exercise.create({
-      data: {
-        id: data.id,
-        source: data.source,
-        name: data.name,
-        successCriteria:
-          data.successCriteria != null
-            ? (data.successCriteria as unknown as Prisma.InputJsonValue)
-            : Prisma.DbNull,
-        difficulty: data.difficulty,
-        bpm: data.bpm,
-        instructions: data.instructions,
-        manualPriority: data.manualPriority,
-        maintenanceFrequency: data.maintenanceFrequency,
-        fixedDuration: data.fixedDuration ?? false,
-        minDurationMinutes: data.minDurationMinutes,
-        maxDurationMinutes: data.maxDurationMinutes,
-        targetDurationMinutes: data.targetDurationMinutes,
-        bpmProgressionStep: data.bpmProgressionStep,
-        favorite: data.favorite ?? false,
-        temporaryBlockUntil: data.temporaryBlockUntil,
-        physicalIntensity: data.physicalIntensity ?? 3,
-        isWarmup: data.isWarmup ?? false,
-        instructionsGateRecommended: data.instructionsGateRecommended ?? false,
-        metronomePresetId: data.metronomePresetId,
-        type: data.type ?? 'free',
-        payload: (data.payload ?? {}) as Prisma.InputJsonValue,
-        url: data.url,
-        title: data.title,
-        artistComposer: data.artistComposer,
-        section: data.section,
-        pieceStatusKey: data.pieceStatusKey,
-        currentBpm: data.currentBpm,
-        targetBpm: data.targetBpm,
-        categories: {
-          create: data.categoryIds.map((categoryId) => ({ categoryId })),
+    const row = await rejectUnknownRelation(
+      this.prisma.exercise.create({
+        data: {
+          id: data.id,
+          source: data.source,
+          name: data.name,
+          successCriteria:
+            data.successCriteria != null
+              ? (data.successCriteria as unknown as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+          difficulty: data.difficulty,
+          bpm: data.bpm,
+          instructions: data.instructions,
+          manualPriority: data.manualPriority,
+          maintenanceFrequency: data.maintenanceFrequency,
+          fixedDuration: data.fixedDuration ?? false,
+          minDurationMinutes: data.minDurationMinutes,
+          maxDurationMinutes: data.maxDurationMinutes,
+          targetDurationMinutes: data.targetDurationMinutes,
+          bpmProgressionStep: data.bpmProgressionStep,
+          favorite: data.favorite ?? false,
+          temporaryBlockUntil: data.temporaryBlockUntil,
+          physicalIntensity: data.physicalIntensity ?? 3,
+          isWarmup: data.isWarmup ?? false,
+          instructionsGateRecommended: data.instructionsGateRecommended ?? false,
+          metronomePresetId: data.metronomePresetId,
+          type: data.type ?? 'free',
+          payload: (data.payload ?? {}) as Prisma.InputJsonValue,
+          url: data.url,
+          title: data.title,
+          artistComposer: data.artistComposer,
+          section: data.section,
+          pieceStatusKey: data.pieceStatusKey,
+          currentBpm: data.currentBpm,
+          targetBpm: data.targetBpm,
+          categories: {
+            create: data.categoryIds.map((categoryId) => ({ categoryId })),
+          },
         },
-      },
-      include,
-    })
+        include,
+      }),
+    )
     return this.toEntity(row as unknown as PrismaExercise)
   }
 

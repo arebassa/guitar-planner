@@ -125,6 +125,26 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 ---
 
+### [2026-12-24] — feature/issue-549-mcp-create-exercises
+
+**What went well**
+
+- Write tools reused the backend rules; probing them showed two gaps (pattern grid, unknown category) fixed in the backend.
+
+**What was painful or slow**
+
+- Prettier in the container ignores the root .prettierrc unless it is mounted.
+
+**What I'd do differently**
+
+- Mount the config from the first format run.
+
+**Workflow improvements to try next iteration**
+
+- None.
+
+---
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>

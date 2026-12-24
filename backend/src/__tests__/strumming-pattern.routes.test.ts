@@ -23,8 +23,8 @@ try {
 }
 
 const PATTERN = [
-  { beat: 1, stroke: 'down' },
-  { beat: 1.5, stroke: 'up' },
+  { beat: 4, stroke: 'down' },
+  { beat: 6, stroke: 'up' },
 ]
 
 describe('StrummingPattern routes (integration)', () => {
@@ -134,6 +134,32 @@ describe('StrummingPattern routes (integration)', () => {
     })
 
     expect(res.statusCode).toBe(400)
+  })
+
+  it.each([
+    ['an unknown time signature', { timeSignature: '5/4' }],
+    ['too many bars', { bars: 9 }],
+    ['a beat outside the grid', { pattern: [{ beat: 16, stroke: 'down' }] }],
+    ['a fractional beat', { pattern: [{ beat: 1.5, stroke: 'down' }] }],
+    ['an unknown stroke', { pattern: [{ beat: 0, stroke: 'slap' }] }],
+  ])('POST /library/strumming-patterns returns 422 for %s', async (_, invalid) => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/library/strumming-patterns',
+      payload: {
+        name: 'Rota',
+        timeSignature: '4/4',
+        subdivision: 'sixteenth',
+        bars: 1,
+        generationMode: 'fixed',
+        pattern: PATTERN,
+        ...invalid,
+      },
+    })
+
+    expect(res.statusCode).toBe(422)
   })
 
   it('GET /library/strumming-patterns lists and reads one pattern', async () => {

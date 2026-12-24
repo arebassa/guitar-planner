@@ -999,4 +999,15 @@ describe('Exercise routes (integration)', () => {
     // A free exercise declares no references, so any payload is accepted.
     expect(updated.statusCode).toBe(200)
   })
+
+  it('answers 422, not a database dump, for an unknown category', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/exercises',
+      payload: { name: 'Sin categoría', difficulty: 2, categoryIds: ['missing'] },
+    })
+    expect(res.statusCode).toBe(422)
+    expect(res.json().error).toBe('Unknown category or metronome preset id')
+  })
 })

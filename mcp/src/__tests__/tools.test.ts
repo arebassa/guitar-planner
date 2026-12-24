@@ -31,6 +31,13 @@ function fakeGateway(overrides: Partial<GuitarPlannerGateway> = {}): GuitarPlann
     listStrummingPatterns: vi.fn().mockResolvedValue([{ id: 'p1', name: 'Pop', source: 'seed' }]),
     listTemplates: vi.fn().mockResolvedValue([{ id: 't1', name: 'Base', source: 'user' }]),
     getTemplate: vi.fn().mockResolvedValue({ id: 't1', name: 'Base', source: 'user', blocks: [] }),
+    listLibraryItems: vi.fn().mockResolvedValue([
+      { id: 'd1', name: 'Primera posición' },
+      { id: 'd2', name: 'Mástil entero' },
+    ]),
+    createExercise: vi.fn(async (body) => ({ ...exercise('new', body.name), ...body })),
+    createVariation: vi.fn(async (_, body) => ({ id: 'v-new', ...body })),
+    createStrummingPattern: vi.fn(async (body) => ({ id: 'p-new', ...body })),
     ...overrides,
   }
 }
@@ -50,19 +57,26 @@ async function call(client: Client, name: string, args: Record<string, unknown> 
 }
 
 describe('MCP tools', () => {
-  it('exposes exactly the eight read-only tools', async () => {
+  it('exposes exactly these tools, none of which edits or deletes', async () => {
     const { tools } = await (await connect(fakeGateway())).listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([
+      'create_exercise',
+      'create_strumming_pattern',
+      'create_variation',
       'get_exercise',
       'get_exercise_type_schema',
       'get_template',
       'list_categories',
       'list_exercise_types',
+      'list_library_items',
       'list_strumming_patterns',
       'list_templates',
       'search_exercises',
     ])
-    expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true)
+    for (const { name, annotations } of tools) {
+      if (name.startsWith('create_')) expect(annotations?.destructiveHint).toBe(false)
+      else expect(annotations?.readOnlyHint).toBe(true)
+    }
   })
 
   it('search_exercises filters by name and type and returns source', async () => {
@@ -111,5 +125,131 @@ describe('MCP tools', () => {
     })
     expect(isError).toBe(true)
     expect(JSON.parse(text)).toEqual({ code: 'not_found', message: 'Template not found' })
+  })
+})
+
+describe('MCP write tools', () => {
+  const draft = { name: 'Nuevo', type: 'free', difficulty: 2, categoryIds: ['cat-1'] }
+
+  it('create_exercise sends the pedagogical fields and marks the source', async () => {
+    const gateway = fakeGateway()
+    const input = {
+      ...draft,
+      instructions: '<p>Lento</p>',
+      successCriteria: { version: 1, type: 'checklist', items: ['Sin tensión'] },
+      physicalIntensity: 2,
+      isWarmup: true,
+      targetDurationMinutes: 10,
+      bpmProgressionStep: 5,
+      metronomePresetId: 'm1',
+      url: 'https://example.com/lesson',
+    }
+    const { text } = await call(await connect(gateway), 'create_exercise', input)
+    expect(gateway.createExercise).toHaveBeenCalledWith({ ...input, source: 'assistant' })
+    expect(JSON.parse(text)).toMatchObject({ created: true, item: { id: 'new' } })
+  })
+
+  it('does not create a second exercise with the same name', async () => {
+    const gateway = fakeGateway()
+    const { text } = await call(await connect(gateway), 'create_exercise', {
+      ...draft,
+      name: '  rasgueo POP ',
+    })
+    expect(JSON.parse(text)).toMatchObject({ created: false, item: { id: '1' } })
+    expect(gateway.createExercise).not.toHaveBeenCalled()
+  })
+
+  it('creates once when a retry overlaps the first call', async () => {
+    const stored: ReturnType<typeof exercise>[] = []
+    const gateway = fakeGateway({
+      listExercises: vi.fn(async () => [...stored]),
+      createExercise: vi.fn(async (body) => {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        stored.push(exercise('new', body.name))
+        return stored.at(-1)!
+      }),
+    })
+    const client = await connect(gateway)
+    await Promise.all([
+      call(client, 'create_exercise', draft),
+      call(client, 'create_exercise', draft),
+    ])
+    expect(gateway.createExercise).toHaveBeenCalledTimes(1)
+  })
+
+  it('looks for duplicate variations only within the exercise', async () => {
+    const gateway = fakeGateway({
+      listVariations: vi.fn(async (id) =>
+        id === '1' ? [{ id: 'v1', name: 'Lenta', source: 'user' as const }] : [],
+      ),
+    })
+    const client = await connect(gateway)
+    const same = await call(client, 'create_variation', { exerciseId: '1', name: 'Lenta' })
+    const other = await call(client, 'create_variation', {
+      exerciseId: '2',
+      name: 'Lenta',
+      bpm: 60,
+      strummingPatternId: 'p1',
+    })
+    expect(JSON.parse(same.text)).toMatchObject({ created: false })
+    expect(JSON.parse(other.text)).toMatchObject({ created: true })
+    expect(gateway.createVariation).toHaveBeenCalledWith('2', {
+      name: 'Lenta',
+      bpm: 60,
+      payload: { version: 1, strummingPatternId: 'p1' },
+      source: 'assistant',
+    })
+  })
+
+  it('create_strumming_pattern creates a fixed pattern', async () => {
+    const gateway = fakeGateway()
+    await call(await connect(gateway), 'create_strumming_pattern', {
+      name: 'Balada',
+      timeSignature: '4/4',
+      subdivision: 'eighth',
+      pattern: [{ beat: 0, stroke: 'down' }],
+    })
+    expect(gateway.createStrummingPattern).toHaveBeenCalledWith(
+      expect.objectContaining({ bars: 1, generationMode: 'fixed', source: 'assistant' }),
+    )
+  })
+
+  it.each([
+    ['an out-of-range difficulty', { ...draft, difficulty: 9 }],
+    ['an unknown field', { ...draft, archived: true }],
+    ['a blank name', { ...draft, name: '  ' }],
+    ['no category', { ...draft, categoryIds: [] }],
+  ])('rejects %s without calling the API', async (_, input) => {
+    const gateway = fakeGateway()
+    const result = await call(await connect(gateway), 'create_exercise', input)
+    expect(result.isError).toBe(true)
+    expect(gateway.createExercise).not.toHaveBeenCalled()
+  })
+
+  it('reports a rejection from the API as { code, message }', async () => {
+    const gateway = fakeGateway({
+      createExercise: vi.fn().mockRejectedValue(new GatewayError('invalid_data', 'no scale')),
+    })
+    const { isError, text } = await call(await connect(gateway), 'create_exercise', draft)
+    expect(isError).toBe(true)
+    expect(JSON.parse(text)).toEqual({ code: 'invalid_data', message: 'no scale' })
+  })
+})
+
+describe('list_library_items', () => {
+  it('filters by name and reports the total', async () => {
+    const client = await connect(fakeGateway())
+    const { text } = await call(client, 'list_library_items', {
+      kind: 'fretboard_drill',
+      query: 'mástil',
+    })
+    expect(JSON.parse(text)).toEqual({ total: 1, items: [{ id: 'd2', name: 'Mástil entero' }] })
+  })
+
+  it('asks for the chord when listing fingerings', async () => {
+    const { text } = await call(await connect(fakeGateway()), 'list_library_items', {
+      kind: 'chord_fingering',
+    })
+    expect(JSON.parse(text)).toMatchObject({ code: 'invalid_data' })
   })
 })

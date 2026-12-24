@@ -1,4 +1,4 @@
-/** Output port over the Guitar Planner REST API (ADR-0078). Read only for now. */
+/** Output port over the Guitar Planner REST API (ADR-0078). Creates, never edits or deletes. */
 export interface GuitarPlannerGateway {
   listExerciseTypes(): Promise<ExerciseTypeSummary[]>
   getExerciseType(type: string): Promise<ExerciseTypeDetail>
@@ -9,6 +9,37 @@ export interface GuitarPlannerGateway {
   listStrummingPatterns(): Promise<StrummingPattern[]>
   listTemplates(): Promise<Template[]>
   getTemplate(id: string): Promise<Template>
+  listLibraryItems(kind: LibraryKind, filters: LibraryFilters): Promise<unknown[]>
+  createExercise(body: NewContent): Promise<Exercise>
+  createVariation(exerciseId: string, body: NewContent): Promise<Variation>
+  createStrummingPattern(body: NewContent): Promise<StrummingPattern>
+}
+
+export const LIBRARY_KINDS = [
+  'fretboard_drill',
+  'sweep_drill',
+  'degrees_drill',
+  'spiderwalk_drill',
+  'triad_shape_drill',
+  'triad_drill',
+  'scale',
+  'chord',
+  'chord_fingering',
+  'metronome_preset',
+  'repertoire_status',
+] as const
+export type LibraryKind = (typeof LIBRARY_KINDS)[number]
+
+export interface LibraryFilters {
+  query?: string
+  chordId?: string
+}
+
+/** Body of a creation; the backend validates it. */
+export interface NewContent {
+  name: string
+  source: 'assistant'
+  [field: string]: unknown
 }
 
 export type ContentSource = 'seed' | 'user' | 'assistant'
@@ -64,7 +95,7 @@ export interface ExerciseTypeDetail extends ExerciseTypeSummary {
   payloadSchema: Record<string, unknown>
 }
 
-export type GatewayErrorCode = 'api_unreachable' | 'not_found' | 'api_error'
+export type GatewayErrorCode = 'api_unreachable' | 'not_found' | 'invalid_data' | 'api_error'
 
 export class GatewayError extends Error {
   constructor(
