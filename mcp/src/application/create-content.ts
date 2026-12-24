@@ -1,9 +1,14 @@
-import type {
-  Exercise,
-  GuitarPlannerGateway,
-  NewContent,
-  StrummingPattern,
-  Variation,
+import {
+  GatewayError,
+  type BlockWarning,
+  type Exercise,
+  type GuitarPlannerGateway,
+  type NewContent,
+  type Practice,
+  type ScheduleSlot,
+  type StrummingPattern,
+  type Template,
+  type Variation,
 } from '../domain/ports/guitar-planner.gateway.js'
 
 /** `created: false` means an item with that name was already there, untouched. */
@@ -51,16 +56,52 @@ export class ContentCreator {
     )
   }
 
+  template(draft: Draft): Promise<Creation<Template>> {
+    return this.once(
+      draft,
+      () => this.gateway.listTemplates(),
+      (body) => this.gateway.createTemplate(body),
+    )
+  }
+
+  /**
+   * One Practice per template and day. A template whose every block would be
+   * skipped is refused: it would leave an empty Practice nobody here can delete.
+   */
+  practice(slot: ScheduleSlot): Promise<Creation<Practice> & { skippedBlocks: BlockWarning[] }> {
+    return this.serialised(async () => {
+      const existing = (await this.gateway.listPractices(slot.date)).find(
+        (p) => p.templateId === slot.templateId,
+      )
+      if (existing) return { created: false, item: existing, skippedBlocks: [] }
+
+      const template = await this.gateway.getTemplate(slot.templateId)
+      const warnings = await this.gateway.getBlockWarnings(slot.templateId)
+      const blocks = template['blocks'] as unknown[]
+      if (warnings.filter((w) => w.kind === 'pinned').length >= blocks.length) {
+        throw new GatewayError(
+          'invalid_data',
+          `Every block of the template would be skipped: ${JSON.stringify(warnings)}`,
+        )
+      }
+      const item = await this.gateway.schedulePractice(slot)
+      return { created: true, item, skippedBlocks: warnings }
+    })
+  }
+
   private once<T extends { name: string }>(
     draft: Draft,
     list: () => Promise<T[]>,
     create: (body: NewContent) => Promise<T>,
   ): Promise<Creation<T>> {
-    const run = async () => {
+    return this.serialised(async () => {
       const existing = (await list()).find((item) => sameName(item.name, draft.name))
       if (existing) return { created: false, item: existing }
       return { created: true, item: await create({ ...draft, source: 'assistant' }) }
-    }
+    })
+  }
+
+  private serialised<T>(run: () => Promise<T>): Promise<T> {
     const result = this.queue.then(run)
     this.queue = result.catch(() => {})
     return result

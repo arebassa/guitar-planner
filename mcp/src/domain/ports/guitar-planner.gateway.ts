@@ -13,6 +13,30 @@ export interface GuitarPlannerGateway {
   createExercise(body: NewContent): Promise<Exercise>
   createVariation(exerciseId: string, body: NewContent): Promise<Variation>
   createStrummingPattern(body: NewContent): Promise<StrummingPattern>
+  createTemplate(body: NewContent): Promise<Template>
+  getBlockWarnings(templateId: string): Promise<BlockWarning[]>
+  /** Practices scheduled on `date`; without it, those not finished yet. */
+  listPractices(date?: string): Promise<Practice[]>
+  /** Generates a Practice from the template and schedules it in one request. */
+  schedulePractice(slot: ScheduleSlot): Promise<Practice>
+}
+
+export interface Practice {
+  id: string
+  templateId: string | null
+  [field: string]: unknown
+}
+
+export interface ScheduleSlot {
+  date: string
+  templateId: string
+  label?: string
+}
+
+export interface BlockWarning {
+  kind: 'category' | 'pinned'
+  blockId: string
+  [field: string]: unknown
 }
 
 export const LIBRARY_KINDS = [

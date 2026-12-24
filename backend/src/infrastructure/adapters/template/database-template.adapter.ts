@@ -1,3 +1,4 @@
+import { rejectUnknownRelation } from '../unknown-relation.js'
 import type { ContentSource } from '../../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import type { PrismaClient } from '@prisma/client'
@@ -80,36 +81,38 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
   }
 
   async create(data: CreateTemplateData): Promise<PracticeTemplate> {
-    const row = await this.prisma.practiceTemplate.create({
-      data: {
-        id: data.id,
-        source: data.source,
-        name: data.name,
-        description: data.description,
-        totalDurationMinutes: data.totalDurationMinutes,
-        restBetweenExercises: data.restBetweenExercises,
-        restDurationSeconds: data.restDurationSeconds,
-        longRestEveryNExercises: data.longRestEveryNExercises,
-        preStartCountdownSeconds: data.preStartCountdownSeconds,
-        blocks: {
-          create: data.blocks.map((b) => ({
-            id: randomUUID(),
-            mode: b.mode,
-            categoryId: b.categoryId,
-            exerciseId: b.exerciseId,
-            variationId: b.variationId,
-            durationMode: b.durationMode,
-            durationPercent: b.durationPercent,
-            durationSeconds: b.durationSeconds,
-            minExercises: b.minExercises,
-            maxExercises: b.maxExercises,
-            inheritSubcategories: b.inheritSubcategories,
-            order: b.order,
-          })),
+    const row = await rejectUnknownRelation(
+      this.prisma.practiceTemplate.create({
+        data: {
+          id: data.id,
+          source: data.source,
+          name: data.name,
+          description: data.description,
+          totalDurationMinutes: data.totalDurationMinutes,
+          restBetweenExercises: data.restBetweenExercises,
+          restDurationSeconds: data.restDurationSeconds,
+          longRestEveryNExercises: data.longRestEveryNExercises,
+          preStartCountdownSeconds: data.preStartCountdownSeconds,
+          blocks: {
+            create: data.blocks.map((b) => ({
+              id: randomUUID(),
+              mode: b.mode,
+              categoryId: b.categoryId,
+              exerciseId: b.exerciseId,
+              variationId: b.variationId,
+              durationMode: b.durationMode,
+              durationPercent: b.durationPercent,
+              durationSeconds: b.durationSeconds,
+              minExercises: b.minExercises,
+              maxExercises: b.maxExercises,
+              inheritSubcategories: b.inheritSubcategories,
+              order: b.order,
+            })),
+          },
         },
-      },
-      include,
-    })
+        include,
+      }),
+    )
     return this.toEntity(row as PrismaTemplate)
   }
 

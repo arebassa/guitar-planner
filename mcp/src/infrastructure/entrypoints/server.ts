@@ -16,7 +16,7 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     { name: 'guitar-planner', version: '0.1.0' },
     {
       instructions:
-        "Read the user's Guitar Planner library: exercises, their variations, categories, strumming patterns and practice templates, and add exercises, variations and strumming patterns. Nothing can be edited or deleted. `source` says who created each item: seed, user or assistant.",
+        "Read the user's Guitar Planner library: exercises, their variations, categories, strumming patterns and practice templates, and add exercises, variations, strumming patterns, templates and scheduled practices. Nothing can be edited or deleted. `source` says who created each item: seed, user or assistant.",
     },
   )
 
@@ -93,6 +93,17 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     },
     ({ kind, query, chordId, limit }) =>
       answer(() => listLibraryItems(gateway, { kind, query, chordId, limit })),
+  )
+
+  server.registerTool(
+    'list_practices',
+    {
+      description:
+        'Practices scheduled on a date; without a date, the ones still pending. plannedExercises show the frozen configuration (snapshot fields).',
+      inputSchema: z.object({ date: z.iso.date().optional().describe('YYYY-MM-DD') }),
+      annotations: readOnly,
+    },
+    ({ date }) => answer(async () => ({ practices: await gateway.listPractices(date) })),
   )
 
   server.registerTool(

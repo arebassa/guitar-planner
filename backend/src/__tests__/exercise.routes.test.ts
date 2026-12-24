@@ -1008,6 +1008,6 @@ describe('Exercise routes (integration)', () => {
       payload: { name: 'Sin categoría', difficulty: 2, categoryIds: ['missing'] },
     })
     expect(res.statusCode).toBe(422)
-    expect(res.json().error).toBe('Unknown category or metronome preset id')
+    expect(res.json().error).toContain('Unknown id')
   })
 })
