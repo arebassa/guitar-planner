@@ -6,7 +6,10 @@ export async function rejectUnknownRelation<T>(write: Promise<T>): Promise<T> {
     return await write
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
-      throw Object.assign(new Error('Unknown category or metronome preset id'), { status: 422 })
+      throw Object.assign(
+        new Error('Unknown id: a referenced category, exercise or metronome preset does not exist'),
+        { status: 422 },
+      )
     }
     throw err
   }

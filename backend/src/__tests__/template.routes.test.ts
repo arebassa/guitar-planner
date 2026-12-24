@@ -385,6 +385,53 @@ describe('Template routes (integration)', () => {
     expect(warnings[0].eligibleCount).toBe(0)
   })
 
+  it('GET /templates/:id/block-warnings counts only what generation would pick', async () => {
+    const app = await buildApp()
+    const parent = await p.category.create({ data: { name: 'Padre', type: 'exercise' } })
+    const child = await p.category.create({
+      data: { name: 'Hija', type: 'exercise', parentId: parent.id },
+    })
+    await p.exercise.create({
+      data: {
+        name: 'En las dos',
+        difficulty: 2,
+        categories: { create: [{ categoryId: parent.id }, { categoryId: child.id }] },
+      },
+    })
+    await p.exercise.create({
+      data: {
+        name: 'Bloqueado',
+        difficulty: 2,
+        temporaryBlockUntil: new Date('2999-01-01'),
+        categories: { create: { categoryId: parent.id } },
+      },
+    })
+    const created = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: {
+        name: 'Recuento',
+        totalDurationMinutes: 30,
+        blocks: [
+          {
+            categoryId: parent.id,
+            durationPercent: 100,
+            minExercises: 2,
+            maxExercises: 5,
+            order: 1,
+          },
+        ],
+      },
+    })
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/templates/${created.json().id}/block-warnings`,
+    })
+
+    expect(res.json()).toMatchObject([{ kind: 'category', eligibleCount: 1 }])
+  })
+
   it('pins a Variation through create and duplicate, and blocks its deletion', async () => {
     const app = await buildApp()
     const exercise = await p.exercise.create({

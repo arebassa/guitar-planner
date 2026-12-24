@@ -145,6 +145,26 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 ---
 
+### [2026-12-24] — feature/issue-550-mcp-template-schedule
+
+**What went well**
+
+- The existing bulk-generate endpoint covered generating and dating in one call.
+
+**What was painful or slow**
+
+- A direct `npx vitest` run in the previous iteration wiped dev strumming patterns.
+
+**What I'd do differently**
+
+- Always run backend tests through `npm test`.
+
+**Workflow improvements to try next iteration**
+
+- None.
+
+---
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>

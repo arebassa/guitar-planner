@@ -49,7 +49,8 @@ export class GetBlockWarnings {
         block.categoryId,
         block.inheritSubcategories,
       )
-      if (eligibleCount < block.minExercises) {
+      // An empty block is skipped at generation whatever its minimum is.
+      if (eligibleCount === 0 || eligibleCount < block.minExercises) {
         warnings.push({
           kind: 'category',
           blockId: block.id,

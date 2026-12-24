@@ -41,7 +41,8 @@ export interface PracticeTemplate {
 
 /**
  * Warning surfaced by `GET /templates/:id/block-warnings`:
- * - `category`: a category block has fewer eligible exercises than `minExercises`.
+ * - `category`: a category block has fewer eligible exercises than `minExercises`,
+ *   or none, in which case it will be skipped at generation time.
  * - `pinned`: a pinned block's Exercise is archived or temporarily blocked, so it
  *   will be skipped at generation time (ADR-0035).
  */

@@ -1,5 +1,8 @@
 import {
   GatewayError,
+  type BlockWarning,
+  type Practice,
+  type ScheduleSlot,
   type GatewayErrorCode,
   type Category,
   type Exercise,
@@ -89,6 +92,23 @@ export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
 
   createStrummingPattern(body: NewContent): Promise<StrummingPattern> {
     return this.post('/library/strumming-patterns', body)
+  }
+
+  createTemplate(body: NewContent): Promise<Template> {
+    return this.post('/templates', body)
+  }
+
+  getBlockWarnings(templateId: string): Promise<BlockWarning[]> {
+    return this.get(`/templates/${encodeURIComponent(templateId)}/block-warnings`)
+  }
+
+  listPractices(date?: string): Promise<Practice[]> {
+    return this.get(date ? `/practices?date=${encodeURIComponent(date)}` : '/practices')
+  }
+
+  async schedulePractice(slot: ScheduleSlot): Promise<Practice> {
+    const [practice] = await this.post<Practice[]>('/practices/bulk-generate', { slots: [slot] })
+    return practice!
   }
 
   private get<T>(path: string): Promise<T> {

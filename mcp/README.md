@@ -2,9 +2,11 @@
 
 Lets an external AI assistant (the _Teacher_) read your library. STDIO, runs in Docker, talks only to the REST API (ADR-0078).
 
-Tools that add content, never editing or deleting it (retrying with the same name creates nothing): `create_exercise`, `create_variation`, `create_strumming_pattern`.
+Tools that add content, never editing or deleting it (retrying with the same name creates nothing): `create_exercise`, `create_variation`, `create_strumming_pattern`, `create_practice_template`, `schedule_practice`.
 
-Read tools: `list_library_items`, `list_exercise_types`, `get_exercise_type_schema`, `search_exercises`, `get_exercise` (with variations), `list_categories`, `list_strumming_patterns`, `list_templates`, `get_template`.
+`schedule_practice` creates nothing when no block of the template could be played. A practice orders its exercises itself: warm-ups first, then by physical intensity (ADR-0030, ADR-0031).
+
+Read tools: `list_practices`, `list_library_items`, `list_exercise_types`, `get_exercise_type_schema`, `search_exercises`, `get_exercise` (with variations), `list_categories`, `list_strumming_patterns`, `list_templates`, `get_template`.
 
 ## Requirements
 

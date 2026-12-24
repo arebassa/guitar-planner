@@ -1,9 +1,14 @@
-import type {
-  Exercise,
-  GuitarPlannerGateway,
-  NewContent,
-  StrummingPattern,
-  Variation,
+import {
+  GatewayError,
+  type BlockWarning,
+  type Exercise,
+  type GuitarPlannerGateway,
+  type NewContent,
+  type Practice,
+  type ScheduleSlot,
+  type StrummingPattern,
+  type Template,
+  type Variation,
 } from '../domain/ports/guitar-planner.gateway.js'
 
 /** `created: false` means an item with that name was already there, untouched. */
@@ -12,7 +17,16 @@ export interface Creation<T> {
   item: T
 }
 
+export interface Scheduling extends Creation<Practice> {
+  skippedBlocks: BlockWarning[]
+  understockedBlocks: BlockWarning[]
+}
+
 type Draft = { name: string; [field: string]: unknown }
+
+/** A category block short of its minimum still plays the exercises it has. */
+const isSkipped = (warning: BlockWarning) =>
+  warning.kind === 'pinned' || warning['eligibleCount'] === 0
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -51,16 +65,56 @@ export class ContentCreator {
     )
   }
 
+  template(draft: Draft): Promise<Creation<Template>> {
+    return this.once(
+      draft,
+      () => this.gateway.listTemplates(),
+      (body) => this.gateway.createTemplate(body),
+    )
+  }
+
+  /**
+   * One Practice per template and day. A template whose every block would be
+   * skipped is refused: it would leave an empty Practice nobody here can delete.
+   */
+  practice(slot: ScheduleSlot): Promise<Scheduling> {
+    return this.serialised(async () => {
+      const existing = (await this.gateway.listPractices(slot.date)).find(
+        (p) => p.templateId === slot.templateId,
+      )
+      if (existing) {
+        return { created: false, item: existing, skippedBlocks: [], understockedBlocks: [] }
+      }
+
+      const template = await this.gateway.getTemplate(slot.templateId)
+      const warnings = await this.gateway.getBlockWarnings(slot.templateId)
+      const blocks = template['blocks'] as unknown[]
+      const skipped = warnings.filter(isSkipped)
+      if (skipped.length >= blocks.length) {
+        throw new GatewayError(
+          'invalid_data',
+          `Every block of the template would be skipped: ${JSON.stringify(skipped)}`,
+        )
+      }
+      const item = await this.gateway.schedulePractice(slot)
+      const understocked = warnings.filter((w) => !isSkipped(w))
+      return { created: true, item, skippedBlocks: skipped, understockedBlocks: understocked }
+    })
+  }
+
   private once<T extends { name: string }>(
     draft: Draft,
     list: () => Promise<T[]>,
     create: (body: NewContent) => Promise<T>,
   ): Promise<Creation<T>> {
-    const run = async () => {
+    return this.serialised(async () => {
       const existing = (await list()).find((item) => sameName(item.name, draft.name))
       if (existing) return { created: false, item: existing }
       return { created: true, item: await create({ ...draft, source: 'assistant' }) }
-    }
+    })
+  }
+
+  private serialised<T>(run: () => Promise<T>): Promise<T> {
     const result = this.queue.then(run)
     this.queue = result.catch(() => {})
     return result

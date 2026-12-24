@@ -17,7 +17,7 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
 }
 
 describe('MCP server creating content through the running API', () => {
-  it('creates an exercise with four variations, once', async () => {
+  it('creates, prescribes and schedules, each only once', async () => {
     const stamp = Date.now()
     const category = await api<{ id: string }>('POST', '/categories', {
       name: `MCP live ${stamp}`,
@@ -28,6 +28,10 @@ describe('MCP server creating content through the running API', () => {
     const call = async (name: string, args: Record<string, unknown>) =>
       JSON.parse(await callText(client, name, args))
     let exerciseId: string | undefined
+    let templateId: string | undefined
+    let practiceId: string | undefined
+    let emptyCategoryId: string | undefined
+    let emptyTemplateId: string | undefined
 
     try {
       const draft = {
@@ -60,9 +64,78 @@ describe('MCP server creating content through the running API', () => {
       expect(new Set(stored.variations.map((v: { source: string }) => v.source))).toEqual(
         new Set(['assistant']),
       )
+
+      const [slow, , , fast] = [...stored.variations].sort(
+        (a: { bpm: number }, b: { bpm: number }) => a.bpm - b.bpm,
+      )
+      const template = await call('create_practice_template', {
+        name: `MCP live template ${stamp}`,
+        blocks: [
+          { exerciseId, variationId: slow.id, durationSeconds: 60 },
+          { exerciseId, variationId: fast.id, durationSeconds: 90 },
+        ],
+      })
+      templateId = template.item.id
+      expect(template).toMatchObject({ created: true, item: { source: 'assistant' } })
+
+      const slot = { templateId, date: '2031-03-10' }
+      const scheduled = await call('schedule_practice', slot)
+      practiceId = scheduled.item.id
+      expect(scheduled).toMatchObject({ created: true, skippedBlocks: [] })
+      expect(await call('schedule_practice', slot)).toMatchObject({ created: false })
+
+      // Frozen: changing the variation afterwards does not reach the Practice.
+      await api('PATCH', `/exercises/${exerciseId}/variations/${slow.id}`, { bpm: 200 })
+      const { practices } = await call('list_practices', { date: slot.date })
+      const mine = practices.filter((p: { id: string }) => p.id === practiceId)
+      expect(mine).toHaveLength(1)
+      expect(
+        mine[0].plannedExercises.map(
+          (e: { variationId: string; snapshotBpm: number; plannedDurationSeconds: number }) => [
+            e.variationId,
+            e.snapshotBpm,
+            e.plannedDurationSeconds,
+          ],
+        ),
+      ).toEqual([
+        [slow.id, 60, 60],
+        [fast.id, 90, 90],
+      ])
+
+      // A template the UI could have made: an empty category block and a pinned
+      // block whose exercise is blocked. Nothing of it could be played.
+      emptyCategoryId = (
+        await api<{ id: string }>('POST', '/categories', {
+          name: `MCP live empty ${stamp}`,
+          type: 'exercise',
+        })
+      ).id
+      await api('PATCH', `/exercises/${exerciseId}`, {
+        temporaryBlockUntil: '2999-01-01T00:00:00.000Z',
+      })
+      const block = { durationMode: 'fixed', durationSeconds: 60, minExercises: 1, maxExercises: 1 }
+      emptyTemplateId = (
+        await api<{ id: string }>('POST', '/templates', {
+          name: `MCP live unplayable ${stamp}`,
+          blocks: [
+            { ...block, mode: 'category', categoryId: emptyCategoryId, order: 0 },
+            { ...block, mode: 'pinned', exerciseId, order: 1 },
+          ],
+        })
+      ).id
+      expect(
+        await call('schedule_practice', { templateId: emptyTemplateId, date: '2031-03-11' }),
+      ).toMatchObject({ code: 'invalid_data' })
+      expect((await call('list_practices', { date: '2031-03-11' })).practices).toEqual(
+        expect.not.arrayContaining([expect.objectContaining({ templateId: emptyTemplateId })]),
+      )
     } finally {
       await client.close()
+      if (practiceId) await api('DELETE', `/practices/${practiceId}`)
+      if (templateId) await api('DELETE', `/templates/${templateId}`)
+      if (emptyTemplateId) await api('DELETE', `/templates/${emptyTemplateId}`)
       if (exerciseId) await api('DELETE', `/exercises/${exerciseId}`)
+      if (emptyCategoryId) await api('POST', `/categories/${emptyCategoryId}/archive`)
       await api('POST', `/categories/${category.id}/archive`)
     }
   })

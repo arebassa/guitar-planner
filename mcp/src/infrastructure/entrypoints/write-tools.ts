@@ -123,4 +123,57 @@ export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGate
         creator.strummingPattern({ ...input, generationMode: 'fixed', randomConstraints: null }),
       ),
   )
+
+  server.registerTool(
+    'create_practice_template',
+    {
+      description: `Create a practice template with exactly the prescribed exercises, each for a fixed time. Without variationId a block uses the base exercise. Block order is not execution order: each scheduled practice plays warm-ups first, then by descending physical intensity, with zero intensity last; only ties keep block order. ${RETRY_NOTE}`,
+      inputSchema: z.strictObject({
+        name,
+        description: z.string().optional(),
+        blocks: z
+          .array(
+            z.strictObject({
+              exerciseId: z.string().min(1),
+              variationId: z.string().min(1).optional().describe('From get_exercise'),
+              durationSeconds: z.number().int().min(10),
+            }),
+          )
+          .min(1),
+        restBetweenExercises: z.boolean().optional(),
+        restDurationSeconds: z.number().int().min(0).optional(),
+        preStartCountdownSeconds: z.number().int().min(0).max(10).optional(),
+      }),
+      annotations: additive,
+    },
+    ({ blocks, ...fields }) =>
+      answer(() =>
+        creator.template({
+          ...fields,
+          blocks: blocks.map((block, order) => ({
+            ...block,
+            mode: 'pinned',
+            durationMode: 'fixed',
+            minExercises: 1,
+            maxExercises: 1,
+            order,
+          })),
+        }),
+      ),
+  )
+
+  server.registerTool(
+    'schedule_practice',
+    {
+      description:
+        'Put a practice of a template on the calendar. Its configuration is frozen at this moment. Safe to retry: one practice per template and day; if it exists the answer is {created: false}. skippedBlocks lists what was left out and why; understockedBlocks lists category blocks that play fewer exercises than their minimum.',
+      inputSchema: z.strictObject({
+        templateId: z.string().min(1),
+        date: z.iso.date().describe('YYYY-MM-DD'),
+        label: z.string().optional().describe('e.g. morning'),
+      }),
+      annotations: additive,
+    },
+    (slot) => answer(() => creator.practice(slot)),
+  )
 }
