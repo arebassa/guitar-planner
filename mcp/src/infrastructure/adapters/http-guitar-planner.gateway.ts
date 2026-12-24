@@ -2,6 +2,8 @@ import {
   GatewayError,
   type BlockWarning,
   type Practice,
+  type PracticeHistory,
+  type PracticeRecord,
   type ScheduleSlot,
   type GatewayErrorCode,
   type Category,
@@ -100,6 +102,20 @@ export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
 
   getBlockWarnings(templateId: string): Promise<BlockWarning[]> {
     return this.get(`/templates/${encodeURIComponent(templateId)}/block-warnings`)
+  }
+
+  getVariation(exerciseId: string, variationId: string): Promise<Variation> {
+    return this.get(
+      `/exercises/${encodeURIComponent(exerciseId)}/variations/${encodeURIComponent(variationId)}`,
+    )
+  }
+
+  getPractice(id: string): Promise<PracticeRecord> {
+    return this.get(`/practices/${encodeURIComponent(id)}`)
+  }
+
+  getPracticeHistory(page: number, pageSize: number): Promise<PracticeHistory> {
+    return this.get(`/practices?status=history&page=${page}&pageSize=${pageSize}`)
   }
 
   listPractices(date?: string): Promise<Practice[]> {

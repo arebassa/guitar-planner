@@ -9,6 +9,10 @@ export interface GuitarPlannerGateway {
   listStrummingPatterns(): Promise<StrummingPattern[]>
   listTemplates(): Promise<Template[]>
   getTemplate(id: string): Promise<Template>
+  getVariation(exerciseId: string, variationId: string): Promise<Variation>
+  getPractice(id: string): Promise<PracticeRecord>
+  /** Completed and partially completed Practices, most recent first. */
+  getPracticeHistory(page: number, pageSize: number): Promise<PracticeHistory>
   listLibraryItems(kind: LibraryKind, filters: LibraryFilters): Promise<unknown[]>
   createExercise(body: NewContent): Promise<Exercise>
   createVariation(exerciseId: string, body: NewContent): Promise<Variation>
@@ -25,6 +29,57 @@ export interface Practice {
   id: string
   templateId: string | null
   [field: string]: unknown
+}
+
+/** A Practice with its frozen configuration and what was recorded; dates are ISO strings. */
+export interface PracticeRecord extends Practice {
+  snapshotTemplateName: string | null
+  state: string
+  scheduledDate: string | null
+  label: string | null
+  startedAt: string | null
+  completedAt: string | null
+  overallRating: number | null
+  notes: string | null
+  totalDurationMinutes: number
+  effectivePracticeDuration?: number
+  plannedExercises: PlannedExerciseRecord[]
+}
+
+export interface PlannedExerciseRecord {
+  id: string
+  order: number
+  state: string
+  exerciseId: string | null
+  variationId: string | null
+  plannedDurationSeconds: number
+  plannedDurationMode: string
+  snapshotExerciseName: string
+  snapshotExerciseType: string | null
+  snapshotDifficulty: number
+  snapshotBpm: number | null
+  snapshotVariationName: string | null
+  snapshotMetronomePresetId: string | null
+  snapshotSuccessCriteria: Record<string, unknown> | null
+  snapshotPayload: Record<string, unknown> | null
+  execution: ExecutionRecord | null
+}
+
+export interface ExecutionRecord {
+  rating: number
+  actualBpm: number | null
+  criteriaMet: boolean | null
+  notes: string | null
+  durationSeconds: number | null
+  checklistResults: { text: string; met: boolean }[] | null
+  createdAt: string
+}
+
+export interface PracticeHistory {
+  items: PracticeRecord[]
+  total: number
+  page: number
+  pageSize: number
 }
 
 export interface ScheduleSlot {

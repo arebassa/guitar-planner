@@ -16,6 +16,65 @@ const exercise = (id: string, name: string, type = 'free') => ({
   instructions: '<p>Despacio</p>',
 })
 
+const planned = (overrides: Record<string, unknown>) => ({
+  id: 'pe1',
+  order: 1,
+  state: 'performed',
+  exerciseId: '1',
+  variationId: 'v1',
+  plannedDurationSeconds: 120,
+  plannedDurationMode: 'timed',
+  snapshotExerciseName: 'Rasgueo pop',
+  snapshotExerciseType: 'strumming',
+  snapshotDifficulty: 2,
+  snapshotBpm: 80,
+  snapshotVariationName: 'Lenta',
+  snapshotMetronomePresetId: null,
+  snapshotSuccessCriteria: { version: 1, type: 'checklist', items: ['Muñeca suelta'] },
+  snapshotPayload: { version: 2 },
+  execution: {
+    rating: 4,
+    actualBpm: 76,
+    criteriaMet: false,
+    notes: '<p>Me cuesta el <strong>cambio</strong> &amp; el ritmo</p><p><br></p>',
+    durationSeconds: 95,
+    checklistResults: [{ text: 'Muñeca suelta', met: false }],
+    createdAt: '2027-01-04T10:02:00.000Z',
+  },
+  ...overrides,
+})
+
+const practice = {
+  id: 'pr1',
+  templateId: 't1',
+  snapshotTemplateName: 'Lunes',
+  state: 'partially_completed',
+  scheduledDate: '2027-01-04T00:00:00.000Z',
+  label: null,
+  startedAt: '2027-01-04T10:00:00.000Z',
+  completedAt: '2027-01-04T10:10:00.000Z',
+  overallRating: null,
+  notes: '<p><br></p>',
+  totalDurationMinutes: 4,
+  effectivePracticeDuration: 560,
+  plannedExercises: [
+    planned({}),
+    planned({
+      id: 'pe2',
+      order: 2,
+      state: 'skipped',
+      exerciseId: 'gone',
+      variationId: null,
+      snapshotVariationName: null,
+      snapshotBpm: null,
+      plannedDurationMode: 'indefinite',
+      plannedDurationSeconds: 0,
+      snapshotSuccessCriteria: { version: 1, type: 'free', content: '<p></p>' },
+      execution: null,
+    }),
+  ],
+}
+
 function fakeGateway(overrides: Partial<GuitarPlannerGateway> = {}): GuitarPlannerGateway {
   return {
     listExerciseTypes: vi.fn().mockResolvedValue([{ type: 'free', creatable: true }]),
@@ -31,6 +90,11 @@ function fakeGateway(overrides: Partial<GuitarPlannerGateway> = {}): GuitarPlann
     listStrummingPatterns: vi.fn().mockResolvedValue([{ id: 'p1', name: 'Pop', source: 'seed' }]),
     listTemplates: vi.fn().mockResolvedValue([{ id: 't1', name: 'Base', source: 'user' }]),
     getTemplate: vi.fn().mockResolvedValue({ id: 't1', name: 'Base', source: 'user', blocks: [] }),
+    getVariation: vi.fn().mockResolvedValue({ id: 'v1', name: 'Lenta', source: 'user' }),
+    getPractice: vi.fn().mockResolvedValue(practice),
+    getPracticeHistory: vi
+      .fn()
+      .mockResolvedValue({ items: [practice], total: 1, page: 1, pageSize: 20 }),
     listLibraryItems: vi.fn().mockResolvedValue([
       { id: 'd1', name: 'Primera posición' },
       { id: 'd2', name: 'Mástil entero' },
@@ -70,10 +134,12 @@ describe('MCP tools', () => {
       'create_variation',
       'get_exercise',
       'get_exercise_type_schema',
+      'get_practice_results',
       'get_template',
       'list_categories',
       'list_exercise_types',
       'list_library_items',
+      'list_practice_history',
       'list_practices',
       'list_strumming_patterns',
       'list_templates',
@@ -366,5 +432,86 @@ describe('MCP templates and scheduling', () => {
     })
     expect(isError).toBe(true)
     expect(gateway.schedulePractice).not.toHaveBeenCalled()
+  })
+})
+
+describe('practice results', () => {
+  const gateway = () =>
+    fakeGateway({
+      getExercise: vi.fn(async (id: string) => {
+        if (id === 'gone') throw new GatewayError('not_found', 'Exercise not found')
+        return exercise(id, 'Rasgueo pop', 'strumming')
+      }),
+    })
+
+  it('reports what was prescribed and recorded, with null for the unknown', async () => {
+    const { text } = await call(await connect(gateway()), 'get_practice_results', {
+      practiceId: 'pr1',
+    })
+    const results = JSON.parse(text)
+    expect(results).toMatchObject({
+      practiceId: 'pr1',
+      state: 'partially_completed',
+      scheduledDate: '2027-01-04',
+      overallRating: null,
+      notes: null,
+      plannedDurationMinutes: 4,
+      effectiveSessionSeconds: 560,
+    })
+    expect(results.exercises[0]).toMatchObject({
+      exerciseId: '1',
+      exerciseSource: 'assistant',
+      variationId: 'v1',
+      variationSource: 'user',
+      executedAt: '2027-01-04T10:02:00.000Z',
+      configuration: { type: 'strumming', payload: { version: 2 } },
+      plannedDurationSeconds: 120,
+      actualDurationSeconds: 95,
+      targetBpm: 80,
+      achievedBpm: 76,
+      rating: 4,
+      criteriaMet: false,
+      checklist: [{ text: 'Muñeca suelta', met: false }],
+      notes: 'Me cuesta el cambio & el ritmo',
+    })
+    expect(results.exercises[1]).toMatchObject({
+      state: 'skipped',
+      exerciseSource: null,
+      variationSource: null,
+      executedAt: null,
+      plannedDurationSeconds: null,
+      actualDurationSeconds: null,
+      targetBpm: null,
+      achievedBpm: null,
+      rating: null,
+      successCriteria: { content: null },
+      criteriaMet: null,
+      checklist: null,
+      notes: null,
+    })
+  })
+
+  it('pages the history with the ids and dates to compare sessions', async () => {
+    const api = gateway()
+    const { text } = await call(await connect(api), 'list_practice_history', { page: 2 })
+    expect(api.getPracticeHistory).toHaveBeenCalledWith(2, 20)
+    expect(JSON.parse(text).practices[0].exercises).toEqual([
+      {
+        exerciseId: '1',
+        exerciseName: 'Rasgueo pop',
+        variationId: 'v1',
+        variationName: 'Lenta',
+        state: 'performed',
+        executedAt: '2027-01-04T10:02:00.000Z',
+      },
+      {
+        exerciseId: 'gone',
+        exerciseName: 'Rasgueo pop',
+        variationId: null,
+        variationName: null,
+        state: 'skipped',
+        executedAt: null,
+      },
+    ])
   })
 })

@@ -2,6 +2,8 @@
 
 Lets an external AI assistant (the _Teacher_) read your library. STDIO, runs in Docker, talks only to the REST API (ADR-0078).
 
+Results of practices: `list_practice_history` (finished practices, paged) and `get_practice_results` (configuration, durations, BPM, rating, success criteria, checklist, notes as plain text, skipped exercises). Unknown values are `null`; nothing is aggregated or interpreted.
+
 Tools that add content, never editing or deleting it (retrying with the same name creates nothing): `create_exercise`, `create_variation`, `create_strumming_pattern`, `create_practice_template`, `schedule_practice`.
 
 `schedule_practice` creates nothing when no block of the template could be played. A practice orders its exercises itself: warm-ups first, then by physical intensity (ADR-0030, ADR-0031).
@@ -74,4 +76,9 @@ Port 3001 is the real-use instance. **Do not use it until that instance has been
 docker compose run --rm --no-deps mcp npm run typecheck
 docker compose run --rm --no-deps mcp npm test
 docker compose run --rm mcp npm run test:live   # against the running API
+
+# The whole journey plays a practice, which cannot be deleted: only against the test database
+docker compose run -d --no-deps --name gp-mcp-testdb-api backend sh -c 'set -a; . ./.env.test; set +a; exec npx tsx src/infrastructure/entrypoints/index.ts'
+docker compose run --rm --no-deps -e GUITAR_PLANNER_API_URL=http://gp-mcp-testdb-api:3000 -e GUITAR_PLANNER_DISPOSABLE_API=true mcp npx vitest run journey.live
+docker rm -f gp-mcp-testdb-api
 ```
