@@ -307,6 +307,47 @@ describe('MCP templates and scheduling', () => {
     expect(again.schedulePractice).not.toHaveBeenCalled()
   })
 
+  it('tells a short category block apart from a skipped one', async () => {
+    const empty = { kind: 'category', blockId: 'b1', minExercises: 2, eligibleCount: 0 }
+    const short = { kind: 'category', blockId: 'b2', minExercises: 2, eligibleCount: 1 }
+    const gateway = fakeGateway({
+      getTemplate: vi
+        .fn()
+        .mockResolvedValue({ id: 't1', name: 'B', source: 'user', blocks: [{}, {}] }),
+      getBlockWarnings: vi.fn().mockResolvedValue([empty, short]),
+    })
+    const { text } = await call(await connect(gateway), 'schedule_practice', slot)
+    expect(JSON.parse(text)).toMatchObject({
+      created: true,
+      skippedBlocks: [empty],
+      understockedBlocks: [short],
+    })
+  })
+
+  it.each([
+    ['category', [{ kind: 'category', blockId: 'b1', eligibleCount: 0 }]],
+    [
+      'mixed',
+      [
+        { kind: 'pinned', blockId: 'b1' },
+        { kind: 'category', blockId: 'b2', eligibleCount: 0 },
+      ],
+    ],
+  ])('creates nothing when every %s block is empty', async (_kind, warnings) => {
+    const gateway = fakeGateway({
+      getTemplate: vi.fn().mockResolvedValue({
+        id: 't1',
+        name: 'B',
+        source: 'user',
+        blocks: warnings.map(() => ({})),
+      }),
+      getBlockWarnings: vi.fn().mockResolvedValue(warnings),
+    })
+    const { text } = await call(await connect(gateway), 'schedule_practice', slot)
+    expect(JSON.parse(text)).toMatchObject({ code: 'invalid_data' })
+    expect(gateway.schedulePractice).not.toHaveBeenCalled()
+  })
+
   it('creates nothing when every block would be skipped', async () => {
     const gateway = fakeGateway({
       getTemplate: oneBlock,

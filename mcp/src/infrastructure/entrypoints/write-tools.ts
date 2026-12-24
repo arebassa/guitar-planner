@@ -127,7 +127,7 @@ export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGate
   server.registerTool(
     'create_practice_template',
     {
-      description: `Create a practice template that plays exactly the prescribed exercises, in order, each for a fixed time. Without variationId a block uses the base exercise. ${RETRY_NOTE}`,
+      description: `Create a practice template with exactly the prescribed exercises, each for a fixed time. Without variationId a block uses the base exercise. Block order is not execution order: each scheduled practice plays warm-ups first, then by descending physical intensity, with zero intensity last; only ties keep block order. ${RETRY_NOTE}`,
       inputSchema: z.strictObject({
         name,
         description: z.string().optional(),
@@ -166,7 +166,7 @@ export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGate
     'schedule_practice',
     {
       description:
-        'Put a practice of a template on the calendar. Its configuration is frozen at this moment. Safe to retry: one practice per template and day; if it exists the answer is {created: false}. skippedBlocks lists what was left out and why.',
+        'Put a practice of a template on the calendar. Its configuration is frozen at this moment. Safe to retry: one practice per template and day; if it exists the answer is {created: false}. skippedBlocks lists what was left out and why; understockedBlocks lists category blocks that play fewer exercises than their minimum.',
       inputSchema: z.strictObject({
         templateId: z.string().min(1),
         date: z.iso.date().describe('YYYY-MM-DD'),

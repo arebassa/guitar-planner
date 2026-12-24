@@ -114,3 +114,22 @@ describe('GetBlockWarnings — pinned blocks (ADR-0035)', () => {
     expect(warnings[0]).toMatchObject({ kind: 'pinned', reason: 'variation_unavailable' })
   })
 })
+
+describe('GetBlockWarnings — category blocks', () => {
+  it('warns about an empty block even when its minimum is zero', async () => {
+    const block = {
+      ...pinnedBlock,
+      mode: 'category' as const,
+      exerciseId: null,
+      categoryId: 'cat-1',
+      categoryName: 'Técnica',
+      minExercises: 0,
+    }
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue({ ...template, blocks: [block] }),
+      countEligibleExercises: vi.fn().mockResolvedValue(0),
+    })
+    const warnings = await new GetBlockWarnings(repo, noVariations).execute('tmpl-1')
+    expect(warnings).toMatchObject([{ kind: 'category', eligibleCount: 0 }])
+  })
+})

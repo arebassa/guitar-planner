@@ -584,4 +584,47 @@ describe('Practice routes (integration)', () => {
     })
     expect(res.statusCode).toBe(409)
   })
+
+  it('plays a pinned template warm-ups first, then by physical intensity', async () => {
+    const app = await buildApp()
+    const prescribed = [
+      { name: 'Libre', physicalIntensity: 0, isWarmup: false },
+      { name: 'Suave', physicalIntensity: 2, isWarmup: false },
+      { name: 'Estiramiento', physicalIntensity: 1, isWarmup: true },
+      { name: 'Cejillas', physicalIntensity: 5, isWarmup: false },
+      { name: 'Cromático', physicalIntensity: 3, isWarmup: true },
+    ]
+    const blocks = []
+    for (const [order, data] of prescribed.entries()) {
+      const exercise = await p.exercise.create({ data: { ...data, difficulty: 2 } })
+      blocks.push({
+        mode: 'pinned',
+        exerciseId: exercise.id,
+        durationMode: 'fixed',
+        durationSeconds: 60,
+        minExercises: 1,
+        maxExercises: 1,
+        order,
+      })
+    }
+    const template = await app.inject({
+      method: 'POST',
+      url: '/templates',
+      payload: { name: 'Orden de ejecución', blocks },
+    })
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/practices/bulk-generate',
+      payload: { slots: [{ templateId: template.json().id, date: '2031-05-05' }] },
+    })
+
+    expect(res.statusCode).toBeLessThan(300)
+    const [practice] = res.json()
+    expect(
+      practice.plannedExercises.map(
+        (e: { snapshotExerciseName: string }) => e.snapshotExerciseName,
+      ),
+    ).toEqual(['Cromático', 'Estiramiento', 'Cejillas', 'Suave', 'Libre'])
+  })
 })

@@ -195,8 +195,14 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
     const categoryIds = includeSubcategories
       ? await this.getDescendantIds(categoryId)
       : [categoryId]
-    return this.prisma.exerciseCategory.count({
-      where: { categoryId: { in: categoryIds }, exercise: { archived: false } },
+    // Same criteria as findEligibleExercises: a warning must not count an
+    // Exercise that generation would leave out, nor count one twice.
+    return this.prisma.exercise.count({
+      where: {
+        archived: false,
+        OR: [{ temporaryBlockUntil: null }, { temporaryBlockUntil: { lt: new Date() } }],
+        categories: { some: { categoryId: { in: categoryIds } } },
+      },
     })
   }
 

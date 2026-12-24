@@ -30,6 +30,8 @@ describe('MCP server creating content through the running API', () => {
     let exerciseId: string | undefined
     let templateId: string | undefined
     let practiceId: string | undefined
+    let emptyCategoryId: string | undefined
+    let emptyTemplateId: string | undefined
 
     try {
       const draft = {
@@ -99,11 +101,41 @@ describe('MCP server creating content through the running API', () => {
         [slow.id, 60, 60],
         [fast.id, 90, 90],
       ])
+
+      // A template the UI could have made: an empty category block and a pinned
+      // block whose exercise is blocked. Nothing of it could be played.
+      emptyCategoryId = (
+        await api<{ id: string }>('POST', '/categories', {
+          name: `MCP live empty ${stamp}`,
+          type: 'exercise',
+        })
+      ).id
+      await api('PATCH', `/exercises/${exerciseId}`, {
+        temporaryBlockUntil: '2999-01-01T00:00:00.000Z',
+      })
+      const block = { durationMode: 'fixed', durationSeconds: 60, minExercises: 1, maxExercises: 1 }
+      emptyTemplateId = (
+        await api<{ id: string }>('POST', '/templates', {
+          name: `MCP live unplayable ${stamp}`,
+          blocks: [
+            { ...block, mode: 'category', categoryId: emptyCategoryId, order: 0 },
+            { ...block, mode: 'pinned', exerciseId, order: 1 },
+          ],
+        })
+      ).id
+      expect(
+        await call('schedule_practice', { templateId: emptyTemplateId, date: '2031-03-11' }),
+      ).toMatchObject({ code: 'invalid_data' })
+      expect((await call('list_practices', { date: '2031-03-11' })).practices).toEqual(
+        expect.not.arrayContaining([expect.objectContaining({ templateId: emptyTemplateId })]),
+      )
     } finally {
       await client.close()
       if (practiceId) await api('DELETE', `/practices/${practiceId}`)
       if (templateId) await api('DELETE', `/templates/${templateId}`)
+      if (emptyTemplateId) await api('DELETE', `/templates/${emptyTemplateId}`)
       if (exerciseId) await api('DELETE', `/exercises/${exerciseId}`)
+      if (emptyCategoryId) await api('POST', `/categories/${emptyCategoryId}/archive`)
       await api('POST', `/categories/${category.id}/archive`)
     }
   })

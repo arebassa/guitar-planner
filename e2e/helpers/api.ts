@@ -205,6 +205,33 @@ export async function createPinnedTemplate(
   })
 }
 
+export async function createCategoryTemplate(
+  name: string,
+  categoryId: string,
+): Promise<TestTemplate> {
+  return api<TestTemplate>('/templates', {
+    method: 'POST',
+    body: {
+      name,
+      blocks: [
+        {
+          mode: 'category',
+          categoryId,
+          durationMode: 'fixed',
+          durationSeconds: 300,
+          minExercises: 1,
+          maxExercises: 1,
+          order: 1,
+        },
+      ],
+    },
+  })
+}
+
+export async function blockExercise(id: string, until: string): Promise<void> {
+  await api(`/exercises/${id}`, { method: 'PATCH', body: { temporaryBlockUntil: until } })
+}
+
 export async function archiveTemplate(id: string): Promise<void> {
   await api(`/templates/${id}/archive`, { method: 'POST' })
 }
