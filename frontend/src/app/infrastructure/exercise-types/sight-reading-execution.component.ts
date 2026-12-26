@@ -607,16 +607,6 @@ export class SightReadingExecutionComponent
       ;(bars[ev.barIndex] ??= []).push(ev)
     }
 
-    const barWidth = 260
-    const containerWidth = div.clientWidth || 700
-    const barsPerLine = Math.max(1, Math.floor((containerWidth - 20) / barWidth))
-    const lineHeight = 130
-
-    const renderer = new Renderer(div, Renderer.Backends.SVG)
-    const lineCount = Math.ceil(bars.length / barsPerLine)
-    renderer.resize(barsPerLine * barWidth + 20, lineCount * lineHeight + 20)
-    const ctx = renderer.getContext()
-
     // Build all voices first so accidentals apply consistently.
     const built = bars.map((barNotes) => {
       const notes = barNotes.map((ev) => {
@@ -638,23 +628,51 @@ export class SightReadingExecutionComponent
       /* fall back to no auto-accidentals */
     }
 
+    // Beams first: a beamed note has no flag, which changes its minimum width.
+    const beams = built.map((b) => Beam.generateBeams(b.notes))
+
+    // Every bar gets the same room for notes, enough for the densest one.
+    const noteWidth = Math.max(
+      215,
+      ...built.map(({ voice }) =>
+        Math.ceil(new Formatter().joinVoices([voice]).preCalculateMinTotalWidth([voice])),
+      ),
+    )
+    const barWidth = noteWidth + 45
+
+    // The first stave of each line also holds clef, key and time signature.
+    const addHeader = (stave: Stave): Stave => {
+      stave.addClef('treble').addTimeSignature(this.typedPayload.timeSignature)
+      if (keySig !== 'C') stave.addKeySignature(keySig)
+      return stave
+    }
+    const headerWidth = Math.ceil(
+      addHeader(new Stave(0, 0, barWidth)).getNoteStartX() -
+        new Stave(0, 0, barWidth).getNoteStartX(),
+    )
+
+    const containerWidth = div.clientWidth || 700
+    const barsPerLine = Math.max(1, Math.floor((containerWidth - 20 - headerWidth) / barWidth))
+    const lineHeight = 130
+
+    const renderer = new Renderer(div, Renderer.Backends.SVG)
+    const lineCount = Math.ceil(bars.length / barsPerLine)
+    renderer.resize(barsPerLine * barWidth + headerWidth + 20, lineCount * lineHeight + 20)
+    const ctx = renderer.getContext()
+
     let globalIdx = 0
     built.forEach(({ notes, voice }, barIdx) => {
       const lineIdx = Math.floor(barIdx / barsPerLine)
       const colIdx = barIdx % barsPerLine
-      const x = 10 + colIdx * barWidth
+      const x = 10 + colIdx * barWidth + (colIdx === 0 ? 0 : headerWidth)
       const y = 10 + lineIdx * lineHeight
-      const stave = new Stave(x, y, barWidth)
-      if (colIdx === 0) {
-        stave.addClef('treble').addTimeSignature(this.typedPayload.timeSignature)
-        if (keySig !== 'C') stave.addKeySignature(keySig)
-      }
+      const stave = new Stave(x, y, colIdx === 0 ? barWidth + headerWidth : barWidth)
+      if (colIdx === 0) addHeader(stave)
       stave.setContext(ctx).draw()
 
-      const beams = Beam.generateBeams(notes)
-      new Formatter().joinVoices([voice]).format([voice], barWidth - 45)
+      new Formatter().joinVoices([voice]).format([voice], noteWidth)
       voice.draw(ctx, stave)
-      beams.forEach((b) => b.setContext(ctx).draw())
+      beams[barIdx].forEach((b) => b.setContext(ctx).draw())
 
       for (const n of notes) {
         const el = n.getSVGElement?.()
