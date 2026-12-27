@@ -23,6 +23,12 @@ const COUNTDOWN_DRILL: SweepDrill = {
   timer: { mode: 'countdown', seconds: 10 },
 }
 
+/** Timers still alive once Angular's own pending re-render has run. */
+function liveTimers(): number {
+  vi.advanceTimersByTime(50)
+  return vi.getTimerCount()
+}
+
 describe('FretboardSweepExecutionComponent', () => {
   let fixture: ComponentFixture<FretboardSweepExecutionComponent>
   let sweepSvc: { getById: Mock<() => Promise<SweepDrill>> }
@@ -89,5 +95,47 @@ describe('FretboardSweepExecutionComponent', () => {
 
     fixture.componentInstance.resume()
     expect(fixture.componentInstance.isPaused()).toBe(false)
+  })
+
+  describe('countdown expiry', () => {
+    afterEach(() => vi.useRealTimers())
+
+    async function started() {
+      create({ version: 1, sweepDrillId: 'sweep-2' }, COUNTDOWN_DRILL)
+      await fixture.whenStable()
+      fixture.detectChanges()
+      vi.useFakeTimers()
+      fixture.componentInstance.start()
+      return fixture.componentInstance
+    }
+
+    it('moves on by itself when the countdown runs out, with a single timer', async () => {
+      const component = await started()
+
+      vi.advanceTimersByTime(10_000)
+
+      expect(component.noteIndex()).toBe(1)
+      expect(liveTimers()).toBe(1)
+    })
+
+    it('does not restart the countdown when asked to advance while paused', async () => {
+      const component = await started()
+      component.pause()
+
+      component.advanceNote()
+
+      expect(component.noteIndex()).toBe(0)
+      expect(liveTimers()).toBe(0)
+    })
+
+    it('leaves no timer after finishing early or being destroyed', async () => {
+      const component = await started()
+      component.finish()
+      expect(liveTimers()).toBe(0)
+
+      component.start()
+      fixture.destroy()
+      expect(liveTimers()).toBe(0)
+    })
   })
 })

@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { provideTranslateService } from '@ngx-translate/core'
 import { FretboardNotesExecutionComponent } from './fretboard-notes-execution.component'
@@ -14,16 +15,22 @@ const PAYLOAD = {
   onWrongAnswer: 'manual_advance',
 }
 
+/** Timers still alive once Angular's own pending re-render has run. */
+function liveTimers(): number {
+  vi.advanceTimersByTime(50)
+  return vi.getTimerCount()
+}
+
 describe('FretboardNotesExecutionComponent', () => {
   let fixture: ComponentFixture<FretboardNotesExecutionComponent>
 
-  function create() {
+  function create(overrides: Record<string, unknown> = {}) {
     TestBed.configureTestingModule({
       imports: [FretboardNotesExecutionComponent],
       providers: [provideTranslateService({ lang: 'es' })],
     })
     fixture = TestBed.createComponent(FretboardNotesExecutionComponent)
-    fixture.componentRef.setInput('payload', PAYLOAD)
+    fixture.componentRef.setInput('payload', { ...PAYLOAD, ...overrides })
     fixture.detectChanges()
     return fixture
   }
@@ -71,5 +78,103 @@ describe('FretboardNotesExecutionComponent', () => {
 
     fixture.componentInstance.finish()
     expect(emitted).toEqual([null])
+  })
+
+  describe('internal timers', () => {
+    const COUNTDOWN = { timer: { mode: 'countdown', seconds: 2 }, allowedNotes: ['C'] }
+    const PULSE = { timer: { mode: 'beat_pulse', bpm: 60 } }
+
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    function started(overrides: Record<string, unknown>) {
+      const component = create(overrides).componentInstance
+      component.start()
+      return component
+    }
+
+    it('counts a question as wrong when its countdown runs out', () => {
+      const component = started(COUNTDOWN)
+
+      vi.advanceTimersByTime(2000)
+
+      expect(component.wrongCount()).toBe(1)
+      expect(liveTimers()).toBe(1)
+    })
+
+    it('keeps a single beat pulse interval over many beats', () => {
+      started(PULSE)
+
+      vi.advanceTimersByTime(5000)
+      vi.advanceTimersByTime(500)
+
+      expect(liveTimers()).toBe(1)
+    })
+
+    for (const [name, overrides] of [
+      ['countdown', COUNTDOWN],
+      ['beat pulse', PULSE],
+    ] as const) {
+      it(`stands still while paused and resumes a single timer (${name})`, () => {
+        const component = started(overrides)
+
+        component.pause()
+        component.pause()
+        vi.advanceTimersByTime(10_000)
+        expect(liveTimers()).toBe(0)
+        expect(component.wrongCount()).toBe(0)
+
+        component.resume()
+        component.resume()
+        expect(liveTimers()).toBe(1)
+      })
+
+      it(`leaves no timer after finishing early or being destroyed (${name})`, () => {
+        const component = started(overrides)
+        vi.advanceTimersByTime(1000)
+        component.finish()
+        vi.advanceTimersByTime(200)
+        expect(liveTimers()).toBe(0)
+
+        component.start()
+        vi.advanceTimersByTime(1000)
+        fixture.destroy()
+        vi.advanceTimersByTime(200)
+        expect(liveTimers()).toBe(0)
+      })
+    }
+
+    it('ignores answers while paused', () => {
+      const component = started(COUNTDOWN)
+      component.pause()
+
+      component.onAnswer('C')
+
+      expect(component.correctCount()).toBe(0)
+      expect(liveTimers()).toBe(0)
+    })
+
+    it('holds the pending advance while paused after an answer', () => {
+      const component = started(COUNTDOWN)
+      component.onAnswer('C')
+
+      component.pause()
+      vi.advanceTimersByTime(10_000)
+      expect(component.phase()).toBe('feedback')
+
+      component.resume()
+      vi.advanceTimersByTime(600)
+      expect(component.phase()).toBe('answering')
+      expect(liveTimers()).toBe(1)
+    })
+
+    it('advances once when the right note is pressed twice', () => {
+      const component = started({ onWrongAnswer: 'block_until_correct', allowedNotes: ['C'] })
+
+      component.onAnswer('C')
+      component.onAnswer('C')
+
+      expect(liveTimers()).toBe(1)
+    })
   })
 })

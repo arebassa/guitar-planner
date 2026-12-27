@@ -66,6 +66,12 @@ const I18N: Record<string, string> = {
   'library.triad_shape.inversion.root': 'Raíz',
 }
 
+/** Timers still alive once Angular's own pending re-render has run. */
+function liveTimers(): number {
+  vi.advanceTimersByTime(50)
+  return vi.getTimerCount()
+}
+
 describe('TriadShapesExecutionComponent', () => {
   let fixture: ComponentFixture<TriadShapesExecutionComponent>
   let drillSvc: { getById: Mock<() => Promise<TriadShapeDrill>> }
@@ -460,6 +466,51 @@ describe('TriadShapesExecutionComponent', () => {
       // DRILL is 'free' mode: isPaused() must read CountdownTimerService
       // (which reports false — nothing running), not the untouched beatCursor.
       expect(fixture.componentInstance.isPaused()).toBe(false)
+    })
+  })
+
+  describe('countdown expiry', () => {
+    afterEach(() => vi.useRealTimers())
+
+    async function started() {
+      create(
+        { version: 1, triadShapeDrillId: 'drill-1' },
+        { ...DRILL, timer: { mode: 'countdown', seconds: 10 } },
+      )
+      await fixture.whenStable()
+      fixture.detectChanges()
+      vi.useFakeTimers()
+      fixture.componentInstance.start()
+      return fixture.componentInstance
+    }
+
+    it('moves on by itself when the countdown runs out, with a single timer', async () => {
+      const component = await started()
+
+      vi.advanceTimersByTime(10_000)
+
+      expect(component.cursorIndex()).toBe(1)
+      expect(liveTimers()).toBe(1)
+    })
+
+    it('does not restart the countdown when asked to advance while paused', async () => {
+      const component = await started()
+      component.pause()
+
+      component.advance()
+
+      expect(component.cursorIndex()).toBe(0)
+      expect(liveTimers()).toBe(0)
+    })
+
+    it('leaves no timer after finishing early or being destroyed', async () => {
+      const component = await started()
+      component.finish()
+      expect(liveTimers()).toBe(0)
+
+      component.start()
+      fixture.destroy()
+      expect(liveTimers()).toBe(0)
     })
   })
 })
