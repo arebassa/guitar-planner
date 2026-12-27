@@ -28,7 +28,7 @@ import {
   extractBaseExercisePayload,
 } from './exercise-form-base.utils'
 import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
-import { fretRangeConflict, type Overrides } from '../../../domain/config-overrides'
+import { overridesConflict, type Overrides } from '../../../domain/config-overrides'
 import { FRETBOARD_NOTES_OVERRIDE_FIELDS } from '../../../domain/fretboard-notes-override-fields'
 
 const TIMER_LABELS: Record<string, string> = {
@@ -270,7 +270,7 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
   })
 
   canSave(): boolean {
-    return !this.form.invalid && !!this.selectedDrillId && !this.hasFretConflict()
+    return !this.form.invalid && !!this.selectedDrillId && !this.conflict()
   }
 
   pendingValidations(): ValidationItem[] {
@@ -285,8 +285,8 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
       items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
     if (!this.selectedDrillId)
       items.push({ key: 'exercise.fretboard_notes.drill_required', fieldId: 'drill-select' })
-    if (this.hasFretConflict())
-      items.push({ key: 'overrides.fret_conflict', fieldId: 'drill-select' })
+    const conflict = this.conflict()
+    if (conflict) items.push({ key: conflict, fieldId: 'drill-select' })
     return items
   }
 
@@ -299,9 +299,9 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
     this.isTouched.set(true)
   }
 
-  private hasFretConflict(): boolean {
+  private conflict(): string | null {
     const drill = this.selectedDrill()
-    return !!drill && fretRangeConflict({ ...drill }, this.overrides())
+    return drill ? overridesConflict({ ...drill }, this.overrides()) : null
   }
 
   async ngOnInit(): Promise<void> {

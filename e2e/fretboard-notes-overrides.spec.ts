@@ -1,5 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import {
+  archiveCategory,
+  archiveExercise,
+  createCategory,
+  createExercise,
+  createFretboardDrill,
   createFretboardNotesPractice,
   getExercise,
   getVariationPayloads,
@@ -83,3 +88,55 @@ test.describe('Fretboard Notes overrides', () => {
       .toEqual([{ version: 1, overrides: { timer: { mode: 'beat_pulse', bpm: 80 } } }])
   })
 })
+
+// End conditions (#579): the prescribed time can end the exercise. A Quick
+// Practice starts in progress, so its clock runs.
+for (const { onTimeUp, ends } of [
+  { onTimeUp: 'stop', ends: true },
+  { onTimeUp: 'continue', ends: false },
+]) {
+  test(`endCondition time with onTimeUp ${onTimeUp}`, async ({ page }) => {
+    const suffix = `${onTimeUp} ${Date.now()}`
+    const drill = await createFretboardDrill(`E2E time up drill ${suffix}`)
+    const category = await createCategory(`E2E time up category ${suffix}`)
+    const name = `E2E time up exercise ${suffix}`
+    const exercise = await createExercise({
+      name,
+      type: 'fretboard_notes',
+      categoryIds: [category.id],
+      payload: {
+        version: 1,
+        fretboardDrillId: drill.id,
+        overrides: { endCondition: 'time', onTimeUp },
+      },
+    })
+    try {
+      await page.clock.install()
+      await page.goto('/practices/quick')
+      const row = page.locator('app-row-card', { hasText: name })
+      await row.getByRole('button', { name: 'Practicar ahora' }).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('button', { name: '5 min', exact: true }).click()
+      await dialog.getByRole('button', { name: 'Empezar' }).click()
+      await expect(page.locator('.answer-btn').first()).toBeVisible()
+
+      await page.clock.runFor('05:05')
+      await expect(page.locator('.exercise-shell__timer-value')).toHaveText('00:00')
+
+      await expect(page.locator('.results-card')).toHaveCount(ends ? 1 : 0)
+      await expect(page.locator('.answer-btn')).toHaveCount(ends ? 0 : 3)
+
+      // Finish and rate, so the practice closes and the teardown can archive.
+      await page.clock.resume()
+      const finish = page.getByRole('button', { name: 'Terminar', exact: true })
+      if (!ends) await finish.click()
+      await finish.click()
+      await page.locator('.star-btn[aria-label="5"]').click()
+      await page.getByRole('button', { name: 'Hecho' }).click()
+      await expect(page).toHaveURL(/\/practices\/quick$/, { timeout: 10_000 })
+    } finally {
+      await archiveExercise(exercise.id)
+      await archiveCategory(category.id)
+    }
+  })
+}

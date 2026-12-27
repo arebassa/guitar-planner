@@ -80,6 +80,38 @@ describe('FretboardNotesExecutionComponent', () => {
     expect(emitted).toEqual([null])
   })
 
+  describe('end conditions', () => {
+    function started(overrides: Record<string, unknown>) {
+      const component = create(overrides).componentInstance
+      component.start()
+      return component
+    }
+
+    it.each([
+      [{ endCondition: 'time' }, 'results'],
+      [{ endCondition: 'first', noteCount: 9 }, 'results'],
+      [{ endCondition: 'time', onTimeUp: 'continue' }, 'answering'],
+      [{ endCondition: 'count', noteCount: 9 }, 'answering'],
+      [{ endCondition: 'free' }, 'answering'],
+      [{}, 'answering'],
+    ])('when the time runs out with %j the phase is %s', (overrides, phase) => {
+      const component = started(overrides)
+
+      component.timeExpired()
+
+      expect(component.phase()).toBe(phase)
+    })
+
+    it.each(['time', 'free'])('ignores the question limit with endCondition %s', (endCondition) => {
+      const component = started({ endCondition, noteCount: 1, allowedNotes: ['C'] })
+
+      component.onAnswer('C')
+      component.advance()
+
+      expect(component.phase()).toBe('answering')
+    })
+  })
+
   describe('internal timers', () => {
     const COUNTDOWN = { timer: { mode: 'countdown', seconds: 2 }, allowedNotes: ['C'] }
     const PULSE = { timer: { mode: 'beat_pulse', bpm: 60 } }

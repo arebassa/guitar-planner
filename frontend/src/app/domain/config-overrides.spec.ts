@@ -1,4 +1,4 @@
-import { fretRangeConflict, stateOf, withState, type OverrideField } from './config-overrides'
+import { overridesConflict, stateOf, withState, type OverrideField } from './config-overrides'
 
 const NOTE_COUNT: OverrideField = {
   name: 'noteCount',
@@ -26,7 +26,18 @@ describe('config overrides', () => {
   })
 
   it('spots a fret range that ends before it starts, inherited end included', () => {
-    expect(fretRangeConflict({ fretFrom: 0, fretTo: 5 }, { fretFrom: 7 })).toBe(true)
-    expect(fretRangeConflict({ fretFrom: 0, fretTo: 5 }, { fretTo: 12 })).toBe(false)
+    expect(overridesConflict({ fretFrom: 0, fretTo: 5 }, { fretFrom: 7 })).toBe(
+      'overrides.fret_conflict',
+    )
+    expect(overridesConflict({ fretFrom: 0, fretTo: 5 }, { fretTo: 12 })).toBeNull()
+  })
+
+  it('spots end conditions that cannot work', () => {
+    expect([
+      overridesConflict({ noteCount: null }, { endCondition: 'count' }),
+      overridesConflict({}, { onTimeUp: 'stop' }),
+      overridesConflict({ noteCount: 3 }, { endCondition: 'first', onTimeUp: 'stop' }),
+      overridesConflict({ endCondition: 'time', onTimeUp: 'stop' }, { endCondition: 'free' }),
+    ]).toEqual(['overrides.count_needs_limit', 'overrides.on_time_up_needs_time', null, null])
   })
 })

@@ -5,6 +5,26 @@ const F = 'library.fretboard_drill.field'
 const E = 'exercise.fretboard_notes'
 
 export const FRETBOARD_NOTES_OVERRIDE_FIELDS: OverrideField[] = [
+  {
+    name: 'endCondition',
+    label: 'overrides.end_condition',
+    unset: 'overrides.end.default',
+    kind: 'choice',
+    options: ['time', 'count', 'first', 'free'].map((value) => ({
+      value,
+      label: `overrides.end.${value}`,
+    })),
+  },
+  {
+    name: 'onTimeUp',
+    label: 'overrides.on_time_up',
+    unset: 'overrides.time_up.stop',
+    kind: 'choice',
+    options: ['stop', 'continue'].map((value) => ({
+      value,
+      label: `overrides.time_up.${value}`,
+    })),
+  },
   { name: 'noteCount', label: `${F}.note_count`, kind: 'limit', min: 1, initial: 30 },
   {
     name: 'timer',

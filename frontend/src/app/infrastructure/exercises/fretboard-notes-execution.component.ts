@@ -54,6 +54,8 @@ interface FretboardPayloadV1 {
     | { mode: 'all_chromatic' }
     | { mode: 'multiple_choice'; choiceCount: number }
   onWrongAnswer: 'auto_advance' | 'manual_advance' | 'block_until_correct'
+  endCondition?: 'time' | 'count' | 'first' | 'free'
+  onTimeUp?: 'continue' | 'stop'
 }
 
 interface Position {
@@ -257,10 +259,10 @@ type AnswerFeedback = 'correct' | 'wrong' | null
       </div>
 
       <!-- Progress (if finite noteCount) -->
-      @if (typedPayload.noteCount !== null) {
+      @if (questionLimit() !== null) {
         <p-progressbar [value]="progressPct()" [showValue]="false" styleClass="h-1" />
         <div style="text-align: center; font-size: 0.85rem; color: var(--text-color-secondary)">
-          {{ correctCount() + wrongCount() }} / {{ typedPayload.noteCount }}
+          {{ correctCount() + wrongCount() }} / {{ questionLimit() }}
         </div>
       }
 
@@ -356,7 +358,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   })
 
   readonly progressPct = computed(() => {
-    const total = this.typedPayload.noteCount
+    const total = this.questionLimit()
     if (!total) return 0
     return Math.round(((this.correctCount() + this.wrongCount()) / total) * 100)
   })
@@ -518,9 +520,8 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     this.feedback.set(null)
     this.lastWrongNote.set(null)
 
-    const done =
-      this.typedPayload.noteCount !== null &&
-      this.correctCount() + this.wrongCount() >= this.typedPayload.noteCount
+    const limit = this.questionLimit()
+    const done = limit !== null && this.correctCount() + this.wrongCount() >= limit
 
     if (done) {
       this.endSession()
@@ -530,6 +531,20 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     this.pickNextPosition()
     this.phase.set('answering')
     this.startTimer()
+  }
+
+  /** `noteCount` only ends the exercise when the end condition counts questions. */
+  questionLimit(): number | null {
+    const { endCondition, noteCount } = this.typedPayload
+    return endCondition === 'time' || endCondition === 'free' ? null : noteCount
+  }
+
+  timeExpired(): void {
+    const { endCondition, onTimeUp } = this.typedPayload
+    const endsByTime = endCondition === 'time' || endCondition === 'first'
+    // Before start() there is no question yet: nothing to end.
+    if (!endsByTime || onTimeUp === 'continue' || !this.currentPosition()) return
+    if (this.phase() !== 'results') this.endSession()
   }
 
   private endSession(): void {

@@ -74,6 +74,31 @@ describe('fretboard_notes overrides', () => {
     ).rejects.toMatchObject({ status: 422 })
   })
 
+  it.each([
+    [{ endCondition: 'count', noteCount: null }],
+    [{ endCondition: 'first', noteCount: null }],
+    [{ endCondition: 'free', onTimeUp: 'stop' }],
+    [{ onTimeUp: 'stop' }],
+  ])('refuses the end condition %j', async (overrides) => {
+    const service = new ExerciseConfigService(repo)
+
+    await expect(
+      service.validate('fretboard_notes', exercisePayload(overrides)),
+    ).rejects.toMatchObject({ status: 422 })
+  })
+
+  it('drops an inherited onTimeUp once a variation stops using time', () => {
+    const { config } = resolveConfig(
+      FRETBOARD_NOTES_CONFIG,
+      DRILL,
+      exercisePayload({ endCondition: 'time', onTimeUp: 'continue' }),
+      { version: 1, overrides: { endCondition: 'free' } },
+    )
+
+    expect(config['endCondition']).toBe('free')
+    expect(config).not.toHaveProperty('onTimeUp')
+  })
+
   it('freezes the resolved values in the snapshot', async () => {
     const snapshot = await buildSnapshotPayload(
       'fretboard_notes',

@@ -10,7 +10,12 @@ export interface OverrideOption {
   setting?: { name: string; label: string; min: number; max?: number; initial: number }
 }
 
-export type OverrideField = { name: string; label: string } & (
+export type OverrideField = {
+  name: string
+  label: string
+  /** What inheriting means when there is no inherited value. */
+  unset?: string
+} & (
   | { kind: 'number' | 'limit'; min: number; max?: number; initial: number }
   | { kind: 'choice' | 'multi' | 'mode'; options: OverrideOption[] }
 )
@@ -25,7 +30,7 @@ export function stateOf(overrides: Overrides, name: string): OverrideState {
 /** A value to start editing from: the inherited one when it can be. */
 function startingValue(field: OverrideField, inherited: unknown): unknown {
   if (inherited !== null && inherited !== undefined) return structuredClone(inherited)
-  return field.kind === 'number' || field.kind === 'limit' ? field.initial : undefined
+  return 'options' in field ? field.options[0]?.value : field.initial
 }
 
 export function withState(
@@ -41,7 +46,20 @@ export function withState(
   return next
 }
 
-export function fretRangeConflict(inherited: Overrides, overrides: Overrides): boolean {
-  const { fretFrom, fretTo } = { ...inherited, ...overrides }
-  return typeof fretFrom === 'number' && typeof fretTo === 'number' && fretTo <= fretFrom
+/** Translation key of what is wrong with the resolved settings, if anything.
+ *  The same rules the API applies (ADR-0080). */
+export function overridesConflict(inherited: Overrides, overrides: Overrides): string | null {
+  const { fretFrom, fretTo, noteCount, endCondition, onTimeUp } = { ...inherited, ...overrides }
+  if (typeof fretFrom === 'number' && typeof fretTo === 'number' && fretTo <= fretFrom) {
+    return 'overrides.fret_conflict'
+  }
+  if ((endCondition === 'count' || endCondition === 'first') && noteCount === null) {
+    return 'overrides.count_needs_limit'
+  }
+  const usesTime = endCondition === 'time' || endCondition === 'first'
+  const statedWithoutTime = 'onTimeUp' in overrides && 'endCondition' in overrides && !usesTime
+  if (statedWithoutTime || (onTimeUp !== undefined && endCondition === undefined)) {
+    return 'overrides.on_time_up_needs_time'
+  }
+  return null
 }

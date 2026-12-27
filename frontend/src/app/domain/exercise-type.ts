@@ -55,6 +55,9 @@ export interface ExerciseExecutionComponent {
    *  still showing content before `completed` (e.g. `fretboard_notes`'
    *  results screen), so the actual duration stops there (issue #544). */
   readonly sessionEnded?: EventEmitter<void>
+  /** Implement only if the prescribed duration running out can end the
+   *  session (ADR-0080). The component decides whether it does. */
+  timeExpired?(): void
   /** Called once the student presses the shared shell's "Empezar" button
    *  (and, if the Practice Template configures one, the Pre-Start Countdown
    *  finishes or is skipped). Must start whatever the type's own logic is

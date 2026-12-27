@@ -11,6 +11,10 @@ export interface ConfigField {
 
 export interface OverridableConfig {
   readonly fields: Readonly<Record<string, ConfigField>>
+  /** Rules between fields stated together in one `overrides`. */
+  readonly statedConflict?: (overrides: Record<string, unknown>) => string | null
+  /** Drops inherited values that no longer apply to the resolved configuration. */
+  readonly prune?: (config: Record<string, unknown>) => void
   /** Rules between fields, checked on the resolved configuration. */
   readonly conflict: (config: Record<string, unknown>) => string | null
 }
@@ -31,8 +35,8 @@ export const limit = (description: string): ConfigField => ({
   accepts: (value) => value === null || isInteger(value, 1),
 })
 
-export const oneOf = (...values: string[]): ConfigField => ({
-  schema: { enum: values },
+export const oneOf = (values: string[], description?: string): ConfigField => ({
+  schema: { enum: values, ...(description && { description }) },
   accepts: (value) => values.includes(value as string),
 })
 
@@ -102,6 +106,8 @@ export function overridesOf(
     if (!Object.hasOwn(definition.fields, name)) fail(`overrides.${name} cannot be overridden`)
     if (!definition.fields[name]!.accepts(value)) fail(`overrides.${name} is not valid`)
   }
+  const conflict = definition.statedConflict?.(overrides as Config)
+  if (conflict) fail(conflict)
   return overrides as Config
 }
 
@@ -118,9 +124,14 @@ export function resolveConfig(
   const sources: Record<string, ConfigSource> = {}
   for (const name of Object.keys(definition.fields)) {
     const source = name in variation ? 'variation' : name in exercise ? 'exercise' : 'library'
+    const value = { library, exercise, variation }[source][name]
+    // A setting the library item does not have stays out until someone states it.
+    if (value === undefined) continue
     sources[name] = source
-    config[name] = { library, exercise, variation }[source][name] ?? null
+    config[name] = value
   }
+  definition.prune?.(config)
+  for (const name of Object.keys(sources)) if (!(name in config)) delete sources[name]
   const conflict = definition.conflict(config)
   if (conflict) fail(conflict)
   return { config, sources }
