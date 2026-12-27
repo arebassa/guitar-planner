@@ -10,9 +10,19 @@ export const FRETBOARD_NOTES_OVERRIDE_FIELDS: OverrideField[] = [
     label: 'overrides.question_mode',
     unset: 'overrides.question.recognition',
     kind: 'choice',
-    options: ['recognition', 'location'].map((value) => ({
+    options: ['recognition', 'location', 'locate_all'].map((value) => ({
       value,
       label: `overrides.question.${value}`,
+    })),
+  },
+  {
+    name: 'checkMode',
+    label: 'overrides.check_mode',
+    unset: 'overrides.check.on_confirm',
+    kind: 'choice',
+    options: ['on_confirm', 'immediate'].map((value) => ({
+      value,
+      label: `overrides.check.${value}`,
     })),
   },
   {

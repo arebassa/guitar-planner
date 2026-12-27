@@ -11,6 +11,7 @@ const answer = {
   answerNote: null,
   answerString: null,
   answerFret: null,
+  positions: null,
   outcome: 'timeout',
   responseTimeMs: null,
   limitMs: 5000,
@@ -38,6 +39,24 @@ describe('exercise answers', () => {
     await record.execute('pr', 'pex', [{ ...answer, extra: true }])
 
     expect(add).toHaveBeenCalledWith('pex', [answer])
+  })
+
+  it('keeps hits, wrong and missed positions of a locate_all question', async () => {
+    const { add, record } = setup()
+    const several = {
+      ...answer,
+      mode: 'locate_all',
+      string: null,
+      fret: null,
+      positions: { hits: [{ string: 4, fret: 7 }], wrong: [], missed: [{ string: 3, fret: 2 }] },
+    }
+
+    await record.execute('pr', 'pex', [several])
+
+    expect(add).toHaveBeenCalledWith('pex', [several])
+    await expect(
+      record.execute('pr', 'pex', [{ ...several, positions: null }]),
+    ).rejects.toMatchObject({ status: 422 })
   })
 
   it.each([
