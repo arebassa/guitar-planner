@@ -27,6 +27,9 @@ import {
   createBaseExerciseFormControls,
   extractBaseExercisePayload,
 } from './exercise-form-base.utils'
+import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
+import { fretRangeConflict, type Overrides } from '../../../domain/config-overrides'
+import { FRETBOARD_NOTES_OVERRIDE_FIELDS } from '../../../domain/fretboard-notes-override-fields'
 
 const TIMER_LABELS: Record<string, string> = {
   free: 'Libre',
@@ -56,6 +59,7 @@ const ANSWER_LABELS: Record<string, string> = {
     FormPageShellComponent,
     FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
+    ConfigOverridesComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -151,7 +155,7 @@ const ANSWER_LABELS: Record<string, string> = {
                 [placeholder]="'exercise.fretboard_notes.drill_placeholder' | translate"
                 [showClear]="true"
                 styleClass="w-full"
-                (onChange)="isTouched.set(true)"
+                (onChange)="onDrillChange()"
               />
             }
 
@@ -217,6 +221,15 @@ const ANSWER_LABELS: Record<string, string> = {
             }
           </div>
         </p-card>
+
+        @if (selectedDrill(); as drill) {
+          <app-config-overrides
+            [fields]="overrideFields"
+            [inherited]="$any(drill)"
+            [value]="overrides()"
+            (valueChange)="onOverridesChange($event)"
+          />
+        }
       </ng-template>
     </app-form-page-shell>
   `,
@@ -244,21 +257,23 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
 
   selectedDrillId: string | null = null
 
-  readonly selectedDrill = computed<FretboardDrill | null>(
-    () => this.availableDrills().find((d) => d.id === this.selectedDrillId) ?? null,
-  )
+  readonly overrides = signal<Overrides>({})
+  readonly overrideFields = FRETBOARD_NOTES_OVERRIDE_FIELDS
+
+  /** A method, not a computed(): `selectedDrillId` is not a signal. */
+  selectedDrill(): FretboardDrill | null {
+    return this.availableDrills().find((d) => d.id === this.selectedDrillId) ?? null
+  }
 
   form = new FormGroup({
     ...createBaseExerciseFormControls(),
   })
 
-  readonly canSave = computed(() => {
-    if (this.form.invalid) return false
-    if (!this.selectedDrillId) return false
-    return true
-  })
+  canSave(): boolean {
+    return !this.form.invalid && !!this.selectedDrillId && !this.hasFretConflict()
+  }
 
-  readonly pendingValidations = computed<ValidationItem[]>(() => {
+  pendingValidations(): ValidationItem[] {
     if (!this.isTouched()) return []
     const v = this.form.getRawValue()
     const items: ValidationItem[] = []
@@ -270,8 +285,24 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
       items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
     if (!this.selectedDrillId)
       items.push({ key: 'exercise.fretboard_notes.drill_required', fieldId: 'drill-select' })
+    if (this.hasFretConflict())
+      items.push({ key: 'overrides.fret_conflict', fieldId: 'drill-select' })
     return items
-  })
+  }
+
+  onDrillChange(): void {
+    this.isTouched.set(true)
+  }
+
+  onOverridesChange(overrides: Overrides): void {
+    this.overrides.set(overrides)
+    this.isTouched.set(true)
+  }
+
+  private hasFretConflict(): boolean {
+    const drill = this.selectedDrill()
+    return !!drill && fretRangeConflict({ ...drill }, this.overrides())
+  }
 
   async ngOnInit(): Promise<void> {
     void this.loadDrills()
@@ -310,7 +341,12 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
     this.isTouched.set(true)
     if (!this.canSave()) return
 
-    const payload = { version: 1, fretboardDrillId: this.selectedDrillId! }
+    const overrides = this.overrides()
+    const payload = {
+      version: 1,
+      fretboardDrillId: this.selectedDrillId!,
+      ...(Object.keys(overrides).length > 0 && { overrides }),
+    }
     const base = extractBaseExercisePayload(this.form)
 
     try {
@@ -349,6 +385,7 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
     if (p && typeof p['fretboardDrillId'] === 'string') {
       this.selectedDrillId = p['fretboardDrillId']
     }
+    this.overrides.set((p?.['overrides'] as Overrides | undefined) ?? {})
   }
 
   private async loadDrills(): Promise<void> {

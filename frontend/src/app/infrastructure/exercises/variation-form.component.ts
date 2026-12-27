@@ -19,6 +19,10 @@ import { ValidationSummaryComponent, ValidationItem } from '../shared/validation
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 import { MetronomePresetService } from '../../application/metronome-preset.service'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
+import { ConfigOverridesComponent } from '../shared/config-overrides.component'
+import { FretboardDrillService } from '../../application/fretboard-drill.service'
+import { fretRangeConflict, type Overrides } from '../../domain/config-overrides'
+import { FRETBOARD_NOTES_OVERRIDE_FIELDS } from '../../domain/fretboard-notes-override-fields'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 import type { CreateVariationInput, Variation } from '../../domain/variation'
 import type { MetronomePreset } from '../../domain/metronome-preset'
@@ -36,6 +40,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
     Tooltip,
     ValidationSummaryComponent,
     RichTextEditorComponent,
+    ConfigOverridesComponent,
   ],
   styles: [
     `
@@ -161,13 +166,21 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
         <label>{{ 'variation.notes' | translate }}</label>
         <app-rich-text-editor [(ngModel)]="notes" name="notes" height="110px" />
       </div>
+      @if (inherited(); as base) {
+        <app-config-overrides
+          [fields]="overrideFields"
+          [inherited]="base"
+          [value]="overrides()"
+          (valueChange)="overrides.set($event)"
+        />
+      }
       <app-validation-summary [items]="pendingValidations" />
       <div class="form-actions">
         <span [pTooltip]="firstValidationMsg" tooltipPosition="top">
           <p-button
             type="submit"
             [label]="'variation.save' | translate"
-            [disabled]="!name.trim()"
+            [disabled]="!name.trim() || hasFretConflict()"
           />
         </span>
         <p-button
@@ -184,6 +197,8 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
 export class VariationFormComponent implements OnInit {
   @Input() variationToEdit: Variation | null = null
   @Input() exerciseType: string | null = null
+  /** The Exercise's own payload: what a Variation inherits from (ADR-0080). */
+  @Input() exercisePayload: Record<string, unknown> | null = null
   @Output() saved = new EventEmitter<CreateVariationInput>()
   @Output() cancelled = new EventEmitter<void>()
 
@@ -194,6 +209,17 @@ export class VariationFormComponent implements OnInit {
   private readonly strummingPatternService = inject(StrummingPatternService)
   readonly strummingPatterns = signal<StrummingPattern[]>([])
 
+  private readonly fretboardDrillService = inject(FretboardDrillService)
+  readonly overrideFields = FRETBOARD_NOTES_OVERRIDE_FIELDS
+  /** `null` while unknown, or for types that take no overrides. */
+  readonly inherited = signal<Overrides | null>(null)
+  readonly overrides = signal<Overrides>({})
+
+  hasFretConflict(): boolean {
+    const base = this.inherited()
+    return !!base && fretRangeConflict(base, this.overrides())
+  }
+
   get pendingValidations(): ValidationItem[] {
     const shouldShow = (this.ngForm?.dirty ?? false) || !!this.variationToEdit
     if (!shouldShow) return []
@@ -203,6 +229,8 @@ export class VariationFormComponent implements OnInit {
         key: 'validation.variation.name_required',
         fieldId: 'field-var-name',
       })
+    if (this.hasFretConflict())
+      items.push({ key: 'overrides.fret_conflict', fieldId: 'field-var-name' })
     return items
   }
 
@@ -239,11 +267,13 @@ export class VariationFormComponent implements OnInit {
       this.notes = v.notes ?? ''
       this.metronomePresetId = v.metronomePresetId
       this.strummingPatternId = (v.payload?.['strummingPatternId'] as string | undefined) ?? null
+      this.overrides.set((v.payload?.['overrides'] as Overrides | undefined) ?? {})
     }
+    await this.loadInherited()
   }
 
   submit(): void {
-    if (!this.name.trim()) return
+    if (!this.name.trim() || this.hasFretConflict()) return
     this.saved.emit({
       name: this.name.trim(),
       description: this.editorValue(this.description),
@@ -257,6 +287,7 @@ export class VariationFormComponent implements OnInit {
       ...(this.exerciseType === 'strumming' && {
         payload: this.strummingPayload(),
       }),
+      ...(this.inherited() && { payload: this.overridesPayload() }),
     })
     if (!this.variationToEdit) this.reset()
   }
@@ -268,6 +299,22 @@ export class VariationFormComponent implements OnInit {
       version: 1,
       strummingPatternId: this.strummingPatternId,
     }
+  }
+
+  private async loadInherited(): Promise<void> {
+    const drillId = this.exercisePayload?.['fretboardDrillId']
+    if (this.exerciseType !== 'fretboard_notes' || typeof drillId !== 'string') return
+    const drill = await this.fretboardDrillService.getOne(drillId)
+    this.inherited.set({
+      ...drill,
+      ...(this.exercisePayload?.['overrides'] as Overrides | undefined),
+    })
+  }
+
+  private overridesPayload(): Record<string, unknown> {
+    const overrides = this.overrides()
+    const { overrides: _previous, ...rest } = this.variationToEdit?.payload ?? {}
+    return { ...rest, version: 1, ...(Object.keys(overrides).length > 0 && { overrides }) }
   }
 
   private editorValue(html: string): string | null {
@@ -286,5 +333,6 @@ export class VariationFormComponent implements OnInit {
     this.notes = ''
     this.metronomePresetId = null
     this.strummingPatternId = null
+    this.overrides.set({})
   }
 }

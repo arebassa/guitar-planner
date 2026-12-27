@@ -1519,3 +1519,14 @@ export async function getFirstLibraryId(path: string): Promise<string> {
   if (!first) throw new Error(`No library item found under /library/${path}`)
   return first.id
 }
+
+export async function getExercise(
+  id: string,
+): Promise<{ name: string; payload: Record<string, unknown> }> {
+  return api<{ name: string; payload: Record<string, unknown> }>(`/exercises/${id}`)
+}
+
+export async function getVariationPayloads(exerciseId: string): Promise<unknown[]> {
+  const variations = await api<{ payload: unknown }[]>(`/exercises/${exerciseId}/variations`)
+  return variations.map((v) => v.payload)
+}

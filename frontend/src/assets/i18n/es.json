@@ -1,4 +1,11 @@
 {
+  "overrides": {
+    "title": "Personalizar para este ejercicio",
+    "inherit": "Heredar",
+    "custom": "Valor propio",
+    "no_limit": "Sin límite",
+    "fret_conflict": "El traste final debe ser mayor que el inicial"
+  },
   "app": {
     "title": "Guitar Planner"
   },

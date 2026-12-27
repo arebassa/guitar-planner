@@ -271,3 +271,7 @@ Items for `<app-validation-summary>` (via the shell's `[validationItems]="pendin
 | `validation.exercise.difficulty_required` | `field-difficulty` | `difficulty` nulo      |
 | `validation.exercise.categories_required` | `field-categories` | `categoryIds` vacío    |
 | `exercise.fretboard_notes.drill_required` | `drill-select`     | `selectedDrillId` nulo |
+
+## Overrides (ADR-0080)
+
+Below the drill card, when a drill is selected: `app-config-overrides` with `inherited` = the drill and `value` = `payload.overrides`. Saved as `payload.overrides`, omitted when empty. A fret range that ends before it starts blocks saving (`overrides.fret_conflict`).
