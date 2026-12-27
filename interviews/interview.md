@@ -223,6 +223,27 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 - Make statistics E2E cases ask about their own exercise only, as the new ones do.
 
+### 2026-12-27 — fix/audit-1..5 (teacher's functional audit: #552, #614–#626)
+
+**What went well**
+
+- Whole user journeys in a real browser (start, pause, rest, reload, finish, read history) covered what the unit suites had passed over.
+- Running the new layout tests against the old code showed that the first version asserted nothing.
+
+**What was painful or slow**
+
+- The first narrow-screen assertions passed with and without the fix.
+- A volume of 0.5 on a 0–100 scale produced a failure that looked like the reported flake and was not.
+- The reported slider flake never reproduced; its fix rests on inference.
+
+**What I'd do differently**
+
+- Watch every new test fail before writing the fix, not after.
+
+**Workflow improvements to try next iteration**
+
+- Keep running the full E2E suite on a freshly created database at the tip of a chain of PRs.
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>
