@@ -222,6 +222,33 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     (query) => answer(() => gateway.listAnswers(query)),
   )
 
+  server.registerTool(
+    'get_fretboard_stats',
+    {
+      description:
+        'Fretboard answers counted per position, string, fret, note, mode and day. attempts = correct + wrong + timeouts (skipped and interrupted are only in presented); accuracy = correct / attempts; meanMs, medianMs and p90Ms come from answered questions only (timedSample). Each position has a status: unpractised, insufficient (attempts below minSample), difficulty (with reasons errors and/or slow, against minAccuracy and slowMs) or ok. These are thresholds, not a mastery estimate: always weigh the sample size. Use the difficult, slow, unpractised and insufficient positions to build a reinforcement zone for preview_fretboard_positions and create_variation.',
+      inputSchema: z.strictObject({
+        exerciseId: z.string().min(1).optional(),
+        from: z.iso.date().optional().describe('YYYY-MM-DD, UTC'),
+        to: z.iso.date().optional().describe('YYYY-MM-DD, inclusive'),
+        mode: z.enum(['recognition', 'location', 'locate_all']).optional(),
+        strings: z
+          .string()
+          .regex(/^[1-6](,[1-6])*$/)
+          .optional()
+          .describe('e.g. "3,4"'),
+        fretFrom: z.number().int().min(0).max(22).optional(),
+        fretTo: z.number().int().min(0).max(22).optional(),
+        note: z.string().optional().describe('Sharp name, e.g. F#'),
+        minSample: z.number().int().min(1).optional().describe('Default 5'),
+        minAccuracy: z.number().min(0).max(1).optional().describe('Default 0.8'),
+        slowMs: z.number().int().min(1).optional().describe('Default 4000'),
+      }),
+      annotations: readOnly,
+    },
+    (query) => answer(() => gateway.getFretboardStats(query)),
+  )
+
   registerWriteTools(server, gateway)
 
   return server

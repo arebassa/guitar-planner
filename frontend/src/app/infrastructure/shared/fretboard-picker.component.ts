@@ -10,6 +10,12 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
  * The neck as a grid of buttons, so that keyboard, mouse and touch work alike.
  * A chosen position is told apart by its filled shape and tick, not only colour.
  */
+export interface HeatCell {
+  text: string
+  status: 'unpractised' | 'insufficient' | 'difficulty' | 'ok'
+  label: string
+}
+
 @Component({
   selector: 'app-fretboard-picker',
   standalone: true,
@@ -120,6 +126,25 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
         color: var(--primary-color);
         font-weight: 700;
       }
+      .cell[data-heat] .dot {
+        opacity: 1;
+        width: 30px;
+        font-size: 0.7rem;
+      }
+      .cell[data-heat='unpractised'] .dot {
+        opacity: 0.6;
+      }
+      .cell[data-heat='insufficient'] .dot {
+        border: 2px dotted var(--text-color);
+      }
+      .cell[data-heat='difficulty'] .dot {
+        border: 3px solid var(--danger-color);
+        border-radius: 4px;
+        font-weight: 700;
+      }
+      .cell[data-heat='ok'] .dot {
+        border: 2px solid var(--success-color);
+      }
       .cell--pending .dot {
         border-color: var(--primary-color);
         opacity: 1;
@@ -210,6 +235,8 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
                   [class.cell--pending]="isPending(string, fret)"
                   [class.cell--wrong]="isWrong(string, fret)"
                   [class.cell--missed]="isMissed(string, fret)"
+                  [attr.data-heat]="heatAt(string, fret)?.status ?? null"
+                  [attr.title]="heatAt(string, fret)?.label ?? null"
                   [disabled]="isDisabled(string)"
                   [tabindex]="isTabStop(string, fret) ? 0 : -1"
                   [attr.data-position]="string + ':' + fret"
@@ -222,7 +249,8 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
                     ('fretboard_zone.fret' | translate) +
                     ' ' +
                     fret +
-                    (namesShown() ? ', ' + note(string, fret) : '')
+                    (namesShown() ? ', ' + note(string, fret) : '') +
+                    (heatAt(string, fret) ? ': ' + heatAt(string, fret)!.label : '')
                   "
                   (click)="onCell({ string, fret }, $event)"
                   (keydown)="onKey({ string, fret }, $event)"
@@ -249,6 +277,8 @@ export class FretboardPickerComponent {
   /** The only string that can be chosen, or null for all. */
   readonly onlyString = input<number | null>(null)
   readonly wrong = input<FretPosition[]>([])
+  /** A figure and a state per position ("3:7"), which replace names and marks. */
+  readonly heat = input<Map<string, HeatCell> | null>(null)
   /** Right positions that were not chosen, shown once corrected. */
   readonly missed = input<FretPosition[]>([])
   readonly positionsChange = output<FretPosition[]>()
@@ -295,7 +325,13 @@ export class FretboardPickerComponent {
     return this.missed().some((p) => p.string === string && p.fret === fret)
   }
 
+  heatAt(string: number, fret: number): HeatCell | undefined {
+    return this.heat()?.get(positionKey({ string, fret }))
+  }
+
   symbol(string: number, fret: number): string {
+    const heat = this.heatAt(string, fret)
+    if (heat) return heat.text
     if (this.isMissed(string, fret)) return '!'
     if (this.isWrong(string, fret)) return '✗'
     if (this.namesShown()) return this.note(string, fret)

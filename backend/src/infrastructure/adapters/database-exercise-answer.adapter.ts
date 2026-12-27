@@ -5,6 +5,14 @@ import type {
   ExerciseAnswerRepository,
 } from '../../domain/ports/exercise-answer.repository.js'
 
+function toAnswer({
+  plannedExercise,
+  ...row
+}: Prisma.ExerciseAnswerGetPayload<{ include: { plannedExercise: true } }>): ExerciseAnswer {
+  const { practiceId, exerciseId, variationId } = plannedExercise
+  return { ...row, practiceId, exerciseId, variationId } as unknown as ExerciseAnswer
+}
+
 export class DatabaseExerciseAnswerAdapter implements ExerciseAnswerRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -19,11 +27,17 @@ export class DatabaseExerciseAnswerAdapter implements ExerciseAnswerRepository {
     })
   }
 
+  async findAll(query: Omit<AnswerQuery, 'page' | 'pageSize'>): Promise<ExerciseAnswer[]> {
+    const rows = await this.prisma.exerciseAnswer.findMany({
+      where: this.where(query),
+      include: { plannedExercise: true },
+      orderBy: { answeredAt: 'asc' },
+    })
+    return rows.map(toAnswer)
+  }
+
   async find(query: AnswerQuery): Promise<{ total: number; items: ExerciseAnswer[] }> {
-    const where = {
-      answeredAt: { gte: query.from, lt: query.to },
-      plannedExercise: { practiceId: query.practiceId, exerciseId: query.exerciseId },
-    }
+    const where = this.where(query)
     const [total, rows] = await Promise.all([
       this.prisma.exerciseAnswer.count({ where }),
       this.prisma.exerciseAnswer.findMany({
@@ -34,12 +48,13 @@ export class DatabaseExerciseAnswerAdapter implements ExerciseAnswerRepository {
         take: query.pageSize,
       }),
     ])
-    const items = rows.map(({ plannedExercise, ...row }) => ({
-      ...row,
-      practiceId: plannedExercise.practiceId,
-      exerciseId: plannedExercise.exerciseId,
-      variationId: plannedExercise.variationId,
-    }))
-    return { total, items: items as ExerciseAnswer[] }
+    return { total, items: rows.map(toAnswer) }
+  }
+
+  private where(query: Omit<AnswerQuery, 'page' | 'pageSize'>) {
+    return {
+      answeredAt: { gte: query.from, lt: query.to },
+      plannedExercise: { practiceId: query.practiceId, exerciseId: query.exerciseId },
+    }
   }
 }

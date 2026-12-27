@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type {
   AnswerFilters,
+  GetFretboardStats,
+  StatsFilters,
   ListAnswers,
   RecordAnswers,
 } from '../../../application/usecases/ExerciseAnswers.js'
@@ -14,7 +16,16 @@ export function registerAnswerRoutes(
   app: FastifyInstance,
   record: RecordAnswers,
   list: ListAnswers,
+  stats: GetFretboardStats,
 ): void {
+  app.get<{ Querystring: StatsFilters }>('/answers/stats', async (request, reply) => {
+    try {
+      return reply.send(await stats.execute(request.query))
+    } catch (err) {
+      return failure(reply, err)
+    }
+  })
+
   app.post<{ Params: { id: string; pexId: string }; Body: { answers?: unknown } }>(
     '/practices/:id/planned-exercises/:pexId/answers',
     async (request, reply) => {

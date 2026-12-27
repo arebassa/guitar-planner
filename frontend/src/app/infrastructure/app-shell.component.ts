@@ -107,6 +107,7 @@ export class AppShellComponent implements OnInit, OnDestroy {
           { label: i('nav.session'), routerLink: '/practices' },
           { label: i('nav.quick_practice'), routerLink: '/practices/quick' },
           { label: i('nav.history_stats'), routerLink: '/history' },
+          { label: i('nav.fretboard_stats'), routerLink: '/history/fretboard' },
         ],
       },
       {

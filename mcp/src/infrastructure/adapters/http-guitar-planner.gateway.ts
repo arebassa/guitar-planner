@@ -9,6 +9,7 @@ import {
   type Category,
   type EffectiveConfig,
   type AnswerQuery,
+  type StatsQuery,
   type FretboardPreset,
   type Exercise,
   type ExerciseTypeDetail,
@@ -32,6 +33,14 @@ const LIBRARY_PATHS: Record<Exclude<LibraryKind, 'chord' | 'chord_fingering'>, s
   scale: '/library/scales',
   metronome_preset: '/metronome/presets',
   repertoire_status: '/catalogs/repertoire_status',
+}
+
+function queryString(query: object): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+  return params.toString()
 }
 
 export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
@@ -62,11 +71,11 @@ export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
   }
 
   listAnswers(query: AnswerQuery): Promise<Record<string, unknown>> {
-    const params = new URLSearchParams()
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined) params.set(key, String(value))
-    }
-    return this.get(`/answers?${params}`)
+    return this.get(`/answers?${queryString(query)}`)
+  }
+
+  getFretboardStats(query: StatsQuery): Promise<Record<string, unknown>> {
+    return this.get(`/answers/stats?${queryString(query)}`)
   }
 
   listFretboardPresets(): Promise<FretboardPreset[]> {

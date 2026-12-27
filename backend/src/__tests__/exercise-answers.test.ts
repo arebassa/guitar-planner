@@ -23,7 +23,7 @@ function setup(state = 'in_progress') {
   const practices = {
     findById: vi.fn().mockResolvedValue({ state, plannedExercises: [{ id: 'pex' }] }),
   }
-  const repo = { add, find }
+  const repo = { add, find, findAll: vi.fn().mockResolvedValue([]) }
   return {
     add,
     find,

@@ -13,6 +13,8 @@ export interface AnswerQuery {
 export interface ExerciseAnswerRepository {
   /** Answers whose id is already stored are left as they were. */
   add(plannedExerciseId: string, answers: NewExerciseAnswer[]): Promise<void>
+  /** Every answer that matches, for statistics. */
+  findAll(query: Omit<AnswerQuery, 'page' | 'pageSize'>): Promise<ExerciseAnswer[]>
   /** Oldest first. */
   find(query: AnswerQuery): Promise<{ total: number; items: ExerciseAnswer[] }>
 }

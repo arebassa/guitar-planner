@@ -1,4 +1,8 @@
-import { ListAnswers, RecordAnswers } from '../../application/usecases/ExerciseAnswers.js'
+import {
+  GetFretboardStats,
+  ListAnswers,
+  RecordAnswers,
+} from '../../application/usecases/ExerciseAnswers.js'
 import { DatabaseExerciseAnswerAdapter } from '../adapters/database-exercise-answer.adapter.js'
 import { registerAnswerRoutes } from './routes/answer.routes.js'
 import {
@@ -498,7 +502,12 @@ registerBookRoutes(app, {
   storage: fileStorage,
 })
 
-registerAnswerRoutes(app, new RecordAnswers(executionRepo, answerRepo), new ListAnswers(answerRepo))
+registerAnswerRoutes(
+  app,
+  new RecordAnswers(executionRepo, answerRepo),
+  new ListAnswers(answerRepo),
+  new GetFretboardStats(answerRepo),
+)
 registerFretboardRoutes(app, {
   preview: new PreviewFretboard(fretboardDrillRepo, {
     presets: fretboardPresetRepo,
