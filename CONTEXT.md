@@ -105,7 +105,7 @@ A copy of relevant source data captured at the moment a Practice is generated, s
 _Avoid_: Cache, copy, clone.
 
 **Practice Time Event**:
-A time record within a Practice, representing either a manual pause or a planned rest. Used to distinguish effective practice duration, planned rest time, and manual pause time.
+A time record within a Practice, representing either a manual pause or a planned rest. Used to distinguish effective practice duration, planned rest time, and manual pause time. A session splits into practice, rest and pause from these records, discounting overlapping time once; its running counter shows the time since it started minus pauses. While a Practice is paused nothing in it starts or advances (ADR-0084).
 _Avoid_: Pause record, timer event.
 
 **ChecklistTemplate**:

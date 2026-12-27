@@ -32,6 +32,7 @@ export interface PracticeTemplate {
   readonly restBetweenExercises: boolean
   readonly restDurationSeconds: number
   readonly longRestEveryNExercises: number | null
+  readonly longRestDurationSeconds: number | null
   readonly preStartCountdownSeconds: number
   readonly archived: boolean
   readonly blocks: Block[]

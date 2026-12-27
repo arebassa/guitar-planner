@@ -32,6 +32,7 @@ export function registerTemplateRoutes(app: FastifyInstance, useCases: TemplateU
         restBetweenExercises: body['restBetweenExercises'] as boolean | undefined,
         restDurationSeconds: body['restDurationSeconds'] as number | undefined,
         longRestEveryNExercises: body['longRestEveryNExercises'] as number | undefined,
+        longRestDurationSeconds: body['longRestDurationSeconds'] as number | undefined,
         preStartCountdownSeconds: body['preStartCountdownSeconds'] as number | undefined,
         blocks: (body['blocks'] as CreateBlockInput[]) ?? [],
       })
@@ -68,6 +69,7 @@ export function registerTemplateRoutes(app: FastifyInstance, useCases: TemplateU
         restBetweenExercises: body['restBetweenExercises'] as boolean | undefined,
         restDurationSeconds: body['restDurationSeconds'] as number | undefined,
         longRestEveryNExercises: body['longRestEveryNExercises'] as number | undefined,
+        longRestDurationSeconds: body['longRestDurationSeconds'] as number | undefined,
         preStartCountdownSeconds: body['preStartCountdownSeconds'] as number | undefined,
         blocks: body['blocks'] as CreateBlockInput[] | undefined,
       })

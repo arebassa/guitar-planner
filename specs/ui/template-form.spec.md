@@ -39,6 +39,7 @@ NgModel fields (template-driven form via `NgForm`):
 - `restBetweenExercises: boolean` — default true
 - `restDurationSeconds: number` — default 30
 - `longRestEveryNExercises: number | null` — default null
+- `longRestDurationSeconds: number | null` — default null; field below it, hint `template.long_rest_hint` (ADR-0084)
 - `preStartCountdownSeconds: number` — default 0 (disabled), range 0–10 (issue #386, ADR-0049)
 
 Computeds:

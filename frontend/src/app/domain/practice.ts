@@ -50,6 +50,9 @@ export interface PlannedExercise {
 }
 
 export interface Practice {
+  /** Session time so far without pauses, and the rest still running (ADR-0084). */
+  activeElapsedSeconds?: number
+  activeRest?: { totalSeconds: number; remainingSeconds: number } | null
   id: string
   templateId: string | null
   state: string

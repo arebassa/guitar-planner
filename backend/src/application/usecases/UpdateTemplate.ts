@@ -20,6 +20,7 @@ export interface UpdateTemplateInput {
   restBetweenExercises?: boolean
   restDurationSeconds?: number
   longRestEveryNExercises?: number | null
+  longRestDurationSeconds?: number | null
   preStartCountdownSeconds?: number
   blocks?: CreateBlockInput[]
 }
@@ -63,6 +64,8 @@ export class UpdateTemplate {
       data.preStartCountdownSeconds = input.preStartCountdownSeconds
     if ('longRestEveryNExercises' in input)
       data.longRestEveryNExercises = input.longRestEveryNExercises ?? null
+    if ('longRestDurationSeconds' in input)
+      data.longRestDurationSeconds = input.longRestDurationSeconds ?? null
 
     if (input.blocks !== undefined) {
       data.blocks = input.blocks.map(

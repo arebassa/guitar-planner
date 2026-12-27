@@ -36,6 +36,7 @@ const template: PracticeTemplate = {
   restBetweenExercises: true,
   restDurationSeconds: 30,
   longRestEveryNExercises: null,
+  longRestDurationSeconds: null,
   preStartCountdownSeconds: 0,
   archived: false,
   blocks: [pinnedBlock],

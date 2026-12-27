@@ -40,6 +40,7 @@ import type { Practice, PlannedExercise } from '../../domain/practice'
 import type { MetronomePreset } from '../../domain/metronome-preset'
 import type { BookReference } from '../../domain/book-reference'
 import { ActiveTimeStopwatch } from './active-time-stopwatch'
+import { clearExerciseTime, loadExerciseTime, saveExerciseTime } from './exercise-time-store'
 import { PracticeExecutionOrchestrator } from './practice-execution-orchestrator'
 import { ExerciseExecutionShellComponent } from '../shared/exercise-execution-shell.component'
 import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
@@ -149,6 +150,19 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
         overflow-y: auto;
         padding: 24px;
         padding-bottom: 48px;
+      }
+
+      .execution-content[inert] {
+        opacity: 0.5;
+      }
+
+      .recovery {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 16px;
       }
 
       .rest-card {
@@ -614,7 +628,23 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
           </div>
         }
 
-        <div class="execution-content">
+        <div class="execution-content" [attr.inert]="sessionPaused() ? '' : null">
+          @if (recoveredSeconds() !== null && restCountdown() === 0) {
+            <div class="recovery" data-testid="recovery-notice">
+              <p-message
+                severity="info"
+                [text]="
+                  'execution.recovery.notice'
+                    | translate: { time: orchestratorTime(recoveredSeconds()!) }
+                "
+              />
+              <p-button
+                [text]="true"
+                [label]="'execution.recovery.reset' | translate"
+                (onClick)="discardRecovered()"
+              />
+            </div>
+          }
           @if (restCountdown() > 0) {
             <div class="rest-card">
               <div class="rest-ring">
@@ -632,11 +662,11 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
                 <span class="rest-ring__number">{{ restCountdown() }}</span>
               </div>
               <h2 class="rest-title">{{ 'execution.rest.title' | translate }}</h2>
-              @if (nextExercise()) {
+              @if (currentExercise()) {
                 <p class="rest-next">
                   {{
                     'execution.rest.next'
-                      | translate: { name: nextExercise()!.snapshotExerciseName }
+                      | translate: { name: currentExercise()!.snapshotExerciseName }
                   }}
                 </p>
               }
@@ -1016,6 +1046,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       this.dynamicComponentSub = ref.instance.completed.subscribe(() => {
         this.stopwatch.stop()
         this.dynamicExecutionCompleted.set(true)
+        this.saveTime()
       })
       this.dynamicComponentSub.add(
         ref.instance.sessionEnded?.subscribe(() => this.stopwatch.stop()),
@@ -1037,7 +1068,11 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       // here would be pure friction for a session that's just one exercise.
       // Auto-start the instant the dynamic component exists (still shows
       // the Pre-Start Countdown overlay first if one was configured).
-      if (this.isQuickPractice() && !this.hasAutoStartedQuickPractice) {
+      if (
+        this.isQuickPractice() &&
+        !this.hasAutoStartedQuickPractice &&
+        untracked(() => this.recoveredSeconds()) === null
+      ) {
         this.hasAutoStartedQuickPractice = true
         this.onStartClicked()
       }
@@ -1142,13 +1177,14 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   /** Called by the shared shell's "Terminar" button — no per-type knowledge here. */
   onFinishExecution(): void {
+    if (this.sessionPaused()) return
     this.dynamicComponentRef()?.instance.finish()
   }
 
   /** Called by the shared shell's pause/resume button. */
   onPauseToggleExecution(): void {
     const instance = this.dynamicComponentRef()?.instance
-    if (!instance) return
+    if (!instance || this.sessionPaused()) return
     if (this.executionPaused()) {
       instance.resume?.()
       this.executionPaused.set(false)
@@ -1220,8 +1256,50 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly preStartCountdownTotal = signal(0)
   private preStartCountdownRef: ReturnType<typeof setInterval> | null = null
 
+  /** A paused session neither starts nor advances anything (issue #616). */
+  readonly sessionPaused = computed(() => this.practice()?.state === 'paused')
+
+  /** Active seconds brought back after a reload, until the exercise goes on. */
+  readonly recoveredSeconds = signal<number | null>(null)
+
+  orchestratorTime(seconds: number): string {
+    return this.orchestrator.formatTime(seconds)
+  }
+
+  discardRecovered(): void {
+    const practice = this.practice()
+    if (!practice) return
+    clearExerciseTime(practice.id)
+    this.recoveredSeconds.set(null)
+    this.exerciseElapsedSeconds.set(0)
+    this.dynamicExecutionCompleted.set(false)
+  }
+
+  private saveTime(): void {
+    const practice = this.practice()
+    const pe = this.currentExercise()
+    if (!practice || !pe) return
+    const milliseconds = this.stopwatch.milliseconds(pe.id)
+    if (milliseconds === null) return
+    saveExerciseTime(practice.id, {
+      exerciseId: pe.id,
+      milliseconds,
+      finished: this.dynamicExecutionCompleted(),
+    })
+  }
+
+  private recoverTime(practice: Practice): void {
+    const saved = loadExerciseTime(practice.id)
+    const pe = this.orchestrator.currentExercise(practice)
+    if (!saved || !pe || saved.exerciseId !== pe.id) return
+    this.stopwatch.restore(pe.id, saved.milliseconds)
+    this.exerciseElapsedSeconds.set(Math.floor(saved.milliseconds / 1000))
+    this.recoveredSeconds.set(Math.floor(saved.milliseconds / 1000))
+    this.dynamicExecutionCompleted.set(saved.finished)
+  }
+
   onStartClicked(): void {
-    if (this.instructionsGateActive()) return
+    if (this.instructionsGateActive() || this.sessionPaused()) return
     if (this.preStartCountdownSeconds > 0) {
       this.beginPreStartCountdown(this.preStartCountdownSeconds)
     } else {
@@ -1230,6 +1308,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   skipPreStartCountdown(): void {
+    if (this.sessionPaused()) return
     this.stopPreStartCountdown()
     this.activateExercise()
   }
@@ -1239,6 +1318,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.preStartCountdownRemaining.set(seconds)
     this.preStartCountdownActive.set(true)
     this.preStartCountdownRef = setInterval(() => {
+      if (this.sessionPaused()) return
       this.preStartCountdownRemaining.update((n) => {
         if (n <= 1) {
           this.stopPreStartCountdown()
@@ -1263,7 +1343,9 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.exerciseStarted.set(true)
     const pe = this.currentExercise()
     if (pe) {
-      this.stopwatch.start(pe.id)
+      // After a reload it goes on from what had been measured (issue #625).
+      if (this.recoveredSeconds() === null) this.stopwatch.start(pe.id)
+      this.recoveredSeconds.set(null)
       this.syncStopwatchPause()
     }
     this.dynamicComponentRef()?.instance.start()
@@ -1275,12 +1357,15 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     const pe = this.currentExercise()
     if (!pe) return
     const seconds = this.stopwatch.seconds(pe.id)
-    if (seconds !== null) this.exerciseElapsedSeconds.set(seconds)
+    if (seconds === null || seconds === this.exerciseElapsedSeconds()) return
+    this.exerciseElapsedSeconds.set(seconds)
+    this.saveTime()
   }
 
   /** Either pause button freezes the stopwatch. */
   private syncStopwatchPause(): void {
     this.stopwatch.setPaused(this.practice()?.state !== 'in_progress' || this.executionPaused())
+    this.saveTime()
   }
 
   /** Instructions Gate (issue #500, ADR-0068) — a new phase before the
@@ -1424,10 +1509,6 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   private dynamicComponentSub: Subscription | null = null
   private dynamicDisplayPrefsSub: Subscription | null = null
 
-  readonly nextExercise = computed<PlannedExercise | null>(() => {
-    return this.orchestrator.nextExercise(this.practice(), this.currentExercise())
-  })
-
   readonly pendingCount = computed<number>(() => this.orchestrator.pendingCount(this.practice()))
 
   get actualBpmValue(): number | null {
@@ -1475,8 +1556,11 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     try {
       const p = await this.practiceSvc.getById(id)
       this.practice.set(p)
-      if (p.startedAt) {
-        this.elapsedSeconds.set(Math.floor((Date.now() - new Date(p.startedAt).getTime()) / 1000))
+      this.elapsedSeconds.set(p.activeElapsedSeconds ?? 0)
+      this.recoverTime(p)
+      this.executionPaused.set(p.state === 'paused')
+      if (p.activeRest) {
+        this.startRest(p.activeRest.totalSeconds, p.activeRest.remainingSeconds)
       }
       this.loading.set(false)
       void this.loadBookRefs(
@@ -1504,6 +1588,9 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     // Sampled faster than once a second so the countdown never visibly skips:
     // the stopwatch's seconds don't line up with this interval's ticks.
     this.stopwatchRefreshRef = setInterval(() => this.refreshExerciseElapsed(), 250)
+
+    // The last fraction of a second before leaving or reloading.
+    window.addEventListener('pagehide', this.onPageHide)
 
     if (!IS_TOUCH) {
       this.boundKeydown = (e: KeyboardEvent) => this.onKeydown(e)
@@ -1535,7 +1622,11 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  private readonly onPageHide = () => this.saveTime()
+
   ngOnDestroy(): void {
+    this.saveTime()
+    window.removeEventListener('pagehide', this.onPageHide)
     this.destroyDynamicComponent()
     if (this.timerRef) {
       clearInterval(this.timerRef)
@@ -1591,7 +1682,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   async registerExecution(): Promise<void> {
     const pe = this.currentExercise()
-    if (!pe) return
+    if (!pe || this.sessionPaused()) return
     if (this.rating() === 0) {
       this.showRatingRequired.set(true)
       return
@@ -1607,12 +1698,15 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
         checklistResults:
           pe.snapshotSuccessCriteria?.type === 'checklist' ? this.checklistResults() : null,
       })
+      clearExerciseTime(updated.id)
+      this.recoveredSeconds.set(null)
       this.practice.set(updated)
       this.resetForm()
       this.exerciseElapsedSeconds.set(0)
-      if (this.currentExercise() !== null) {
-        this.startRest(30)
-      } else if (this.isQuickPractice()) {
+      if (updated.activeRest) {
+        this.startRest(updated.activeRest.totalSeconds)
+      }
+      if (this.currentExercise() === null && this.isQuickPractice()) {
         await this.autoCompleteQuickPractice()
       }
     } catch (err) {
@@ -1637,8 +1731,10 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   async skipExercise(): Promise<void> {
     const pe = this.currentExercise()
-    if (!pe) return
+    if (!pe || this.sessionPaused()) return
     const updated = await this.practiceSvc.skip(this.practice()!.id, pe.id)
+    clearExerciseTime(updated.id)
+    this.recoveredSeconds.set(null)
     this.practice.set(updated)
     this.resetForm()
     this.exerciseElapsedSeconds.set(0)
@@ -1648,6 +1744,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   skipRest(): void {
+    if (this.sessionPaused()) return
     this.stopRest()
     this.restCountdown.set(0)
     void this.practiceSvc.endRest(this.practice()!.id, true)
@@ -1685,10 +1782,12 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     })
   }
 
-  private startRest(durationSeconds: number): void {
-    this.restTotal.set(durationSeconds)
-    this.restCountdown.set(durationSeconds)
+  private startRest(totalSeconds: number, remaining = totalSeconds): void {
+    this.stopRest()
+    this.restTotal.set(totalSeconds)
+    this.restCountdown.set(remaining)
     this.restRef = setInterval(() => {
+      if (this.sessionPaused()) return
       this.restCountdown.update((n) => {
         if (n <= 1) {
           this.stopRest()

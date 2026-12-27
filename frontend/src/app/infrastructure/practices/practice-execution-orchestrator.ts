@@ -15,9 +15,11 @@ export interface PracticeExecutionDraft {
 
 export class PracticeExecutionOrchestrator {
   formatTime(seconds: number): string {
+    const two = (value: number) => String(value).padStart(2, '0')
     const minutes = Math.floor(seconds / 60)
-    const remainingSeconds = seconds % 60
-    return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
+    const hours = Math.floor(minutes / 60)
+    const clock = `${two(minutes % 60)}:${two(seconds % 60)}`
+    return hours ? `${hours}:${clock}` : clock
   }
 
   currentExercise(practice: Practice | null): PlannedExercise | null {

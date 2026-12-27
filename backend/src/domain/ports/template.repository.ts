@@ -30,6 +30,7 @@ export interface CreateTemplateData {
   restBetweenExercises: boolean
   restDurationSeconds: number
   longRestEveryNExercises?: number | null
+  longRestDurationSeconds?: number | null
   preStartCountdownSeconds: number
   blocks: CreateBlockData[]
 }
@@ -41,6 +42,7 @@ export interface UpdateTemplateData {
   restBetweenExercises?: boolean
   restDurationSeconds?: number
   longRestEveryNExercises?: number | null
+  longRestDurationSeconds?: number | null
   preStartCountdownSeconds?: number
   blocks?: CreateBlockData[]
 }

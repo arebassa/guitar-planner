@@ -151,6 +151,7 @@ model PracticeTemplate {
   restBetweenExercises     Boolean        @default(true)
   restDurationSeconds      Int            @default(30)
   longRestEveryNExercises  Int?
+  longRestDurationSeconds  Int?
   preStartCountdownSeconds Int            @default(0)
   archived                 Boolean        @default(false)
   blocks                   Block[]
@@ -268,6 +269,7 @@ model PracticeTimeEvent {
   state      String // TimeEventState: started | completed | skipped | cancelled
   startedAt  DateTime
   endedAt    DateTime?
+  plannedSeconds Int?  // planned_rest only: how long it was meant to last (ADR-0084)
   createdAt  DateTime  @default(now())
 }
 

@@ -45,6 +45,7 @@ type PrismaTemplate = {
   restBetweenExercises: boolean
   restDurationSeconds: number
   longRestEveryNExercises: number | null
+  longRestDurationSeconds: number | null
   preStartCountdownSeconds: number
   archived: boolean
   blocks: PrismaBlock[]
@@ -92,6 +93,7 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
           restBetweenExercises: data.restBetweenExercises,
           restDurationSeconds: data.restDurationSeconds,
           longRestEveryNExercises: data.longRestEveryNExercises,
+          longRestDurationSeconds: data.longRestDurationSeconds,
           preStartCountdownSeconds: data.preStartCountdownSeconds,
           blocks: {
             create: data.blocks.map((b) => ({
@@ -137,6 +139,9 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
           }),
           ...('longRestEveryNExercises' in data && {
             longRestEveryNExercises: data.longRestEveryNExercises,
+          }),
+          ...('longRestDurationSeconds' in data && {
+            longRestDurationSeconds: data.longRestDurationSeconds,
           }),
           ...(data.preStartCountdownSeconds !== undefined && {
             preStartCountdownSeconds: data.preStartCountdownSeconds,
@@ -241,6 +246,7 @@ export class DatabaseTemplateAdapter implements TemplateRepository {
       restBetweenExercises: row.restBetweenExercises,
       restDurationSeconds: row.restDurationSeconds,
       longRestEveryNExercises: row.longRestEveryNExercises,
+      longRestDurationSeconds: row.longRestDurationSeconds,
       preStartCountdownSeconds: row.preStartCountdownSeconds,
       archived: row.archived,
       blocks: row.blocks.map(
