@@ -169,3 +169,26 @@ test('whole questions are judged apart from positions', async ({ page, request }
     await archiveCategory(fixture.categoryId)
   }
 })
+
+// MASTIL-03 (issue #608)
+test('the map fills a desktop panel and says it scrolls on a phone', async ({ page }) => {
+  const table = page.getByRole('grid')
+  const panel = page.locator('.neck')
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/history/fretboard')
+  await expect(table).toBeVisible()
+  const fill = async () => (await table.boundingBox())!.width / (await panel.boundingBox())!.width
+  await expect.poll(fill).toBeGreaterThan(0.98)
+  await expect(page.getByTestId('picker-more')).toBeHidden()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  const more = page.getByTestId('picker-more')
+  await expect(more).toBeVisible()
+  await panel.evaluate((el) => el.scrollTo({ left: el.scrollWidth }))
+  await expect(more).toBeHidden()
+  const label = page.locator('[data-string-head="6"]')
+  await label.scrollIntoViewIfNeeded()
+  await expect(label).toBeInViewport()
+  expect((await label.boundingBox())!.x).toBeLessThan(100)
+})

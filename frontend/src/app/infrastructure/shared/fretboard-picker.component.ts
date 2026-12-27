@@ -1,4 +1,16 @@
-import { Component, HostListener, computed, input, output, signal } from '@angular/core'
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { noteAt, positionKey, type FretPosition } from '../../domain/fretboard-zone'
 
@@ -127,13 +139,57 @@ export interface HeatCell {
         color: var(--primary-color);
         font-weight: 700;
       }
+      /* The map (heat) fills its panel and keeps every figure clear of the strings. */
+      .neck--heat table {
+        width: 100%;
+      }
+      .neck--heat th {
+        min-width: 48px;
+      }
+      .neck--heat th[data-label] {
+        width: 1%;
+        min-width: 44px;
+        white-space: nowrap;
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: var(--p-card-background, var(--surface-card));
+      }
+      .neck--heat th[data-label] .head {
+        width: 100%;
+        height: 40px;
+        opacity: 1;
+        color: var(--text-color);
+      }
+      .neck--heat .cell {
+        scroll-margin-left: 48px;
+        width: 100%;
+        min-width: 48px;
+        height: 40px;
+        padding: 0;
+      }
+      .neck--heat .cell::before {
+        opacity: 0.3;
+      }
       .cell[data-heat] .dot {
         opacity: 1;
-        width: 30px;
-        font-size: 0.7rem;
+        box-sizing: border-box;
+        min-width: 42px;
+        height: 28px;
+        padding: 0 5px;
+        border-radius: 14px;
+        background: var(--surface-ground);
+        color: var(--text-color);
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
       }
       .cell[data-heat='unpractised'] .dot {
-        opacity: 0.6;
+        min-width: 18px;
+        height: 18px;
+        padding: 0;
+        border: 1px solid var(--text-color-secondary);
+        font-size: 1.1rem;
+        line-height: 1;
       }
       .cell[data-heat='false_only'] .dot {
         border: 2px dashed var(--danger-color);
@@ -150,6 +206,26 @@ export interface HeatCell {
       }
       .cell[data-heat='ok'] .dot {
         border: 2px solid var(--success-color);
+      }
+      .neck-wrap {
+        position: relative;
+      }
+      .neck-wrap--more::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 6px;
+        right: 0;
+        width: 36px;
+        pointer-events: none;
+        background: linear-gradient(to right, transparent, var(--surface-ground));
+        border-right: 3px solid var(--primary-color);
+      }
+      .more {
+        margin: 4px 0 0;
+        text-align: right;
+        font-size: 0.8rem;
+        color: var(--primary-color);
       }
       .cell--pending .dot {
         border-color: var(--primary-color);
@@ -199,78 +275,85 @@ export interface HeatCell {
       </button>
     </div>
 
-    <div class="neck">
-      <table role="grid" [attr.aria-label]="'fretboard_zone.neck' | translate">
-        <tr>
-          <th></th>
-          @for (fret of frets(); track fret) {
-            <th scope="col">
-              <button
-                type="button"
-                class="head"
-                [disabled]="mode() !== 'multiple'"
-                [attr.data-fret-head]="fret"
-                [attr.aria-label]="('fretboard_zone.fret' | translate) + ' ' + fret"
-                (click)="toggleLine(column(fret))"
-              >
-                {{ fret }}<br />{{ marker(fret) }}
-              </button>
-            </th>
-          }
-        </tr>
-        @for (string of strings; track string) {
+    <div class="neck-wrap" [class.neck-wrap--more]="heat() && moreRight()">
+      <div #neck class="neck" [class.neck--heat]="heat()" (scroll)="measure()">
+        <table role="grid" [attr.aria-label]="'fretboard_zone.neck' | translate">
           <tr>
-            <th scope="row">
-              <button
-                type="button"
-                class="head"
-                [disabled]="mode() !== 'multiple'"
-                [attr.data-string-head]="string"
-                [attr.aria-label]="('fretboard_zone.string' | translate) + ' ' + string"
-                (click)="toggleLine(row(string))"
-              >
-                {{ string }} {{ stringName(string) }}
-              </button>
-            </th>
+            <th data-label></th>
             @for (fret of frets(); track fret) {
-              <td [class.nut]="fret === 0">
+              <th scope="col">
                 <button
                   type="button"
-                  class="cell"
-                  [class.cell--on]="isOn(string, fret)"
-                  [class.cell--pending]="isPending(string, fret)"
-                  [class.cell--wrong]="isWrong(string, fret)"
-                  [class.cell--missed]="isMissed(string, fret)"
-                  [attr.data-heat]="heatAt(string, fret)?.status ?? null"
-                  [attr.title]="heatAt(string, fret)?.label ?? null"
-                  [disabled]="isDisabled(string)"
-                  [tabindex]="isTabStop(string, fret) ? 0 : -1"
-                  [attr.data-position]="string + ':' + fret"
-                  [attr.aria-pressed]="isOn(string, fret)"
-                  [attr.aria-label]="
-                    ('fretboard_zone.string' | translate) +
-                    ' ' +
-                    string +
-                    ', ' +
-                    ('fretboard_zone.fret' | translate) +
-                    ' ' +
-                    fret +
-                    (namesShown() ? ', ' + note(string, fret) : '') +
-                    (heatAt(string, fret) ? ': ' + heatAt(string, fret)!.label : '')
-                  "
-                  (click)="onCell({ string, fret }, $event)"
-                  (keydown)="onKey({ string, fret }, $event)"
-                  (pointerdown)="onPointerDown({ string, fret }, $event)"
-                  (pointerenter)="onPointerEnter({ string, fret })"
+                  class="head"
+                  [disabled]="mode() !== 'multiple'"
+                  [attr.data-fret-head]="fret"
+                  [attr.aria-label]="('fretboard_zone.fret' | translate) + ' ' + fret"
+                  (click)="toggleLine(column(fret))"
                 >
-                  <span class="dot">{{ symbol(string, fret) }}</span>
+                  {{ fret }}<br />{{ marker(fret) }}
                 </button>
-              </td>
+              </th>
             }
           </tr>
-        }
-      </table>
+          @for (string of strings; track string) {
+            <tr>
+              <th scope="row" data-label>
+                <button
+                  type="button"
+                  class="head"
+                  [disabled]="mode() !== 'multiple'"
+                  [attr.data-string-head]="string"
+                  [attr.aria-label]="('fretboard_zone.string' | translate) + ' ' + string"
+                  (click)="toggleLine(row(string))"
+                >
+                  {{ string }} {{ stringName(string) }}
+                </button>
+              </th>
+              @for (fret of frets(); track fret) {
+                <td [class.nut]="fret === 0">
+                  <button
+                    type="button"
+                    class="cell"
+                    [class.cell--on]="isOn(string, fret)"
+                    [class.cell--pending]="isPending(string, fret)"
+                    [class.cell--wrong]="isWrong(string, fret)"
+                    [class.cell--missed]="isMissed(string, fret)"
+                    [attr.data-heat]="heatAt(string, fret)?.status ?? null"
+                    [attr.title]="heatAt(string, fret)?.label ?? null"
+                    [disabled]="isDisabled(string)"
+                    [tabindex]="isTabStop(string, fret) ? 0 : -1"
+                    [attr.data-position]="string + ':' + fret"
+                    [attr.aria-pressed]="isOn(string, fret)"
+                    [attr.aria-label]="
+                      ('fretboard_zone.string' | translate) +
+                      ' ' +
+                      string +
+                      ', ' +
+                      ('fretboard_zone.fret' | translate) +
+                      ' ' +
+                      fret +
+                      (namesShown() ? ', ' + note(string, fret) : '') +
+                      (heatAt(string, fret) ? ': ' + heatAt(string, fret)!.label : '')
+                    "
+                    (click)="onCell({ string, fret }, $event)"
+                    (keydown)="onKey({ string, fret }, $event)"
+                    (pointerdown)="onPointerDown({ string, fret }, $event)"
+                    (pointerenter)="onPointerEnter({ string, fret })"
+                  >
+                    <span class="dot">{{ symbol(string, fret) }}</span>
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </table>
+      </div>
     </div>
+    @if (heat() && moreRight()) {
+      <p class="more" data-testid="picker-more">
+        {{ 'fretboard_zone.more_frets' | translate }}
+      </p>
+    }
   `,
 })
 export class FretboardPickerComponent {
@@ -296,8 +379,33 @@ export class FretboardPickerComponent {
   readonly focus = signal<FretPosition>({ string: 1, fret: 0 })
   /** First corner of a rectangle waiting for its opposite one. */
   private readonly anchor = signal<FretPosition | null>(null)
-  private readonly drag = signal<{ from: FretPosition; to: FretPosition } | null>(null)
+  private readonly drag = signal<{
+    from: FretPosition
+    to: FretPosition
+  } | null>(null)
   private swallowClick = false
+
+  /** Whether the neck goes on past the right edge of what is shown. */
+  readonly moreRight = signal(false)
+  private readonly neck = viewChild.required<ElementRef<HTMLElement>>('neck')
+
+  constructor() {
+    const destroyRef = inject(DestroyRef)
+    afterNextRender(() => {
+      // Absent in jsdom, where nothing has a size anyway.
+      if (typeof ResizeObserver === 'undefined') return
+      const observer = new ResizeObserver(() => this.measure())
+      const element = this.neck().nativeElement
+      observer.observe(element)
+      observer.observe(element.querySelector('table')!)
+      destroyRef.onDestroy(() => observer.disconnect())
+    })
+  }
+
+  measure(): void {
+    const { scrollLeft, clientWidth, scrollWidth } = this.neck().nativeElement
+    this.moreRight.set(scrollLeft + clientWidth < scrollWidth - 1)
+  }
 
   readonly frets = computed(() =>
     Array.from({ length: this.lastFret() - this.firstFret() + 1 }, (_, i) => this.firstFret() + i),
