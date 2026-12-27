@@ -1,11 +1,12 @@
-import { ApplicationConfig } from '@angular/core'
+import { ApplicationConfig, inject, provideAppInitializer } from '@angular/core'
 import { provideHttpClient } from '@angular/common/http'
 import { provideRouter } from '@angular/router'
-import { provideTranslateService } from '@ngx-translate/core'
+import { provideTranslateService, TranslateService } from '@ngx-translate/core'
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader'
 import { providePrimeNG } from 'primeng/config'
 import { MessageService, ConfirmationService } from 'primeng/api'
 import { definePreset } from '@primeuix/themes'
+import { catchError, firstValueFrom, of } from 'rxjs'
 import Aura from '@primeuix/themes/aura'
 import { routes } from './app.routes'
 
@@ -35,6 +36,14 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideTranslateService({ lang: 'es' }),
     provideTranslateHttpLoader({ prefix: '/assets/i18n/', suffix: '.json' }),
+    // Many screens resolve labels once, when built: the catalogue has to be there first.
+    provideAppInitializer(() =>
+      firstValueFrom(
+        inject(TranslateService)
+          .use('es')
+          .pipe(catchError(() => of(null))),
+      ),
+    ),
     providePrimeNG({
       theme: {
         preset: MidnightCyanPreset,

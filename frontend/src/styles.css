@@ -467,3 +467,23 @@ hr,
     padding: 16px 18px;
   }
 }
+
+/* Paired fields (for example a fret window) stack when they do not fit side by side. */
+@media (max-width: 640px) {
+  .form-row {
+    flex-wrap: wrap;
+  }
+  .form-row > .form-field {
+    min-width: 100%;
+  }
+  .form-row .p-inputnumber {
+    max-width: 100%;
+  }
+  .form-row .p-inputnumber-input {
+    min-width: 0;
+    width: 100%;
+  }
+  .inline-row {
+    flex-wrap: wrap;
+  }
+}
