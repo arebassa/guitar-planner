@@ -602,3 +602,15 @@ model ChecklistTemplate {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+/// A custom zone or practice preset (ADR-0081); factory ones live in code.
+model FretboardPreset {
+  id          String   @id @default(uuid())
+  kind        String // 'zone' | 'practice'
+  name        String
+  description String   @default("")
+  definition  Json     @db.JsonB // the Zone, or the practice settings
+  source      String   @default("user") // traceability only (ADR-0077)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

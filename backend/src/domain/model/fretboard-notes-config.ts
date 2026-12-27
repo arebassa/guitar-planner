@@ -1,5 +1,5 @@
 import { CHROMATIC_NOTES } from './fretboard-drill.entity.js'
-import { presetIds } from './fretboard-presets.js'
+import { presetReference } from './fretboard-presets.js'
 import { noteFilterField, visibleFretsField, zoneField } from './fretboard-zone.js'
 import {
   integer,
@@ -12,16 +12,13 @@ import {
 
 export const FRETBOARD_NOTES_CONFIG: OverridableConfig = {
   fields: {
-    zonePresetId: oneOf(
-      presetIds('zone'),
-      'A factory zone, instead of zone. See GET /fretboard/presets.',
-    ),
+    zonePresetId: presetReference('zone', 'A zone preset, instead of zone.'),
     zone: zoneField,
     noteFilter: noteFilterField,
     visibleFrets: visibleFretsField,
-    practicePresetId: oneOf(
-      presetIds('practice'),
-      'A factory set of timer, noteCount, endCondition and onTimeUp; fields stated next to it win.',
+    practicePresetId: presetReference(
+      'practice',
+      'A set of timer, noteCount, endCondition and onTimeUp; fields stated next to it win.',
     ),
     fretFrom: integer(0, 22),
     fretTo: integer(0, 22),

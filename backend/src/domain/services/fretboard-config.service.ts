@@ -1,9 +1,10 @@
 import { CHROMATIC_NOTES, type ChromaticNote } from '../model/fretboard-drill.entity.js'
 import { FRETBOARD_NOTES_CONFIG } from '../model/fretboard-notes-config.js'
-import { findPreset } from '../model/fretboard-presets.js'
+import { findPreset, type FretboardPreset } from '../model/fretboard-presets.js'
 import {
   ALL_STRINGS,
   noteAt,
+  zoneField,
   zonePositions,
   type FretRange,
   type NoteFilter,
@@ -17,10 +18,16 @@ import {
   type ConfigSource,
 } from '../model/overridable-config.js'
 import type { ChordFingeringRepository } from '../ports/chord-fingering.repository.js'
+import type {
+  CustomPreset,
+  FretboardPresetRepository,
+  PresetKind,
+} from '../ports/fretboard-preset.repository.js'
 import type { ScaleRepository } from '../ports/scale.repository.js'
 
-/** Where note filters look up the notes of a library scale or chord. */
-export interface NoteSources {
+/** Library items a fretboard configuration may point at. */
+export interface FretboardSources {
+  presets?: Pick<FretboardPresetRepository, 'findById'>
   scales?: Pick<ScaleRepository, 'findById'>
   chordFingerings?: Pick<ChordFingeringRepository, 'findByChordId'>
 }
@@ -31,7 +38,7 @@ const fail = (message: string): never => {
 
 const NATURALS = CHROMATIC_NOTES.filter((n) => !n.includes('#'))
 
-async function notesOf(filter: NoteFilter, sources: NoteSources): Promise<ChromaticNote[]> {
+async function notesOf(filter: NoteFilter, sources: FretboardSources): Promise<ChromaticNote[]> {
   switch (filter.kind) {
     case 'all':
       return [...CHROMATIC_NOTES]
@@ -65,17 +72,79 @@ async function notesOf(filter: NoteFilter, sources: NoteSources): Promise<Chroma
   }
 }
 
+/** What a preset of one's own may set. */
+const PRACTICE_SETTINGS = [
+  'timer',
+  'noteCount',
+  'endCondition',
+  'onTimeUp',
+  'answerMode',
+  'onWrongAnswer',
+]
+
+/** What an Exercise starts from when a preview or a preset names no drill. */
+export const WHOLE_NECK: Config = {
+  fretFrom: 0,
+  fretTo: 12,
+  strings: ALL_STRINGS,
+  allowedNotes: [...CHROMATIC_NOTES],
+  noteCount: null,
+  timer: { mode: 'free' },
+  answerMode: { mode: 'all_chromatic' },
+  onWrongAnswer: 'auto_advance',
+}
+
+export type PresetView = (FretboardPreset | (CustomPreset & Config)) & { factory: boolean }
+
+export const presetView = ({ definition, ...preset }: CustomPreset): PresetView =>
+  ({
+    ...preset,
+    factory: false,
+    ...(preset.kind === 'zone' ? { zone: definition } : { settings: definition }),
+  }) as PresetView
+
+/** A custom preset is checked the way it will be used: resolved over the whole neck. */
+export async function validatePresetDefinition(
+  kind: PresetKind,
+  definition: unknown,
+): Promise<unknown> {
+  if (kind === 'zone') {
+    if (!zoneField.accepts(definition)) fail('zone is not valid')
+    await resolveFretboardConfig(WHOLE_NECK, { overrides: { zone: definition } }, undefined)
+    return definition
+  }
+  const settings = (definition ?? {}) as Config
+  const names = typeof definition === 'object' ? Object.keys(settings) : []
+  if (names.length === 0 || names.some((name) => !PRACTICE_SETTINGS.includes(name))) {
+    fail(`settings must state some of: ${PRACTICE_SETTINGS.join(', ')}`)
+  }
+  await resolveFretboardConfig(WHOLE_NECK, { overrides: settings }, undefined)
+  return settings
+}
+
+async function presetDefinition(
+  kind: PresetKind,
+  id: string,
+  sources: FretboardSources,
+): Promise<unknown> {
+  const factory = findPreset(kind, id)
+  if (factory) return factory.kind === 'zone' ? factory.zone : factory.settings
+  const custom = await sources.presets?.findById(id)
+  if (custom?.kind !== kind) return fail(`${kind}PresetId does not match any ${kind} preset`)
+  return custom.definition
+}
+
 /** Turns presets and note filters into the plain fields of one level. */
-async function expand(overrides: Config, sources: NoteSources): Promise<Config> {
+async function expand(overrides: Config, sources: FretboardSources): Promise<Config> {
   const practiceId = overrides['practicePresetId'] as string | undefined
   const expanded: Config = {
-    ...(practiceId && findPreset('practice', practiceId)!.settings),
+    ...(practiceId && ((await presetDefinition('practice', practiceId, sources)) as Config)),
     ...overrides,
   }
   const zoneId = overrides['zonePresetId'] as string | undefined
   if (zoneId) {
     if (overrides['zone']) fail('State zone or zonePresetId, not both')
-    expanded['zone'] = findPreset('zone', zoneId)!.zone
+    expanded['zone'] = await presetDefinition('zone', zoneId, sources)
   }
   const filter = overrides['noteFilter'] as NoteFilter | undefined
   if (filter) {
@@ -93,11 +162,11 @@ export async function resolveFretboardConfig(
   drill: Config,
   exercisePayload: Record<string, unknown> | undefined,
   variationPayload: Record<string, unknown> | undefined,
-  noteSources: NoteSources = {},
+  librarySources: FretboardSources = {},
 ): Promise<{ config: Config; sources: Record<string, ConfigSource> }> {
   const levels = [
-    await expand(overridesOf(FRETBOARD_NOTES_CONFIG, exercisePayload), noteSources),
-    await expand(overridesOf(FRETBOARD_NOTES_CONFIG, variationPayload), noteSources),
+    await expand(overridesOf(FRETBOARD_NOTES_CONFIG, exercisePayload), librarySources),
+    await expand(overridesOf(FRETBOARD_NOTES_CONFIG, variationPayload), librarySources),
   ]
   // `expand` has already validated them; presets would not pass statedConflict.
   const { config, sources } = resolveConfig(

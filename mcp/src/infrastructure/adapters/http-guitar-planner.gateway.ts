@@ -8,6 +8,7 @@ import {
   type GatewayErrorCode,
   type Category,
   type EffectiveConfig,
+  type FretboardPreset,
   type Exercise,
   type ExerciseTypeDetail,
   type ExerciseTypeSummary,
@@ -57,6 +58,18 @@ export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
 
   listVariations(exerciseId: string): Promise<Variation[]> {
     return this.get(`/exercises/${encodeURIComponent(exerciseId)}/variations`)
+  }
+
+  listFretboardPresets(): Promise<FretboardPreset[]> {
+    return this.get('/fretboard/presets')
+  }
+
+  createFretboardPreset(body: NewContent): Promise<FretboardPreset> {
+    return this.post('/fretboard/presets', body)
+  }
+
+  previewFretboard(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.post('/fretboard/preview', body)
   }
 
   getEffectiveConfig(exerciseId: string, variationId?: string): Promise<EffectiveConfig> {
