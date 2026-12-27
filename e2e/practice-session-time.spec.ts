@@ -149,3 +149,83 @@ test('a paused session starts nothing and a reload keeps the time measured', asy
     expect(done.effectivePracticeDuration).toBeLessThanOrEqual(10)
   })
 })
+
+// Issues #632, #633 and #634: what a reload brings back.
+async function practiseThenReload(page: Page, id: string) {
+  await page.goto(`/practices/${id}/execute`)
+  await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+  await page.waitForTimeout(2500)
+}
+
+const remaining = (page: Page) => page.getByText(/^\s*0[01]:\d\d\s*$/).last()
+
+const performed = async (request: APIRequestContext, id: string) => {
+  const practice = (await (await request.get(`${API}/practices/${id}`)).json()) as {
+    plannedExercises: { state: string; execution: { durationSeconds: number } | null }[]
+  }
+  return practice.plannedExercises.filter((pe) => pe.state === 'performed')
+}
+
+test('the wait between resuming and starting is not practice', async ({ page, request }) => {
+  await session(request, { restBetweenExercises: false }, async (id) => {
+    await practiseThenReload(page, id)
+    await page.getByRole('button', { name: 'Pausar' }).click()
+    await page.reload()
+    await expect(page.getByTestId('recovery-notice')).toBeVisible()
+    const left = await remaining(page).innerText()
+
+    await page.getByRole('button', { name: 'Reanudar' }).click()
+    await page.waitForTimeout(4000)
+    await expect(remaining(page)).toHaveText(left)
+
+    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+    await page.getByRole('button', { name: 'Terminar', exact: true }).click()
+    await page.locator('.star-btn[aria-label="4"]').click()
+    await page.getByRole('button', { name: 'Hecho' }).click()
+    await expect.poll(async () => (await performed(request, id)).length).toBe(1)
+    expect((await performed(request, id))[0]!.execution!.durationSeconds).toBeLessThanOrEqual(4)
+  })
+})
+
+test('starting from zero forgets the recovered time for good', async ({ page, request }) => {
+  await session(request, { restBetweenExercises: false }, async (id) => {
+    await practiseThenReload(page, id)
+    await page.reload()
+    await page.getByRole('button', { name: 'Empezar de cero' }).click()
+    await page.waitForTimeout(1500)
+    await expect(remaining(page)).toHaveText('01:00')
+
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toBeVisible()
+    await expect(page.getByTestId('recovery-notice')).toBeHidden()
+    await expect(remaining(page)).toHaveText('01:00')
+
+    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+    await page.getByRole('button', { name: 'Terminar', exact: true }).click()
+    await page.locator('.star-btn[aria-label="4"]').click()
+    await page.getByRole('button', { name: 'Hecho' }).click()
+    await expect.poll(async () => (await performed(request, id)).length).toBe(1)
+    expect((await performed(request, id))[0]!.execution!.durationSeconds).toBeLessThanOrEqual(1)
+  })
+})
+
+test('a reload on the rating form can still be saved', async ({ page, request }) => {
+  await session(request, { restBetweenExercises: false }, async (id) => {
+    await practiseThenReload(page, id)
+    await page.getByRole('button', { name: 'Terminar', exact: true }).click()
+    await expect(page.locator('.star-btn[aria-label="4"]')).toBeVisible()
+
+    await page.reload()
+    await expect(page.locator('.star-btn[aria-label="4"]')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toHaveCount(0)
+    await page.waitForTimeout(1500)
+    await page.locator('.star-btn[aria-label="4"]').click()
+    await page.locator('.ql-editor').fill('Guardada tras recargar')
+    await page.getByRole('button', { name: 'Hecho' }).click()
+
+    await expect.poll(async () => (await performed(request, id)).length).toBe(1)
+    const seconds = (await performed(request, id))[0]!.execution!.durationSeconds
+    expect(seconds).toBeGreaterThanOrEqual(2)
+    expect(seconds).toBeLessThanOrEqual(3)
+  })
+})
