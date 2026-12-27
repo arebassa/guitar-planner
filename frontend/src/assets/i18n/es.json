@@ -80,7 +80,8 @@
     "invert": "Invertir",
     "undo": "Deshacer",
     "rectangle": "Rectángulo",
-    "hide_names": "Ocultar notas"
+    "hide_names": "Ocultar notas",
+    "more_frets": "Desliza para ver más trastes →"
   },
   "overrides": {
     "question_mode": "Qué se pregunta",
