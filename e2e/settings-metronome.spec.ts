@@ -22,6 +22,12 @@ test.describe('Metrónomo section on /settings (issue #530)', () => {
     const original = await getSettings()
 
     try {
+      // Room to drag towards zero whatever was saved before.
+      await updateMetronomeSettings({
+        defaultMetronomePresetId: original.defaultMetronomePresetId,
+        metronomeVolume: 50,
+        metronomeMuted: original.metronomeMuted,
+      })
       await page.goto('/settings')
       await expect(page.getByText('Metrónomo', { exact: true })).toBeVisible()
 
@@ -32,21 +38,20 @@ test.describe('Metrónomo section on /settings (issue #530)', () => {
       await page.locator('#field-default-preset').click()
       await page.getByRole('option', { name: presetName }).click()
       await expect(guardar).toBeEnabled()
+      // While it closes, the list still covers the slider and takes the drag.
+      await expect(page.getByRole('listbox')).toBeHidden()
 
       const handle = page.locator('.p-slider-handle')
       const box = (await handle.boundingBox())!
-      const volumeLabelBefore = await page
-        .locator('.field label', { hasText: 'Volumen:' })
-        .innerText()
+      const volumeLabel = page.locator('.field label', { hasText: 'Volumen:' })
+      const volumeLabelBefore = await volumeLabel.innerText()
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       await page.mouse.down()
       await page.mouse.move(box.x + box.width / 2 - 80, box.y + box.height / 2, { steps: 10 })
       await page.mouse.up()
 
-      const volumeLabelAfter = await page
-        .locator('.field label', { hasText: 'Volumen:' })
-        .innerText()
-      expect(volumeLabelAfter).not.toBe(volumeLabelBefore)
+      await expect(volumeLabel).not.toHaveText(volumeLabelBefore)
+      const volumeLabelAfter = await volumeLabel.innerText()
 
       await guardar.click()
       await expect(page.getByText('Ajustes guardados')).toBeVisible()
