@@ -16,6 +16,9 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
   imports: [TranslatePipe],
   styles: [
     `
+      .toolbar[hidden] {
+        display: none;
+      }
       .toolbar {
         display: flex;
         flex-wrap: wrap;
@@ -104,6 +107,13 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
         border: 2px solid var(--text-color);
         font-weight: 700;
       }
+      .cell--wrong .dot {
+        opacity: 1;
+        border: 2px solid var(--danger-color);
+        border-radius: 4px;
+        color: var(--danger-color);
+        font-weight: 700;
+      }
       .cell--pending .dot {
         border-color: var(--primary-color);
         opacity: 1;
@@ -111,7 +121,7 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
     `,
   ],
   template: `
-    <div class="toolbar">
+    <div class="toolbar" [hidden]="bare()">
       @if (mode() === 'multiple') {
         <button type="button" class="tool" data-testid="picker-all" (click)="selectAll()">
           {{ 'fretboard_zone.select_all' | translate }}
@@ -192,8 +202,9 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
                   class="cell"
                   [class.cell--on]="isOn(string, fret)"
                   [class.cell--pending]="isPending(string, fret)"
-                  [disabled]="mode() === 'readonly'"
-                  [tabindex]="focus().string === string && focus().fret === fret ? 0 : -1"
+                  [class.cell--wrong]="isWrong(string, fret)"
+                  [disabled]="isDisabled(string)"
+                  [tabindex]="isTabStop(string, fret) ? 0 : -1"
                   [attr.data-position]="string + ':' + fret"
                   [attr.aria-pressed]="isOn(string, fret)"
                   [attr.aria-label]="
@@ -204,16 +215,14 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
                     ('fretboard_zone.fret' | translate) +
                     ' ' +
                     fret +
-                    (showNames() ? ', ' + note(string, fret) : '')
+                    (namesShown() ? ', ' + note(string, fret) : '')
                   "
                   (click)="onCell({ string, fret }, $event)"
                   (keydown)="onKey({ string, fret }, $event)"
                   (pointerdown)="onPointerDown({ string, fret }, $event)"
                   (pointerenter)="onPointerEnter({ string, fret })"
                 >
-                  <span class="dot">{{
-                    showNames() ? note(string, fret) : isOn(string, fret) ? '✓' : ''
-                  }}</span>
+                  <span class="dot">{{ symbol(string, fret) }}</span>
                 </button>
               </td>
             }
@@ -226,7 +235,13 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
 export class FretboardPickerComponent {
   readonly positions = input<FretPosition[]>([])
   readonly mode = input<'readonly' | 'single' | 'multiple'>('multiple')
+  readonly firstFret = input(0)
   readonly lastFret = input(12)
+  /** For answering: no tools and no note names, which would give the answer away. */
+  readonly bare = input(false)
+  /** The only string that can be chosen, or null for all. */
+  readonly onlyString = input<number | null>(null)
+  readonly wrong = input<FretPosition[]>([])
   readonly positionsChange = output<FretPosition[]>()
 
   readonly strings = STRINGS
@@ -239,8 +254,39 @@ export class FretboardPickerComponent {
   private readonly drag = signal<{ from: FretPosition; to: FretPosition } | null>(null)
   private swallowClick = false
 
-  readonly frets = computed(() => Array.from({ length: this.lastFret() + 1 }, (_, i) => i))
+  readonly frets = computed(() =>
+    Array.from({ length: this.lastFret() - this.firstFret() + 1 }, (_, i) => this.firstFret() + i),
+  )
   private readonly selected = computed(() => new Set(this.positions().map(positionKey)))
+
+  namesShown(): boolean {
+    return this.showNames() && !this.bare()
+  }
+
+  isTabStop(string: number, fret: number): boolean {
+    const focus = this.focus()
+    const frets = this.frets()
+    const stop = {
+      string: this.onlyString() ?? focus.string,
+      fret: frets.includes(focus.fret) ? focus.fret : frets[0],
+    }
+    return stop.string === string && stop.fret === fret
+  }
+
+  isDisabled(string: number): boolean {
+    if (this.mode() === 'readonly') return true
+    return this.onlyString() !== null && this.onlyString() !== string
+  }
+
+  isWrong(string: number, fret: number): boolean {
+    return this.wrong().some((p) => p.string === string && p.fret === fret)
+  }
+
+  symbol(string: number, fret: number): string {
+    if (this.isWrong(string, fret)) return '✗'
+    if (this.namesShown()) return this.note(string, fret)
+    return this.isOn(string, fret) ? '✓' : ''
+  }
 
   note(string: number, fret: number): string {
     return noteAt({ string, fret })
@@ -368,7 +414,7 @@ export class FretboardPickerComponent {
     event.preventDefault()
     const next = {
       string: Math.min(6, Math.max(1, cell.string + move[0])),
-      fret: Math.min(this.lastFret(), Math.max(0, cell.fret + move[1])),
+      fret: Math.min(this.lastFret(), Math.max(this.firstFret(), cell.fret + move[1])),
     }
     this.focus.set(next)
     const grid = (event.target as HTMLElement).closest('table')

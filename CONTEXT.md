@@ -257,6 +257,10 @@ _Avoid_: Fret window, range (on its own).
 A named Practice Zone (where) and a named set of pace and finishing settings (how). Any one combines with any other, and applying one never changes it.
 _Avoid_: Level, mode.
 
+**Recognition** / **Location**:
+The two question modes of Fretboard Notes: naming the note of a shown position, or finding a given note on a given string.
+_Avoid_: Inverse mode.
+
 **Answer Record**:
 One question of a drill and how it was settled: answered right or wrong, out of time, skipped by the student, or interrupted when the exercise ended (not an error). See ADR-0082.
 _Avoid_: Attempt, result.

@@ -15,6 +15,9 @@ const fail = (status: number, message: string): never => {
 
 const whole = (value: unknown, min: number, max: number) =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max
+/** Absent is the same as null: clients of the first version do not send it. */
+const optional = (value: unknown, min: number, max: number) =>
+  value === undefined || value === null || whole(value, min, max)
 const optionalMs = (value: unknown) => value === null || whole(value, 0, 86_400_000)
 
 function parse(input: unknown): NewExerciseAnswer {
@@ -30,6 +33,8 @@ function parse(input: unknown): NewExerciseAnswer {
     whole(a['fret'], 0, 22) &&
     typeof a['expectedNote'] === 'string' &&
     (a['answerNote'] === null || typeof a['answerNote'] === 'string') &&
+    optional(a['answerString'], 1, 6) &&
+    optional(a['answerFret'], 0, 22) &&
     optionalMs(a['responseTimeMs']) &&
     optionalMs(a['limitMs'])
   if (!valid) fail(422, 'Invalid answer')
@@ -44,6 +49,8 @@ function parse(input: unknown): NewExerciseAnswer {
     fret,
     expectedNote,
     answerNote,
+    answerString: fields.answerString ?? null,
+    answerFret: fields.answerFret ?? null,
     outcome,
     responseTimeMs,
     limitMs,

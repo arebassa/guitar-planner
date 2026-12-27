@@ -6,6 +6,16 @@ const E = 'exercise.fretboard_notes'
 
 export const FRETBOARD_NOTES_OVERRIDE_FIELDS: OverrideField[] = [
   {
+    name: 'questionMode',
+    label: 'overrides.question_mode',
+    unset: 'overrides.question.recognition',
+    kind: 'choice',
+    options: ['recognition', 'location'].map((value) => ({
+      value,
+      label: `overrides.question.${value}`,
+    })),
+  },
+  {
     name: 'endCondition',
     label: 'overrides.end_condition',
     unset: 'overrides.end.default',

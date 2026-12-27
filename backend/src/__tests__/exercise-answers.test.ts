@@ -9,6 +9,8 @@ const answer = {
   fret: 7,
   expectedNote: 'A',
   answerNote: null,
+  answerString: null,
+  answerFret: null,
   outcome: 'timeout',
   responseTimeMs: null,
   limitMs: 5000,

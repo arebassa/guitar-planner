@@ -12,6 +12,10 @@ import {
 
 export const FRETBOARD_NOTES_CONFIG: OverridableConfig = {
   fields: {
+    questionMode: oneOf(
+      ['recognition', 'location'],
+      'recognition (default): name the note of a shown position. location: find a given note on a given string; any position of the zone with that note on that string is right.',
+    ),
     zonePresetId: presetReference('zone', 'A zone preset, instead of zone.'),
     zone: zoneField,
     noteFilter: noteFilterField,

@@ -627,6 +627,8 @@ model ExerciseAnswer {
   fret              Int
   expectedNote      String
   answerNote        String?
+  answerString      Int?
+  answerFret        Int?
   outcome           String
   responseTimeMs    Int?
   limitMs           Int?
