@@ -2383,6 +2383,7 @@
       "regenerate_error": "No se pudo regenerar la práctica.",
       "delete_confirm": "¿Eliminar esta práctica? Esta acción no se puede deshacer.",
       "delete_error": "No se pudo eliminar la práctica."
-    }
+    },
+    "empty_template_error": "La plantilla no tiene ningún ejercicio disponible (archivado o bloqueado). No se ha generado ninguna práctica."
   }
 }

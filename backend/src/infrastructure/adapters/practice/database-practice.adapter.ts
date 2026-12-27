@@ -215,7 +215,16 @@ export class DatabasePracticeAdapter implements PracticeRepository {
   }
 
   async create(data: CreatePracticeData): Promise<Practice> {
-    const row = await this.prisma.practice.create({
+    return this.toEntity(await this.insert(data))
+  }
+
+  async createMany(data: CreatePracticeData[]): Promise<Practice[]> {
+    const rows = await this.prisma.$transaction(data.map((d) => this.insert(d)))
+    return rows.map((row) => this.toEntity(row))
+  }
+
+  private insert(data: CreatePracticeData) {
+    return this.prisma.practice.create({
       data: {
         id: data.id,
         templateId: data.templateId,
@@ -225,6 +234,8 @@ export class DatabasePracticeAdapter implements PracticeRepository {
         totalDurationMinutes: data.totalDurationMinutes,
         regeneratedFromId: data.regeneratedFromId ?? null,
         snapshotTemplateName: data.snapshotTemplateName ?? null,
+        scheduledDate: data.scheduledDate ?? null,
+        label: data.label ?? null,
         preStartCountdownSeconds: data.preStartCountdownSeconds ?? 0,
         plannedExercises: {
           create: data.plannedExercises.map((pe) => ({
@@ -259,7 +270,6 @@ export class DatabasePracticeAdapter implements PracticeRepository {
       },
       include: practiceInclude,
     })
-    return this.toEntity(row)
   }
 
   async findPending(): Promise<PracticeWithMeta[]> {
