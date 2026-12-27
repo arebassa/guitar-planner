@@ -1088,7 +1088,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       if (id !== this.lastMaximizedResetExerciseId) {
         this.lastMaximizedResetExerciseId = id
         this.maximized.set(false)
-        this.exerciseStarted.set(false)
+        this.exerciseStarted.set(id !== null && id === this.ratingRecoveredFor)
         this.stopPreStartCountdown()
       }
     })
@@ -1259,6 +1259,9 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   /** A paused session neither starts nor advances anything (issue #616). */
   readonly sessionPaused = computed(() => this.practice()?.state === 'paused')
 
+  /** Exercise that was already ended when the page reloaded: only its rating is left. */
+  private ratingRecoveredFor: string | null = null
+
   /** Active seconds brought back after a reload, until the exercise goes on. */
   readonly recoveredSeconds = signal<number | null>(null)
 
@@ -1270,9 +1273,13 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     const practice = this.practice()
     if (!practice) return
     clearExerciseTime(practice.id)
+    // The stopwatch still holds the measure and would write it back.
+    this.stopwatch.reset()
+    this.ratingRecoveredFor = null
     this.recoveredSeconds.set(null)
     this.exerciseElapsedSeconds.set(0)
-    this.dynamicExecutionCompleted.set(false)
+    this.exerciseStarted.set(false)
+    this.resetForm()
   }
 
   private saveTime(): void {
@@ -1296,6 +1303,13 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     this.exerciseElapsedSeconds.set(Math.floor(saved.milliseconds / 1000))
     this.recoveredSeconds.set(Math.floor(saved.milliseconds / 1000))
     this.dynamicExecutionCompleted.set(saved.finished)
+    if (saved.finished) {
+      // Back on the rating form (issue #634): the exercise ran and is over.
+      this.stopwatch.stop()
+      this.ratingRecoveredFor = pe.id
+      this.exerciseStarted.set(true)
+      this.instructionsGateAcknowledgedForExerciseId.set(pe.id)
+    }
   }
 
   onStartClicked(): void {
@@ -1364,7 +1378,10 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
 
   /** Either pause button freezes the stopwatch. */
   private syncStopwatchPause(): void {
-    this.stopwatch.setPaused(this.practice()?.state !== 'in_progress' || this.executionPaused())
+    // Nothing is measured before "Empezar", even if the session is resumed (issue #632).
+    this.stopwatch.setPaused(
+      !this.exerciseStarted() || this.practice()?.state !== 'in_progress' || this.executionPaused(),
+    )
     this.saveTime()
   }
 
@@ -1675,7 +1692,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   async resume(): Promise<void> {
     await this.practiceSvc.resume(this.practice()!.id)
     this.practice.update((p) => (p ? { ...p, state: 'in_progress' } : p))
-    this.dynamicComponentRef()?.instance.resume?.()
+    // Some types start playing on resume(), so an unstarted one is left alone.
+    if (this.exerciseStarted()) this.dynamicComponentRef()?.instance.resume?.()
     this.executionPaused.set(false)
     this.syncStopwatchPause()
   }

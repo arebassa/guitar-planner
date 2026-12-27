@@ -244,6 +244,24 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 - Keep running the full E2E suite on a freshly created database at the tip of a chain of PRs.
 
+### 2026-12-27 — fix/recovery-632-634 (teacher's re-audit of reload recovery)
+
+**What went well**
+
+- The three reports had exact steps; each became a browser test that failed as described.
+
+**What was painful or slow**
+
+- Recovery shipped with only the straight path tested: reload, then go on. Pausing, discarding and reloading on the rating form were not.
+
+**What I'd do differently**
+
+- For state restored after a reload, test a reload in every phase and every button offered afterwards.
+
+**Workflow improvements to try next iteration**
+
+- List the phases of a stateful screen before writing its E2E journeys.
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>

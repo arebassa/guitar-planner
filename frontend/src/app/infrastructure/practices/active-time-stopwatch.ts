@@ -18,6 +18,14 @@ export class ActiveTimeStopwatch {
     this.stopped = false
   }
 
+  /** Forgets the measure altogether. */
+  reset(): void {
+    this.exerciseId = null
+    this.accumulatedMs = 0
+    this.runningSince = null
+    this.stopped = false
+  }
+
   /** Brings back a measure taken before a reload, not running yet. */
   restore(exerciseId: string, milliseconds: number): void {
     this.exerciseId = exerciseId
