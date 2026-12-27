@@ -27,6 +27,7 @@ export default {
   '/dashboard': backendProxy(),
   '/uploads': backendProxy(),
   '/library': backendProxy(),
+  '/fretboard': backendProxy(),
   '/settings': backendProxy(),
   '/metronome': backendProxy(),
 }

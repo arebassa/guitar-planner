@@ -20,6 +20,7 @@ import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 import { MetronomePresetService } from '../../application/metronome-preset.service'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import { ConfigOverridesComponent } from '../shared/config-overrides.component'
+import { FretboardZoneEditorComponent } from '../shared/fretboard-zone-editor.component'
 import { OverridableTypeService } from '../../application/overridable-type.service'
 import {
   overridesConflict,
@@ -29,6 +30,9 @@ import {
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 import type { CreateVariationInput, Variation } from '../../domain/variation'
 import type { MetronomePreset } from '../../domain/metronome-preset'
+
+/** One object, so that the preview is not asked again on every change detection. */
+const NO_OVERRIDES: Overrides = {}
 
 @Component({
   selector: 'app-variation-form',
@@ -44,6 +48,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
     ValidationSummaryComponent,
     RichTextEditorComponent,
     ConfigOverridesComponent,
+    FretboardZoneEditorComponent,
   ],
   styles: [
     `
@@ -169,6 +174,15 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
         <label>{{ 'variation.notes' | translate }}</label>
         <app-rich-text-editor [(ngModel)]="notes" name="notes" height="110px" />
       </div>
+      @if (fretboardDrillId(); as drillId) {
+        <app-fretboard-zone-editor
+          [drillId]="drillId"
+          [exerciseOverrides]="exerciseOverrides()"
+          [value]="overrides()"
+          (valueChange)="overrides.set($event)"
+          (validChange)="zoneValid.set($event)"
+        />
+      }
       @if (inherited(); as base) {
         <app-config-overrides
           [fields]="overrideFields()"
@@ -183,7 +197,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
           <p-button
             type="submit"
             [label]="'variation.save' | translate"
-            [disabled]="!name.trim() || !!conflict()"
+            [disabled]="!name.trim() || !!conflict() || !zoneValid()"
           />
         </span>
         <p-button
@@ -217,6 +231,17 @@ export class VariationFormComponent implements OnInit {
   /** `null` while unknown, or for types that take no overrides. */
   readonly inherited = signal<Overrides | null>(null)
   readonly overrides = signal<Overrides>({})
+
+  readonly zoneValid = signal(true)
+
+  fretboardDrillId(): string | null {
+    if (this.exerciseType !== 'fretboard_notes') return null
+    return (this.exercisePayload?.['fretboardDrillId'] as string | undefined) ?? null
+  }
+
+  exerciseOverrides(): Overrides {
+    return (this.exercisePayload?.['overrides'] as Overrides | undefined) ?? NO_OVERRIDES
+  }
 
   conflict(): string | null {
     const base = this.inherited()
@@ -276,7 +301,7 @@ export class VariationFormComponent implements OnInit {
   }
 
   submit(): void {
-    if (!this.name.trim() || this.conflict()) return
+    if (!this.name.trim() || this.conflict() || !this.zoneValid()) return
     this.saved.emit({
       name: this.name.trim(),
       description: this.editorValue(this.description),
