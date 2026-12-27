@@ -108,6 +108,7 @@ type ModeValue = { mode: string } & Record<string, unknown>
                       [min]="setting.min"
                       [max]="setting.max"
                       (onInput)="setSetting(field, $event.value)"
+                      (onBlur)="onSettingBlur(field, $event)"
                     />
                   }
                 }
@@ -131,7 +132,8 @@ type ModeValue = { mode: string } & Record<string, unknown>
                     [ngModel]="value[field.name]"
                     [min]="$any(field).min"
                     [max]="$any(field).max"
-                    (onInput)="set(field.name, $event.value ?? $any(field).min)"
+                    (onInput)="setNumber(field.name, $event.value)"
+                    (onBlur)="onNumberBlur(field, $event)"
                   />
                 }
               }
@@ -206,11 +208,26 @@ export class ConfigOverridesComponent {
   }
 
   setSetting(field: OverrideField, value: string | number | null): void {
+    if (typeof value !== 'number') return
     const setting = this.settingOf(field)!
-    this.set(field.name, {
-      mode: this.modeOf(field),
-      [setting.name]: typeof value === 'number' ? value : setting.min,
-    })
+    this.set(field.name, { mode: this.modeOf(field), [setting.name]: value })
+  }
+
+  /** An empty box is someone retyping: nothing changes until they leave it. */
+  setNumber(name: string, value: string | number | null): void {
+    if (typeof value === 'number') this.set(name, value)
+  }
+
+  onNumberBlur(field: OverrideField, event: Event): void {
+    if ((event.target as HTMLInputElement).value === '' && 'min' in field) {
+      this.set(field.name, field.min)
+    }
+  }
+
+  onSettingBlur(field: OverrideField, event: Event): void {
+    if ((event.target as HTMLInputElement).value === '') {
+      this.setSetting(field, this.settingOf(field)!.min)
+    }
   }
 
   isSelected(name: string, option: string | number): boolean {

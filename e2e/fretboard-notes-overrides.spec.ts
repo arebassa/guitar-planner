@@ -46,6 +46,27 @@ test.describe('Fretboard Notes overrides', () => {
     })
   })
 
+  test('a number can be erased and typed again', async ({ page }) => {
+    await page.goto(`/exercises/${fixture.exerciseId}/edit`)
+    await choose(page, 'noteCount', 'Valor propio')
+    const input = page.locator('[data-field="noteCount"] input')
+    await expect(input).toHaveValue('30')
+
+    await input.press('End')
+    // At a human pace: the form repaints between one key and the next.
+    await input.press('Backspace')
+    await page.waitForTimeout(200)
+    await input.press('Backspace')
+    await page.waitForTimeout(500)
+    await expect(input).toHaveValue('')
+    await input.pressSequentially('45')
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    await expect(page).toHaveURL(/\/exercises$/)
+    expect((await getExercise(fixture.exerciseId)).payload).toMatchObject({
+      overrides: { noteCount: 45 },
+    })
+  })
+
   test('the variation form states its own timer', async ({ page }) => {
     const { name } = await getExercise(fixture.exerciseId)
     await page.goto('/exercises')
