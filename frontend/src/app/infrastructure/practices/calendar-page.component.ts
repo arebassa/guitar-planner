@@ -109,6 +109,13 @@ interface CalendarDay {
         gap: 12px;
       }
 
+      .calendar-header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
       .calendar-header-center {
         display: flex;
         align-items: center;
@@ -532,6 +539,20 @@ interface CalendarDay {
         .tabs {
           padding: 0 16px;
         }
+        .calendar-header {
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+        .calendar-header-actions {
+          justify-content: center;
+        }
+        .calendar-title {
+          min-width: 170px;
+        }
+        /* Only the grid scrolls sideways; the controls stay in view. */
+        .calendar-grid-wrapper {
+          overflow-x: auto;
+        }
         .calendar-cell {
           min-height: 48px;
           padding: 4px;
@@ -595,7 +616,7 @@ interface CalendarDay {
               <p-button [text]="true" icon="pi pi-chevron-right" (onClick)="next()" />
             </div>
 
-            <div style="display:flex;align-items:center;gap:8px">
+            <div class="calendar-header-actions">
               <div class="view-toggle">
                 <button
                   class="view-toggle-btn"
