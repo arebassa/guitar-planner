@@ -2,7 +2,7 @@
 export const ANSWER_OUTCOMES = ['correct', 'wrong', 'timeout', 'skipped', 'interrupted'] as const
 export type AnswerOutcome = (typeof ANSWER_OUTCOMES)[number]
 
-export const ANSWER_MODES = ['recognition'] as const
+export const ANSWER_MODES = ['recognition', 'location'] as const
 export type AnswerMode = (typeof ANSWER_MODES)[number]
 
 export interface NewExerciseAnswer {
@@ -13,6 +13,9 @@ export interface NewExerciseAnswer {
   fret: number
   expectedNote: string
   answerNote: string | null
+  /** The position chosen, in the modes answered on the neck. */
+  answerString: number | null
+  answerFret: number | null
   outcome: AnswerOutcome
   /** Time the question was on screen, pauses excluded; null when there was no answer. */
   responseTimeMs: number | null

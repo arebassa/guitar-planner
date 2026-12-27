@@ -28,6 +28,11 @@
     "hide_names": "Ocultar notas"
   },
   "overrides": {
+    "question_mode": "Qué se pregunta",
+    "question": {
+      "recognition": "Nombrar la nota",
+      "location": "Encontrar la nota en la cuerda"
+    },
     "title": "Personalizar para este ejercicio",
     "inherit": "Heredar",
     "custom": "Valor propio",
@@ -652,6 +657,7 @@
       "wrong_block": "Bloquear hasta acertar",
       "execution": {
         "skip_question": "Saltar pregunta",
+        "find": "Toca {{note}} en la cuerda {{string}} (trastes {{from}}–{{to}})",
         "title": "¿Qué nota es?",
         "correct": "Correcto",
         "wrong": "Incorrecto",

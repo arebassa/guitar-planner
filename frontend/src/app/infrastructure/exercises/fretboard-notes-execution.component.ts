@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Button } from 'primeng/button'
 import { ProgressBar } from 'primeng/progressbar'
+import { FretboardPickerComponent } from '../shared/fretboard-picker.component'
 import { FretboardSvgComponent, type FretboardMarker } from '../shared/fretboard-svg.component'
 import { CountdownTimerService } from '../shared/countdown-timer.service'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
@@ -59,6 +60,7 @@ interface FretboardPayloadV1 {
   onTimeUp?: 'continue' | 'stop'
   visibleFrets?: { from: number; to: number }
   positions?: Position[]
+  questionMode?: 'recognition' | 'location'
 }
 
 interface Position {
@@ -75,7 +77,14 @@ const newAnswerId = () => `${Date.now().toString(36)}-${Math.random().toString(3
 @Component({
   selector: 'app-fretboard-notes-execution',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, Button, ProgressBar, FretboardSvgComponent],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    Button,
+    ProgressBar,
+    FretboardSvgComponent,
+    FretboardPickerComponent,
+  ],
   providers: [CountdownTimerService],
   styles: [
     `
@@ -127,6 +136,10 @@ const newAnswerId = () => `${Date.now().toString(36)}-${Math.random().toString(3
         display: flex;
         justify-content: center;
         overflow-x: auto;
+      }
+      .location-question {
+        margin: 0;
+        text-align: center;
       }
       .answer-grid {
         display: flex;
@@ -282,30 +295,57 @@ const newAnswerId = () => `${Date.now().toString(36)}-${Math.random().toString(3
         </div>
       }
 
-      <!-- Fretboard SVG -->
-      <div class="fretboard-wrap">
-        <app-fretboard-svg
-          [fretFrom]="typedPayload.visibleFrets?.from ?? typedPayload.fretFrom"
-          [fretTo]="typedPayload.visibleFrets?.to ?? typedPayload.fretTo"
-          [strings]="typedPayload.visibleFrets ? allStrings : typedPayload.strings"
-          [markers]="markers()"
-          [maximized]="maximized"
-        />
-      </div>
-
-      <!-- Answer buttons -->
-      <div class="answer-grid">
-        @for (note of answerButtons(); track note) {
-          <button
-            type="button"
-            [class]="answerBtnClass(note)"
-            [disabled]="isAnswerLocked(note)"
-            (click)="onAnswer(note)"
-          >
-            {{ noteLabel(note) }}
-          </button>
+      @if (isLocation) {
+        @if (currentPosition(); as asked) {
+          <h3 class="location-question" data-testid="location-question">
+            {{
+              'exercise.fretboard_notes.execution.find'
+                | translate
+                  : {
+                      note: askedNote(),
+                      string: asked.string,
+                      from: visibleRange().from,
+                      to: visibleRange().to,
+                    }
+            }}
+          </h3>
         }
-      </div>
+        <app-fretboard-picker
+          [bare]="true"
+          [mode]="isNeckLocked() ? 'readonly' : 'single'"
+          [firstFret]="visibleRange().from"
+          [lastFret]="visibleRange().to"
+          [onlyString]="currentPosition()?.string ?? null"
+          [positions]="solution()"
+          [wrong]="wrongPick()"
+          (positionsChange)="onPick($event)"
+        />
+      } @else {
+        <!-- Fretboard SVG -->
+        <div class="fretboard-wrap">
+          <app-fretboard-svg
+            [fretFrom]="typedPayload.visibleFrets?.from ?? typedPayload.fretFrom"
+            [fretTo]="typedPayload.visibleFrets?.to ?? typedPayload.fretTo"
+            [strings]="typedPayload.visibleFrets ? allStrings : typedPayload.strings"
+            [markers]="markers()"
+            [maximized]="maximized"
+          />
+        </div>
+
+        <!-- Answer buttons -->
+        <div class="answer-grid">
+          @for (note of answerButtons(); track note) {
+            <button
+              type="button"
+              [class]="answerBtnClass(note)"
+              [disabled]="isAnswerLocked(note)"
+              (click)="onAnswer(note)"
+            >
+              {{ noteLabel(note) }}
+            </button>
+          }
+        </div>
+      }
 
       @if (phase() === 'answering') {
         <div style="text-align: center">
@@ -350,6 +390,9 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   readonly allStrings = [1, 2, 3, 4, 5, 6]
 
   @Output() readonly sessionEnded = new EventEmitter<void>()
+  /** In location mode, the position picked wrongly and the right ones, once answered. */
+  readonly wrongPick = signal<Position[]>([])
+  readonly solution = signal<Position[]>([])
   @Output() readonly answered = new EventEmitter<QuestionAnswer>()
 
   readonly phase = signal<ExecutionPhase>('answering')
@@ -436,6 +479,56 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     return noteLabel(note)
   }
 
+  get isLocation(): boolean {
+    return this.typedPayload.questionMode === 'location'
+  }
+
+  askedNote(): string {
+    const position = this.currentPosition()
+    return position ? noteLabel(noteAtPosition(position.string, position.fret)) : ''
+  }
+
+  visibleRange(): { from: number; to: number } {
+    const { visibleFrets, fretFrom, fretTo } = this.typedPayload
+    return visibleFrets ?? { from: fretFrom, to: fretTo }
+  }
+
+  isNeckLocked(): boolean {
+    if (this.phase() !== 'feedback') return false
+    return (
+      this.typedPayload.onWrongAnswer !== 'block_until_correct' || this.feedback() === 'correct'
+    )
+  }
+
+  onPick(picked: Position[]): void {
+    const position = picked[0]
+    if (position) this.onAnswer(noteAtPosition(position.string, position.fret), position)
+  }
+
+  /** Positions of the zone with the asked note on the asked string. */
+  private targets(): Position[] {
+    const asked = this.currentPosition()
+    if (!asked) return []
+    const note = noteAtPosition(asked.string, asked.fret)
+    return this.eligiblePositions().filter(
+      (p) => p.string === asked.string && noteAtPosition(p.string, p.fret) === note,
+    )
+  }
+
+  private isRight(note: string, picked: Position | undefined): boolean {
+    const asked = this.currentPosition()!
+    if (picked) {
+      return this.targets().some((p) => p.string === picked.string && p.fret === picked.fret)
+    }
+    return note === noteAtPosition(asked.string, asked.fret)
+  }
+
+  private showPick(picked: Position | undefined, right: boolean): void {
+    if (!picked) return
+    this.solution.set(right ? [picked] : this.targets())
+    this.wrongPick.set(right ? [] : [picked])
+  }
+
   answerBtnClass(note: string): string {
     const fb = this.feedback()
     const pos = this.currentPosition()
@@ -490,24 +583,26 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     return this.paused
   }
 
-  onAnswer(note: string): void {
+  onAnswer(note: string, picked?: Position): void {
     if (this.paused) return
     if (this.phase() !== 'answering') {
       if (
         this.typedPayload.onWrongAnswer === 'block_until_correct' &&
         this.phase() === 'feedback'
       ) {
-        this.handleBlockUntilCorrect(note)
+        this.handleBlockUntilCorrect(note, picked)
       }
       return
     }
 
     const pos = this.currentPosition()
     if (!pos) return
-    const correctNote = noteAtPosition(pos.string, pos.fret)
-    const isCorrect = note === correctNote
+    const isCorrect = this.isRight(note, picked)
+    this.showPick(picked, isCorrect)
+    // Recorded on the position picked when it is one of the right ones.
+    if (picked && isCorrect) this.currentPosition.set(picked)
 
-    this.settle(isCorrect ? 'correct' : 'wrong', note)
+    this.settle(isCorrect ? 'correct' : 'wrong', note, picked)
     this.clearTimers()
 
     if (isCorrect) {
@@ -535,11 +630,10 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     }
   }
 
-  private handleBlockUntilCorrect(note: string): void {
-    const pos = this.currentPosition()
-    if (!pos || this.feedback() === 'correct') return
-    const correctNote = noteAtPosition(pos.string, pos.fret)
-    if (note === correctNote) {
+  private handleBlockUntilCorrect(note: string, picked?: Position): void {
+    if (!this.currentPosition() || this.feedback() === 'correct') return
+    if (this.isRight(note, picked)) {
+      this.showPick(picked, true)
       this.feedback.set('correct')
       this.scheduleAdvance(400)
     }
@@ -595,7 +689,11 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   }
 
   /** Records the open question once; later corrections of it are not recorded. */
-  private settle(outcome: QuestionAnswer['outcome'], answerNote: string | null): void {
+  private settle(
+    outcome: QuestionAnswer['outcome'],
+    answerNote: string | null,
+    picked?: Position,
+  ): void {
     const question = this.open
     const position = this.currentPosition()
     if (!question || !position) return
@@ -603,12 +701,14 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     const now = this.paused ? this.pausedAt : performance.now()
     this.answered.emit({
       id: newAnswerId(),
-      mode: 'recognition',
+      mode: this.isLocation ? 'location' : 'recognition',
       questionNumber: question.number,
       string: position.string,
       fret: position.fret,
       expectedNote: noteAtPosition(position.string, position.fret),
       answerNote,
+      answerString: picked?.string ?? null,
+      answerFret: picked?.fret ?? null,
       outcome,
       responseTimeMs:
         answerNote === null ? null : Math.round(now - question.shownAt - question.pausedMs),
@@ -656,9 +756,19 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     )
   }
 
+  /** Finding a note asks once per string and note, however many positions answer it. */
+  private questions(): Position[] {
+    const positions = this.eligiblePositions()
+    if (!this.isLocation) return positions.slice()
+    const key = (p: Position) => `${p.string}:${noteAtPosition(p.string, p.fret)}`
+    return [...new Map(positions.map((p) => [key(p), p])).values()]
+  }
+
   private pickNextPosition(): void {
+    this.solution.set([])
+    this.wrongPick.set([])
     if (this.bag.length === 0) {
-      this.bag = this.eligiblePositions().slice()
+      this.bag = this.questions()
       this.shuffleArray(this.bag)
     }
     // Taken from the end; a new round must not start with the position just asked.

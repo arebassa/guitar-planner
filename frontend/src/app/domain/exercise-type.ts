@@ -25,12 +25,14 @@ export type ExerciseType = (typeof EXERCISE_TYPES)[number]
 /** One question of a drill (ADR-0082). */
 export interface QuestionAnswer {
   id: string
-  mode: 'recognition'
+  mode: 'recognition' | 'location'
   questionNumber: number
   string: number
   fret: number
   expectedNote: string
   answerNote: string | null
+  answerString: number | null
+  answerFret: number | null
   outcome: 'correct' | 'wrong' | 'timeout' | 'skipped' | 'interrupted'
   responseTimeMs: number | null
   limitMs: number | null

@@ -273,4 +273,49 @@ describe('FretboardNotesExecutionComponent', () => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
   })
+
+  describe('location mode', () => {
+    const zone = {
+      questionMode: 'location',
+      strings: [4],
+      positions: [
+        { string: 4, fret: 0 },
+        { string: 4, fret: 12 },
+      ],
+      visibleFrets: { from: 0, to: 12 },
+      onWrongAnswer: 'manual_advance',
+    }
+
+    it('asks once per string and note and accepts any of its positions', () => {
+      create(zone)
+      const component = fixture.componentInstance
+      const answers: Record<string, unknown>[] = []
+      component.answered.subscribe((a) => answers.push({ ...a }))
+      component.start()
+
+      component.onPick([{ string: 4, fret: 12 }])
+
+      expect(component.correctCount()).toBe(1)
+      expect(answers[0]).toMatchObject({
+        mode: 'location',
+        fret: 12,
+        answerString: 4,
+        answerFret: 12,
+        outcome: 'correct',
+      })
+    })
+
+    it('shows the right positions after a wrong pick', () => {
+      create(zone)
+      const component = fixture.componentInstance
+      component.start()
+
+      component.onPick([{ string: 4, fret: 5 }])
+
+      expect(component.wrongCount()).toBe(1)
+      expect(component.wrongPick()).toEqual([{ string: 4, fret: 5 }])
+      expect(component.solution()).toHaveLength(2)
+      expect(component.isNeckLocked()).toBe(true)
+    })
+  })
 })
