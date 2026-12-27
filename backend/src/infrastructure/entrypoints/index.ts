@@ -1,3 +1,9 @@
+import {
+  CreateFretboardPreset,
+  ListFretboardPresets,
+  UpdateFretboardPreset,
+} from '../../application/usecases/FretboardPresets.js'
+import { DatabaseFretboardPresetAdapter } from '../adapters/database-fretboard-preset.adapter.js'
 import { PreviewFretboard } from '../../application/usecases/PreviewFretboard.js'
 import { registerFretboardRoutes } from './routes/fretboard.routes.js'
 import { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
@@ -263,7 +269,9 @@ const triadShapeRepo = new DatabaseTriadShapeAdapter(prisma)
 const triadShapeDrillRepo = new DatabaseTriadShapeDrillAdapter(prisma)
 const triadDrillRepo = new DatabaseTriadDrillAdapter(prisma)
 const scaleRepo = new DatabaseScaleAdapter(prisma)
+const fretboardPresetRepo = new DatabaseFretboardPresetAdapter(prisma)
 const exerciseConfigs = new ExerciseConfigService(fretboardDrillRepo, {
+  presets: fretboardPresetRepo,
   sweep: sweepDrillRepo,
   triadShapes: triadShapeDrillRepo,
   degrees: degreesDrillRepo,
@@ -486,13 +494,16 @@ registerBookRoutes(app, {
   storage: fileStorage,
 })
 
-registerFretboardRoutes(
-  app,
-  new PreviewFretboard(fretboardDrillRepo, {
+registerFretboardRoutes(app, {
+  preview: new PreviewFretboard(fretboardDrillRepo, {
+    presets: fretboardPresetRepo,
     scales: scaleRepo,
     chordFingerings: chordFingeringRepo,
   }),
-)
+  listPresets: new ListFretboardPresets(fretboardPresetRepo),
+  createPreset: new CreateFretboardPreset(fretboardPresetRepo),
+  updatePreset: new UpdateFretboardPreset(fretboardPresetRepo),
+})
 registerFretboardDrillRoutes(app, {
   create: new CreateFretboardDrill(fretboardDrillRepo),
   update: new UpdateFretboardDrill(fretboardDrillRepo),

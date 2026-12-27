@@ -13,7 +13,7 @@ The positions a `fretboard_notes` exercise may ask about are resolved by the API
 
 ## Presets
 
-Factory presets live in code (`GET /fretboard/presets`): stable ids, nothing to seed, not editable. A practice preset sets `timer`, `noteCount`, `endCondition`, `onTimeUp`; fields stated at the same level win. Editing or adding factory presets never reaches generated Practices.
+Factory presets live in code: stable ids, nothing to seed, not editable. Custom ones are `FretboardPreset` rows (`POST`, `PUT /fretboard/presets`), with a name unique within its kind, factory ones included, and no delete yet so no reference can dangle. `GET /fretboard/presets` lists both. An exercise keeps the preset id, so editing a custom preset changes what is generated afterwards. A practice preset sets `timer`, `noteCount`, `endCondition`, `onTimeUp`; fields stated at the same level win. Editing or adding factory presets never reaches generated Practices.
 
 ## One resolution
 
@@ -21,4 +21,4 @@ Factory presets live in code (`GET /fretboard/presets`): stable ids, nothing to 
 
 ## Considered
 
-- Presets as database rows seeded into each instance: rejected for factory ones, since it writes into the user's library for data that is really part of the program. Custom presets will be stored.
+- Presets as database rows seeded into each instance: rejected for factory ones, since it writes into the user's library for data that is really part of the program.

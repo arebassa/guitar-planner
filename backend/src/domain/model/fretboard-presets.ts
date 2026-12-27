@@ -1,4 +1,5 @@
 import type { Zone, ZoneSelector } from './fretboard-zone.js'
+import type { ConfigField } from './overridable-config.js'
 
 /*
  * Factory presets (ADR-0081). They live in code: stable ids, nothing to seed
@@ -110,5 +111,15 @@ export const findPreset = <K extends FretboardPreset['kind']>(
     | Extract<FretboardPreset, { kind: K }>
     | undefined
 
-export const presetIds = (kind: FretboardPreset['kind']): string[] =>
-  FRETBOARD_PRESETS.filter((p) => p.kind === kind).map((p) => p.id)
+/** A factory or custom preset id; which ones exist is checked on resolution. */
+export const presetReference = (
+  kind: FretboardPreset['kind'],
+  description: string,
+): ConfigField => ({
+  schema: {
+    type: 'string',
+    description: `${description} A factory or custom id from GET /fretboard/presets.`,
+    examples: FRETBOARD_PRESETS.filter((p) => p.kind === kind).map((p) => p.id),
+  },
+  accepts: (value) => typeof value === 'string' && value.length > 0,
+})

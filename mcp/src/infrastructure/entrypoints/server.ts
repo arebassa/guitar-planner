@@ -175,6 +175,35 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     ({ templateId }) => answer(() => gateway.getTemplate(templateId)),
   )
 
+  server.registerTool(
+    'list_fretboard_presets',
+    {
+      description:
+        'Zone presets (where to practise) and practice presets (pace and finishing), factory and custom. Any zone combines with any practice preset.',
+      inputSchema: z.object({ kind: z.enum(['zone', 'practice']).optional() }),
+      annotations: readOnly,
+    },
+    ({ kind }) =>
+      answer(async () => ({
+        presets: (await gateway.listFretboardPresets()).filter((p) => !kind || p.kind === kind),
+      })),
+  )
+
+  server.registerTool(
+    'preview_fretboard_positions',
+    {
+      description:
+        'The positions (string 1 highest, fret 0 open) and settings that fretboard_notes overrides would give, without saving anything. Without a drill it starts from the whole neck with every note. Invalid or empty configurations answer invalid_data.',
+      inputSchema: z.strictObject({
+        fretboardDrillId: z.string().min(1).optional(),
+        overrides: z.record(z.string(), z.unknown()).optional().describe('As on the exercise'),
+        variationOverrides: z.record(z.string(), z.unknown()).optional(),
+      }),
+      annotations: readOnly,
+    },
+    (input) => answer(() => gateway.previewFretboard(input)),
+  )
+
   registerWriteTools(server, gateway)
 
   return server

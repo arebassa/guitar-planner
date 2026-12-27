@@ -109,6 +109,11 @@ function fakeGateway(overrides: Partial<GuitarPlannerGateway> = {}): GuitarPlann
     createVariation: vi.fn(async (_, body) => ({ id: 'v-new', ...body })),
     createStrummingPattern: vi.fn(async (body) => ({ id: 'p-new', ...body })),
     createTemplate: vi.fn(async (body) => ({ id: 't-new', ...body })),
+    listFretboardPresets: vi
+      .fn()
+      .mockResolvedValue([{ id: 'zone-middle', kind: 'zone', name: 'Zona media' }]),
+    createFretboardPreset: vi.fn(async (body) => ({ id: 'fp-new', ...body })),
+    previewFretboard: vi.fn().mockResolvedValue({ total: 1 }),
     getBlockWarnings: vi.fn().mockResolvedValue([]),
     listPractices: vi.fn().mockResolvedValue([]),
     schedulePractice: vi.fn(async (slot) => ({ id: 'pr-new', ...slot })),
@@ -135,6 +140,7 @@ describe('MCP tools', () => {
     const { tools } = await (await connect(fakeGateway())).listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([
       'create_exercise',
+      'create_fretboard_preset',
       'create_practice_template',
       'create_strumming_pattern',
       'create_variation',
@@ -145,11 +151,13 @@ describe('MCP tools', () => {
       'get_template',
       'list_categories',
       'list_exercise_types',
+      'list_fretboard_presets',
       'list_library_items',
       'list_practice_history',
       'list_practices',
       'list_strumming_patterns',
       'list_templates',
+      'preview_fretboard_positions',
       'schedule_practice',
       'search_exercises',
     ])
@@ -194,6 +202,30 @@ describe('MCP tools', () => {
     const { isError, text } = await call(await connect(fakeGateway()), name, args)
     expect(isError).toBe(false)
     expect(JSON.parse(text)).toHaveProperty(key)
+  })
+
+  it('saves a preset once per kind and name, as the assistant', async () => {
+    const gateway = fakeGateway()
+    const client = await connect(gateway)
+    const zone = { include: [{ frets: [3] }] }
+
+    const again = await call(client, 'create_fretboard_preset', {
+      kind: 'zone',
+      name: 'zona media',
+      zone,
+    })
+    const other = await call(client, 'create_fretboard_preset', {
+      kind: 'practice',
+      name: 'Zona media',
+      settings: { noteCount: 5 },
+    })
+
+    expect(JSON.parse(again.text)).toMatchObject({ created: false, item: { id: 'zone-middle' } })
+    expect(JSON.parse(other.text)).toMatchObject({ created: true })
+    expect(gateway.createFretboardPreset).toHaveBeenCalledTimes(1)
+    expect(gateway.createFretboardPreset).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'assistant' }),
+    )
   })
 
   it('returns {code, message} when the gateway fails', async () => {

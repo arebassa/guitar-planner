@@ -21,7 +21,7 @@ import {
   SIGHT_READING_CONFIG,
   SPIDERWALK_CONFIG,
 } from '../model/tempo-configs.js'
-import { resolveFretboardConfig, type NoteSources } from './fretboard-config.service.js'
+import { resolveFretboardConfig, type FretboardSources } from './fretboard-config.service.js'
 import { FRETBOARD_SWEEP_CONFIG } from '../model/sweep-config.js'
 import { TRIAD_SHAPES_CONFIG } from '../model/triad-shapes-config.js'
 
@@ -51,9 +51,10 @@ export interface DrillRepositories {
   degrees?: DegreesDrillRepository
   triad?: TriadDrillRepository
   spiderwalk?: SpiderwalkDrillRepository
-  /** Not drills: where fretboard note filters take their notes from. */
-  scales?: NoteSources['scales']
-  chordFingerings?: NoteSources['chordFingerings']
+  /** Not drills: what else a fretboard configuration may point at. */
+  presets?: FretboardSources['presets']
+  scales?: FretboardSources['scales']
+  chordFingerings?: FretboardSources['chordFingerings']
 }
 
 interface FindsById {

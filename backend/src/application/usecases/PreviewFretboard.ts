@@ -1,23 +1,11 @@
-import { CHROMATIC_NOTES } from '../../domain/model/fretboard-drill.entity.js'
-import { ALL_STRINGS, noteAt, type Position } from '../../domain/model/fretboard-zone.js'
+import { noteAt, type Position } from '../../domain/model/fretboard-zone.js'
 import type { Config } from '../../domain/model/overridable-config.js'
 import type { FretboardDrillRepository } from '../../domain/ports/fretboard-drill.repository.js'
 import {
   resolveFretboardConfig,
-  type NoteSources,
+  WHOLE_NECK,
+  type FretboardSources,
 } from '../../domain/services/fretboard-config.service.js'
-
-/** What a drill starts from when the preview names none. */
-const WHOLE_NECK: Config = {
-  fretFrom: 0,
-  fretTo: 12,
-  strings: ALL_STRINGS,
-  allowedNotes: [...CHROMATIC_NOTES],
-  noteCount: null,
-  timer: { mode: 'free' },
-  answerMode: { mode: 'all_chromatic' },
-  onWrongAnswer: 'auto_advance',
-}
 
 export interface PreviewFretboardInput {
   fretboardDrillId?: string
@@ -29,7 +17,7 @@ export interface PreviewFretboardInput {
 export class PreviewFretboard {
   constructor(
     private readonly drills: FretboardDrillRepository,
-    private readonly noteSources: NoteSources,
+    private readonly sources: FretboardSources,
   ) {}
 
   async execute({ fretboardDrillId, overrides, variationOverrides }: PreviewFretboardInput) {
@@ -41,7 +29,7 @@ export class PreviewFretboard {
       (drill as Config | null) ?? WHOLE_NECK,
       { overrides },
       { overrides: variationOverrides },
-      this.noteSources,
+      this.sources,
     )
     const { positions, ...settings } = config
     return {

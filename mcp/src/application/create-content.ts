@@ -2,6 +2,7 @@ import {
   GatewayError,
   type BlockWarning,
   type Exercise,
+  type FretboardPreset,
   type GuitarPlannerGateway,
   type NewContent,
   type Practice,
@@ -62,6 +63,16 @@ export class ContentCreator {
       draft,
       () => this.gateway.listStrummingPatterns(),
       (body) => this.gateway.createStrummingPattern(body),
+    )
+  }
+
+  /** Names are only unique within their kind. */
+  fretboardPreset(draft: Draft): Promise<Creation<FretboardPreset>> {
+    return this.once(
+      draft,
+      async () =>
+        (await this.gateway.listFretboardPresets()).filter((p) => p.kind === draft['kind']),
+      (body) => this.gateway.createFretboardPreset(body),
     )
   }
 

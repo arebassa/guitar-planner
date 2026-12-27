@@ -5,6 +5,10 @@ export interface GuitarPlannerGateway {
   listExercises(filters: { categoryId?: string }): Promise<Exercise[]>
   getExercise(id: string): Promise<Exercise>
   listVariations(exerciseId: string): Promise<Variation[]>
+  listFretboardPresets(): Promise<FretboardPreset[]>
+  createFretboardPreset(body: NewContent): Promise<FretboardPreset>
+  /** Positions and settings of a fretboard configuration nobody has saved. */
+  previewFretboard(body: Record<string, unknown>): Promise<Record<string, unknown>>
   /** What a Practice generated now would freeze. */
   getEffectiveConfig(exerciseId: string, variationId?: string): Promise<EffectiveConfig>
   listCategories(): Promise<Category[]>
@@ -25,6 +29,13 @@ export interface GuitarPlannerGateway {
   listPractices(date?: string): Promise<Practice[]>
   /** Generates a Practice from the template and schedules it in one request. */
   schedulePractice(slot: ScheduleSlot): Promise<Practice>
+}
+
+export interface FretboardPreset {
+  id: string
+  kind: 'zone' | 'practice'
+  name: string
+  [field: string]: unknown
 }
 
 export interface EffectiveConfig {

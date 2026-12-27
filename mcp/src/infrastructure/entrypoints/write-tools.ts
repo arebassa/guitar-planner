@@ -135,6 +135,25 @@ export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGate
   )
 
   server.registerTool(
+    'create_fretboard_preset',
+    {
+      description: `Save a reusable fretboard preset: a zone (where to practise) or a practice preset (pace and finishing). Exercises and variations take its id as overrides.zonePresetId or overrides.practicePresetId; get_exercise_type_schema('fretboard_notes') describes both formats. Check a zone with preview_fretboard_positions first. ${RETRY_NOTE}`,
+      inputSchema: z.strictObject({
+        kind: z.enum(['zone', 'practice']),
+        name,
+        description: z.string().optional(),
+        zone: z.record(z.string(), z.unknown()).optional().describe('For kind zone'),
+        settings: z
+          .record(z.string(), z.unknown())
+          .optional()
+          .describe('For kind practice: timer, noteCount, endCondition, onTimeUp…'),
+      }),
+      annotations: additive,
+    },
+    (input) => answer(() => creator.fretboardPreset(input)),
+  )
+
+  server.registerTool(
     'create_practice_template',
     {
       description: `Create a practice template with exactly the prescribed exercises, each for a fixed time. Without variationId a block uses the base exercise. Block order is not execution order: each scheduled practice plays warm-ups first, then by descending physical intensity, with zero intensity last; only ties keep block order. ${RETRY_NOTE}`,

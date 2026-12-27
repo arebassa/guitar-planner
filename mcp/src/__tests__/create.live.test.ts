@@ -173,6 +173,21 @@ describe.skipIf(!disposable)('MCP server creating content through the running AP
         'noteCount',
       )
 
+      const { presets } = await call('list_fretboard_presets', { kind: 'zone' })
+      expect(presets.map((p: { id: string }) => p.id)).toContain('zone-central')
+      const zone = { include: [{ strings: [3, 4], frets: [{ from: 0, to: 12 }] }] }
+      const custom = await call('create_fretboard_preset', {
+        kind: 'zone',
+        name: `MCP live zone ${stamp}`,
+        zone,
+      })
+      expect(custom).toMatchObject({ created: true, item: { source: 'assistant', zone } })
+      expect(
+        await call('preview_fretboard_positions', {
+          overrides: { zonePresetId: custom.item.id, noteFilter: { kind: 'natural' } },
+        }),
+      ).toMatchObject({ total: 16, config: { strings: [3, 4] } })
+
       exerciseId = (
         await call('create_exercise', {
           name: `MCP live fretboard ${stamp}`,
