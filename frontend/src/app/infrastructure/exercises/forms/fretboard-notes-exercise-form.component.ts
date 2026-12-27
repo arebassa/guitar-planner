@@ -28,6 +28,7 @@ import {
   extractBaseExercisePayload,
 } from './exercise-form-base.utils'
 import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
+import { FretboardZoneEditorComponent } from '../../shared/fretboard-zone-editor.component'
 import { overridesConflict, type Overrides } from '../../../domain/config-overrides'
 import { FRETBOARD_NOTES_OVERRIDE_FIELDS } from '../../../domain/fretboard-notes-override-fields'
 
@@ -60,6 +61,7 @@ const ANSWER_LABELS: Record<string, string> = {
     FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
     ConfigOverridesComponent,
+    FretboardZoneEditorComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -223,6 +225,12 @@ const ANSWER_LABELS: Record<string, string> = {
         </p-card>
 
         @if (selectedDrill(); as drill) {
+          <app-fretboard-zone-editor
+            [drillId]="drill.id"
+            [value]="overrides()"
+            (valueChange)="onOverridesChange($event)"
+            (validChange)="zoneValid.set($event)"
+          />
           <app-config-overrides
             [fields]="overrideFields"
             [inherited]="$any(drill)"
@@ -259,6 +267,8 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
 
   readonly overrides = signal<Overrides>({})
   readonly overrideFields = FRETBOARD_NOTES_OVERRIDE_FIELDS
+  /** Whether the API can turn the current settings into positions. */
+  readonly zoneValid = signal(true)
 
   /** A method, not a computed(): `selectedDrillId` is not a signal. */
   selectedDrill(): FretboardDrill | null {
@@ -270,7 +280,7 @@ export class FretboardNotesExerciseFormComponent implements OnInit {
   })
 
   canSave(): boolean {
-    return !this.form.invalid && !!this.selectedDrillId && !this.conflict()
+    return !this.form.invalid && !!this.selectedDrillId && !this.conflict() && this.zoneValid()
   }
 
   pendingValidations(): ValidationItem[] {
