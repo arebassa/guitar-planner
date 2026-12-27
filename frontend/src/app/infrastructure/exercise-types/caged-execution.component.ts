@@ -323,11 +323,22 @@ export class CagedExecutionComponent implements ExerciseExecutionComponent, OnIn
   }
 
   get advanceMode(): CagedAdvanceMode {
-    return (this.payload['advanceMode'] as CagedAdvanceMode | undefined) ?? 'bpm'
+    return (
+      this.frozen?.advanceMode ??
+      (this.payload['advanceMode'] as CagedAdvanceMode | undefined) ??
+      'bpm'
+    )
+  }
+
+  /** Settings frozen in the Practice (ADR-0080). */
+  private get frozen(): { advanceMode?: CagedAdvanceMode; beatsPerShape?: number } | undefined {
+    return this.payload['config'] as
+      | { advanceMode?: CagedAdvanceMode; beatsPerShape?: number }
+      | undefined
   }
 
   private get beatsPerShape(): number {
-    return (this.payload['beatsPerShape'] as number | undefined) ?? 4
+    return this.frozen?.beatsPerShape ?? (this.payload['beatsPerShape'] as number | undefined) ?? 4
   }
 
   maximizedScale(): number {

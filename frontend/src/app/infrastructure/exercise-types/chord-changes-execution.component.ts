@@ -266,8 +266,14 @@ export class ChordChangesExecutionComponent
   readonly cursorIndex = signal(0)
   readonly beat = signal(0)
 
-  readonly beatsPerChord = 4
-  readonly beatDots = [0, 1, 2, 3]
+  /** Frozen in the Practice (ADR-0080); 4 for those generated earlier. */
+  get beatsPerChord(): number {
+    return (this.payload['config'] as { beatsPerChord?: number } | undefined)?.beatsPerChord ?? 4
+  }
+
+  get beatDots(): number[] {
+    return Array.from({ length: this.beatsPerChord }, (_, i) => i)
+  }
 
   // Quick Practice (ADR-0067) auto-starts the instant this component exists
   // — start() can fire synchronously before ngOnInit's own chord/fingering
@@ -297,7 +303,9 @@ export class ChordChangesExecutionComponent
   }
 
   private get randomSequenceLength(): number {
-    return (this.payload['randomConstraints'] as { sequenceLength?: number })?.sequenceLength ?? 8
+    const config = this.payload['config'] as { sequenceLength?: number } | undefined
+    const random = this.payload['randomConstraints'] as { sequenceLength?: number } | undefined
+    return config?.sequenceLength ?? random?.sequenceLength ?? 8
   }
 
   private resolve(ref: ChordRef | undefined): ResolvedChord | null {

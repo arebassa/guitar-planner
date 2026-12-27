@@ -5,6 +5,9 @@ import type {
 } from '../../../domain/ports/exercise-type.port.js'
 import { id, object, version, exampleId, oneOfValues } from './json-schema.js'
 
+import { CHORD_DRILL_CONFIG } from '../../../domain/model/tempo-configs.js'
+import { withOverrides } from './with-overrides.js'
+
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
 }
@@ -38,7 +41,7 @@ export class TriadChangesExerciseTypePlugin implements ExerciseTypePlugin {
   }
 
   describe(): ExerciseTypeDescriptor {
-    return {
+    return withOverrides(CHORD_DRILL_CONFIG, {
       description: 'Change between the triads of a triad drill.',
       payloadSchema: object(['version', 'triadDrillId'], {
         version: version(1),
@@ -49,6 +52,6 @@ export class TriadChangesExerciseTypePlugin implements ExerciseTypePlugin {
       example: { version: 1, triadDrillId: exampleId('triad_drill') },
       payloadRequired: true,
       references: [{ path: 'triadDrillId', kind: 'triad_drill' }],
-    }
+    })
   }
 }

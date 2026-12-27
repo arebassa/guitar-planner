@@ -259,12 +259,14 @@ const degreesDrillRepo = new DatabaseDegreesDrillAdapter(prisma)
 const spiderwalkDrillRepo = new DatabaseSpiderwalkDrillAdapter(prisma)
 const triadShapeRepo = new DatabaseTriadShapeAdapter(prisma)
 const triadShapeDrillRepo = new DatabaseTriadShapeDrillAdapter(prisma)
-const exerciseConfigs = new ExerciseConfigService(
-  fretboardDrillRepo,
-  sweepDrillRepo,
-  triadShapeDrillRepo,
-)
 const triadDrillRepo = new DatabaseTriadDrillAdapter(prisma)
+const exerciseConfigs = new ExerciseConfigService(fretboardDrillRepo, {
+  sweep: sweepDrillRepo,
+  triadShapes: triadShapeDrillRepo,
+  degrees: degreesDrillRepo,
+  triad: triadDrillRepo,
+  spiderwalk: spiderwalkDrillRepo,
+})
 const scaleRepo = new DatabaseScaleAdapter(prisma)
 const scaleTypeRepo = new DatabaseScaleTypeAdapter(prisma)
 

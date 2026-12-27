@@ -405,7 +405,9 @@ export class SightReadingExecutionComponent
   private readonly scaleService = inject(ScaleService)
 
   get typedPayload(): SightReadingPayload {
-    return this.payload as unknown as SightReadingPayload
+    // Settings frozen in the Practice (ADR-0080) win over the Exercise's own.
+    const config = this.payload['config'] as Partial<SightReadingPayload> | undefined
+    return { ...this.payload, ...config } as unknown as SightReadingPayload
   }
 
   readonly scale = signal<Scale | null>(null)

@@ -759,7 +759,7 @@ describe('typed exercise forms', () => {
         expect.objectContaining({
           name: 'Two chords',
           bpm: 90,
-          payload: { version: 1, beatsPerChord: 2, sequenceLength: 6 },
+          payload: { version: 1, overrides: { beatsPerChord: 2, sequenceLength: 6 } },
         }),
       )
 

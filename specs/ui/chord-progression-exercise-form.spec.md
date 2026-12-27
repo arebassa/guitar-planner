@@ -470,3 +470,7 @@ Items for `<app-validation-summary>` (via the shell's `[validationItems]="pendin
 | `validation.exercise.categories_required`       | `field-categories`     | `categoryIds` vacío        |
 | `validation.chord_progression.degrees_required` | `field-new-degree`     | `degrees().length === 0`   |
 | `validation.chord_progression.pattern_required` | `field-pattern-picker` | `strummingPatternRef` nulo |
+
+## Overrides (ADR-0080)
+
+`app-config-overrides` (see config-overrides.spec.md) with the type's tempo fields; drill types show it once a drill is selected.

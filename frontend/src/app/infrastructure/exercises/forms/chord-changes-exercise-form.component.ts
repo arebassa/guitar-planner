@@ -49,6 +49,10 @@ import {
   extractChordProgressionPayload,
 } from '../../library/chord-progression-form.utils'
 
+import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
+import type { Overrides } from '../../../domain/config-overrides'
+import { CHORD_CHANGES_OVERRIDE_FIELDS } from '../../../domain/tempo-override-fields'
+
 @Component({
   selector: 'app-chord-changes-exercise-form',
   standalone: true,
@@ -70,6 +74,7 @@ import {
     FormPageShellComponent,
     FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
+    ConfigOverridesComponent,
     ChordProgressionFormComponent,
     ChordFingeringCardComponent,
     ChordSequenceEditorComponent,
@@ -329,6 +334,16 @@ import {
           </div>
         </p-card>
 
+        <app-config-overrides
+          [fields]="overrideFields"
+          [inherited]="{
+            beatsPerChord: 4,
+            sequenceLength: form.controls.randomSequenceLength.value ?? 8,
+          }"
+          [value]="overrides()"
+          (valueChange)="onOverridesChange($event)"
+        />
+
         <!-- Section 6: Variaciones (edit mode only) -->
         @if (isEditMode()) {
           <p-card [header]="'exercise.section.variations' | translate">
@@ -354,11 +369,11 @@ import {
                     <span>BPM: {{ variation.bpm ?? ('variation.inherited' | translate) }}</span>
                     <span
                       >{{ 'exercise.chord_changes.beats_per_chord' | translate }}:
-                      {{ variation.payload['beatsPerChord'] ?? '—' }}</span
+                      {{ variationSetting(variation, 'beatsPerChord') ?? '—' }}</span
                     >
                     <span
                       >{{ 'exercise.chord_changes.sequence_length' | translate }}:
-                      {{ variation.payload['sequenceLength'] ?? '—' }}</span
+                      {{ variationSetting(variation, 'sequenceLength') ?? '—' }}</span
                     >
                   </div>
                   <ng-template #footer>
@@ -556,6 +571,19 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     return items
   })
 
+  readonly overrides = signal<Overrides>({})
+  readonly overrideFields = CHORD_CHANGES_OVERRIDE_FIELDS
+
+  onOverridesChange(overrides: Overrides): void {
+    this.overrides.set(overrides)
+    this.isTouched.set(true)
+  }
+
+  private overridesEntry(): { overrides?: Overrides } {
+    const overrides = this.overrides()
+    return Object.keys(overrides).length > 0 ? { overrides } : {}
+  }
+
   async ngOnInit(): Promise<void> {
     if (this.exerciseInput) {
       this.exercise.set(this.exerciseInput)
@@ -610,6 +638,7 @@ export class ChordChangesExerciseFormComponent implements OnInit {
             ? { sequenceLength: fc.randomSequenceLength.value }
             : null,
         chordProgressionId: this.sourceProgressionId(),
+        ...this.overridesEntry(),
       },
     }
 
@@ -782,12 +811,8 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     this.showVariationForm.set(true)
     this.variationForm.controls.name.setValue(v.name)
     this.variationForm.controls.bpm.setValue(v.bpm)
-    this.variationForm.controls.beatsPerChord.setValue(
-      (v.payload?.['beatsPerChord'] as number) ?? null,
-    )
-    this.variationForm.controls.sequenceLength.setValue(
-      (v.payload?.['sequenceLength'] as number) ?? null,
-    )
+    this.variationForm.controls.beatsPerChord.setValue(this.variationSetting(v, 'beatsPerChord'))
+    this.variationForm.controls.sequenceLength.setValue(this.variationSetting(v, 'sequenceLength'))
   }
 
   archiveVariation(v: Variation): void {
@@ -816,17 +841,24 @@ export class ChordChangesExerciseFormComponent implements OnInit {
     this.variationForm.reset()
   }
 
+  /** What a Variation states; older ones kept it outside `overrides`, where it had no effect. */
+  variationSetting(v: Variation, name: 'beatsPerChord' | 'sequenceLength'): number | null {
+    const overrides = v.payload?.['overrides'] as Overrides | undefined
+    return ((overrides ?? v.payload)?.[name] as number | undefined) ?? null
+  }
+
+  private variationOverrides(): Overrides {
+    const { beatsPerChord, sequenceLength } = this.variationForm.getRawValue()
+    return { ...(beatsPerChord && { beatsPerChord }), ...(sequenceLength && { sequenceLength }) }
+  }
+
   async saveVariation(): Promise<void> {
     if (this.variationForm.invalid) return
 
     const varPayload = {
       name: this.variationForm.controls.name.value.trim(),
       bpm: this.variationForm.controls.bpm.value ?? null,
-      payload: {
-        version: 1,
-        beatsPerChord: this.variationForm.controls.beatsPerChord.value ?? null,
-        sequenceLength: this.variationForm.controls.sequenceLength.value ?? null,
-      },
+      payload: { version: 1, overrides: this.variationOverrides() },
     }
 
     try {
@@ -859,6 +891,7 @@ export class ChordChangesExerciseFormComponent implements OnInit {
   private fillTypeFields(ex: Exercise): void {
     const p = ex.payload as Record<string, unknown> | undefined
     if (!p) return
+    this.overrides.set((p['overrides'] as Overrides | undefined) ?? {})
     this.form.controls.sequenceType.setValue(
       (p['sequenceType'] as 'sequential' | 'random') ?? 'sequential',
     )

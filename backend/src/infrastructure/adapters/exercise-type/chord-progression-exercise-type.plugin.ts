@@ -17,6 +17,9 @@ const VALID_QUALITIES = [
 ]
 const VALID_GENERATION_MODES = ['fixed', 'random'] as const
 
+import { CHORD_PROGRESSION_CONFIG } from '../../../domain/model/tempo-configs.js'
+import { withOverrides } from './with-overrides.js'
+
 export class ChordProgressionExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = EXERCISE_TYPE.CHORD_PROGRESSION
 
@@ -86,7 +89,7 @@ export class ChordProgressionExerciseTypePlugin implements ExerciseTypePlugin {
   }
 
   describe(): ExerciseTypeDescriptor {
-    return {
+    return withOverrides(CHORD_PROGRESSION_CONFIG, {
       description: 'Play a degree progression in any key with a library strumming pattern.',
       payloadSchema: object(
         ['version', 'mode', 'degrees', 'strummingPatternRef', 'generationMode'],
@@ -118,6 +121,6 @@ export class ChordProgressionExerciseTypePlugin implements ExerciseTypePlugin {
       },
       payloadRequired: true,
       references: [{ path: 'strummingPatternRef', kind: 'strumming_pattern' }],
-    }
+    })
   }
 }

@@ -427,3 +427,7 @@ Items para `<app-validation-summary>` (visible cuando `isTouched() && form.inval
 - `{ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' }` — difficulty null
 - `{ key: 'validation.exercise.categories_required', fieldId: 'field-categories' }` — sin categorías
 - `{ key: 'validation.chord_changes.chords_required', fieldId: activeChordsFieldId() }` — menos de 2 acordes/posiciones en la colección activa (`chordCount < 2`)
+
+## Overrides (ADR-0080)
+
+`app-config-overrides` (see config-overrides.spec.md) with the type's tempo fields; drill types show it once a drill is selected.

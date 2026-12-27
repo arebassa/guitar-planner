@@ -357,13 +357,15 @@ export class DegreeChangesExecutionComponent
       this.containerWidth.set(entries[0]?.contentRect.width ?? 0)
     })
     this.resizeObserver.observe(this.el.nativeElement)
+    // ADR-0080: a Practice carries its drill; older ones read the library.
+    const frozen = this.payload['config'] as DegreesDrill | undefined
     const id = this.payload['degreesDrillId'] as string | undefined
     if (!id) {
       this.drillError.set(true)
       return
     }
     try {
-      this.drill.set(await this.drillService.getById(id))
+      this.drill.set(frozen ?? (await this.drillService.getById(id)))
     } catch {
       this.drillError.set(true)
       return

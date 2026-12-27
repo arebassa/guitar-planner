@@ -312,8 +312,14 @@ export class ChordProgressionExecutionComponent
   readonly cursorIndex = signal(0)
   readonly beat = signal(0)
 
-  readonly beatsPerChord = 4
-  readonly beatDots = [0, 1, 2, 3]
+  /** Frozen in the Practice (ADR-0080); 4 for those generated earlier. */
+  get beatsPerChord(): number {
+    return (this.payload['config'] as { beatsPerChord?: number } | undefined)?.beatsPerChord ?? 4
+  }
+
+  get beatDots(): number[] {
+    return Array.from({ length: this.beatsPerChord }, (_, i) => i)
+  }
   readonly keyOptions = AVAILABLE_KEYS
 
   get mode(): string {
