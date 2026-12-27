@@ -173,6 +173,39 @@ describe.skipIf(!disposable)('MCP fretboard learning loop', () => {
         minSample: 1,
       })
       expect(compared.total).toMatchObject({ attempts: 16, accuracy: 0.5, medianMs: 3600 })
+
+      // A locate_all answer above fret 12 is counted without asking for that range.
+      const third = await schedule(`Loop high ${stamp}`, variation.id, '2031-05-03')
+      const { plannedExercises } = await api<Practice>('POST', `/practices/${third.id}/start`)
+      await api(
+        'POST',
+        `/practices/${third.id}/planned-exercises/${plannedExercises[0]!.id}/answers`,
+        {
+          answers: [
+            {
+              id: `high-${stamp}`,
+              mode: 'locate_all',
+              questionNumber: 1,
+              string: null,
+              fret: null,
+              expectedNote: 'G',
+              answerNote: null,
+              outcome: 'wrong',
+              positions: {
+                hits: [{ string: 1, fret: 15 }],
+                missed: [{ string: 4, fret: 17 }],
+                wrong: [{ string: 2, fret: 19 }],
+              },
+              responseTimeMs: 1500,
+              limitMs: null,
+            },
+          ],
+        },
+      )
+      await api('POST', `/practices/${third.id}/complete`, {})
+      const high = await call('get_fretboard_stats', { exerciseId, mode: 'locate_all' })
+      expect(high.scope).toMatchObject({ fretFrom: 0, fretTo: 19 })
+      expect(high.total).toMatchObject({ attempts: 2, correct: 1 })
     } finally {
       await client.close()
     }
