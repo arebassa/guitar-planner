@@ -1,3 +1,4 @@
+import type { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
 import {
   validateExercise,
   validateInstructionsGateRecommended,
@@ -20,6 +21,7 @@ export class UpdateExercise {
     private readonly criterionRegistry?: SuccessCriterionTypeRegistry,
     private readonly registry?: ExerciseTypeRegistry,
     private readonly library?: LibraryReferencePort,
+    private readonly configs?: ExerciseConfigService,
   ) {}
 
   async execute(id: string, input: UpdateExerciseData): Promise<Exercise> {
@@ -50,6 +52,10 @@ export class UpdateExercise {
     if (input.payload !== undefined && this.registry && this.library) {
       const { references } = this.registry.resolve(exercise.type).describe()
       await validateLibraryReferences(references, input.payload, this.library)
+    }
+
+    if (input.payload !== undefined) {
+      await this.configs?.validate(exercise.type, input.payload)
     }
 
     if (input.pieceStatusKey) {

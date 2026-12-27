@@ -59,6 +59,21 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
   )
 
   server.registerTool(
+    'get_effective_config',
+    {
+      description:
+        'Time and limit settings a practice scheduled now would freeze for an exercise or one of its variations, and where each value comes from (library, exercise or variation). Scheduled practices keep their own copy: see list_practices.',
+      inputSchema: z.object({
+        exerciseId: z.string().min(1),
+        variationId: z.string().min(1).optional(),
+      }),
+      annotations: readOnly,
+    },
+    ({ exerciseId, variationId }) =>
+      answer(() => gateway.getEffectiveConfig(exerciseId, variationId)),
+  )
+
+  server.registerTool(
     'list_exercise_types',
     {
       description:

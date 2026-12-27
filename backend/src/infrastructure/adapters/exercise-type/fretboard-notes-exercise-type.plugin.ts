@@ -4,6 +4,8 @@ import type {
   ExerciseTypePlugin,
 } from '../../../domain/ports/exercise-type.port.js'
 import { id, object, version, exampleId } from './json-schema.js'
+import { FRETBOARD_NOTES_CONFIG } from '../../../domain/model/fretboard-notes-config.js'
+import { overridesOf, overridesSchema } from '../../../domain/model/overridable-config.js'
 
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
@@ -32,6 +34,8 @@ export class FretboardNotesExerciseTypePlugin implements ExerciseTypePlugin {
     if (typeof fretboardDrillId !== 'string' || fretboardDrillId.trim() === '') {
       fail('fretboardDrillId must be a non-empty string')
     }
+
+    overridesOf(FRETBOARD_NOTES_CONFIG, p)
   }
 
   defaultPayload(): Record<string, unknown> {
@@ -44,6 +48,11 @@ export class FretboardNotesExerciseTypePlugin implements ExerciseTypePlugin {
       payloadSchema: object(['version', 'fretboardDrillId'], {
         version: version(1),
         fretboardDrillId: id('Id of a fretboard_drill'),
+        overrides: overridesSchema(FRETBOARD_NOTES_CONFIG),
+      }),
+      variationPayloadSchema: object(['version', 'overrides'], {
+        version: version(1),
+        overrides: overridesSchema(FRETBOARD_NOTES_CONFIG),
       }),
       example: { version: 1, fretboardDrillId: exampleId('fretboard_drill') },
       payloadRequired: true,

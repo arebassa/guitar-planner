@@ -1,3 +1,5 @@
+import { FRETBOARD_NOTES_CONFIG } from '../model/fretboard-notes-config.js'
+import { resolveConfig, type Config } from '../model/overridable-config.js'
 import type { FretboardDrillRepository } from '../ports/fretboard-drill.repository.js'
 import type { FileStoragePort } from '../ports/file-storage.port.js'
 import type { StrummingPatternRepository } from '../ports/strumming-pattern.repository.js'
@@ -43,17 +45,13 @@ export async function buildSnapshotPayload(
   ) {
     const drill = await deps.fretboardDrillRepo.findById(payload.fretboardDrillId)
     if (drill) {
-      return {
-        version: 1,
-        fretFrom: drill.fretFrom,
-        fretTo: drill.fretTo,
-        strings: drill.strings,
-        allowedNotes: drill.allowedNotes,
-        noteCount: drill.noteCount ?? null,
-        timer: drill.timer as Record<string, unknown>,
-        answerMode: drill.answerMode as Record<string, unknown>,
-        onWrongAnswer: drill.onWrongAnswer,
-      }
+      const { config } = resolveConfig(
+        FRETBOARD_NOTES_CONFIG,
+        drill as unknown as Config,
+        payload,
+        variationPayload,
+      )
+      return { version: 1, ...config }
     }
   }
 

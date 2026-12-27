@@ -82,6 +82,12 @@ export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGate
           .optional()
           .describe('Only for strumming exercises: pattern that replaces the exercise one'),
         metronomePresetId: z.string().min(1).optional(),
+        overrides: z
+          .record(z.string(), z.unknown())
+          .optional()
+          .describe(
+            'Time and limit settings that replace the exercise or library ones, for the types whose get_exercise_type_schema has variationPayloadSchema. Omit a field to inherit it; null means no limit.',
+          ),
         key: z.string().optional(),
         pattern: z.string().optional().describe('Free text'),
         fingering: z.string().optional().describe('Free text'),
@@ -89,13 +95,17 @@ export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGate
       }),
       annotations: additive,
     },
-    ({ exerciseId, strummingPatternId, ...fields }) =>
-      answer(() =>
-        creator.variation(exerciseId, {
+    ({ exerciseId, strummingPatternId, overrides, ...fields }) =>
+      answer(() => {
+        const payload = {
+          ...(strummingPatternId && { strummingPatternId }),
+          ...(overrides && { overrides }),
+        }
+        return creator.variation(exerciseId, {
           ...fields,
-          ...(strummingPatternId && { payload: { version: 1, strummingPatternId } }),
-        }),
-      ),
+          ...(Object.keys(payload).length > 0 && { payload: { version: 1, ...payload } }),
+        })
+      }),
   )
 
   server.registerTool(

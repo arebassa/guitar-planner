@@ -1,3 +1,5 @@
+import { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
+import { GetEffectiveConfig } from '../../application/usecases/GetEffectiveConfig.js'
 import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { createApp, UPLOADS_ROOT } from './app.js'
@@ -252,6 +254,7 @@ const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
 const metronomePresetRepo = new DatabaseMetronomePresetAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
+const exerciseConfigs = new ExerciseConfigService(fretboardDrillRepo)
 const sweepDrillRepo = new DatabaseSweepDrillAdapter(prisma)
 const degreesDrillRepo = new DatabaseDegreesDrillAdapter(prisma)
 const spiderwalkDrillRepo = new DatabaseSpiderwalkDrillAdapter(prisma)
@@ -335,6 +338,7 @@ registerExerciseRoutes(app, {
     exerciseTypeRegistry,
     criterionRegistry,
     libraryReferences,
+    exerciseConfigs,
   ),
   update: new UpdateExercise(
     exerciseRepo,
@@ -342,19 +346,21 @@ registerExerciseRoutes(app, {
     criterionRegistry,
     exerciseTypeRegistry,
     libraryReferences,
+    exerciseConfigs,
   ),
   archive: new ArchiveExercise(exerciseRepo),
   delete: new DeleteExercise(exerciseRepo),
   getAll: new GetExercises(exerciseRepo),
   getOne: new GetExercise(exerciseRepo),
+  getEffectiveConfig: new GetEffectiveConfig(exerciseRepo, variationRepo, exerciseConfigs),
   duplicate: new DuplicateExercise(exerciseRepo),
   uploadGuitarProFile: new UploadGuitarProFile(exerciseRepo, fileStorage),
   uploadLooperMedia: new UploadLooperMedia(exerciseRepo, fileStorage),
   storage: fileStorage,
 })
 registerVariationRoutes(app, {
-  create: new CreateVariation(variationRepo, exerciseRepo, strummingPatternRepo),
-  update: new UpdateVariation(variationRepo, exerciseRepo, strummingPatternRepo),
+  create: new CreateVariation(variationRepo, exerciseRepo, strummingPatternRepo, exerciseConfigs),
+  update: new UpdateVariation(variationRepo, exerciseRepo, strummingPatternRepo, exerciseConfigs),
   archive: new ArchiveVariation(variationRepo),
   delete: new DeleteVariation(variationRepo),
   getAll: new GetVariations(variationRepo, exerciseRepo),

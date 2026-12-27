@@ -25,6 +25,8 @@ export interface ExerciseTypeDescriptor {
   /** JSON Schema of the payload. */
   readonly payloadSchema: Record<string, unknown>
   readonly example: Record<string, unknown>
+  /** JSON Schema of a Variation payload, when the type takes one. */
+  readonly variationPayloadSchema?: Record<string, unknown>
   /** `false` when `defaultPayload()` is already a usable configuration. */
   readonly payloadRequired: boolean
   readonly references: readonly LibraryReference[]

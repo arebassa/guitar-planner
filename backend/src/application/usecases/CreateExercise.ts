@@ -1,3 +1,4 @@
+import type { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
 import { creationSource } from '../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import {
@@ -56,6 +57,7 @@ export class CreateExercise {
     private readonly registry: ExerciseTypeRegistry,
     private readonly criterionRegistry?: SuccessCriterionTypeRegistry,
     private readonly library?: LibraryReferencePort,
+    private readonly configs?: ExerciseConfigService,
   ) {}
 
   async execute(input: CreateExerciseInput): Promise<Exercise> {
@@ -74,6 +76,7 @@ export class CreateExercise {
       if (this.library) {
         await validateLibraryReferences(plugin.describe().references, input.payload, this.library)
       }
+      await this.configs?.validate(type, input.payload)
     }
 
     if (
