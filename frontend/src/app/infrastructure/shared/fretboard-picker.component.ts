@@ -12,7 +12,8 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
  */
 export interface HeatCell {
   text: string
-  status: 'unpractised' | 'insufficient' | 'difficulty' | 'ok'
+  /** false_only: picked by mistake, never asked about. */
+  status: 'unpractised' | 'false_only' | 'insufficient' | 'difficulty' | 'ok'
   label: string
 }
 
@@ -133,6 +134,11 @@ export interface HeatCell {
       }
       .cell[data-heat='unpractised'] .dot {
         opacity: 0.6;
+      }
+      .cell[data-heat='false_only'] .dot {
+        border: 2px dashed var(--danger-color);
+        color: var(--danger-color);
+        font-weight: 700;
       }
       .cell[data-heat='insufficient'] .dot {
         border: 2px dotted var(--text-color);

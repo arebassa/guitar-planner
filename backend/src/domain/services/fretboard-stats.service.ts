@@ -105,6 +105,61 @@ function summarise(events: Event[]) {
   }
 }
 
+type Position = { string: number; fret: number }
+
+/** What the question asked to find on the neck; naming a note asks for none. */
+const targetsOf = ({ positions, string, fret }: ExerciseAnswer) =>
+  positions
+    ? { found: positions.hits, missed: positions.missed }
+    : { found: [], missed: [], asked: { string: string!, fret: fret! } }
+
+/** Positions chosen that were not an answer. Naming a note chooses none. */
+function wrongPicksOf(a: ExerciseAnswer): Position[] {
+  if (a.positions) return a.positions.wrong
+  return a.mode === 'location' && a.outcome === 'wrong' && a.answerString && a.answerFret !== null
+    ? [{ string: a.answerString, fret: a.answerFret }]
+    : []
+}
+
+const ratio = (part: number, whole: number) =>
+  whole ? Math.round((part / whole) * 1000) / 1000 : null
+
+/**
+ * Each question judged once and whole, unlike the per-position figures. Skipped
+ * and interrupted ones are counted apart: nothing about them is evaluated.
+ */
+function questionResults(answers: ExerciseAnswer[]) {
+  const evaluated = answers.filter((a) => a.outcome !== 'skipped' && a.outcome !== 'interrupted')
+  let found = 0
+  let missed = 0
+  let partial = 0
+  for (const a of evaluated) {
+    const targets = targetsOf(a)
+    // A single asked position is a target only when the answer is given on the neck.
+    const single = targets.asked && a.mode === 'location'
+    const hits = single ? Number(a.outcome === 'correct') : targets.found.length
+    found += hits
+    missed += single ? 1 - hits : targets.missed.length
+    if (a.outcome !== 'correct' && hits > 0) partial++
+  }
+  const correct = evaluated.filter((a) => a.outcome === 'correct').length
+  return {
+    presented: answers.length,
+    evaluated: evaluated.length,
+    correct,
+    partial,
+    incorrect: evaluated.length - correct - partial,
+    skipped: answers.filter((a) => a.outcome === 'skipped').length,
+    interrupted: answers.filter((a) => a.outcome === 'interrupted').length,
+    accuracy: ratio(correct, evaluated.length),
+    targets: found + missed,
+    targetsFound: found,
+    targetsMissed: missed,
+    targetRate: ratio(found, found + missed),
+    falseSelections: evaluated.flatMap(wrongPicksOf).length,
+  }
+}
+
 function groupBy<K extends string | number>(events: Event[], key: (e: Event) => K) {
   const groups = new Map<K, Event[]>()
   for (const e of events) {
@@ -126,7 +181,11 @@ export function fretboardStats(
     p.fret <= scope.fretTo &&
     (!scope.note || noteAt(p) === scope.note)
   const events = answers.flatMap(positionEvents).filter(inScope)
-  const wrongPicks = answers.flatMap((a) => a.positions?.wrong ?? []).filter(inScope)
+  const wrongPicks = answers.flatMap(wrongPicksOf).filter(inScope)
+  const questions = answers.filter((a) => {
+    const { found, missed, asked } = targetsOf(a)
+    return (asked ? [asked] : [...found, ...missed]).some(inScope)
+  })
 
   const positions = scope.strings.flatMap((string) =>
     Array.from({ length: scope.fretTo - scope.fretFrom + 1 }, (_, i) => scope.fretFrom + i)
@@ -154,7 +213,7 @@ export function fretboardStats(
           fret,
           note: noteAt({ string, fret }),
           ...summary,
-          /** Times it was chosen when it was not an answer (locate_all). */
+          /** Times it was chosen when it was not an answer (location, locate_all). */
           falseSelections: wrongPicks.filter((p) => p.string === string && p.fret === fret).length,
           status,
           reasons,
@@ -168,6 +227,7 @@ export function fretboardStats(
   return {
     thresholds,
     total: summarise(events),
+    questions: questionResults(questions),
     coverage: { practised, total: positions.length },
     byString: breakdown('string', (e) => e.string),
     byFret: breakdown('fret', (e) => e.fret),

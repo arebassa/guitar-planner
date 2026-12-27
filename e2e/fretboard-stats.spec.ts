@@ -102,3 +102,70 @@ test('the neck reaches a position found above fret 12', async ({ page, request }
     await archiveCategory(fixture.categoryId)
   }
 })
+
+// MASTIL-02 (issue #607): finding every target is not answering the question well.
+test('whole questions are judged apart from positions', async ({ page, request }) => {
+  const fixture = await createFretboardNotesPractice(`E2E questions ${Date.now()}`)
+  let practiceId = ''
+  try {
+    await request.delete(`${API}/practices/${fixture.practiceId}`)
+    const quick = await request.post(`${API}/practices/quick`, {
+      data: {
+        exerciseId: fixture.exerciseId,
+        plannedDurationMode: 'indefinite',
+        plannedDurationSeconds: 0,
+      },
+    })
+    const practice = (await quick.json()) as { id: string; plannedExercises: { id: string }[] }
+    practiceId = practice.id
+    const answers = [1, 2, 3, 4, 5].map((n) => ({
+      id: `${practiceId.slice(0, 20)}-q${n}`,
+      mode: 'locate_all',
+      questionNumber: n,
+      string: null,
+      fret: null,
+      expectedNote: 'G',
+      answerNote: null,
+      outcome: 'wrong',
+      positions: {
+        hits: [
+          { string: 3, fret: 0 },
+          { string: 3, fret: 12 },
+        ],
+        wrong: [{ string: 3, fret: 2 }],
+        missed: [],
+      },
+      responseTimeMs: 2000,
+      limitMs: null,
+    }))
+    const saved = await request.post(
+      `${API}/practices/${practiceId}/planned-exercises/${practice.plannedExercises[0]!.id}/answers`,
+      { data: { answers } },
+    )
+    expect(saved.status()).toBe(204)
+
+    // Other tests answer too: the page asks the real API about this exercise only.
+    await page.route('**/answers/stats*', (route) => {
+      const url = new URL(route.request().url())
+      url.searchParams.set('exerciseId', fixture.exerciseId)
+      return route.continue({ url: url.toString() })
+    })
+    await page.goto('/history/fretboard')
+
+    await expect(page.getByTestId('figure-questions_correct')).toContainText('0 de 5')
+    await expect(page.getByTestId('figure-targets_found')).toContainText('10 de 10')
+    await expect(page.getByTestId('figure-wrong_picks')).toContainText('5')
+    await expect(page.getByTestId('figure-attempts')).toContainText('10')
+
+    const picked = page.locator('[data-position="3:2"]')
+    await expect(picked).toHaveText('✗5')
+    await expect(picked).toHaveAttribute('data-heat', 'false_only')
+    await expect(page.locator('[data-position="3:4"]')).toHaveText('·')
+    await picked.click()
+    await expect(page.getByTestId('position-detail')).toContainText('Marcada por error')
+  } finally {
+    await request.post(`${API}/practices/${practiceId}/complete`, { data: {} })
+    await archiveExercise(fixture.exerciseId)
+    await archiveCategory(fixture.categoryId)
+  }
+})

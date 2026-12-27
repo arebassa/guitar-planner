@@ -10,6 +10,7 @@ import type {
   FretboardStats,
   FretboardStatsFilters,
   PositionStats,
+  QuestionResults,
 } from '../../domain/fretboard-stats'
 import { positionKey, type FretPosition } from '../../domain/fretboard-zone'
 import { FretboardPickerComponent, type HeatCell } from '../shared/fretboard-picker.component'
@@ -52,6 +53,15 @@ const MODES = ['recognition', 'location', 'locate_all']
         display: block;
         font-size: 0.75rem;
         color: var(--text-color-secondary);
+      }
+      .group {
+        font-size: 0.95rem;
+        margin: 0 0 8px;
+      }
+      section + section {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--surface-border);
       }
       .figure strong {
         font-size: 1.25rem;
@@ -137,14 +147,22 @@ const MODES = ['recognition', 'location', 'locate_all']
 
       @if (stats(); as data) {
         <p-card>
-          <div class="figures">
-            @for (figure of figures(data); track figure.key) {
-              <div class="figure" [attr.data-testid]="'figure-' + figure.key">
-                <span>{{ 'fretboard_stats.' + figure.key | translate }}</span>
-                <strong>{{ figure.value }}</strong>
+          @for (group of summary(data); track group.title) {
+            <section [attr.data-testid]="'summary-' + group.title">
+              <h2 class="group">{{ 'fretboard_stats.group_' + group.title | translate }}</h2>
+              <div class="figures">
+                @for (figure of group.figures; track figure.key) {
+                  <div class="figure" [attr.data-testid]="'figure-' + figure.key">
+                    <span>{{ 'fretboard_stats.' + figure.key | translate }}</span>
+                    <strong>{{ figure.value }}</strong>
+                  </div>
+                }
               </div>
-            }
-          </div>
+              <p class="legend">
+                {{ 'fretboard_stats.help_' + group.title | translate }}
+              </p>
+            </section>
+          }
         </p-card>
 
         <p-card [header]="'fretboard_stats.heatmap' | translate">
@@ -169,7 +187,7 @@ const MODES = ['recognition', 'location', 'locate_all']
             "
           >
             <p>
-              <strong>{{ 'fretboard_stats.status_' + position.status | translate }}</strong>
+              <strong>{{ 'fretboard_stats.status_' + statusOf(position) | translate }}</strong>
               @for (reason of position.reasons; track reason) {
                 · {{ 'fretboard_stats.reason_' + reason | translate }}
               }
@@ -236,15 +254,15 @@ export class FretboardStatsPageComponent {
     return new Map<string, HeatCell>(
       (this.stats()?.positions ?? []).map((p) => {
         const value = this.valueOf(p, metric)
-        const status = this.t.instant(`fretboard_stats.status_${p.status}`) as string
-        return [
-          positionKey(p),
-          {
-            status: p.status,
-            text: p.attempts === 0 ? '·' : value,
-            label: `${status}, ${value}`,
-          },
-        ]
+        const state = this.statusOf(p)
+        const status = this.t.instant(`fretboard_stats.status_${state}`) as string
+        const picked =
+          p.falseSelections === 0
+            ? ''
+            : `, ${this.t.instant('fretboard_stats.false_selections')}: ${p.falseSelections}`
+        const text =
+          state === 'false_only' ? `✗${p.falseSelections}` : p.attempts === 0 ? '·' : value
+        return [positionKey(p), { status: state, text, label: `${status}, ${value}${picked}` }]
       }),
     )
   })
@@ -290,7 +308,35 @@ export class FretboardStatsPageComponent {
     return iso === null ? '—' : new Date(iso).toLocaleDateString('es-ES')
   }
 
-  figures(data: FretboardStats) {
+  /** A position picked by mistake is not one without information. */
+  statusOf(p: PositionStats): HeatCell['status'] {
+    return p.status === 'unpractised' && p.falseSelections > 0 ? 'false_only' : p.status
+  }
+
+  summary(data: FretboardStats) {
+    return [
+      { title: 'questions', figures: this.questionFigures(data.questions) },
+      { title: 'positions', figures: this.figures(data) },
+    ]
+  }
+
+  private questionFigures(q: QuestionResults) {
+    const of = (part: number, whole: number) =>
+      whole ? `${part} ${this.t.instant('fretboard_stats.of')} ${whole}` : '—'
+    return [
+      { key: 'questions_correct', value: of(q.correct, q.evaluated) },
+      { key: 'questions_accuracy', value: this.percent(q.accuracy) },
+      { key: 'questions_partial', value: q.partial },
+      { key: 'questions_incorrect', value: q.incorrect },
+      { key: 'targets_found', value: of(q.targetsFound, q.targets) },
+      { key: 'target_rate', value: this.percent(q.targetRate) },
+      { key: 'targets_missed', value: q.targetsMissed },
+      { key: 'wrong_picks', value: q.falseSelections },
+      { key: 'questions_cut', value: q.skipped + q.interrupted },
+    ]
+  }
+
+  private figures(data: FretboardStats) {
     const { total, coverage } = data
     return [
       { key: 'presented', value: total.presented },

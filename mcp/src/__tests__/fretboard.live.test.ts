@@ -206,6 +206,15 @@ describe.skipIf(!disposable)('MCP fretboard learning loop', () => {
       const high = await call('get_fretboard_stats', { exerciseId, mode: 'locate_all' })
       expect(high.scope).toMatchObject({ fretFrom: 0, fretTo: 19 })
       expect(high.total).toMatchObject({ attempts: 2, correct: 1 })
+      expect(high.questions).toMatchObject({
+        evaluated: 1,
+        correct: 0,
+        partial: 1,
+        targets: 2,
+        targetsFound: 1,
+        targetsMissed: 1,
+        falseSelections: 1,
+      })
     } finally {
       await client.close()
     }

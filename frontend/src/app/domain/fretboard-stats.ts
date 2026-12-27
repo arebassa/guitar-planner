@@ -29,10 +29,28 @@ export interface PositionStats extends AnswerSummary {
   reasons: ('errors' | 'slow')[]
 }
 
+/** Each question judged once and whole (ADR-0083). */
+export interface QuestionResults {
+  presented: number
+  evaluated: number
+  correct: number
+  partial: number
+  incorrect: number
+  skipped: number
+  interrupted: number
+  accuracy: number | null
+  targets: number
+  targetsFound: number
+  targetsMissed: number
+  targetRate: number | null
+  falseSelections: number
+}
+
 export interface FretboardStats {
   scope: { fretTo: number }
   thresholds: { minSample: number; minAccuracy: number; slowMs: number }
   total: AnswerSummary
+  questions: QuestionResults
   coverage: { practised: number; total: number }
   byString: (AnswerSummary & { string: number })[]
   byNote: (AnswerSummary & { note: string })[]
