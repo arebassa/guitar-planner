@@ -204,6 +204,25 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 - Keep the dev stack on merged `main` and develop in a worktree, so the teacher can use the app meanwhile.
 
+### 2026-12-27 — fix/mastil-01..04 (teacher's audit of the interactive fretboard)
+
+**What went well**
+
+- A written audit with reproductions and screenshots turned straight into failing tests.
+
+**What was painful or slow**
+
+- A new test file overwrote an existing one of the same name; the unchanged test total gave it away.
+- One stats E2E case adds answers on every run, so it only passes against a fresh E2E database.
+
+**What I'd do differently**
+
+- Check a path exists before writing a new file.
+
+**Workflow improvements to try next iteration**
+
+- Make statistics E2E cases ask about their own exercise only, as the new ones do.
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>
