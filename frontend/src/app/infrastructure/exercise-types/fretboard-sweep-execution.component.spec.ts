@@ -50,6 +50,15 @@ describe('FretboardSweepExecutionComponent', () => {
 
   afterEach(() => fixture.componentInstance.ngOnDestroy())
 
+  it('runs from the settings frozen in the Practice, not from the library', async () => {
+    const config = { ...DRILL, name: 'Frozen', fretTo: 3 }
+    create({ version: 1, sweepDrillId: 'sweep-1', config })
+    await fixture.whenStable()
+
+    expect(sweepSvc.getById).not.toHaveBeenCalled()
+    expect(fixture.componentInstance.drill()).toEqual(config)
+  })
+
   it('self-loads its SweepDrill from payload.sweepDrillId', async () => {
     create({ version: 1, sweepDrillId: 'sweep-1' })
     await fixture.whenStable()

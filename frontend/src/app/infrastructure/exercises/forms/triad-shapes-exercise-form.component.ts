@@ -47,6 +47,10 @@ const VIEW_SCOPE_OPTIONS: Array<{ value: TriadViewScope; label: string }> = [
   { value: 'sequence', label: 'Secuencia' },
 ]
 
+import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
+import { overridesConflict, type Overrides } from '../../../domain/config-overrides'
+import { TRIAD_SHAPES_OVERRIDE_FIELDS } from '../../../domain/triad-shapes-override-fields'
+
 @Component({
   selector: 'app-triad-shapes-exercise-form',
   standalone: true,
@@ -64,6 +68,7 @@ const VIEW_SCOPE_OPTIONS: Array<{ value: TriadViewScope; label: string }> = [
     FormPageShellComponent,
     FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
+    ConfigOverridesComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -287,6 +292,15 @@ const VIEW_SCOPE_OPTIONS: Array<{ value: TriadViewScope; label: string }> = [
             </div>
           </div>
         </p-card>
+
+        @if (selectedDrill(); as drill) {
+          <app-config-overrides
+            [fields]="overrideFields"
+            [inherited]="$any(drill)"
+            [value]="overrides()"
+            (valueChange)="onOverridesChange($event)"
+          />
+        }
       </ng-template>
     </app-form-page-shell>
   `,
@@ -318,21 +332,20 @@ export class TriadShapesExerciseFormComponent implements OnInit {
   readonly labelModeOptions = LABEL_MODE_OPTIONS
   readonly viewScopeOptions = VIEW_SCOPE_OPTIONS
 
-  readonly selectedDrill = computed<TriadShapeDrill | null>(
-    () => this.availableDrills().find((d) => d.id === this.selectedDrillId) ?? null,
-  )
+  /** A method, not a computed(): `selectedDrillId` is not a signal. */
+  selectedDrill(): TriadShapeDrill | null {
+    return this.availableDrills().find((d) => d.id === this.selectedDrillId) ?? null
+  }
 
   form = new FormGroup({
     ...createBaseExerciseFormControls(),
   })
 
-  readonly canSave = computed(() => {
-    if (this.form.invalid) return false
-    if (!this.selectedDrillId) return false
-    return true
-  })
+  canSave(): boolean {
+    return !this.form.invalid && !!this.selectedDrillId && !this.conflict()
+  }
 
-  readonly pendingValidations = computed<ValidationItem[]>(() => {
+  pendingValidations(): ValidationItem[] {
     if (!this.isTouched()) return []
     const v = this.form.getRawValue()
     const items: ValidationItem[] = []
@@ -344,8 +357,28 @@ export class TriadShapesExerciseFormComponent implements OnInit {
       items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
     if (!this.selectedDrillId)
       items.push({ key: 'exercise.triad_shapes.drill_required', fieldId: 'drill-select' })
+    const conflict = this.conflict()
+    if (conflict) items.push({ key: conflict, fieldId: 'drill-select' })
     return items
-  })
+  }
+
+  readonly overrides = signal<Overrides>({})
+  readonly overrideFields = TRIAD_SHAPES_OVERRIDE_FIELDS
+
+  onOverridesChange(overrides: Overrides): void {
+    this.overrides.set(overrides)
+    this.isTouched.set(true)
+  }
+
+  private conflict(): string | null {
+    const drill = this.selectedDrill()
+    return drill ? overridesConflict({ ...drill }, this.overrides()) : null
+  }
+
+  private overridesEntry(): { overrides?: Overrides } {
+    const overrides = this.overrides()
+    return Object.keys(overrides).length > 0 ? { overrides } : {}
+  }
 
   async ngOnInit(): Promise<void> {
     void this.loadDrills()
@@ -408,6 +441,7 @@ export class TriadShapesExerciseFormComponent implements OnInit {
       triadShapeDrillId: this.selectedDrillId!,
       labelMode: this.labelMode,
       viewScope: this.viewScope,
+      ...this.overridesEntry(),
     }
     const base = extractBaseExercisePayload(this.form)
 
@@ -453,6 +487,7 @@ export class TriadShapesExerciseFormComponent implements OnInit {
     if (p && (p['viewScope'] === 'current' || p['viewScope'] === 'sequence')) {
       this.viewScope = p['viewScope']
     }
+    this.overrides.set((p?.['overrides'] as Overrides | undefined) ?? {})
   }
 
   private async loadDrills(): Promise<void> {

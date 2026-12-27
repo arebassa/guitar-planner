@@ -28,6 +28,10 @@ Timers and limits live in shared library items (drills). One exercise could not 
 - With `continue` the countdown stays at 00:00 and active time keeps being recorded.
 - A Variation cannot return to "absent"; it states a condition of its own.
 
+## Drill types that used to read the library live
+
+`fretboard_sweep` and `triad_shapes` take overrides too. Their Practices keep the drill id and add `snapshotPayload.config` (name and resolved settings); execution runs from it. Practices generated earlier have no `config` and keep reading the library. This replaces the live resolution described in ADR-0070 for these types.
+
 ## Consequences
 
 - A library edit still reaches the fields nobody overrides, in practices generated afterwards.

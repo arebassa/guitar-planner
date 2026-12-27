@@ -401,8 +401,10 @@ export class TriadShapesExecutionComponent
       return
     }
     try {
+      // ADR-0080: a Practice carries its own settings; older ones read the library.
+      const frozen = this.payload['config'] as TriadShapeDrill | undefined
       const [drill, shapes] = await Promise.all([
-        this.drillService.getById(id),
+        frozen ?? this.drillService.getById(id),
         this.shapeService.getAll(),
       ])
       this.drill.set(drill)

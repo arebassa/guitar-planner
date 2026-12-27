@@ -103,6 +103,15 @@ describe('TriadShapesExecutionComponent', () => {
 
   afterEach(() => fixture.componentInstance.ngOnDestroy())
 
+  it('runs from the settings frozen in the Practice, not from the library', async () => {
+    const config = { ...DRILL, name: 'Frozen', fretTo: 3 }
+    create({ version: 1, triadShapeDrillId: 'drill-1', config })
+    await fixture.whenStable()
+
+    expect(drillSvc.getById).not.toHaveBeenCalled()
+    expect(fixture.componentInstance.drill()).toEqual(config)
+  })
+
   it('self-loads its TriadShapeDrill and TriadShapes from payload.triadShapeDrillId', async () => {
     create({ version: 1, triadShapeDrillId: 'drill-1' })
     await fixture.whenStable()

@@ -1,3 +1,4 @@
+import type { ExerciseConfigService } from './exercise-config.service.js'
 import { FRETBOARD_NOTES_CONFIG } from '../model/fretboard-notes-config.js'
 import { resolveConfig, type Config } from '../model/overridable-config.js'
 import type { FretboardDrillRepository } from '../ports/fretboard-drill.repository.js'
@@ -9,6 +10,7 @@ export interface SnapshotPayloadDeps {
   fretboardDrillRepo?: FretboardDrillRepository
   storage?: FileStoragePort
   strummingPatternRepo?: StrummingPatternRepository
+  configs?: ExerciseConfigService
 }
 
 /**
@@ -52,6 +54,16 @@ export async function buildSnapshotPayload(
         variationPayload,
       )
       return { version: 1, ...config }
+    }
+  }
+
+  // ADR-0080: the other drill types run from the settings resolved now, so
+  // later library edits don't reach the Practice.
+  if (type !== 'fretboard_notes' && payload && deps.configs) {
+    const resolved = await deps.configs.resolve(type, payload, variationPayload)
+    if (resolved) {
+      const { overrides: _overrides, ...rest } = payload
+      return { ...rest, config: { name: resolved.itemName, ...resolved.config } }
     }
   }
 
