@@ -483,7 +483,7 @@ describe('CagedExerciseFormComponent', () => {
     expect(exerciseService.create).not.toHaveBeenCalled()
   })
 
-  it('creates a caged exercise with sequenceType fixed (omits customOrder) and advanceMode manual (omits beatsPerShape)', async () => {
+  it('creates a caged exercise with sequenceType fixed (omits customOrder) and advanceMode manual (keeps beatsPerShape, issue #561)', async () => {
     const comp = createComponent()
     fillBaseForm(comp)
     comp.onChordSelected({ value: CHORD_A })
@@ -503,6 +503,7 @@ describe('CagedExerciseFormComponent', () => {
           selectedShapes: ['C', 'A'],
           sequenceType: 'fixed',
           advanceMode: 'manual',
+          beatsPerShape: 4,
         },
       }),
     )

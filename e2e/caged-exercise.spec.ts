@@ -235,3 +235,46 @@ test('the sidebar type filter includes CAGED and filters the list down to it', a
     await deleteChord(chord.id)
   }
 })
+
+// #561: the API requires beatsPerShape in both advance modes.
+test('a caged exercise with manual advance can be created and edited', async ({ page }) => {
+  const suffix = Date.now()
+  const name = `E2E caged manual ${suffix}`
+  const categoryName = `E2E caged manual category ${suffix}`
+  const chordName = `E2E caged manual chord ${suffix}`
+  const category = await createCategory(categoryName)
+  const chord = await createChord(chordName)
+  await createCagedFingering(chord.id, 'C')
+  let exerciseId: string | null = null
+
+  try {
+    await page.goto('/exercises/new/caged')
+    await fillBaseFields(page, name, categoryName)
+    const chordInput = page.locator('#field-chord input[role="combobox"]')
+    await chordInput.click()
+    await chordInput.fill(chordName)
+    await page.locator('.p-autocomplete-option', { hasText: chordName }).click()
+    await page.locator('.shape-card').nth(0).locator('.shape-card__header').click()
+    await page.locator('#field-advance-mode').getByText('Manual', { exact: true }).click()
+
+    const saved = page.waitForResponse(
+      (r) => r.url().endsWith('/exercises') && r.request().method() === 'POST',
+    )
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    const response = await saved
+    expect(response.status()).toBe(201)
+    exerciseId = ((await response.json()) as { id: string }).id
+
+    await page.goto(`/exercises/${exerciseId}/edit`)
+    await expect(chordInput).toHaveValue(chordName)
+    const updated = page.waitForResponse(
+      (r) => r.url().endsWith(`/exercises/${exerciseId}`) && r.request().method() !== 'GET',
+    )
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    expect((await updated).status()).toBe(200)
+  } finally {
+    if (exerciseId) await archiveExercise(exerciseId)
+    await archiveCategory(category.id)
+    await deleteChord(chord.id)
+  }
+})
