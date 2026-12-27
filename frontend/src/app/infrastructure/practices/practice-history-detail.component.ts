@@ -120,6 +120,26 @@ import type { PracticeHistoryItem } from '../../domain/practice'
         color: var(--danger-color);
         border-color: rgba(248, 113, 113, 0.2);
       }
+      /* Written in the rich text editor; bound through Angular's sanitiser. */
+      .journal {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--text-color);
+        overflow-wrap: anywhere;
+      }
+      .journal ::ng-deep p {
+        margin: 0 0 4px;
+      }
+      .journal ::ng-deep img {
+        max-width: 100%;
+      }
+      .session-journal {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 18px;
+        margin-bottom: 24px;
+      }
       .section-label {
         font-size: 13px;
         font-weight: 600;
@@ -171,6 +191,13 @@ import type { PracticeHistoryItem } from '../../domain/practice'
           </div>
         </div>
 
+        @if (hasText(practice()!.notes)) {
+          <div class="session-journal" data-testid="session-notes">
+            <p class="section-label">{{ 'history.notes.session' | translate }}</p>
+            <div class="journal" [innerHTML]="practice()!.notes"></div>
+          </div>
+        }
+
         <p class="section-label">{{ 'history.exercises' | translate }}</p>
         <div class="ex-list">
           @for (pe of practice()!.plannedExercises; track pe.id) {
@@ -183,7 +210,22 @@ import type { PracticeHistoryItem } from '../../domain/practice'
                   @if (pe.snapshotVariationName) {
                     · {{ pe.snapshotVariationName }}
                   }
-                  · {{ formatSecs(pe.plannedDurationSeconds) }}
+                </div>
+                <div class="ex-meta" data-testid="exercise-durations">
+                  {{ 'history.duration.planned' | translate }}:
+                  @if (pe.plannedDurationMode === 'indefinite') {
+                    {{ 'history.duration.unlimited' | translate }}
+                  } @else {
+                    {{ formatSecs(pe.plannedDurationSeconds) }}
+                  }
+                  @if (pe.state === 'performed') {
+                    · {{ 'history.duration.actual' | translate }}:
+                    @if (pe.execution?.durationSeconds == null) {
+                      {{ 'history.duration.unknown' | translate }}
+                    } @else {
+                      {{ formatSecs(pe.execution!.durationSeconds!) }}
+                    }
+                  }
                 </div>
                 @if (pe.state === 'performed' && pe.execution) {
                   <div class="ex-execution">
@@ -201,6 +243,13 @@ import type { PracticeHistoryItem } from '../../domain/practice'
                       >
                     }
                   </div>
+                  @if (hasText(pe.execution.notes)) {
+                    <div
+                      class="journal"
+                      data-testid="exercise-notes"
+                      [innerHTML]="pe.execution.notes"
+                    ></div>
+                  }
                 } @else if (pe.state !== 'performed') {
                   <div class="ex-execution">
                     <span class="exec-chip neutral">{{
@@ -245,6 +294,11 @@ export class PracticeHistoryDetailComponent implements OnInit {
     if (state === 'skipped') return '→'
     if (state === 'not_performed') return '○'
     return '○'
+  }
+
+  /** The editor leaves markup behind (an empty paragraph) when nothing was written. */
+  protected hasText(html: string | null | undefined): boolean {
+    return !!html && (/<img/i.test(html) || html.replace(/<[^>]*>|&nbsp;/g, '').trim() !== '')
   }
 
   protected formatSecs(secs: number): string {

@@ -1149,7 +1149,11 @@
       "session": "Duración sesión",
       "effective": "Práctica efectiva",
       "rest": "Descanso planificado",
-      "pause": "Pausa manual"
+      "pause": "Pausa manual",
+      "planned": "Previsto",
+      "actual": "Real",
+      "unlimited": "Sin límite",
+      "unknown": "Sin datos"
     },
     "detail": {
       "title": "Detalle de práctica"
@@ -1160,6 +1164,9 @@
       "exercises": "Ejercicios",
       "rating": "Valoración",
       "state": "Estado"
+    },
+    "notes": {
+      "session": "Notas de la sesión"
     }
   },
   "planned_exercise": {
