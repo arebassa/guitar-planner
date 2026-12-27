@@ -208,9 +208,12 @@ test.describe('Looper exercise form (issue #395, ADR-0051)', () => {
 
     await dragChip(page, 0, 2)
 
-    const labels = await page.locator('.segment-chip__label').allInnerTexts()
-    const starts = labels.map((l) => /^(\d+:\d+)–/.exec(l.replace(/\s+/g, ''))![1])
-    expect(starts).toEqual(['0:10', '0:20', '0:00'])
+    // Retried: the drop repaints the chips a moment after the mouse is released.
+    await expect(page.locator('.segment-chip__label')).toHaveText([
+      /^\s*0:10\s*–/,
+      /^\s*0:20\s*–/,
+      /^\s*0:00\s*–/,
+    ])
 
     // Panel still shows the segment we had selected (start 0:00), now at the last position.
     await expect(page.locator('.segment-detail-panel').getByLabel('Inicio')).toHaveValue('00:00')
