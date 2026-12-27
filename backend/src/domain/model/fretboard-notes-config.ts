@@ -18,7 +18,7 @@ export const FRETBOARD_NOTES_CONFIG: OverridableConfig = {
     timer: modes({
       free: null,
       countdown: { name: 'seconds', min: 1 },
-      beat_pulse: { name: 'bpm', min: 20, max: 300 },
+      beat_pulse: { name: 'bpm', min: 20, max: 400 },
     }),
     answerMode: modes({
       pool_only: null,
