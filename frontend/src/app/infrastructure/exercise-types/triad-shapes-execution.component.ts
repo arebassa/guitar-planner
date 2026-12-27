@@ -452,6 +452,7 @@ export class TriadShapesExecutionComponent
   }
 
   advance(): void {
+    if (this.countdownTimerService.isPaused()) return
     this.countdownTimerService.stop()
     if (this.cursorIndex() >= this.sequence().length - 1) {
       this.generateSequence()

@@ -35,9 +35,12 @@ export class CountdownTimerService implements OnDestroy {
   private tick(): void {
     this.remaining -= 1
     if (this.remaining <= 0) {
+      // stop() drops the callbacks, and onComplete may start the next
+      // countdown, so take them first.
+      const { onTick, onComplete } = this
       this.stop()
-      this.onTick?.(0)
-      this.onComplete?.()
+      onTick?.(0)
+      onComplete?.()
     } else {
       this.onTick?.(this.remaining)
     }

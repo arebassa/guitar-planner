@@ -342,6 +342,10 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   readonly countdownRemaining = signal(0)
 
   private beatPulseRef: ReturnType<typeof setInterval> | null = null
+  private beatFlashRef: ReturnType<typeof setTimeout> | null = null
+  private paused = false
+  /** An advance that was waiting for its feedback delay when pause() came. */
+  private advanceHeld = false
   private advanceTimeoutRef: ReturnType<typeof setTimeout> | null = null
   private countdownTotal = 0
 
@@ -388,6 +392,8 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   }
 
   start(): void {
+    this.clearTimers()
+    this.paused = false
     this.pickNextPosition()
     this.startTimer()
   }
@@ -420,7 +426,36 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     return false
   }
 
+  pause(): void {
+    if (this.paused) return
+    this.paused = true
+    this.countdownTimer.pause()
+    this.clearBeatPulse()
+    if (this.advanceTimeoutRef) {
+      clearTimeout(this.advanceTimeoutRef)
+      this.advanceTimeoutRef = null
+      this.advanceHeld = true
+    }
+  }
+
+  resume(): void {
+    if (!this.paused) return
+    this.paused = false
+    this.countdownTimer.resume()
+    if (this.advanceHeld) {
+      this.advanceHeld = false
+      this.scheduleAdvance(600)
+    } else if (this.phase() === 'answering' && this.typedPayload.timer.mode === 'beat_pulse') {
+      this.startTimer()
+    }
+  }
+
+  isPaused(): boolean {
+    return this.paused
+  }
+
   onAnswer(note: string): void {
+    if (this.paused) return
     if (this.phase() !== 'answering') {
       if (
         this.typedPayload.onWrongAnswer === 'block_until_correct' &&
@@ -444,7 +479,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
       this.longestStreak.update((n) => Math.max(n, this.currentStreak()))
       this.feedback.set('correct')
       this.phase.set('feedback')
-      this.advanceTimeoutRef = setTimeout(() => this.advance(), 600)
+      this.scheduleAdvance(600)
     } else {
       this.wrongCount.update((n) => n + 1)
       this.currentStreak.set(0)
@@ -453,7 +488,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
 
       if (this.typedPayload.onWrongAnswer === 'auto_advance') {
         this.phase.set('feedback')
-        this.advanceTimeoutRef = setTimeout(() => this.advance(), 800)
+        this.scheduleAdvance(800)
       } else if (this.typedPayload.onWrongAnswer === 'manual_advance') {
         this.phase.set('feedback')
       } else {
@@ -465,15 +500,21 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
 
   private handleBlockUntilCorrect(note: string): void {
     const pos = this.currentPosition()
-    if (!pos) return
+    if (!pos || this.feedback() === 'correct') return
     const correctNote = noteAtPosition(pos.string, pos.fret)
     if (note === correctNote) {
       this.feedback.set('correct')
-      this.advanceTimeoutRef = setTimeout(() => this.advance(), 400)
+      this.scheduleAdvance(400)
     }
   }
 
+  private scheduleAdvance(delayMs: number): void {
+    this.advanceTimeoutRef = setTimeout(() => this.advance(), delayMs)
+  }
+
   advance(): void {
+    if (this.paused) return
+    this.clearTimers()
     this.feedback.set(null)
     this.lastWrongNote.set(null)
 
@@ -561,19 +602,29 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     } else if (timer.mode === 'beat_pulse') {
       const ms = Math.round(60000 / timer.bpm)
       this.beatPulseRef = setInterval(() => {
-        this.beatActive.set(true)
-        setTimeout(() => this.beatActive.set(false), 100)
         this.advance()
+        this.beatActive.set(true)
+        this.beatFlashRef = setTimeout(() => this.beatActive.set(false), 100)
       }, ms)
     }
   }
 
-  private clearTimers(): void {
-    this.countdownTimer.stop()
+  private clearBeatPulse(): void {
     if (this.beatPulseRef) {
       clearInterval(this.beatPulseRef)
       this.beatPulseRef = null
     }
+    if (this.beatFlashRef) {
+      clearTimeout(this.beatFlashRef)
+      this.beatFlashRef = null
+      this.beatActive.set(false)
+    }
+  }
+
+  private clearTimers(): void {
+    this.advanceHeld = false
+    this.countdownTimer.stop()
+    this.clearBeatPulse()
     if (this.advanceTimeoutRef) {
       clearTimeout(this.advanceTimeoutRef)
       this.advanceTimeoutRef = null

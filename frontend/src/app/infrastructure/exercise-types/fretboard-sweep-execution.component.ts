@@ -456,6 +456,7 @@ export class FretboardSweepExecutionComponent
   }
 
   advanceNote(): void {
+    if (this.countdownTimerService.isPaused()) return
     this.countdownTimerService.stop()
     if (this.isFinished()) {
       this.completed.emit(null)

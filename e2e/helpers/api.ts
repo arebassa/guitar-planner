@@ -543,6 +543,7 @@ export interface FretboardDrillFixture extends PracticeFixture {
  *  answer clicks render real, visible colors (issue #383). */
 export async function createFretboardNotesPractice(
   namePrefix: string,
+  drillOverrides: Record<string, unknown> = {},
 ): Promise<FretboardDrillFixture> {
   const drill = await api<{ id: string }>('/library/fretboard-drills', {
     method: 'POST',
@@ -556,6 +557,7 @@ export async function createFretboardNotesPractice(
       timer: { mode: 'free' },
       answerMode: { mode: 'pool_only' },
       onWrongAnswer: 'manual_advance',
+      ...drillOverrides,
     },
   })
   const category = await createCategory(`${namePrefix} category`)
