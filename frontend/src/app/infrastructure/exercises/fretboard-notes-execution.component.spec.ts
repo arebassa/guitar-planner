@@ -112,6 +112,42 @@ describe('FretboardNotesExecutionComponent', () => {
     })
   })
 
+  describe('positions', () => {
+    const positions = [
+      { string: 4, fret: 7 },
+      { string: 3, fret: 9 },
+      { string: 2, fret: 6 },
+    ]
+    const asked = (component: FretboardNotesExecutionComponent, times: number) =>
+      Array.from({ length: times }, () => {
+        const { string, fret } = component.currentPosition()!
+        component.advance()
+        return `${string}:${fret}`
+      })
+
+    it('asks every given position before repeating, never twice in a row', () => {
+      const component = create({ positions, noteCount: null }).componentInstance
+      component.start()
+
+      const seen = asked(component, 60)
+
+      for (let i = 0; i < seen.length; i += 3) {
+        expect(seen.slice(i, i + 3).sort()).toEqual(['2:6', '3:9', '4:7'])
+      }
+      expect(seen.some((p, i) => i > 0 && p === seen[i - 1])).toBe(false)
+    })
+
+    it('keeps working with a single position', () => {
+      const component = create({
+        positions: [positions[0]],
+        noteCount: null,
+      }).componentInstance
+      component.start()
+
+      expect(asked(component, 3)).toEqual(['4:7', '4:7', '4:7'])
+    })
+  })
+
   describe('internal timers', () => {
     const COUNTDOWN = { timer: { mode: 'countdown', seconds: 2 }, allowedNotes: ['C'] }
     const PULSE = { timer: { mode: 'beat_pulse', bpm: 60 } }

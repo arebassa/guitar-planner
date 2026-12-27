@@ -21,6 +21,7 @@ import {
   SIGHT_READING_CONFIG,
   SPIDERWALK_CONFIG,
 } from '../model/tempo-configs.js'
+import { resolveFretboardConfig, type NoteSources } from './fretboard-config.service.js'
 import { FRETBOARD_SWEEP_CONFIG } from '../model/sweep-config.js'
 import { TRIAD_SHAPES_CONFIG } from '../model/triad-shapes-config.js'
 
@@ -36,6 +37,12 @@ interface OverridableType {
   load: (payload: Record<string, unknown>) => Promise<object | null>
   /** The Exercise states these settings itself; only a Variation overrides them. */
   variationOnly?: boolean
+  /** For types whose settings need more than field-by-field inheritance. */
+  resolve?: (
+    library: Config,
+    exercisePayload: Record<string, unknown>,
+    variationPayload: Record<string, unknown> | undefined,
+  ) => Promise<{ config: Config; sources: Record<string, ConfigSource> }>
 }
 
 export interface DrillRepositories {
@@ -44,6 +51,9 @@ export interface DrillRepositories {
   degrees?: DegreesDrillRepository
   triad?: TriadDrillRepository
   spiderwalk?: SpiderwalkDrillRepository
+  /** Not drills: where fretboard note filters take their notes from. */
+  scales?: NoteSources['scales']
+  chordFingerings?: NoteSources['chordFingerings']
 }
 
 interface FindsById {
@@ -112,7 +122,12 @@ export class ExerciseConfigService {
     ]
     this.types = { ...PAYLOAD_TYPES }
     for (const [type, definition, idField, repo] of libraries) {
-      if (repo) this.types[type] = libraryType(definition, idField, repo)
+      if (!repo) continue
+      this.types[type] = libraryType(definition, idField, repo)
+      if (type === EXERCISE_TYPE.FRETBOARD_NOTES) {
+        this.types[type].resolve = (library, exercise, variation) =>
+          resolveFretboardConfig(library, exercise, variation, drills)
+      }
     }
   }
 
@@ -126,12 +141,9 @@ export class ExerciseConfigService {
     if (!overridable || !exercisePayload) return null
     const library = await overridable.load(exercisePayload)
     if (!library) return null
-    const resolved = resolveConfig(
-      overridable.definition,
-      library as Config,
-      exercisePayload,
-      variationPayload,
-    )
+    const resolved = overridable.resolve
+      ? await overridable.resolve(library as Config, exercisePayload, variationPayload)
+      : resolveConfig(overridable.definition, library as Config, exercisePayload, variationPayload)
     return { ...resolved, item: library }
   }
 

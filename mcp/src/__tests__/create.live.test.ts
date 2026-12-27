@@ -195,6 +195,28 @@ describe.skipIf(!disposable)('MCP server creating content through the running AP
         sources: { fretTo: 'exercise', noteCount: 'variation', fretFrom: 'library' },
       })
 
+      // Zones and presets (ADR-0081) travel through the same tools.
+      const zoned = (
+        await call('create_variation', {
+          exerciseId,
+          name: 'Central strings',
+          overrides: {
+            zone: { include: [{ strings: [3, 4], frets: [{ from: 0, to: 12 }] }] },
+            noteFilter: { kind: 'natural' },
+            practicePresetId: 'practice-fluency',
+          },
+        })
+      ).item.id
+      const { config } = await call('get_effective_config', { exerciseId, variationId: zoned })
+      expect(config).toMatchObject({
+        strings: [3, 4],
+        timer: { mode: 'countdown', seconds: 5 },
+        noteCount: null,
+        endCondition: 'time',
+      })
+      expect(config.positions).toContainEqual({ string: 4, fret: 0 })
+      expect(config.positions).not.toContainEqual({ string: 1, fret: 0 })
+
       templateId = (
         await call('create_practice_template', {
           name: `MCP live overrides ${stamp}`,

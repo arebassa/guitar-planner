@@ -544,6 +544,7 @@ export interface FretboardDrillFixture extends PracticeFixture {
 export async function createFretboardNotesPractice(
   namePrefix: string,
   drillOverrides: Record<string, unknown> = {},
+  settings: { overrides?: Record<string, unknown> } = {},
 ): Promise<FretboardDrillFixture> {
   const drill = await api<{ id: string }>('/library/fretboard-drills', {
     method: 'POST',
@@ -565,7 +566,11 @@ export async function createFretboardNotesPractice(
     name: namePrefix,
     type: 'fretboard_notes',
     categoryIds: [category.id],
-    payload: { version: 1, fretboardDrillId: drill.id },
+    payload: {
+      version: 1,
+      fretboardDrillId: drill.id,
+      ...(settings.overrides && { overrides: settings.overrides }),
+    },
   })
   const template = await createPinnedTemplate(`${namePrefix} template`, exercise.id)
   const practice = await generatePractice(template.id)

@@ -246,6 +246,17 @@ _Avoid_: Customisation, local copy.
 What ends an exercise's own session: the prescribed duration, a number of questions, whichever comes first, or only the student. Distinct from the prescribed duration itself, which belongs to the Template and by default only drives the on-screen countdown. See ADR-0080.
 _Avoid_: Finish rule, stop mode.
 
+**Fretboard Position**:
+A string and a fret. String 1 is the highest pitched; fret 0 is the open string.
+
+**Practice Zone**:
+The Fretboard Positions that may be asked about: areas and single positions put together, minus exclusions, then narrowed to the chosen notes. Distinct from the **Visible Range**, the frets drawn on screen. See ADR-0081.
+_Avoid_: Fret window, range (on its own).
+
+**Zone Preset** / **Practice Preset**:
+A named Practice Zone (where) and a named set of pace and finishing settings (how). Any one combines with any other, and applying one never changes it.
+_Avoid_: Level, mode.
+
 **Fretboard Notes** (`fretboard_notes`):
 An ExerciseType for practicing note identification on the guitar fretboard. References a `FretboardDrill` library entity — the payload stores `{ version: 1, fretboardDrillId: string, overrides? }` (see Override). At execution time, uses the configuration frozen in the Planned Exercise and presents a visual fretboard (SVG) over the configured fret window and strings; places a dot at a random position and the user identifies the note from the displayed answer options. Enharmonic notes displayed as "F# / Gb"; both names accepted as correct. Standard EADGBE tuning (V1). Positions randomised at execution time — no fixed-content mode. Tracks correct answers, wrong answers, and consecutive streak; auto-evaluates the success criterion at session end. Ends with a results summary (total correct, total wrong, % accuracy, longest streak, criterion met/not met). See ADR-0033.
 _Avoid_: Note quiz, fretboard quiz, note trainer.
