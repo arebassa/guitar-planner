@@ -1,66 +1,21 @@
-import { FretboardStatsPageComponent } from './infrastructure/practices/fretboard-stats-page.component'
 import { Routes } from '@angular/router'
 import { AppShellComponent } from './infrastructure/app-shell.component'
 import { DashboardComponent } from './infrastructure/dashboard/dashboard.component'
-import { CategoriesPageComponent } from './infrastructure/library/categories-page.component'
-import { CategoryNewPageComponent } from './infrastructure/library/category-new-page.component'
-import { CategoryEditPageComponent } from './infrastructure/library/category-edit-page.component'
-import { ExercisesPageComponent } from './infrastructure/exercises/exercises-page.component'
-import { ExerciseNewPageComponent } from './infrastructure/exercises/exercise-new-page.component'
-import { ExerciseEditPageComponent } from './infrastructure/exercises/exercise-edit-page.component'
-import { ExercisePrintComponent } from './infrastructure/exercises/exercise-print.component'
-import { TemplatesPageComponent } from './infrastructure/templates/templates-page.component'
-import { TemplateFormPageComponent } from './infrastructure/templates/template-form-page.component'
-import { PracticeStackComponent } from './infrastructure/practices/practice-stack.component'
-import { QuickPracticePageComponent } from './infrastructure/practices/quick-practice-page.component'
-import { CalendarPageComponent } from './infrastructure/practices/calendar-page.component'
-import { PracticeHistoryComponent } from './infrastructure/practices/practice-history.component'
-import { PracticeExecutionPageComponent } from './infrastructure/practices/practice-execution-page.component'
-import { TipsPageComponent } from './infrastructure/tips/tips-page.component'
-import { TipNewPageComponent } from './infrastructure/tips/tip-new-page.component'
-import { TipEditPageComponent } from './infrastructure/tips/tip-edit-page.component'
-import { LibraryChordsPageComponent } from './infrastructure/library/library-chords-page.component'
-import { LibraryChordDetailPageComponent } from './infrastructure/library/library-chord-detail-page.component'
-import { LibraryChordFormPageComponent } from './infrastructure/library/library-chord-form-page.component'
-import { LibraryStrummingPatternsPageComponent } from './infrastructure/library/library-strumming-patterns-page.component'
-import { LibraryStrummingPatternFormPageComponent } from './infrastructure/library/library-strumming-pattern-form-page.component'
-import { LibraryChordProgressionsPageComponent } from './infrastructure/library/library-chord-progressions-page.component'
-import { LibraryChordProgressionFormPageComponent } from './infrastructure/library/library-chord-progression-form-page.component'
-import { LibraryBooksPageComponent } from './infrastructure/library/library-books-page.component'
-import { LibraryBookFormPageComponent } from './infrastructure/library/library-book-form-page.component'
-import { LibraryBookDetailPageComponent } from './infrastructure/library/library-book-detail-page.component'
-import { LibraryFretboardDrillsPageComponent } from './infrastructure/library/library-fretboard-drills-page.component'
-import { LibraryFretboardDrillFormPageComponent } from './infrastructure/library/library-fretboard-drill-form-page.component'
-import { LibrarySweepDrillsPageComponent } from './infrastructure/library/library-sweep-drills-page.component'
-import { LibrarySweepDrillFormPageComponent } from './infrastructure/library/library-sweep-drill-form-page.component'
-import { LibraryDegreesDrillsPageComponent } from './infrastructure/library/library-degrees-drills-page.component'
-import { LibraryDegreesDrillFormPageComponent } from './infrastructure/library/library-degrees-drill-form-page.component'
-import { LibrarySpiderwalkDrillsPageComponent } from './infrastructure/library/library-spiderwalk-drills-page.component'
-import { LibrarySpiderwalkDrillFormPageComponent } from './infrastructure/library/library-spiderwalk-drill-form-page.component'
-import { LibraryTriadShapesPageComponent } from './infrastructure/library/library-triad-shapes-page.component'
-import { LibraryTriadShapeDrillsPageComponent } from './infrastructure/library/library-triad-shape-drills-page.component'
-import { LibraryTriadShapeDrillFormPageComponent } from './infrastructure/library/library-triad-shape-drill-form-page.component'
-import { LibraryTriadDrillsPageComponent } from './infrastructure/library/library-triad-drills-page.component'
-import { LibraryTriadDrillFormPageComponent } from './infrastructure/library/library-triad-drill-form-page.component'
-import { LibraryScalesPageComponent } from './infrastructure/library/library-scales-page.component'
-import { LibraryScaleFormPageComponent } from './infrastructure/library/library-scale-form-page.component'
-import { LibraryScaleDetailPageComponent } from './infrastructure/library/library-scale-detail-page.component'
-import { LibraryScaleTypesPageComponent } from './infrastructure/library/library-scale-types-page.component'
-import { LibraryScaleTypeFormPageComponent } from './infrastructure/library/library-scale-type-form-page.component'
-import { LibraryChecklistTemplatesPageComponent } from './infrastructure/library/library-checklist-templates-page.component'
-import { ChecklistTemplateFormPageComponent } from './infrastructure/library/checklist-template-form-page.component'
-import { SettingsPageComponent } from './infrastructure/settings/settings-page.component'
-import { MetronomePresetsPageComponent } from './infrastructure/library/metronome-presets-page.component'
-import { MetronomePresetFormPageComponent } from './infrastructure/library/metronome-preset-form-page.component'
 
 export const routes: Routes = [
   {
     path: 'print/exercise/:id',
-    component: ExercisePrintComponent,
+    loadComponent: () =>
+      import('./infrastructure/exercises/exercise-print.component').then(
+        (m) => m.ExercisePrintComponent,
+      ),
   },
   {
     path: 'practices/:id/execute',
-    component: PracticeExecutionPageComponent,
+    loadComponent: () =>
+      import('./infrastructure/practices/practice-execution-page.component').then(
+        (m) => m.PracticeExecutionPageComponent,
+      ),
   },
   {
     path: '',
@@ -68,35 +23,130 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: DashboardComponent },
-      { path: 'practices', component: PracticeStackComponent },
-      { path: 'practices/quick', component: QuickPracticePageComponent },
-      { path: 'calendar', component: CalendarPageComponent },
+      {
+        path: 'practices',
+        loadComponent: () =>
+          import('./infrastructure/practices/practice-stack.component').then(
+            (m) => m.PracticeStackComponent,
+          ),
+      },
+      {
+        path: 'practices/quick',
+        loadComponent: () =>
+          import('./infrastructure/practices/quick-practice-page.component').then(
+            (m) => m.QuickPracticePageComponent,
+          ),
+      },
+      {
+        path: 'calendar',
+        loadComponent: () =>
+          import('./infrastructure/practices/calendar-page.component').then(
+            (m) => m.CalendarPageComponent,
+          ),
+      },
       {
         path: 'exercises',
         children: [
-          { path: '', component: ExercisesPageComponent },
-          { path: 'new/:type', component: ExerciseNewPageComponent },
-          { path: ':id/edit', component: ExerciseEditPageComponent },
+          {
+            path: '',
+            loadComponent: () =>
+              import('./infrastructure/exercises/exercises-page.component').then(
+                (m) => m.ExercisesPageComponent,
+              ),
+          },
+          {
+            path: 'new/:type',
+            loadComponent: () =>
+              import('./infrastructure/exercises/exercise-new-page.component').then(
+                (m) => m.ExerciseNewPageComponent,
+              ),
+          },
+          {
+            path: ':id/edit',
+            loadComponent: () =>
+              import('./infrastructure/exercises/exercise-edit-page.component').then(
+                (m) => m.ExerciseEditPageComponent,
+              ),
+          },
         ],
       },
       {
         path: 'templates',
         children: [
-          { path: '', component: TemplatesPageComponent },
-          { path: 'new', component: TemplateFormPageComponent },
-          { path: ':id/edit', component: TemplateFormPageComponent },
+          {
+            path: '',
+            loadComponent: () =>
+              import('./infrastructure/templates/templates-page.component').then(
+                (m) => m.TemplatesPageComponent,
+              ),
+          },
+          {
+            path: 'new',
+            loadComponent: () =>
+              import('./infrastructure/templates/template-form-page.component').then(
+                (m) => m.TemplateFormPageComponent,
+              ),
+          },
+          {
+            path: ':id/edit',
+            loadComponent: () =>
+              import('./infrastructure/templates/template-form-page.component').then(
+                (m) => m.TemplateFormPageComponent,
+              ),
+          },
         ],
       },
-      { path: 'history', component: PracticeHistoryComponent },
-      { path: 'history/fretboard', component: FretboardStatsPageComponent },
-      { path: 'settings', component: SettingsPageComponent },
+      {
+        path: 'history',
+        loadComponent: () =>
+          import('./infrastructure/practices/practice-history.component').then(
+            (m) => m.PracticeHistoryComponent,
+          ),
+      },
+      {
+        path: 'history/fretboard',
+        loadComponent: () =>
+          import('./infrastructure/practices/fretboard-stats-page.component').then(
+            (m) => m.FretboardStatsPageComponent,
+          ),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./infrastructure/settings/settings-page.component').then(
+            (m) => m.SettingsPageComponent,
+          ),
+      },
       {
         path: 'tips',
         children: [
-          { path: '', component: TipsPageComponent },
-          { path: 'new', component: TipNewPageComponent },
-          { path: ':id', component: TipEditPageComponent, data: { viewOnly: true } },
-          { path: ':id/edit', component: TipEditPageComponent },
+          {
+            path: '',
+            loadComponent: () =>
+              import('./infrastructure/tips/tips-page.component').then((m) => m.TipsPageComponent),
+          },
+          {
+            path: 'new',
+            loadComponent: () =>
+              import('./infrastructure/tips/tip-new-page.component').then(
+                (m) => m.TipNewPageComponent,
+              ),
+          },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./infrastructure/tips/tip-edit-page.component').then(
+                (m) => m.TipEditPageComponent,
+              ),
+            data: { viewOnly: true },
+          },
+          {
+            path: ':id/edit',
+            loadComponent: () =>
+              import('./infrastructure/tips/tip-edit-page.component').then(
+                (m) => m.TipEditPageComponent,
+              ),
+          },
         ],
       },
       {
@@ -105,217 +155,499 @@ export const routes: Routes = [
           {
             path: 'chords',
             children: [
-              { path: '', component: LibraryChordsPageComponent },
-              { path: 'new', component: LibraryChordFormPageComponent },
-              { path: ':id', component: LibraryChordDetailPageComponent },
-              { path: ':id/edit', component: LibraryChordFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-chords-page.component').then(
+                    (m) => m.LibraryChordsPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-chord-form-page.component').then(
+                    (m) => m.LibraryChordFormPageComponent,
+                  ),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-chord-detail-page.component').then(
+                    (m) => m.LibraryChordDetailPageComponent,
+                  ),
+              },
+              {
+                path: ':id/edit',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-chord-form-page.component').then(
+                    (m) => m.LibraryChordFormPageComponent,
+                  ),
+              },
             ],
           },
           {
             path: 'strumming-patterns',
             children: [
-              { path: '', component: LibraryStrummingPatternsPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-strumming-patterns-page.component').then(
+                    (m) => m.LibraryStrummingPatternsPageComponent,
+                  ),
+              },
               {
                 path: 'new',
-                component: LibraryStrummingPatternFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-strumming-pattern-form-page.component').then(
+                    (m) => m.LibraryStrummingPatternFormPageComponent,
+                  ),
               },
               {
                 path: ':id',
-                component: LibraryStrummingPatternFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-strumming-pattern-form-page.component').then(
+                    (m) => m.LibraryStrummingPatternFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
               {
                 path: ':id/edit',
-                component: LibraryStrummingPatternFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-strumming-pattern-form-page.component').then(
+                    (m) => m.LibraryStrummingPatternFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'chord-progressions',
             children: [
-              { path: '', component: LibraryChordProgressionsPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-chord-progressions-page.component').then(
+                    (m) => m.LibraryChordProgressionsPageComponent,
+                  ),
+              },
               {
                 path: 'new',
-                component: LibraryChordProgressionFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-chord-progression-form-page.component').then(
+                    (m) => m.LibraryChordProgressionFormPageComponent,
+                  ),
               },
               {
                 path: ':id',
-                component: LibraryChordProgressionFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-chord-progression-form-page.component').then(
+                    (m) => m.LibraryChordProgressionFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
               {
                 path: ':id/edit',
-                component: LibraryChordProgressionFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-chord-progression-form-page.component').then(
+                    (m) => m.LibraryChordProgressionFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'books',
             children: [
-              { path: '', component: LibraryBooksPageComponent },
-              { path: 'new', component: LibraryBookFormPageComponent },
-              { path: ':id', component: LibraryBookDetailPageComponent },
-              { path: ':id/edit', component: LibraryBookFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-books-page.component').then(
+                    (m) => m.LibraryBooksPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-book-form-page.component').then(
+                    (m) => m.LibraryBookFormPageComponent,
+                  ),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-book-detail-page.component').then(
+                    (m) => m.LibraryBookDetailPageComponent,
+                  ),
+              },
+              {
+                path: ':id/edit',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-book-form-page.component').then(
+                    (m) => m.LibraryBookFormPageComponent,
+                  ),
+              },
             ],
           },
           {
             path: 'fretboard-drills',
             children: [
-              { path: '', component: LibraryFretboardDrillsPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-fretboard-drills-page.component').then(
+                    (m) => m.LibraryFretboardDrillsPageComponent,
+                  ),
+              },
               {
                 path: 'new',
-                component: LibraryFretboardDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-fretboard-drill-form-page.component').then(
+                    (m) => m.LibraryFretboardDrillFormPageComponent,
+                  ),
               },
               {
                 path: ':id',
-                component: LibraryFretboardDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-fretboard-drill-form-page.component').then(
+                    (m) => m.LibraryFretboardDrillFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
               {
                 path: ':id/edit',
-                component: LibraryFretboardDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-fretboard-drill-form-page.component').then(
+                    (m) => m.LibraryFretboardDrillFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'sweep-drills',
             children: [
-              { path: '', component: LibrarySweepDrillsPageComponent },
-              { path: 'new', component: LibrarySweepDrillFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-sweep-drills-page.component').then(
+                    (m) => m.LibrarySweepDrillsPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-sweep-drill-form-page.component').then(
+                    (m) => m.LibrarySweepDrillFormPageComponent,
+                  ),
+              },
               {
                 path: ':id',
-                component: LibrarySweepDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-sweep-drill-form-page.component').then(
+                    (m) => m.LibrarySweepDrillFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
               {
                 path: ':id/edit',
-                component: LibrarySweepDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-sweep-drill-form-page.component').then(
+                    (m) => m.LibrarySweepDrillFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'degrees-drills',
             children: [
-              { path: '', component: LibraryDegreesDrillsPageComponent },
-              { path: 'new', component: LibraryDegreesDrillFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-degrees-drills-page.component').then(
+                    (m) => m.LibraryDegreesDrillsPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-degrees-drill-form-page.component').then(
+                    (m) => m.LibraryDegreesDrillFormPageComponent,
+                  ),
+              },
               {
                 path: ':id',
-                component: LibraryDegreesDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-degrees-drill-form-page.component').then(
+                    (m) => m.LibraryDegreesDrillFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
               {
                 path: ':id/edit',
-                component: LibraryDegreesDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-degrees-drill-form-page.component').then(
+                    (m) => m.LibraryDegreesDrillFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'spiderwalk-drills',
             children: [
-              { path: '', component: LibrarySpiderwalkDrillsPageComponent },
-              { path: 'new', component: LibrarySpiderwalkDrillFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-spiderwalk-drills-page.component').then(
+                    (m) => m.LibrarySpiderwalkDrillsPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-spiderwalk-drill-form-page.component').then(
+                    (m) => m.LibrarySpiderwalkDrillFormPageComponent,
+                  ),
+              },
               {
                 path: ':id',
-                component: LibrarySpiderwalkDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-spiderwalk-drill-form-page.component').then(
+                    (m) => m.LibrarySpiderwalkDrillFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
               {
                 path: ':id/edit',
-                component: LibrarySpiderwalkDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-spiderwalk-drill-form-page.component').then(
+                    (m) => m.LibrarySpiderwalkDrillFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'triad-shapes',
-            component: LibraryTriadShapesPageComponent,
+            loadComponent: () =>
+              import('./infrastructure/library/library-triad-shapes-page.component').then(
+                (m) => m.LibraryTriadShapesPageComponent,
+              ),
           },
           {
             path: 'triad-shape-drills',
             children: [
-              { path: '', component: LibraryTriadShapeDrillsPageComponent },
-              { path: 'new', component: LibraryTriadShapeDrillFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-triad-shape-drills-page.component').then(
+                    (m) => m.LibraryTriadShapeDrillsPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-triad-shape-drill-form-page.component').then(
+                    (m) => m.LibraryTriadShapeDrillFormPageComponent,
+                  ),
+              },
               {
                 path: ':id',
-                component: LibraryTriadShapeDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-triad-shape-drill-form-page.component').then(
+                    (m) => m.LibraryTriadShapeDrillFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
               {
                 path: ':id/edit',
-                component: LibraryTriadShapeDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-triad-shape-drill-form-page.component').then(
+                    (m) => m.LibraryTriadShapeDrillFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'triad-drills',
             children: [
-              { path: '', component: LibraryTriadDrillsPageComponent },
-              { path: 'new', component: LibraryTriadDrillFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-triad-drills-page.component').then(
+                    (m) => m.LibraryTriadDrillsPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-triad-drill-form-page.component').then(
+                    (m) => m.LibraryTriadDrillFormPageComponent,
+                  ),
+              },
               {
                 path: ':id',
-                component: LibraryTriadDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-triad-drill-form-page.component').then(
+                    (m) => m.LibraryTriadDrillFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
               {
                 path: ':id/edit',
-                component: LibraryTriadDrillFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-triad-drill-form-page.component').then(
+                    (m) => m.LibraryTriadDrillFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'scale-types',
             children: [
-              { path: '', component: LibraryScaleTypesPageComponent },
-              { path: 'new', component: LibraryScaleTypeFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-scale-types-page.component').then(
+                    (m) => m.LibraryScaleTypesPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-scale-type-form-page.component').then(
+                    (m) => m.LibraryScaleTypeFormPageComponent,
+                  ),
+              },
               {
                 path: ':id/edit',
-                component: LibraryScaleTypeFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/library-scale-type-form-page.component').then(
+                    (m) => m.LibraryScaleTypeFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'scales',
             children: [
-              { path: '', component: LibraryScalesPageComponent },
-              { path: 'new', component: LibraryScaleFormPageComponent },
-              { path: ':id', component: LibraryScaleDetailPageComponent },
-              { path: ':id/edit', component: LibraryScaleFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-scales-page.component').then(
+                    (m) => m.LibraryScalesPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-scale-form-page.component').then(
+                    (m) => m.LibraryScaleFormPageComponent,
+                  ),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-scale-detail-page.component').then(
+                    (m) => m.LibraryScaleDetailPageComponent,
+                  ),
+              },
+              {
+                path: ':id/edit',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-scale-form-page.component').then(
+                    (m) => m.LibraryScaleFormPageComponent,
+                  ),
+              },
             ],
           },
           {
             path: 'checklist-templates',
             children: [
-              { path: '', component: LibraryChecklistTemplatesPageComponent },
-              { path: 'new', component: ChecklistTemplateFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/library-checklist-templates-page.component').then(
+                    (m) => m.LibraryChecklistTemplatesPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/checklist-template-form-page.component').then(
+                    (m) => m.ChecklistTemplateFormPageComponent,
+                  ),
+              },
               {
                 path: ':id',
-                component: ChecklistTemplateFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/checklist-template-form-page.component').then(
+                    (m) => m.ChecklistTemplateFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
               {
                 path: ':id/edit',
-                component: ChecklistTemplateFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/checklist-template-form-page.component').then(
+                    (m) => m.ChecklistTemplateFormPageComponent,
+                  ),
               },
             ],
           },
           {
             path: 'metronome-presets',
             children: [
-              { path: '', component: MetronomePresetsPageComponent },
-              { path: 'new', component: MetronomePresetFormPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/metronome-presets-page.component').then(
+                    (m) => m.MetronomePresetsPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/metronome-preset-form-page.component').then(
+                    (m) => m.MetronomePresetFormPageComponent,
+                  ),
+              },
               {
                 path: ':id',
-                component: MetronomePresetFormPageComponent,
+                loadComponent: () =>
+                  import('./infrastructure/library/metronome-preset-form-page.component').then(
+                    (m) => m.MetronomePresetFormPageComponent,
+                  ),
                 data: { viewOnly: true },
               },
-              { path: ':id/edit', component: MetronomePresetFormPageComponent },
+              {
+                path: ':id/edit',
+                loadComponent: () =>
+                  import('./infrastructure/library/metronome-preset-form-page.component').then(
+                    (m) => m.MetronomePresetFormPageComponent,
+                  ),
+              },
             ],
           },
           {
             path: 'categories',
             children: [
-              { path: '', component: CategoriesPageComponent },
-              { path: 'new', component: CategoryNewPageComponent },
-              { path: ':id/edit', component: CategoryEditPageComponent },
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./infrastructure/library/categories-page.component').then(
+                    (m) => m.CategoriesPageComponent,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./infrastructure/library/category-new-page.component').then(
+                    (m) => m.CategoryNewPageComponent,
+                  ),
+              },
+              {
+                path: ':id/edit',
+                loadComponent: () =>
+                  import('./infrastructure/library/category-edit-page.component').then(
+                    (m) => m.CategoryEditPageComponent,
+                  ),
+              },
             ],
           },
         ],
