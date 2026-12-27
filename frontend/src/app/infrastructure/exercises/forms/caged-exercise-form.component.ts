@@ -486,7 +486,7 @@ export class CagedExerciseFormComponent implements OnInit {
       sequenceType: this.sequenceType(),
       ...(this.sequenceType() === 'custom' ? { customOrder: this.customOrder() } : {}),
       advanceMode: this.advanceMode(),
-      ...(this.advanceMode() === 'bpm' ? { beatsPerShape: this.beatsPerShape() } : {}),
+      beatsPerShape: this.beatsPerShape(),
     }
     const base = extractBaseExercisePayload(this.form)
 
