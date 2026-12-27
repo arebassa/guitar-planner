@@ -150,7 +150,7 @@ describe.each([
 ])('$type overrides', ({ type, idField, item, overrides, refused }) => {
   const library = { ...item }
   const items = { findById: async () => ({ ...library }) } as never
-  const service = new ExerciseConfigService(repo, items, items)
+  const service = new ExerciseConfigService(repo, { sweep: items, triadShapes: items })
   const payload = { version: 1, [idField]: 'item-1' }
 
   it('freezes the name and resolved settings, unaffected by later library edits', async () => {
@@ -172,5 +172,53 @@ describe.each([
     await expect(
       service.validate(type, payload, { version: 1, overrides: refused }),
     ).rejects.toMatchObject({ status: 422 })
+  })
+})
+
+describe('types that keep their settings in the Exercise', () => {
+  const service = new ExerciseConfigService(repo)
+  const freeze = (type: string, payload: Record<string, unknown>, variation?: object) =>
+    buildSnapshotPayload(type, payload, { configs: service }, variation as never)
+
+  it('keeps the previous timing when nothing is stated', async () => {
+    expect(
+      await freeze('chord_changes', { version: 1, randomConstraints: { sequenceLength: 6 } }),
+    ).toMatchObject({ config: { beatsPerChord: 4, sequenceLength: 6 } })
+  })
+
+  it('applies a variation over the exercise', async () => {
+    expect(
+      await freeze(
+        'chord_progression',
+        { version: 1, overrides: { beatsPerChord: 8 } },
+        { version: 1, overrides: { beatsPerChord: 2 } },
+      ),
+    ).toMatchObject({ config: { beatsPerChord: 2 } })
+    expect(
+      await freeze(
+        'caged',
+        { version: 1, advanceMode: 'manual', beatsPerShape: 4 },
+        { version: 1, overrides: { beatsPerShape: 2 } },
+      ),
+    ).toMatchObject({ config: { advanceMode: 'manual', beatsPerShape: 2 } })
+  })
+
+  it.each([
+    ['caged', { version: 1, overrides: { beatsPerShape: 2 } }, undefined],
+    ['chord_changes', { version: 1, overrides: { beatsPerChord: 0 } }, undefined],
+    ['sight_reading', { version: 1, barCount: 4 }, { version: 1, overrides: { barCount: 0 } }],
+  ])('refuses %s settings that do not belong or make sense', async (type, payload, variation) => {
+    await expect(service.validate(type, payload, variation)).rejects.toMatchObject({ status: 422 })
+  })
+
+  it('freezes a whole drill, not just what can be overridden', async () => {
+    const drills = { findById: async () => ({ name: 'Walk', steps: [{ finger: 1 }] }) } as never
+    const snapshot = await buildSnapshotPayload(
+      'spiderwalk',
+      { version: 1, spiderwalkDrillId: 's' },
+      { configs: new ExerciseConfigService(repo, { spiderwalk: drills }) },
+    )
+
+    expect(snapshot).toMatchObject({ config: { name: 'Walk', steps: [{ finger: 1 }] } })
   })
 })

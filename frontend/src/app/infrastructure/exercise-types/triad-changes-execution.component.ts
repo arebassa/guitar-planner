@@ -394,7 +394,9 @@ export class TriadChangesExecutionComponent
       return
     }
     try {
-      const drill = await this.drillService.getById(id)
+      // ADR-0080: a Practice carries its drill; older ones read the library.
+      const frozen = this.payload['config'] as TriadDrill | undefined
+      const drill = frozen ?? (await this.drillService.getById(id))
       const [scale, shapes] = await Promise.all([
         this.scaleService.getById(drill.scaleId),
         this.shapeService.getAll(),

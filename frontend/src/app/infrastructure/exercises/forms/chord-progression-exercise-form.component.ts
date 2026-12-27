@@ -56,6 +56,10 @@ import {
   resolveProgression,
 } from './degree-resolver.utils'
 
+import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
+import type { Overrides } from '../../../domain/config-overrides'
+import { CHORD_PROGRESSION_OVERRIDE_FIELDS } from '../../../domain/tempo-override-fields'
+
 @Component({
   selector: 'app-chord-progression-exercise-form',
   standalone: true,
@@ -78,6 +82,7 @@ import {
     FormPageShellComponent,
     FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
+    ConfigOverridesComponent,
     StrummingPatternFormComponent,
   ],
   providers: [ConfirmationService, MessageService],
@@ -490,6 +495,13 @@ import {
               </div>
             }
           </p-card>
+
+          <app-config-overrides
+            [fields]="overrideFields"
+            [inherited]="{ beatsPerChord: 4 }"
+            [value]="overrides()"
+            (valueChange)="onOverridesChange($event)"
+          />
         }
       </ng-template>
     </app-form-page-shell>
@@ -592,6 +604,19 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
       })
     return items
   })
+
+  readonly overrides = signal<Overrides>({})
+  readonly overrideFields = CHORD_PROGRESSION_OVERRIDE_FIELDS
+
+  onOverridesChange(overrides: Overrides): void {
+    this.overrides.set(overrides)
+    this.isTouched.set(true)
+  }
+
+  private overridesEntry(): { overrides?: Overrides } {
+    const overrides = this.overrides()
+    return Object.keys(overrides).length > 0 ? { overrides } : {}
+  }
 
   async ngOnInit(): Promise<void> {
     if (this.exerciseInput) {
@@ -703,7 +728,8 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
   async saveVariation(): Promise<void> {
     if (this.variationForm.invalid) return
     const val = this.variationForm.getRawValue()
-    const payload = { version: 1, key: val.key }
+    // Keeps what this form does not edit, such as `overrides`.
+    const payload = { ...this.variationToEdit()?.payload, version: 1, key: val.key }
     const exerciseId = this.exercise()!.id
     try {
       const toEdit = this.variationToEdit()
@@ -771,6 +797,7 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
         strummingPatternRef: this.form.controls.strummingPatternRef.value!,
         generationMode: 'fixed',
         randomConstraints: null,
+        ...this.overridesEntry(),
       },
     }
 
@@ -805,6 +832,7 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
   private async fillTypeFields(ex: Exercise): Promise<void> {
     const p = ex.payload as Record<string, unknown>
     if (!p) return
+    this.overrides.set((p['overrides'] as Overrides | undefined) ?? {})
 
     if (typeof p['mode'] === 'string') {
       this.form.controls.mode.setValue(p['mode'])

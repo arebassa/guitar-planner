@@ -16,7 +16,7 @@ export interface OverridableConfig {
   /** Drops inherited values that no longer apply to the resolved configuration. */
   readonly prune?: (config: Record<string, unknown>) => void
   /** Rules between fields, checked on the resolved configuration. */
-  readonly conflict: (config: Record<string, unknown>) => string | null
+  readonly conflict?: (config: Record<string, unknown>) => string | null
 }
 
 export type Config = Record<string, unknown>
@@ -132,7 +132,7 @@ export function resolveConfig(
   }
   definition.prune?.(config)
   for (const name of Object.keys(sources)) if (!(name in config)) delete sources[name]
-  const conflict = definition.conflict(config)
+  const conflict = definition.conflict?.(config)
   if (conflict) fail(conflict)
   return { config, sources }
 }

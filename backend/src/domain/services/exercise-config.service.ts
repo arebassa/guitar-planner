@@ -10,52 +10,109 @@ import {
 import type { FretboardDrillRepository } from '../ports/fretboard-drill.repository.js'
 import type { SweepDrillRepository } from '../ports/sweep-drill.repository.js'
 import type { TriadShapeDrillRepository } from '../ports/triad-shape-drill.repository.js'
+import type { DegreesDrillRepository } from '../ports/degrees-drill.repository.js'
+import type { TriadDrillRepository } from '../ports/triad-drill.repository.js'
+import type { SpiderwalkDrillRepository } from '../ports/spiderwalk-drill.repository.js'
+import {
+  CAGED_CONFIG,
+  CHORD_CHANGES_CONFIG,
+  CHORD_DRILL_CONFIG,
+  CHORD_PROGRESSION_CONFIG,
+  SIGHT_READING_CONFIG,
+  SPIDERWALK_CONFIG,
+} from '../model/tempo-configs.js'
 import { FRETBOARD_SWEEP_CONFIG } from '../model/sweep-config.js'
 import { TRIAD_SHAPES_CONFIG } from '../model/triad-shapes-config.js'
 
 export interface ResolvedConfig {
   config: Config
   sources: Record<string, ConfigSource>
-  /** Name of the library item the settings start from. */
-  itemName: string
+  /** What the settings start from: the library item, or the type's defaults. */
+  item: object
 }
 
 interface OverridableType {
   definition: OverridableConfig
-  /** Payload field holding the id of the library item. */
-  idField: string
-  load: (id: string) => Promise<object | null>
+  load: (payload: Record<string, unknown>) => Promise<object | null>
+  /** The Exercise states these settings itself; only a Variation overrides them. */
+  variationOnly?: boolean
+}
+
+export interface DrillRepositories {
+  sweep?: SweepDrillRepository
+  triadShapes?: TriadShapeDrillRepository
+  degrees?: DegreesDrillRepository
+  triad?: TriadDrillRepository
+  spiderwalk?: SpiderwalkDrillRepository
+}
+
+interface FindsById {
+  findById: (id: string) => Promise<object | null>
+}
+
+function libraryType(
+  definition: OverridableConfig,
+  idField: string,
+  repo: FindsById,
+): OverridableType {
+  return {
+    definition,
+    load: async (payload) => {
+      const id = payload[idField]
+      return typeof id === 'string' ? repo.findById(id) : null
+    },
+  }
+}
+
+/** Types whose settings live in the Exercise payload itself. */
+const PAYLOAD_TYPES: Record<string, OverridableType> = {
+  [EXERCISE_TYPE.CHORD_CHANGES]: {
+    definition: CHORD_CHANGES_CONFIG,
+    load: async (payload) => {
+      const random = payload['randomConstraints'] as { sequenceLength?: number } | null | undefined
+      return { beatsPerChord: 4, sequenceLength: random?.sequenceLength ?? 8 }
+    },
+  },
+  [EXERCISE_TYPE.CHORD_PROGRESSION]: {
+    definition: CHORD_PROGRESSION_CONFIG,
+    load: async () => ({ beatsPerChord: 4 }),
+  },
+  [EXERCISE_TYPE.CAGED]: {
+    definition: CAGED_CONFIG,
+    load: async (payload) => ({
+      advanceMode: payload['advanceMode'] ?? 'bpm',
+      beatsPerShape: payload['beatsPerShape'] ?? 4,
+    }),
+    variationOnly: true,
+  },
+  [EXERCISE_TYPE.SIGHT_READING]: {
+    definition: SIGHT_READING_CONFIG,
+    load: async (payload) => ({ barCount: payload['barCount'] }),
+    variationOnly: true,
+  },
 }
 
 /** Which Exercise types take `overrides`, and what they are applied to. */
 export class ExerciseConfigService {
   private readonly types: Record<string, OverridableType>
 
-  constructor(
-    fretboardDrillRepo: FretboardDrillRepository,
-    sweepDrillRepo?: SweepDrillRepository,
-    triadShapeDrillRepo?: TriadShapeDrillRepository,
-  ) {
-    this.types = {
-      [EXERCISE_TYPE.FRETBOARD_NOTES]: {
-        definition: FRETBOARD_NOTES_CONFIG,
-        idField: 'fretboardDrillId',
-        load: (id) => fretboardDrillRepo.findById(id),
-      },
-      ...(sweepDrillRepo && {
-        [EXERCISE_TYPE.FRETBOARD_SWEEP]: {
-          definition: FRETBOARD_SWEEP_CONFIG,
-          idField: 'sweepDrillId',
-          load: (id: string) => sweepDrillRepo.findById(id),
-        },
-      }),
-      ...(triadShapeDrillRepo && {
-        [EXERCISE_TYPE.TRIAD_SHAPES]: {
-          definition: TRIAD_SHAPES_CONFIG,
-          idField: 'triadShapeDrillId',
-          load: (id: string) => triadShapeDrillRepo.findById(id),
-        },
-      }),
+  constructor(fretboardDrillRepo: FretboardDrillRepository, drills: DrillRepositories = {}) {
+    const libraries: [string, OverridableConfig, string, FindsById | undefined][] = [
+      [
+        EXERCISE_TYPE.FRETBOARD_NOTES,
+        FRETBOARD_NOTES_CONFIG,
+        'fretboardDrillId',
+        fretboardDrillRepo,
+      ],
+      [EXERCISE_TYPE.FRETBOARD_SWEEP, FRETBOARD_SWEEP_CONFIG, 'sweepDrillId', drills.sweep],
+      [EXERCISE_TYPE.TRIAD_SHAPES, TRIAD_SHAPES_CONFIG, 'triadShapeDrillId', drills.triadShapes],
+      [EXERCISE_TYPE.DEGREE_CHANGES, CHORD_DRILL_CONFIG, 'degreesDrillId', drills.degrees],
+      [EXERCISE_TYPE.TRIAD_CHANGES, CHORD_DRILL_CONFIG, 'triadDrillId', drills.triad],
+      [EXERCISE_TYPE.SPIDERWALK, SPIDERWALK_CONFIG, 'spiderwalkDrillId', drills.spiderwalk],
+    ]
+    this.types = { ...PAYLOAD_TYPES }
+    for (const [type, definition, idField, repo] of libraries) {
+      if (repo) this.types[type] = libraryType(definition, idField, repo)
     }
   }
 
@@ -66,9 +123,8 @@ export class ExerciseConfigService {
     variationPayload?: Record<string, unknown>,
   ): Promise<ResolvedConfig | null> {
     const overridable = this.types[type]
-    const id = overridable && exercisePayload?.[overridable.idField]
-    if (!overridable || typeof id !== 'string') return null
-    const library = await overridable.load(id)
+    if (!overridable || !exercisePayload) return null
+    const library = await overridable.load(exercisePayload)
     if (!library) return null
     const resolved = resolveConfig(
       overridable.definition,
@@ -76,7 +132,7 @@ export class ExerciseConfigService {
       exercisePayload,
       variationPayload,
     )
-    return { ...resolved, itemName: (library as { name: string }).name }
+    return { ...resolved, item: library }
   }
 
   /** Refuses overrides that are malformed, misplaced or inconsistent. */
@@ -93,6 +149,12 @@ export class ExerciseConfigService {
         })
       }
       return
+    }
+    if (overridable.variationOnly && exercisePayload?.['overrides'] !== undefined) {
+      throw Object.assign(
+        new Error(`Exercise type "${type}" states its settings directly, without overrides`),
+        { status: 422 },
+      )
     }
     overridesOf(overridable.definition, exercisePayload)
     overridesOf(overridable.definition, variationPayload)

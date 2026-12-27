@@ -234,7 +234,9 @@ export class SpiderwalkExecutionComponent implements ExerciseExecutionComponent,
       return
     }
     try {
-      this.drill.set(await this.spiderwalkDrillService.getById(id))
+      // ADR-0080: a Practice carries its drill; older ones read the library.
+      const frozen = this.payload['config'] as SpiderwalkDrill | undefined
+      this.drill.set(frozen ?? (await this.spiderwalkDrillService.getById(id)))
     } catch {
       this.drillError.set(true)
       return

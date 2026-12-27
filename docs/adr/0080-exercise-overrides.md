@@ -32,6 +32,19 @@ Timers and limits live in shared library items (drills). One exercise could not 
 
 `fretboard_sweep` and `triad_shapes` take overrides too. Their Practices keep the drill id and add `snapshotPayload.config` (name and resolved settings); execution runs from it. Practices generated earlier have no `config` and keep reading the library. This replaces the live resolution described in ADR-0070 for these types.
 
+## Types without a library drill, and the rest of the drills
+
+| Type                              | Overridable                                         | Stated on                                     | Frozen in the Practice                                  |
+| --------------------------------- | --------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------- |
+| `chord_changes`                   | `beatsPerChord` (4), `sequenceLength` (random mode) | exercise, variation                           | yes                                                     |
+| `chord_progression`               | `beatsPerChord` (4)                                 | exercise, variation                           | settings only; the strumming pattern is still read live |
+| `degree_changes`, `triad_changes` | `advanceMode`, `beatsPerChord`, `sequenceLength`    | exercise, variation                           | whole drill                                             |
+| `spiderwalk`                      | nothing                                             |                                               | whole drill                                             |
+| `caged`                           | `advanceMode`, `beatsPerShape`                      | variation (the exercise states them directly) | yes                                                     |
+| `sight_reading`                   | `barCount`                                          | variation (the exercise states it directly)   | yes                                                     |
+
+The `chord_changes` variation fields for beats per chord and sequence length were stored outside `overrides` and had no effect. They are now saved as `overrides`; stored variations keep having no effect until saved again.
+
 ## Consequences
 
 - A library edit still reaches the fields nobody overrides, in practices generated afterwards.

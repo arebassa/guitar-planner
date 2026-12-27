@@ -57,13 +57,13 @@ export async function buildSnapshotPayload(
     }
   }
 
-  // ADR-0080: the other drill types run from the settings resolved now, so
-  // later library edits don't reach the Practice.
+  // ADR-0080: the other types run from the settings resolved now, so later
+  // library edits don't reach the Practice.
   if (type !== 'fretboard_notes' && payload && deps.configs) {
     const resolved = await deps.configs.resolve(type, payload, variationPayload)
     if (resolved) {
       const { overrides: _overrides, ...rest } = payload
-      return { ...rest, config: { name: resolved.itemName, ...resolved.config } }
+      return { ...rest, config: { ...resolved.item, ...resolved.config } }
     }
   }
 

@@ -321,3 +321,7 @@ Items para `<app-validation-summary>`. Visibles cuando `isTouched() && !canSave(
 | `validation.exercise.difficulty_required` | `field-difficulty` | `form.controls.difficulty` nulo   |
 | `validation.exercise.categories_required` | `field-categories` | `form.controls.categoryIds` vacío |
 | `validation.degrees_drill.drill_required` | `drill-select`     | `selectedDrillId` nulo            |
+
+## Overrides (ADR-0080)
+
+`app-config-overrides` (see config-overrides.spec.md) with the type's tempo fields; drill types show it once a drill is selected.

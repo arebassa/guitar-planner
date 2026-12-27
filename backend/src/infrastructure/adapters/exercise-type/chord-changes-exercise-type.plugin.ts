@@ -29,6 +29,9 @@ function isChordRef(item: unknown): boolean {
   )
 }
 
+import { CHORD_CHANGES_CONFIG } from '../../../domain/model/tempo-configs.js'
+import { withOverrides } from './with-overrides.js'
+
 export class ChordChangesExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = EXERCISE_TYPE.CHORD_CHANGES
 
@@ -95,7 +98,7 @@ export class ChordChangesExerciseTypePlugin implements ExerciseTypePlugin {
   }
 
   describe(): ExerciseTypeDescriptor {
-    return {
+    return withOverrides(CHORD_CHANGES_CONFIG, {
       description:
         'Change between chords. generationMode random draws from chords; fixed follows sequence.',
       payloadSchema: {
@@ -136,6 +139,6 @@ export class ChordChangesExerciseTypePlugin implements ExerciseTypePlugin {
           parentPath: 'sequence[].chordId',
         },
       ],
-    }
+    })
   }
 }

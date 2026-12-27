@@ -210,3 +210,7 @@ Items for `<app-validation-summary>` (via the shell's `[validationItems]="pendin
 | `validation.exercise.difficulty_required` | `field-difficulty` | `difficulty` null      |
 | `validation.exercise.categories_required` | `field-categories` | `categoryIds` empty    |
 | `exercise.triad_changes.drill_required`   | `drill-select`     | `selectedDrillId` null |
+
+## Overrides (ADR-0080)
+
+`app-config-overrides` (see config-overrides.spec.md) with the type's tempo fields; drill types show it once a drill is selected.

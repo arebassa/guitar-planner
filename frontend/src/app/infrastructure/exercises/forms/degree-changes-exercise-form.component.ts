@@ -30,6 +30,10 @@ import {
   extractBaseExercisePayload,
 } from './exercise-form-base.utils'
 
+import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
+import type { Overrides } from '../../../domain/config-overrides'
+import { CHORD_DRILL_OVERRIDE_FIELDS } from '../../../domain/tempo-override-fields'
+
 @Component({
   selector: 'app-degree-changes-exercise-form',
   standalone: true,
@@ -47,6 +51,7 @@ import {
     FormPageShellComponent,
     FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
+    ConfigOverridesComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -222,6 +227,15 @@ import {
             }
           </div>
         </p-card>
+
+        @if (selectedDrill(); as drill) {
+          <app-config-overrides
+            [fields]="overrideFields"
+            [inherited]="$any(drill)"
+            [value]="overrides()"
+            (valueChange)="onOverridesChange($event)"
+          />
+        }
       </ng-template>
     </app-form-page-shell>
   `,
@@ -292,6 +306,19 @@ export class DegreeChangesExerciseFormComponent implements OnInit {
     return items.length > 0 ? items[0].key : ''
   })
 
+  readonly overrides = signal<Overrides>({})
+  readonly overrideFields = CHORD_DRILL_OVERRIDE_FIELDS
+
+  onOverridesChange(overrides: Overrides): void {
+    this.overrides.set(overrides)
+    this.isTouched.set(true)
+  }
+
+  private overridesEntry(): { overrides?: Overrides } {
+    const overrides = this.overrides()
+    return Object.keys(overrides).length > 0 ? { overrides } : {}
+  }
+
   async ngOnInit(): Promise<void> {
     void this.loadDrills()
 
@@ -332,7 +359,11 @@ export class DegreeChangesExerciseFormComponent implements OnInit {
     this.isTouched.set(true)
     if (!this.canSave()) return
 
-    const payload = { version: 1, degreesDrillId: this.selectedDrillId()! }
+    const payload = {
+      version: 1,
+      degreesDrillId: this.selectedDrillId()!,
+      ...this.overridesEntry(),
+    }
     const base = extractBaseExercisePayload(this.form)
 
     try {
@@ -371,6 +402,7 @@ export class DegreeChangesExerciseFormComponent implements OnInit {
     if (p && typeof p['degreesDrillId'] === 'string') {
       this.selectedDrillId.set(p['degreesDrillId'])
     }
+    this.overrides.set((p?.['overrides'] as Overrides | undefined) ?? {})
   }
 
   private async loadDrills(): Promise<void> {

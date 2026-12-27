@@ -10,6 +10,9 @@ const CAGED_SHAPE_LETTERS: readonly CagedShapeLetter[] = ['C', 'A', 'G', 'E', 'D
 const SEQUENCE_TYPES = ['fixed', 'custom', 'random'] as const
 const ADVANCE_MODES = ['bpm', 'manual'] as const
 
+import { CAGED_CONFIG } from '../../../domain/model/tempo-configs.js'
+import { withOverrides } from './with-overrides.js'
+
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
 }
@@ -86,41 +89,52 @@ export class CagedExerciseTypePlugin implements ExerciseTypePlugin {
   }
 
   describe(): ExerciseTypeDescriptor {
-    return {
-      description:
-        'Walk one chord through its CAGED shapes. The chord needs fingerings for the selected shapes.',
-      payloadSchema: {
-        ...object(
-          ['version', 'chordId', 'selectedShapes', 'sequenceType', 'advanceMode', 'beatsPerShape'],
-          {
-            version: version(1),
-            chordId: id('Id of a chord'),
-            selectedShapes: {
-              ...array(oneOfValues(...CAGED_SHAPE_LETTERS), 1),
-              uniqueItems: true,
+    return withOverrides(
+      CAGED_CONFIG,
+      {
+        description:
+          'Walk one chord through its CAGED shapes. The chord needs fingerings for the selected shapes.',
+        payloadSchema: {
+          ...object(
+            [
+              'version',
+              'chordId',
+              'selectedShapes',
+              'sequenceType',
+              'advanceMode',
+              'beatsPerShape',
+            ],
+            {
+              version: version(1),
+              chordId: id('Id of a chord'),
+              selectedShapes: {
+                ...array(oneOfValues(...CAGED_SHAPE_LETTERS), 1),
+                uniqueItems: true,
+              },
+              sequenceType: oneOfValues(...SEQUENCE_TYPES),
+              customOrder: {
+                type: ['array', 'null'],
+                description: 'Only for sequenceType custom: the selected shapes in playing order',
+              },
+              advanceMode: oneOfValues(...ADVANCE_MODES),
+              beatsPerShape: integer(1),
             },
-            sequenceType: oneOfValues(...SEQUENCE_TYPES),
-            customOrder: {
-              type: ['array', 'null'],
-              description: 'Only for sequenceType custom: the selected shapes in playing order',
-            },
-            advanceMode: oneOfValues(...ADVANCE_MODES),
-            beatsPerShape: integer(1),
-          },
-        ),
-        if: { properties: { sequenceType: { const: 'custom' } } },
-        then: { required: ['customOrder'] },
+          ),
+          if: { properties: { sequenceType: { const: 'custom' } } },
+          then: { required: ['customOrder'] },
+        },
+        example: {
+          version: 1,
+          chordId: exampleId('chord'),
+          selectedShapes: ['C', 'A'],
+          sequenceType: 'fixed',
+          advanceMode: 'manual',
+          beatsPerShape: 4,
+        },
+        payloadRequired: true,
+        references: [{ path: 'chordId', kind: 'chord' }],
       },
-      example: {
-        version: 1,
-        chordId: exampleId('chord'),
-        selectedShapes: ['C', 'A'],
-        sequenceType: 'fixed',
-        advanceMode: 'manual',
-        beatsPerShape: 4,
-      },
-      payloadRequired: true,
-      references: [{ path: 'chordId', kind: 'chord' }],
-    }
+      { variationOnly: true },
+    )
   }
 }
