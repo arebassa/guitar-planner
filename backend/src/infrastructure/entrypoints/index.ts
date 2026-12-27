@@ -1,3 +1,6 @@
+import { ListAnswers, RecordAnswers } from '../../application/usecases/ExerciseAnswers.js'
+import { DatabaseExerciseAnswerAdapter } from '../adapters/database-exercise-answer.adapter.js'
+import { registerAnswerRoutes } from './routes/answer.routes.js'
 import {
   CreateFretboardPreset,
   ListFretboardPresets,
@@ -318,6 +321,7 @@ const variationRepo = new DatabaseVariationAdapter(prisma)
 const templateRepo = new DatabaseTemplateAdapter(prisma)
 const practiceRepo = new DatabasePracticeAdapter(prisma)
 const executionRepo = new DatabaseExecutionAdapter(prisma)
+const answerRepo = new DatabaseExerciseAnswerAdapter(prisma)
 const scoring = new WeightedScoringAdapter(DEFAULT_SCORING_CONFIG)
 const generatePractice = new GeneratePractice(
   templateRepo,
@@ -494,6 +498,7 @@ registerBookRoutes(app, {
   storage: fileStorage,
 })
 
+registerAnswerRoutes(app, new RecordAnswers(executionRepo, answerRepo), new ListAnswers(answerRepo))
 registerFretboardRoutes(app, {
   preview: new PreviewFretboard(fretboardDrillRepo, {
     presets: fretboardPresetRepo,

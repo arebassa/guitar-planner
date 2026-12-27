@@ -204,6 +204,24 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     (input) => answer(() => gateway.previewFretboard(input)),
   )
 
+  server.registerTool(
+    'get_fretboard_answers',
+    {
+      description:
+        'Every recorded question of fretboard drills, oldest first: position (string 1 highest, fret 0 open), expected and given note, outcome (correct, wrong, timeout, skipped by the student, interrupted because the exercise ended: not an error), responseTimeMs without pauses (null without an answer) and limitMs. The settings it was asked with are the configuration.payload of that plannedExerciseId in get_practice_results. Practices done before answers were recorded have none: unknown, not zero.',
+      inputSchema: z.strictObject({
+        practiceId: z.string().min(1).optional(),
+        exerciseId: z.string().min(1).optional(),
+        from: z.iso.date().optional().describe('YYYY-MM-DD, UTC'),
+        to: z.iso.date().optional().describe('YYYY-MM-DD, inclusive'),
+        page: z.number().int().min(1).optional(),
+        pageSize: z.number().int().min(1).max(500).optional(),
+      }),
+      annotations: readOnly,
+    },
+    (query) => answer(() => gateway.listAnswers(query)),
+  )
+
   registerWriteTools(server, gateway)
 
   return server

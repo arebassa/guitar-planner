@@ -109,6 +109,7 @@ function fakeGateway(overrides: Partial<GuitarPlannerGateway> = {}): GuitarPlann
     createVariation: vi.fn(async (_, body) => ({ id: 'v-new', ...body })),
     createStrummingPattern: vi.fn(async (body) => ({ id: 'p-new', ...body })),
     createTemplate: vi.fn(async (body) => ({ id: 't-new', ...body })),
+    listAnswers: vi.fn().mockResolvedValue({ total: 0, items: [] }),
     listFretboardPresets: vi
       .fn()
       .mockResolvedValue([{ id: 'zone-middle', kind: 'zone', name: 'Zona media' }]),
@@ -147,6 +148,7 @@ describe('MCP tools', () => {
       'get_effective_config',
       'get_exercise',
       'get_exercise_type_schema',
+      'get_fretboard_answers',
       'get_practice_results',
       'get_template',
       'list_categories',

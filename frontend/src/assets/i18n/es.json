@@ -623,6 +623,7 @@
       "wrong_manual_advance": "Avance manual",
       "wrong_block": "Bloquear hasta acertar",
       "execution": {
+        "skip_question": "Saltar pregunta",
         "title": "¿Qué nota es?",
         "correct": "Correcto",
         "wrong": "Incorrecto",

@@ -1,3 +1,4 @@
+import type { QuestionAnswer } from '../../domain/exercise-type'
 import {
   Component,
   Input,
@@ -67,6 +68,9 @@ interface Position {
 
 type ExecutionPhase = 'answering' | 'feedback' | 'results'
 type AnswerFeedback = 'correct' | 'wrong' | null
+
+/** Unique enough for one player; `crypto.randomUUID` is missing over plain HTTP. */
+const newAnswerId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 
 @Component({
   selector: 'app-fretboard-notes-execution',
@@ -264,7 +268,7 @@ type AnswerFeedback = 'correct' | 'wrong' | null
       @if (questionLimit() !== null) {
         <p-progressbar [value]="progressPct()" [showValue]="false" styleClass="h-1" />
         <div style="text-align: center; font-size: 0.85rem; color: var(--text-color-secondary)">
-          {{ correctCount() + wrongCount() }} / {{ questionLimit() }}
+          {{ settledCount() }} / {{ questionLimit() }}
         </div>
       }
 
@@ -303,6 +307,18 @@ type AnswerFeedback = 'correct' | 'wrong' | null
         }
       </div>
 
+      @if (phase() === 'answering') {
+        <div style="text-align: center">
+          <p-button
+            data-testid="skip-question"
+            severity="secondary"
+            [text]="true"
+            [label]="'exercise.fretboard_notes.execution.skip_question' | translate"
+            (onClick)="skipQuestion()"
+          />
+        </div>
+      }
+
       <!-- Feedback action -->
       @if (phase() === 'feedback' && typedPayload.onWrongAnswer === 'manual_advance') {
         <div style="text-align: center">
@@ -334,6 +350,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   readonly allStrings = [1, 2, 3, 4, 5, 6]
 
   @Output() readonly sessionEnded = new EventEmitter<void>()
+  @Output() readonly answered = new EventEmitter<QuestionAnswer>()
 
   readonly phase = signal<ExecutionPhase>('answering')
   readonly correctCount = signal(0)
@@ -353,6 +370,11 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   private advanceHeld = false
   private advanceTimeoutRef: ReturnType<typeof setTimeout> | null = null
   private countdownTotal = 0
+  /** The question on screen that has not been settled yet. */
+  private open: { number: number; shownAt: number; pausedMs: number } | null = null
+  private pausedAt = 0
+  private asked = 0
+  readonly skippedCount = signal(0)
 
   readonly accuracyPct = computed(() => {
     const total = this.correctCount() + this.wrongCount()
@@ -363,8 +385,12 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   readonly progressPct = computed(() => {
     const total = this.questionLimit()
     if (!total) return 0
-    return Math.round(((this.correctCount() + this.wrongCount()) / total) * 100)
+    return Math.round((this.settledCount() / total) * 100)
   })
+
+  readonly settledCount = computed(
+    () => this.correctCount() + this.wrongCount() + this.skippedCount(),
+  )
 
   readonly countdownPct = computed(() => {
     if (this.countdownTotal <= 0) return 100
@@ -393,12 +419,14 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   })
 
   ngOnDestroy(): void {
+    this.closeOpenQuestion()
     this.clearTimers()
   }
 
   start(): void {
     this.clearTimers()
     this.paused = false
+    this.closeOpenQuestion()
     this.bag = []
     this.pickNextPosition()
     this.startTimer()
@@ -435,6 +463,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   pause(): void {
     if (this.paused) return
     this.paused = true
+    this.pausedAt = performance.now()
     this.countdownTimer.pause()
     this.clearBeatPulse()
     if (this.advanceTimeoutRef) {
@@ -447,6 +476,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   resume(): void {
     if (!this.paused) return
     this.paused = false
+    if (this.open) this.open.pausedMs += performance.now() - this.pausedAt
     this.countdownTimer.resume()
     if (this.advanceHeld) {
       this.advanceHeld = false
@@ -477,6 +507,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     const correctNote = noteAtPosition(pos.string, pos.fret)
     const isCorrect = note === correctNote
 
+    this.settle(isCorrect ? 'correct' : 'wrong', note)
     this.clearTimers()
 
     if (isCorrect) {
@@ -525,7 +556,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     this.lastWrongNote.set(null)
 
     const limit = this.questionLimit()
-    const done = limit !== null && this.correctCount() + this.wrongCount() >= limit
+    const done = limit !== null && this.settledCount() >= limit
 
     if (done) {
       this.endSession()
@@ -551,7 +582,48 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     if (this.phase() !== 'results') this.endSession()
   }
 
+  skipQuestion(): void {
+    if (this.paused || this.phase() !== 'answering' || !this.open) return
+    this.settle('skipped', null)
+    this.skippedCount.update((n) => n + 1)
+    this.currentStreak.set(0)
+    this.advance()
+  }
+
+  closeOpenQuestion(): void {
+    this.settle('interrupted', null)
+  }
+
+  /** Records the open question once; later corrections of it are not recorded. */
+  private settle(outcome: QuestionAnswer['outcome'], answerNote: string | null): void {
+    const question = this.open
+    const position = this.currentPosition()
+    if (!question || !position) return
+    this.open = null
+    const now = this.paused ? this.pausedAt : performance.now()
+    this.answered.emit({
+      id: newAnswerId(),
+      mode: 'recognition',
+      questionNumber: question.number,
+      string: position.string,
+      fret: position.fret,
+      expectedNote: noteAtPosition(position.string, position.fret),
+      answerNote,
+      outcome,
+      responseTimeMs:
+        answerNote === null ? null : Math.round(now - question.shownAt - question.pausedMs),
+      limitMs: this.limitMs(),
+    })
+  }
+
+  private limitMs(): number | null {
+    const timer = this.typedPayload.timer
+    if (timer.mode === 'countdown') return timer.seconds * 1000
+    return timer.mode === 'beat_pulse' ? Math.round(60000 / timer.bpm) : null
+  }
+
   private endSession(): void {
+    this.closeOpenQuestion()
     this.clearTimers()
     this.phase.set('results')
     this.sessionEnded.emit()
@@ -597,7 +669,10 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
       ;[this.bag[0], this.bag[end]] = [this.bag[end]!, this.bag[0]!]
     }
     const position = this.bag.pop()
-    if (position) this.currentPosition.set(position)
+    if (position) {
+      this.currentPosition.set(position)
+      this.open = { number: ++this.asked, shownAt: performance.now(), pausedMs: 0 }
+    }
   }
 
   private buildMultipleChoiceOptions(choiceCount: number): string[] {
@@ -626,6 +701,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
         timer.seconds,
         (remaining) => this.countdownRemaining.set(remaining),
         () => {
+          this.settle('timeout', null)
           this.clearTimers()
           this.wrongCount.update((c) => c + 1)
           this.currentStreak.set(0)
@@ -635,6 +711,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     } else if (timer.mode === 'beat_pulse') {
       const ms = Math.round(60000 / timer.bpm)
       this.beatPulseRef = setInterval(() => {
+        this.settle('timeout', null)
         this.advance()
         this.beatActive.set(true)
         this.beatFlashRef = setTimeout(() => this.beatActive.set(false), 100)
