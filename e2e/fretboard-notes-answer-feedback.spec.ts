@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { createFretboardNotesPractice, teardownFretboardNotesPractice } from './helpers/api'
+import {
+  createFretboardNotesPractice,
+  teardownFretboardNotesPractice,
+  openExecution,
+} from './helpers/api'
 
 test.describe('Fretboard Notes answer feedback colors (issue #383)', () => {
   test('renders a real, visible color for both a correct and a wrong answer click', async ({
@@ -14,7 +18,7 @@ test.describe('Fretboard Notes answer feedback colors (issue #383)', () => {
     // (--success-color/--danger-color).
     const fixture = await createFretboardNotesPractice(`E2E answer feedback ${Date.now()}`)
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       await page.getByRole('button', { name: 'Empezar' }).click()
       await page.waitForSelector('.answer-btn')
 

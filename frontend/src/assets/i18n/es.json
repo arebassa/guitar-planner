@@ -1133,6 +1133,16 @@
     "recovery": {
       "notice": "Se han recuperado {{time}} de este ejercicio. El cronómetro continuará desde ahí; las preguntas y contadores empiezan de nuevo.",
       "reset": "Empezar de cero"
+    },
+    "gate": {
+      "pending": "Esta práctica no está iniciada.",
+      "other_active": "Hay otra práctica en curso. Termínala antes de iniciar esta.",
+      "finished": "Esta práctica ya está terminada.",
+      "start": "Iniciar práctica",
+      "start_error": "No se ha podido iniciar la práctica.",
+      "go_to_active": "Ir a la práctica en curso",
+      "history": "Ver historial",
+      "calendar": "Volver al calendario"
     }
   },
   "history": {

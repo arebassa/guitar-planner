@@ -6,6 +6,7 @@ import {
   teardownQuickPracticeExercise,
   getSettings,
   updateInstructionsGatePreference,
+  openExecution,
 } from './helpers/api'
 
 // Coverage for issue #500 (ADR-0068): a read-first Instructions Gate overlay
@@ -24,7 +25,7 @@ test.describe('Instructions Gate on the execution flow (issue #500, ADR-0068)', 
     )
 
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
 
       const overlay = page.locator('.instructions-gate-overlay')
       await expect(overlay).toBeVisible()
@@ -164,7 +165,7 @@ test.describe('Instructions Gate on the execution flow (issue #500, ADR-0068)', 
     )
 
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
 
       await expect(page.locator('.instructions-gate-overlay')).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Empezar' })).toBeVisible()

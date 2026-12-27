@@ -17,6 +17,7 @@ import {
   getFirstScaleWithFingering,
   createLibraryDrill,
   deleteLibraryDrill,
+  openExecution,
 } from './helpers/api'
 
 // Issue #560 (ADR-0079): the published example of each type, with its library
@@ -98,7 +99,7 @@ for (const type of TYPES) {
 
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
-      await page.goto(`/practices/${practiceId}/execute`)
+      await openExecution(page, practiceId)
       const component = page.locator(`app-${type.replaceAll('_', '-')}-execution`)
       await page.getByRole('button', { name: 'Empezar' }).first().click()
       // A free exercise has no content of its own to show.
@@ -107,12 +108,25 @@ for (const type of TYPES) {
       await page.waitForLoadState('networkidle')
       await expect(component.locator('.p-message-error')).toHaveCount(0)
       expect(errors).toEqual([])
+
+      // And the result can be saved (issue #636).
+      const finish = page.getByRole('button', { name: 'Terminar', exact: true })
+      const rating = page.locator('.star-btn[aria-label="4"]')
+      // Some types show their own results first and take a second "Terminar".
+      await expect(async () => {
+        if (!(await rating.isVisible())) await finish.click({ timeout: 1000 })
+        await expect(rating).toBeVisible({ timeout: 1500 })
+      }).toPass()
+      await rating.click()
+      await page.getByRole('button', { name: 'Hecho' }).click()
+      await expect(page.getByRole('button', { name: 'Completar práctica' })).toBeVisible()
     } finally {
       if (practiceId) await deletePractice(practiceId)
       if (templateId) await deleteTemplate(templateId)
       if (exerciseId) await deleteExercise(exerciseId)
-      for (const drill of drills) await deleteLibraryDrill(drill.path, drill.id)
-      await deleteChord(chord.id)
+      // A drill stays while the archived exercise refers to it.
+      for (const drill of drills) await deleteLibraryDrill(drill.path, drill.id).catch(() => {})
+      await deleteChord(chord.id).catch(() => {})
       await archiveCategory(category.id)
     }
   })

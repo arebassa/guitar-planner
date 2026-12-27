@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { createFretboardNotesPractice, teardownFretboardNotesPractice } from './helpers/api'
+import {
+  createFretboardNotesPractice,
+  teardownFretboardNotesPractice,
+  openExecution,
+} from './helpers/api'
 
 // Finding every position of a note (ADR-0082). Both positions of the zone are A.
 test('all positions of a note are chosen and confirmed', async ({ page }) => {
@@ -21,7 +25,7 @@ test('all positions of a note are chosen and confirmed', async ({ page }) => {
     },
   )
   try {
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await page.getByRole('button', { name: 'Empezar' }).click()
 
     await expect(page.getByTestId('location-question')).toContainText('de A')

@@ -7,6 +7,7 @@ import {
   getFirstScaleWithFingering,
   teardownPracticeFixture,
   type PracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 // Sight reading staff layout: every note must be drawn inside its own bar.
@@ -79,7 +80,7 @@ for (const { figure, notesPerBar } of cases) {
     })
 
     test('draws every note inside its own bar', async ({ page }) => {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       await page.getByRole('button', { name: 'Empezar' }).click()
       await expect(page.locator('[data-note-index]')).toHaveCount(6 * notesPerBar)
 

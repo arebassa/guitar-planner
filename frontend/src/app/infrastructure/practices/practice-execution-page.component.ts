@@ -567,6 +567,35 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
           (onClick)="router.navigate(['/practices'])"
         />
       </div>
+    } @else if (gate()) {
+      <div class="execution-error" data-testid="execution-gate">
+        <p-message severity="info" [text]="'execution.gate.' + gate() | translate" />
+        @if (startError()) {
+          <p-message severity="error" [text]="'execution.gate.start_error' | translate" />
+        }
+        @if (gate() === 'pending') {
+          <p-button
+            icon="pi pi-play"
+            [label]="'execution.gate.start' | translate"
+            [loading]="starting()"
+            (onClick)="startSession()"
+          />
+        } @else if (gate() === 'other_active') {
+          <p-button [label]="'execution.gate.go_to_active' | translate" (onClick)="openActive()" />
+        } @else {
+          <p-button
+            [label]="'execution.gate.history' | translate"
+            (onClick)="router.navigate(['/history'])"
+          />
+        }
+        @if (gate() !== 'finished') {
+          <p-button
+            [text]="true"
+            [label]="'execution.gate.calendar' | translate"
+            (onClick)="router.navigate(['/calendar'])"
+          />
+        }
+      </div>
     } @else if (practice()) {
       <div class="execution-page">
         @if (!maximized()) {
@@ -1256,6 +1285,43 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly preStartCountdownTotal = signal(0)
   private preStartCountdownRef: ReturnType<typeof setInterval> | null = null
 
+  /** Why the exercises are not offered (issue #636): the server only records on a
+   *  running session, and opening a URL must not start one. */
+  readonly gate = signal<'pending' | 'other_active' | 'finished' | null>(null)
+  readonly starting = signal(false)
+  readonly startError = signal(false)
+  private activePracticeId: string | null = null
+
+  private async checkGate(practice: Practice): Promise<void> {
+    if (practice.state === 'completed' || practice.state === 'partially_completed') {
+      this.gate.set('finished')
+    } else if (practice.state === 'pending') {
+      // Only one Practice can be active at a time.
+      const open = await this.practiceSvc.getPending().catch(() => [])
+      const active = open.find((p) => p.state === 'in_progress' || p.state === 'paused')
+      this.activePracticeId = active?.id ?? null
+      this.gate.set(active ? 'other_active' : 'pending')
+    }
+  }
+
+  async startSession(): Promise<void> {
+    this.starting.set(true)
+    this.startError.set(false)
+    try {
+      this.practice.set(await this.practiceSvc.start(this.practice()!.id))
+      this.gate.set(null)
+    } catch {
+      this.startError.set(true)
+    } finally {
+      this.starting.set(false)
+    }
+  }
+
+  /** A full load: the router would reuse this screen with the other Practice's id. */
+  openActive(): void {
+    window.location.assign(`/practices/${this.activePracticeId}/execute`)
+  }
+
   /** A paused session neither starts nor advances anything (issue #616). */
   readonly sessionPaused = computed(() => this.practice()?.state === 'paused')
 
@@ -1575,6 +1641,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       this.practice.set(p)
       this.elapsedSeconds.set(p.activeElapsedSeconds ?? 0)
       this.recoverTime(p)
+      await this.checkGate(p)
       this.executionPaused.set(p.state === 'paused')
       if (p.activeRest) {
         this.startRest(p.activeRest.totalSeconds, p.activeRest.remainingSeconds)
@@ -1839,6 +1906,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   private onKeydown(e: KeyboardEvent): void {
+    if (this.gate()) return
     if (e.key === 'Escape' && this.maximized()) {
       this.maximized.set(false)
       return

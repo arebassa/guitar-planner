@@ -6,6 +6,7 @@ import {
   createFreePractice,
   teardownPracticeFixture,
   type PracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -67,7 +68,7 @@ test.describe('Execution sticky footer (issues #362/#368/#370)', () => {
       '12-bar-blues.gp',
     )
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       await page.getByRole('button', { name: 'Empezar' }).click()
       await expect(page.getByRole('button', { name: 'Mapa de calor' })).toBeEnabled({
         timeout: 30_000,
@@ -86,7 +87,7 @@ test.describe('Execution sticky footer (issues #362/#368/#370)', () => {
   }) => {
     const fixture = await createFreePractice(`E2E footer short ${Date.now()}`)
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       // `free` has no dynamic execution component, so the shell shows "Hecho"
       // rather than "Terminar" — only "Saltar" is common to every exercise type.
       await expect(page.getByRole('button', { name: 'Saltar' })).toBeVisible()

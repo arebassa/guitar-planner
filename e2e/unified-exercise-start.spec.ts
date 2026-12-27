@@ -3,6 +3,7 @@ import {
   createFreePractice,
   createFreePracticeWithPreStartCountdown,
   teardownPracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 test.describe('Unified Exercise Start (issue #386)', () => {
@@ -11,7 +12,7 @@ test.describe('Unified Exercise Start (issue #386)', () => {
   }) => {
     const fixture = await createFreePractice(`E2E unified start ${Date.now()}`)
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
 
       await expect(page.getByRole('button', { name: 'Empezar' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Terminar' })).toHaveCount(0)
@@ -35,7 +36,7 @@ test.describe('Unified Exercise Start (issue #386)', () => {
       2,
     )
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
 
       await page.getByRole('button', { name: 'Empezar' }).click()
 
@@ -56,7 +57,7 @@ test.describe('Unified Exercise Start (issue #386)', () => {
       10,
     )
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
 
       await page.getByRole('button', { name: 'Empezar' }).click()
 

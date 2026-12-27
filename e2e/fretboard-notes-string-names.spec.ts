@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { createFretboardNotesPractice, teardownFretboardNotesPractice } from './helpers/api'
+import {
+  createFretboardNotesPractice,
+  teardownFretboardNotesPractice,
+  openExecution,
+} from './helpers/api'
 
 test.describe('Fretboard Notes string-name labels (issue #381)', () => {
   test('shows which physical strings are in play when the drill uses a subset of strings', async ({
@@ -7,7 +11,7 @@ test.describe('Fretboard Notes string-name labels (issue #381)', () => {
   }) => {
     const fixture = await createFretboardNotesPractice(`E2E fretboard notes strings ${Date.now()}`)
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
 
       const svg = page.locator('svg').first()
       await expect(svg).toBeVisible()

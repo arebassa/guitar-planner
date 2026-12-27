@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { createFretboardNotesPractice, teardownFretboardNotesPractice } from './helpers/api'
+import {
+  createFretboardNotesPractice,
+  teardownFretboardNotesPractice,
+  openExecution,
+} from './helpers/api'
 
 // Finding a given note on a given string (ADR-0082).
 test('a note is found on the neck', async ({ page }) => {
@@ -16,7 +20,7 @@ test('a note is found on the neck', async ({ page }) => {
     },
   )
   try {
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await page.getByRole('button', { name: 'Empezar' }).click()
 
     await expect(page.getByTestId('location-question')).toContainText('A en la cuerda 4')
@@ -49,7 +53,7 @@ test('the same note is never asked twice in a row', async ({ page }) => {
     },
   )
   try {
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await page.getByRole('button', { name: 'Empezar' }).click()
 
     const question = page.getByTestId('location-question')

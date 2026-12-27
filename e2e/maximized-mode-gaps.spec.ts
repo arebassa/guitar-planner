@@ -5,6 +5,7 @@ import {
   createScalesPractice,
   getFirstScaleWithFingering,
   teardownPracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 test.describe('Maximized Execution Mode gaps (issue #377)', () => {
@@ -13,7 +14,7 @@ test.describe('Maximized Execution Mode gaps (issue #377)', () => {
   }) => {
     const fixture = await createStrummingPractice(`E2E strumming maximize ${Date.now()}`)
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
 
       const cell = page.locator('.grid-cell').first()
       await expect(cell).toBeVisible()
@@ -40,7 +41,7 @@ test.describe('Maximized Execution Mode gaps (issue #377)', () => {
   }) => {
     const fixture = await createFreePractice(`E2E free no-maximize ${Date.now()}`)
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       await page.getByRole('button', { name: 'Empezar' }).click()
 
       await expect(page.getByRole('button', { name: 'Terminar' })).toBeVisible()
@@ -58,7 +59,7 @@ test.describe('Maximized Execution Mode gaps (issue #377)', () => {
       scaleFingerId,
     )
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       await page.getByRole('button', { name: 'Empezar' }).click()
 
       await page.getByRole('button', { name: 'Maximizar' }).click()

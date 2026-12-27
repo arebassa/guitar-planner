@@ -12,6 +12,7 @@ import {
   deleteTemplate,
   generatePractice,
   deletePractice,
+  openExecution,
 } from './helpers/api'
 
 // Issue #546 (ADR-0076): a strumming Variation can override the Exercise's
@@ -61,7 +62,7 @@ test("executes the Variation's pattern as it was when the practice was generated
     practiceId = (await generatePractice(templateId)).id
     await updateStrummingPatternCells(otherPattern.id, [{ beat: 1, stroke: 'down' }])
 
-    await page.goto(`/practices/${practiceId}/execute`)
+    await openExecution(page, practiceId)
     await expect(page.locator('.grid-cell--active')).toHaveCount(3)
   } finally {
     if (practiceId) await deletePractice(practiceId)

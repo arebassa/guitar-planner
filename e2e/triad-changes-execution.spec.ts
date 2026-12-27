@@ -7,6 +7,7 @@ import {
   teardownTriadChangesQuickPracticeExercise,
   type TriadDrillFixture,
   type TriadDrillQuickPracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 // Coverage for issue #509 / ADR-0070: end-to-end triad_changes execution —
@@ -17,7 +18,7 @@ test.describe('Triad Changes execution (issue #509)', () => {
 
   test.beforeEach(async ({ page }) => {
     fixture = await createTriadChangesPractice(`E2E triad changes ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await expect(page.getByRole('button', { name: 'Empezar' })).toBeVisible()
   })
 
@@ -86,7 +87,7 @@ test.describe('Triad Changes execution — note/interval label toggle (issue #52
 
   test.beforeEach(async ({ page }) => {
     fixture = await createTriadChangesPractice(`E2E triad changes labels ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await page.getByRole('button', { name: 'Empezar' }).click()
     await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
   })
@@ -120,7 +121,7 @@ test.describe('Triad Changes execution — closest inversion mode (issue #510)',
 
   test.beforeEach(async ({ page }) => {
     fixture = await createTriadChangesClosestPractice(`E2E triad closest ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await expect(page.getByRole('button', { name: 'Empezar' })).toBeVisible()
   })
 
@@ -177,7 +178,7 @@ test.describe('Triad Changes execution — fretboard view scope toggle (issue #5
 
   test.beforeEach(async ({ page }) => {
     fixture = await createTriadChangesClosestPractice(`E2E triad changes view scope ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await page.getByRole('button', { name: 'Empezar' }).click()
     await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
   })

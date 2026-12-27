@@ -262,6 +262,25 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 - List the phases of a stateful screen before writing its E2E journeys.
 
+### 2026-12-27 — fix/issue-636-pending-execution
+
+**What went well**
+
+- One helper for "open the execution screen" moved 26 specs to the journey the app really offers.
+
+**What was painful or slow**
+
+- Most E2E specs exercised a screen state the server rejects, so none noticed that nothing could be saved.
+- Practised data cannot be deleted, which broke many teardowns at once.
+
+**What I'd do differently**
+
+- Make an E2E that exercises a screen also save its result.
+
+**Workflow improvements to try next iteration**
+
+- Look at the flaky typing in the spiderwalk form spec.
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>

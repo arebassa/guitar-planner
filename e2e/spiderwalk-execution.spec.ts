@@ -3,6 +3,7 @@ import {
   createSpiderwalkPractice,
   teardownSpiderwalkPractice,
   type SpiderwalkDrillFixture,
+  openExecution,
 } from './helpers/api'
 
 test.describe('Spiderwalk execution (issue #388, ADR-0050)', () => {
@@ -10,7 +11,7 @@ test.describe('Spiderwalk execution (issue #388, ADR-0050)', () => {
 
   test.beforeEach(async ({ page }) => {
     fixture = await createSpiderwalkPractice(`E2E spiderwalk ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await expect(page.locator('.tab-container-wrap svg').first()).toBeVisible({ timeout: 30_000 })
   })
 

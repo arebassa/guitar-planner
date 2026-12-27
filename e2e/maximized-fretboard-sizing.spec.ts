@@ -3,6 +3,7 @@ import {
   createScalesPractice,
   getFirstScaleWithFingering,
   teardownPracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 test.describe('Maximized Fretboard Sizing (issue #375)', () => {
@@ -16,7 +17,7 @@ test.describe('Maximized Fretboard Sizing (issue #375)', () => {
       scaleFingerId,
     )
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
 
       const svg = page.locator('svg').first()
       await expect(svg).toBeVisible()

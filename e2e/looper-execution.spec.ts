@@ -9,6 +9,7 @@ import {
   teardownPracticeFixture,
   createLooperPractice,
   type PracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -34,7 +35,7 @@ test.describe('Looper execution — native audio/video playback (issue #397, ADR
       'silence.wav',
       SEGMENTS,
     )
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await expect(page.locator('.segment-counter')).toBeVisible()
   })
 
@@ -158,7 +159,7 @@ test.describe('Looper execution — media load error (issue #397)', () => {
     const practice = await generatePractice(template.id)
 
     try {
-      await page.goto(`/practices/${practice.id}/execute`)
+      await openExecution(page, practice.id)
 
       const errorMessage = page.getByText('No se pudo cargar el audio/vídeo').first()
       await expect(errorMessage).toBeVisible({ timeout: 10_000 })

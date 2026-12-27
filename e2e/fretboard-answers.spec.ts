@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test'
-import { createFretboardNotesPractice, archiveExercise, archiveCategory } from './helpers/api'
+import {
+  createFretboardNotesPractice,
+  archiveExercise,
+  archiveCategory,
+  openExecution,
+} from './helpers/api'
 
 const API = process.env['E2E_API_URL'] ?? 'http://e2e-backend:3000'
 
@@ -42,7 +47,7 @@ test.describe('fretboard answers', () => {
     practiceId = ((await quick.json()) as { id: string }).id
 
     // A Quick Practice starts its only exercise by itself.
-    await page.goto(`/practices/${practiceId}/execute`)
+    await openExecution(page, practiceId)
 
     const answers = page.locator('.answer-btn')
     await answers.first().waitFor()
