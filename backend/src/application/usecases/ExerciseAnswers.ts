@@ -4,6 +4,8 @@ import {
   type AnsweredPositions,
   type NewExerciseAnswer,
 } from '../../domain/model/exercise-answer.js'
+import { CHROMATIC_NOTES } from '../../domain/model/fretboard-drill.entity.js'
+import { fretboardStats } from '../../domain/services/fretboard-stats.service.js'
 import type { ExecutionRepository } from '../../domain/ports/execution.repository.js'
 import type {
   AnswerQuery,
@@ -108,6 +110,15 @@ export interface AnswerFilters {
   pageSize?: string | number
 }
 
+/** A `YYYY-MM-DD` day in UTC, moved by some days. */
+function day(value: string | undefined, offsetDays: number): Date | undefined {
+  if (value === undefined) return undefined
+  const date = new Date(`${value}T00:00:00.000Z`)
+  if (Number.isNaN(date.getTime())) fail(422, 'from and to must be YYYY-MM-DD')
+  date.setUTCDate(date.getUTCDate() + offsetDays)
+  return date
+}
+
 export class ListAnswers {
   constructor(private readonly repo: ExerciseAnswerRepository) {}
 
@@ -116,13 +127,6 @@ export class ListAnswers {
     const pageSize = Number(filters.pageSize ?? 100)
     if (!whole(page, 1, 100_000) || !whole(pageSize, 1, 500)) {
       fail(422, 'page must be 1 or more and pageSize between 1 and 500')
-    }
-    const day = (value: string | undefined, offsetDays: number): Date | undefined => {
-      if (value === undefined) return undefined
-      const date = new Date(`${value}T00:00:00.000Z`)
-      if (Number.isNaN(date.getTime())) fail(422, 'from and to must be YYYY-MM-DD')
-      date.setUTCDate(date.getUTCDate() + offsetDays)
-      return date
     }
     const query: AnswerQuery = {
       practiceId: filters.practiceId,
@@ -133,5 +137,62 @@ export class ListAnswers {
       pageSize,
     }
     return { page, pageSize, ...(await this.repo.find(query)) }
+  }
+}
+
+export interface StatsFilters {
+  exerciseId?: string
+  from?: string
+  to?: string
+  mode?: string
+  /** Comma separated, e.g. "3,4". */
+  strings?: string
+  fretFrom?: string | number
+  fretTo?: string | number
+  note?: string
+  minSample?: string | number
+  minAccuracy?: string | number
+  slowMs?: string | number
+}
+
+export class GetFretboardStats {
+  constructor(private readonly repo: ExerciseAnswerRepository) {}
+
+  async execute(filters: StatsFilters) {
+    const number = (value: unknown, fallback: number, min: number, max: number, name: string) => {
+      const parsed = value === undefined || value === '' ? fallback : Number(value)
+      if (!(parsed >= min && parsed <= max)) fail(422, `${name} must be between ${min} and ${max}`)
+      return parsed
+    }
+    const { mode, note } = filters
+    if (mode && !ANSWER_MODES.some((m) => m === mode)) {
+      fail(422, `mode must be one of: ${ANSWER_MODES.join(', ')}`)
+    }
+    if (note && !CHROMATIC_NOTES.some((n) => n === note))
+      fail(422, 'note must be a sharp note name, e.g. F#')
+    const strings = filters.strings ? filters.strings.split(',').map(Number) : [1, 2, 3, 4, 5, 6]
+    if (strings.some((s) => !whole(s, 1, 6))) fail(422, 'strings must be numbers from 1 to 6')
+
+    const answers = await this.repo.findAll({
+      exerciseId: filters.exerciseId || undefined,
+      from: day(filters.from || undefined, 0),
+      to: day(filters.to || undefined, 1),
+    })
+    const matching = mode ? answers.filter((a) => a.mode === mode) : answers
+    // Frets above the 12th only count as ground to cover when asked for or practised.
+    const highest = Math.max(12, ...matching.map((a) => a.fret ?? 0))
+    const fretFrom = number(filters.fretFrom, 0, 0, 22, 'fretFrom')
+    const scope = {
+      strings: [...new Set(strings)].sort((a, b) => a - b),
+      fretFrom,
+      fretTo: number(filters.fretTo, highest, fretFrom, 22, 'fretTo'),
+      note: note || undefined,
+    }
+    const thresholds = {
+      minSample: number(filters.minSample, 5, 1, 1000, 'minSample'),
+      minAccuracy: number(filters.minAccuracy, 0.8, 0, 1, 'minAccuracy'),
+      slowMs: number(filters.slowMs, 4000, 1, 600_000, 'slowMs'),
+    }
+    return { scope, ...fretboardStats(matching, scope, thresholds) }
   }
 }

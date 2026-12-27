@@ -28,6 +28,7 @@ export default {
   '/uploads': backendProxy(),
   '/library': backendProxy(),
   '/fretboard': backendProxy(),
+  '/answers': backendProxy(),
   '/settings': backendProxy(),
   '/metronome': backendProxy(),
 }

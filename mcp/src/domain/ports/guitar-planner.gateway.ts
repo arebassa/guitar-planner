@@ -6,6 +6,7 @@ export interface GuitarPlannerGateway {
   getExercise(id: string): Promise<Exercise>
   listVariations(exerciseId: string): Promise<Variation[]>
   listAnswers(query: AnswerQuery): Promise<Record<string, unknown>>
+  getFretboardStats(query: StatsQuery): Promise<Record<string, unknown>>
   listFretboardPresets(): Promise<FretboardPreset[]>
   createFretboardPreset(body: NewContent): Promise<FretboardPreset>
   /** Positions and settings of a fretboard configuration nobody has saved. */
@@ -39,6 +40,20 @@ export interface AnswerQuery {
   to?: string
   page?: number
   pageSize?: number
+}
+
+export interface StatsQuery {
+  exerciseId?: string
+  from?: string
+  to?: string
+  mode?: string
+  strings?: string
+  fretFrom?: number
+  fretTo?: number
+  note?: string
+  minSample?: number
+  minAccuracy?: number
+  slowMs?: number
 }
 
 export interface FretboardPreset {

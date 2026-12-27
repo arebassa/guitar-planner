@@ -1,3 +1,4 @@
+import { FretboardStatsPageComponent } from './infrastructure/practices/fretboard-stats-page.component'
 import { Routes } from '@angular/router'
 import { AppShellComponent } from './infrastructure/app-shell.component'
 import { DashboardComponent } from './infrastructure/dashboard/dashboard.component'
@@ -87,6 +88,7 @@ export const routes: Routes = [
         ],
       },
       { path: 'history', component: PracticeHistoryComponent },
+      { path: 'history/fretboard', component: FretboardStatsPageComponent },
       { path: 'settings', component: SettingsPageComponent },
       {
         path: 'tips',
