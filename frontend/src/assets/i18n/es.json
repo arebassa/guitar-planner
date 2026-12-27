@@ -4,7 +4,22 @@
     "inherit": "Heredar",
     "custom": "Valor propio",
     "no_limit": "Sin límite",
-    "fret_conflict": "El traste final debe ser mayor que el inicial"
+    "fret_conflict": "El traste final debe ser mayor que el inicial",
+    "count_needs_limit": "Para terminar por preguntas hace falta un límite de preguntas",
+    "on_time_up_needs_time": "«Al agotarse el tiempo» solo se aplica si el ejercicio termina por tiempo",
+    "end_condition": "Cuándo termina",
+    "end": {
+      "default": "al llegar al número de preguntas, si lo hay",
+      "time": "Por duración",
+      "count": "Por número de preguntas",
+      "first": "Lo primero que ocurra",
+      "free": "Ejecución libre"
+    },
+    "on_time_up": "Al agotarse el tiempo",
+    "time_up": {
+      "stop": "Terminar",
+      "continue": "Seguir practicando"
+    }
   },
   "app": {
     "title": "Guitar Planner"

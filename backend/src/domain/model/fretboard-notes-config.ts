@@ -25,8 +25,33 @@ export const FRETBOARD_NOTES_CONFIG: OverridableConfig = {
       all_chromatic: null,
       multiple_choice: { name: 'choiceCount', min: 2, max: 12 },
     }),
-    onWrongAnswer: oneOf('auto_advance', 'manual_advance', 'block_until_correct'),
+    onWrongAnswer: oneOf(['auto_advance', 'manual_advance', 'block_until_correct']),
+    endCondition: oneOf(
+      ['time', 'count', 'first', 'free'],
+      'What ends the exercise: the prescribed time, noteCount questions, whichever comes first, or only the student. Without it, noteCount ends it and time does not.',
+    ),
+    onTimeUp: oneOf(
+      ['continue', 'stop'],
+      'Only with endCondition time or first; stop by default. A practice without prescribed duration never runs out of time.',
+    ),
   },
-  conflict: ({ fretFrom, fretTo }) =>
-    (fretTo as number) > (fretFrom as number) ? null : 'fretTo must be greater than fretFrom',
+  statedConflict: ({ endCondition, onTimeUp }) =>
+    onTimeUp !== undefined && (endCondition === 'count' || endCondition === 'free')
+      ? `onTimeUp does not apply to endCondition ${endCondition}`
+      : null,
+  prune: (config) => {
+    if (config['endCondition'] === 'count' || config['endCondition'] === 'free') {
+      delete config['onTimeUp']
+    }
+  },
+  conflict: ({ fretFrom, fretTo, noteCount, endCondition, onTimeUp }) => {
+    if ((fretTo as number) <= (fretFrom as number)) return 'fretTo must be greater than fretFrom'
+    if (onTimeUp !== undefined && endCondition === undefined) {
+      return 'onTimeUp needs endCondition time or first'
+    }
+    if ((endCondition === 'count' || endCondition === 'first') && noteCount === null) {
+      return `endCondition ${endCondition} needs a question limit (noteCount)`
+    }
+    return null
+  },
 }

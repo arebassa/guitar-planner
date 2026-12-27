@@ -21,7 +21,7 @@ import { MetronomePresetService } from '../../application/metronome-preset.servi
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import { ConfigOverridesComponent } from '../shared/config-overrides.component'
 import { FretboardDrillService } from '../../application/fretboard-drill.service'
-import { fretRangeConflict, type Overrides } from '../../domain/config-overrides'
+import { overridesConflict, type Overrides } from '../../domain/config-overrides'
 import { FRETBOARD_NOTES_OVERRIDE_FIELDS } from '../../domain/fretboard-notes-override-fields'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 import type { CreateVariationInput, Variation } from '../../domain/variation'
@@ -180,7 +180,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
           <p-button
             type="submit"
             [label]="'variation.save' | translate"
-            [disabled]="!name.trim() || hasFretConflict()"
+            [disabled]="!name.trim() || !!conflict()"
           />
         </span>
         <p-button
@@ -215,9 +215,9 @@ export class VariationFormComponent implements OnInit {
   readonly inherited = signal<Overrides | null>(null)
   readonly overrides = signal<Overrides>({})
 
-  hasFretConflict(): boolean {
+  conflict(): string | null {
     const base = this.inherited()
-    return !!base && fretRangeConflict(base, this.overrides())
+    return base ? overridesConflict(base, this.overrides()) : null
   }
 
   get pendingValidations(): ValidationItem[] {
@@ -229,8 +229,8 @@ export class VariationFormComponent implements OnInit {
         key: 'validation.variation.name_required',
         fieldId: 'field-var-name',
       })
-    if (this.hasFretConflict())
-      items.push({ key: 'overrides.fret_conflict', fieldId: 'field-var-name' })
+    const conflict = this.conflict()
+    if (conflict) items.push({ key: conflict, fieldId: 'field-var-name' })
     return items
   }
 
@@ -273,7 +273,7 @@ export class VariationFormComponent implements OnInit {
   }
 
   submit(): void {
-    if (!this.name.trim() || this.hasFretConflict()) return
+    if (!this.name.trim() || this.conflict()) return
     this.saved.emit({
       name: this.name.trim(),
       description: this.editorValue(this.description),

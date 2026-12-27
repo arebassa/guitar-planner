@@ -17,6 +17,17 @@ Timers and limits live in shared library items (drills). One exercise could not 
 - `GET /exercises/:id/effective-config` returns what would be frozen now and where each value comes from.
 - The prescribed duration stays in the Template.
 
+## End conditions
+
+`endCondition` (`time`, `count`, `first`, `free`) and `onTimeUp` (`continue`, `stop`) are overrides with no library value; `fretboard_notes` only, for now.
+
+- Absent: as before. `noteCount` ends the exercise, the prescribed time does not.
+- `time`, `free`: the question limit is ignored. `count`, `first`: a limit is required.
+- `onTimeUp` applies to `time` and `first`, `stop` by default. Stating it next to `count` or `free` is refused; an inherited one is dropped.
+- Without a prescribed duration (Quick Practice without limit) time never runs out.
+- With `continue` the countdown stays at 00:00 and active time keeps being recorded.
+- A Variation cannot return to "absent"; it states a condition of its own.
+
 ## Consequences
 
 - A library edit still reaches the fields nobody overrides, in practices generated afterwards.

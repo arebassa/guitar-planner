@@ -167,7 +167,9 @@ export class ConfigOverridesComponent {
   }
 
   describe(field: OverrideField, value: unknown): string {
-    if (value === null || value === undefined) return this.t.instant('overrides.no_limit')
+    if (value === null || value === undefined) {
+      return this.t.instant(field.unset ?? 'overrides.no_limit')
+    }
     if (!('options' in field)) return String(value)
     if (field.kind === 'multi') return (value as unknown[]).join(', ')
     const mode = field.kind === 'mode' ? (value as ModeValue) : null

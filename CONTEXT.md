@@ -242,6 +242,10 @@ _Avoid_: Drill template, fretboard config, fretboard exercise.
 A time or limit setting an Exercise or a Variation states on top of the library item it references, without changing that item. Each field is one of three things: inherited (not stated), switched off (`null`, only where the field is a limit) or a value of its own. Resolved field by field, library → Exercise → Variation, and frozen into the Planned Exercise. See ADR-0080.
 _Avoid_: Customisation, local copy.
 
+**End Condition**:
+What ends an exercise's own session: the prescribed duration, a number of questions, whichever comes first, or only the student. Distinct from the prescribed duration itself, which belongs to the Template and by default only drives the on-screen countdown. See ADR-0080.
+_Avoid_: Finish rule, stop mode.
+
 **Fretboard Notes** (`fretboard_notes`):
 An ExerciseType for practicing note identification on the guitar fretboard. References a `FretboardDrill` library entity — the payload stores `{ version: 1, fretboardDrillId: string, overrides? }` (see Override). At execution time, uses the configuration frozen in the Planned Exercise and presents a visual fretboard (SVG) over the configured fret window and strings; places a dot at a random position and the user identifies the note from the displayed answer options. Enharmonic notes displayed as "F# / Gb"; both names accepted as correct. Standard EADGBE tuning (V1). Positions randomised at execution time — no fixed-content mode. Tracks correct answers, wrong answers, and consecutive streak; auto-evaluates the success criterion at session end. Ends with a results summary (total correct, total wrong, % accuracy, longest streak, criterion met/not met). See ADR-0033.
 _Avoid_: Note quiz, fretboard quiz, note trainer.

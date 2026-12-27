@@ -6,6 +6,7 @@ import {
   signal,
   computed,
   effect,
+  untracked,
   viewChild,
   ViewContainerRef,
   type ComponentRef,
@@ -1098,6 +1099,13 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     // created, already covered above but harmless to set again).
     effect(() => {
       this.dynamicComponentRef()?.setInput('maximized', this.maximized())
+    })
+
+    // ADR-0080: tell the running exercise its prescribed time is over.
+    effect(() => {
+      if (!this.exerciseTimerExpired() || !this.exerciseStarted()) return
+      const instance = this.dynamicComponentRef()?.instance
+      untracked(() => instance?.timeExpired?.())
     })
   }
 
