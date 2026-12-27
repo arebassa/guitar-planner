@@ -120,3 +120,57 @@ describe('fretboard_notes overrides', () => {
     })
   })
 })
+
+describe.each([
+  {
+    type: 'fretboard_sweep',
+    idField: 'sweepDrillId',
+    item: { ...DRILL, timer: { mode: 'free' } },
+    overrides: { timer: { mode: 'countdown', seconds: 5 } },
+    refused: { timer: { mode: 'metronome' } },
+  },
+  {
+    type: 'triad_shapes',
+    idField: 'triadShapeDrillId',
+    item: {
+      name: 'Shapes',
+      roots: ['C'],
+      qualities: ['major'],
+      stringSets: ['4-3-2'],
+      inversions: ['root'],
+      fretFrom: 0,
+      fretTo: 12,
+      sequenceLength: 8,
+      timer: { mode: 'metronome' },
+      beatsPerShape: 4,
+    },
+    overrides: { beatsPerShape: 2, sequenceLength: 4 },
+    refused: { sequenceLength: 1 },
+  },
+])('$type overrides', ({ type, idField, item, overrides, refused }) => {
+  const library = { ...item }
+  const items = { findById: async () => ({ ...library }) } as never
+  const service = new ExerciseConfigService(repo, items, items)
+  const payload = { version: 1, [idField]: 'item-1' }
+
+  it('freezes the name and resolved settings, unaffected by later library edits', async () => {
+    const snapshot = await buildSnapshotPayload(
+      type,
+      { ...payload, overrides },
+      { configs: service },
+    )
+    library.fretTo = 3
+
+    expect(snapshot).toMatchObject({
+      [idField]: 'item-1',
+      config: { name: item.name, fretTo: 12, ...overrides },
+    })
+    expect(snapshot).not.toHaveProperty('overrides')
+  })
+
+  it('refuses a value the library item would refuse', async () => {
+    await expect(
+      service.validate(type, payload, { version: 1, overrides: refused }),
+    ).rejects.toMatchObject({ status: 422 })
+  })
+})

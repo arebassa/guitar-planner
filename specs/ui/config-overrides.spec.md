@@ -26,3 +26,7 @@ A `p-card` headed `overrides.title`, one row per field:
 - with `custom`, the editor: `p-inputnumber` (number, limit), `p-select` (choice), toggle chips with at least one selected (multi), or `p-select` of the mode plus its number (mode)
 
 Stored as: inherit → field absent; no limit → `null`; custom → the value.
+
+## Used by
+
+`fretboard_notes`, `fretboard_sweep` and `triad_shapes` exercise forms, and the variation form for those types.

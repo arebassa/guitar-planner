@@ -5,6 +5,9 @@ import type {
 } from '../../../domain/ports/exercise-type.port.js'
 import { id, object, version, exampleId, oneOfValues } from './json-schema.js'
 
+import { TRIAD_SHAPES_CONFIG } from '../../../domain/model/triad-shapes-config.js'
+import { overridesOf, overridesSchema } from '../../../domain/model/overridable-config.js'
+
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
 }
@@ -33,6 +36,8 @@ export class TriadShapesExerciseTypePlugin implements ExerciseTypePlugin {
     if (typeof triadShapeDrillId !== 'string' || triadShapeDrillId.trim() === '') {
       fail('triadShapeDrillId must be a non-empty string')
     }
+
+    overridesOf(TRIAD_SHAPES_CONFIG, p)
   }
 
   defaultPayload(): Record<string, unknown> {
@@ -47,6 +52,11 @@ export class TriadShapesExerciseTypePlugin implements ExerciseTypePlugin {
         triadShapeDrillId: id('Id of a triad_shape_drill'),
         labelMode: oneOfValues('note', 'interval'),
         viewScope: oneOfValues('current', 'sequence'),
+        overrides: overridesSchema(TRIAD_SHAPES_CONFIG),
+      }),
+      variationPayloadSchema: object(['version', 'overrides'], {
+        version: version(1),
+        overrides: overridesSchema(TRIAD_SHAPES_CONFIG),
       }),
       example: { version: 1, triadShapeDrillId: exampleId('triad_shape_drill') },
       payloadRequired: true,

@@ -121,7 +121,7 @@ type ModeValue = { mode: string } & Record<string, unknown>
                         [attr.aria-pressed]="isSelected(field.name, option.value)"
                         (click)="toggle(field, option.value)"
                       >
-                        {{ option.label }}
+                        {{ option.label | translate }}
                       </button>
                     }
                   </div>

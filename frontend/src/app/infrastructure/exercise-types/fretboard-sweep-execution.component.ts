@@ -424,6 +424,12 @@ export class FretboardSweepExecutionComponent
 
   async ngOnInit(): Promise<void> {
     document.addEventListener('keydown', this.onKeydown)
+    // ADR-0080: a Practice carries its own settings; older ones read the library.
+    const frozen = this.payload['config'] as SweepDrill | undefined
+    if (frozen) {
+      this.drill.set(frozen)
+      return
+    }
     const id = this.payload['sweepDrillId'] as string | undefined
     if (!id) {
       this.drillError.set(true)

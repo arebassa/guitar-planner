@@ -20,9 +20,12 @@ import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
 import { MetronomePresetService } from '../../application/metronome-preset.service'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
 import { ConfigOverridesComponent } from '../shared/config-overrides.component'
-import { FretboardDrillService } from '../../application/fretboard-drill.service'
-import { overridesConflict, type Overrides } from '../../domain/config-overrides'
-import { FRETBOARD_NOTES_OVERRIDE_FIELDS } from '../../domain/fretboard-notes-override-fields'
+import { OverridableTypeService } from '../../application/overridable-type.service'
+import {
+  overridesConflict,
+  type OverrideField,
+  type Overrides,
+} from '../../domain/config-overrides'
 import type { StrummingPattern } from '../../domain/strumming-pattern'
 import type { CreateVariationInput, Variation } from '../../domain/variation'
 import type { MetronomePreset } from '../../domain/metronome-preset'
@@ -168,7 +171,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
       </div>
       @if (inherited(); as base) {
         <app-config-overrides
-          [fields]="overrideFields"
+          [fields]="overrideFields()"
           [inherited]="base"
           [value]="overrides()"
           (valueChange)="overrides.set($event)"
@@ -209,8 +212,8 @@ export class VariationFormComponent implements OnInit {
   private readonly strummingPatternService = inject(StrummingPatternService)
   readonly strummingPatterns = signal<StrummingPattern[]>([])
 
-  private readonly fretboardDrillService = inject(FretboardDrillService)
-  readonly overrideFields = FRETBOARD_NOTES_OVERRIDE_FIELDS
+  private readonly overridableTypes = inject(OverridableTypeService)
+  readonly overrideFields = signal<OverrideField[]>([])
   /** `null` while unknown, or for types that take no overrides. */
   readonly inherited = signal<Overrides | null>(null)
   readonly overrides = signal<Overrides>({})
@@ -302,13 +305,13 @@ export class VariationFormComponent implements OnInit {
   }
 
   private async loadInherited(): Promise<void> {
-    const drillId = this.exercisePayload?.['fretboardDrillId']
-    if (this.exerciseType !== 'fretboard_notes' || typeof drillId !== 'string') return
-    const drill = await this.fretboardDrillService.getOne(drillId)
-    this.inherited.set({
-      ...drill,
-      ...(this.exercisePayload?.['overrides'] as Overrides | undefined),
-    })
+    const inheritance = await this.overridableTypes.inheritedBy(
+      this.exerciseType,
+      this.exercisePayload,
+    )
+    if (!inheritance) return
+    this.overrideFields.set(inheritance.fields)
+    this.inherited.set(inheritance.values)
   }
 
   private overridesPayload(): Record<string, unknown> {

@@ -34,6 +34,10 @@ const TIMER_LABELS: Record<string, string> = {
   countdown: 'Cuenta atrás',
 }
 
+import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
+import { overridesConflict, type Overrides } from '../../../domain/config-overrides'
+import { SWEEP_OVERRIDE_FIELDS } from '../../../domain/sweep-override-fields'
+
 @Component({
   selector: 'app-fretboard-sweep-exercise-form',
   standalone: true,
@@ -51,6 +55,7 @@ const TIMER_LABELS: Record<string, string> = {
     FormPageShellComponent,
     FormPageShellContentDirective,
     ExerciseFormBaseFieldsComponent,
+    ConfigOverridesComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -219,6 +224,15 @@ const TIMER_LABELS: Record<string, string> = {
             }
           </div>
         </p-card>
+
+        @if (selectedDrill(); as drill) {
+          <app-config-overrides
+            [fields]="overrideFields"
+            [inherited]="$any(drill)"
+            [value]="overrides()"
+            (valueChange)="onOverridesChange($event)"
+          />
+        }
       </ng-template>
     </app-form-page-shell>
   `,
@@ -260,7 +274,7 @@ export class FretboardSweepExerciseFormComponent implements OnInit {
 
   readonly canSave = computed(() => {
     this.formValue()
-    return this.form.valid && !!this.selectedDrillId()
+    return this.form.valid && !!this.selectedDrillId() && !this.conflict()
   })
 
   readonly pendingValidations = computed<ValidationItem[]>(() => {
@@ -275,6 +289,8 @@ export class FretboardSweepExerciseFormComponent implements OnInit {
       items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
     if (!this.selectedDrillId())
       items.push({ key: 'validation.sweep_drill.drill_required', fieldId: 'drill-select' })
+    const conflict = this.conflict()
+    if (conflict) items.push({ key: conflict, fieldId: 'drill-select' })
     return items
   })
 
@@ -282,6 +298,24 @@ export class FretboardSweepExerciseFormComponent implements OnInit {
     const items = this.pendingValidations()
     return items.length > 0 ? items[0].key : ''
   })
+
+  readonly overrides = signal<Overrides>({})
+  readonly overrideFields = SWEEP_OVERRIDE_FIELDS
+
+  onOverridesChange(overrides: Overrides): void {
+    this.overrides.set(overrides)
+    this.isTouched.set(true)
+  }
+
+  private conflict(): string | null {
+    const drill = this.selectedDrill()
+    return drill ? overridesConflict({ ...drill }, this.overrides()) : null
+  }
+
+  private overridesEntry(): { overrides?: Overrides } {
+    const overrides = this.overrides()
+    return Object.keys(overrides).length > 0 ? { overrides } : {}
+  }
 
   async ngOnInit(): Promise<void> {
     void this.loadDrills()
@@ -329,7 +363,11 @@ export class FretboardSweepExerciseFormComponent implements OnInit {
     this.isTouched.set(true)
     if (!this.canSave()) return
 
-    const payload = { version: 1, sweepDrillId: this.selectedDrillId()! }
+    const payload = {
+      version: 1,
+      sweepDrillId: this.selectedDrillId()!,
+      ...this.overridesEntry(),
+    }
     const base = extractBaseExercisePayload(this.form)
 
     try {
@@ -368,6 +406,7 @@ export class FretboardSweepExerciseFormComponent implements OnInit {
     if (p && typeof p['sweepDrillId'] === 'string') {
       this.selectedDrillId.set(p['sweepDrillId'])
     }
+    this.overrides.set((p?.['overrides'] as Overrides | undefined) ?? {})
   }
 
   private async loadDrills(): Promise<void> {

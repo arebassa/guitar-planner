@@ -1,3 +1,4 @@
+import type { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
 import { randomUUID } from 'crypto'
 import type { Practice } from '../../domain/model/practice.entity.js'
 import type { TemplateRepository } from '../../domain/ports/template.repository.js'
@@ -24,6 +25,7 @@ export class GeneratePractice {
     private readonly fretboardDrillRepo?: FretboardDrillRepository,
     private readonly storage?: FileStoragePort,
     private readonly strummingPatternRepo?: StrummingPatternRepository,
+    private readonly configs?: ExerciseConfigService,
   ) {}
 
   async execute(templateId: string, count = 1, regeneratedFromId?: string): Promise<Practice[]> {
@@ -94,6 +96,7 @@ export class GeneratePractice {
                 fretboardDrillRepo: this.fretboardDrillRepo,
                 storage: this.storage,
                 strummingPatternRepo: this.strummingPatternRepo,
+                configs: this.configs,
               },
               variation?.payload,
             ),
@@ -164,6 +167,7 @@ export class GeneratePractice {
               fretboardDrillRepo: this.fretboardDrillRepo,
               storage: this.storage,
               strummingPatternRepo: this.strummingPatternRepo,
+              configs: this.configs,
             },
             ex.acceptedVariation?.payload,
           )

@@ -313,3 +313,7 @@ Items para `<app-validation-summary>`. Visibles cuando `isTouched() && !canSave(
 | `validation.exercise.difficulty_required` | `field-difficulty` | `form.controls.difficulty` nulo   |
 | `validation.exercise.categories_required` | `field-categories` | `form.controls.categoryIds` vacío |
 | `validation.sweep_drill.drill_required`   | `drill-select`     | `selectedDrillId` nulo            |
+
+## Overrides (ADR-0080)
+
+Below the drill card, when a drill is selected: `app-config-overrides` (see config-overrides.spec.md) with the type's override fields, inherited from the drill. An inconsistent combination disables Save and is listed in the validation items.

@@ -254,12 +254,16 @@ const strummingPatternRepo = new DatabaseStrummingPatternAdapter(prisma)
 const metronomePresetRepo = new DatabaseMetronomePresetAdapter(prisma)
 const chordProgressionRepo = new DatabaseChordProgressionAdapter(prisma)
 const fretboardDrillRepo = new DatabaseFretboardDrillAdapter(prisma)
-const exerciseConfigs = new ExerciseConfigService(fretboardDrillRepo)
 const sweepDrillRepo = new DatabaseSweepDrillAdapter(prisma)
 const degreesDrillRepo = new DatabaseDegreesDrillAdapter(prisma)
 const spiderwalkDrillRepo = new DatabaseSpiderwalkDrillAdapter(prisma)
 const triadShapeRepo = new DatabaseTriadShapeAdapter(prisma)
 const triadShapeDrillRepo = new DatabaseTriadShapeDrillAdapter(prisma)
+const exerciseConfigs = new ExerciseConfigService(
+  fretboardDrillRepo,
+  sweepDrillRepo,
+  triadShapeDrillRepo,
+)
 const triadDrillRepo = new DatabaseTriadDrillAdapter(prisma)
 const scaleRepo = new DatabaseScaleAdapter(prisma)
 const scaleTypeRepo = new DatabaseScaleTypeAdapter(prisma)
@@ -309,12 +313,14 @@ const generatePractice = new GeneratePractice(
   fretboardDrillRepo,
   fileStorage,
   strummingPatternRepo,
+  exerciseConfigs,
 )
 const startQuickPractice = new StartQuickPractice(
   practiceRepo,
   fretboardDrillRepo,
   fileStorage,
   strummingPatternRepo,
+  exerciseConfigs,
 )
 
 const app = await createApp()

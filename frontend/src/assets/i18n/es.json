@@ -8,6 +8,13 @@
     "count_needs_limit": "Para terminar por preguntas hace falta un límite de preguntas",
     "on_time_up_needs_time": "«Al agotarse el tiempo» solo se aplica si el ejercicio termina por tiempo",
     "end_condition": "Cuándo termina",
+    "metronome": "Metrónomo",
+    "beats_per_shape": "Pulsos por forma",
+    "sequence_length": "Acordes por vuelta",
+    "roots": "Fundamentales",
+    "qualities": "Calidades",
+    "string_sets": "Grupos de cuerdas",
+    "inversions": "Inversiones",
     "end": {
       "default": "al llegar al número de preguntas, si lo hay",
       "time": "Por duración",

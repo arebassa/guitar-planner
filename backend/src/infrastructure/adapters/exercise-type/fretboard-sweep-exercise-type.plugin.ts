@@ -5,6 +5,9 @@ import type {
 } from '../../../domain/ports/exercise-type.port.js'
 import { id, object, version, exampleId } from './json-schema.js'
 
+import { FRETBOARD_SWEEP_CONFIG } from '../../../domain/model/sweep-config.js'
+import { overridesOf, overridesSchema } from '../../../domain/model/overridable-config.js'
+
 function fail(msg: string): never {
   throw Object.assign(new Error(msg), { status: 422 })
 }
@@ -26,6 +29,8 @@ export class FretboardSweepExerciseTypePlugin implements ExerciseTypePlugin {
     if (typeof sweepDrillId !== 'string' || sweepDrillId.trim() === '') {
       fail('sweepDrillId must be a non-empty string')
     }
+
+    overridesOf(FRETBOARD_SWEEP_CONFIG, p)
   }
 
   defaultPayload(): Record<string, unknown> {
@@ -38,6 +43,11 @@ export class FretboardSweepExerciseTypePlugin implements ExerciseTypePlugin {
       payloadSchema: object(['version', 'sweepDrillId'], {
         version: version(1),
         sweepDrillId: id('Id of a sweep_drill'),
+        overrides: overridesSchema(FRETBOARD_SWEEP_CONFIG),
+      }),
+      variationPayloadSchema: object(['version', 'overrides'], {
+        version: version(1),
+        overrides: overridesSchema(FRETBOARD_SWEEP_CONFIG),
       }),
       example: { version: 1, sweepDrillId: exampleId('sweep_drill') },
       payloadRequired: true,
