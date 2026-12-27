@@ -245,4 +245,32 @@ describe('FretboardNotesExecutionComponent', () => {
       expect(liveTimers()).toBe(1)
     })
   })
+
+  it('records one answer per question, excluding pauses, and marks the open one as interrupted', () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+    create({ onWrongAnswer: 'auto_advance' })
+    const component = fixture.componentInstance
+    const answers: Record<string, unknown>[] = []
+    component.answered.subscribe((a) => answers.push({ ...a }))
+    // Over plain HTTP there is no crypto.randomUUID.
+    vi.stubGlobal('crypto', {})
+
+    component.start()
+    vi.advanceTimersByTime(1000)
+    component.pause()
+    vi.advanceTimersByTime(5000)
+    component.resume()
+    vi.advanceTimersByTime(500)
+    component.onAnswer('C')
+    vi.advanceTimersByTime(1000)
+    component.skipQuestion()
+    component.closeOpenQuestion()
+    component.closeOpenQuestion()
+
+    expect(answers.map((a) => a['questionNumber'])).toEqual([1, 2, 3])
+    expect(answers[0]).toMatchObject({ responseTimeMs: 1500, limitMs: null, answerNote: 'C' })
+    expect(answers.map((a) => a['outcome']).slice(1)).toEqual(['skipped', 'interrupted'])
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
 })

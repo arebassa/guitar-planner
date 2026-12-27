@@ -257,6 +257,10 @@ _Avoid_: Fret window, range (on its own).
 A named Practice Zone (where) and a named set of pace and finishing settings (how). Any one combines with any other, and applying one never changes it.
 _Avoid_: Level, mode.
 
+**Answer Record**:
+One question of a drill and how it was settled: answered right or wrong, out of time, skipped by the student, or interrupted when the exercise ended (not an error). See ADR-0082.
+_Avoid_: Attempt, result.
+
 **Fretboard Notes** (`fretboard_notes`):
 An ExerciseType for practicing note identification on the guitar fretboard. References a `FretboardDrill` library entity — the payload stores `{ version: 1, fretboardDrillId: string, overrides? }` (see Override). At execution time, uses the configuration frozen in the Planned Exercise and presents a visual fretboard (SVG) over the configured fret window and strings; places a dot at a random position and the user identifies the note from the displayed answer options. Enharmonic notes displayed as "F# / Gb"; both names accepted as correct. Standard EADGBE tuning (V1). Positions randomised at execution time — no fixed-content mode. Tracks correct answers, wrong answers, and consecutive streak; auto-evaluates the success criterion at session end. Ends with a results summary (total correct, total wrong, % accuracy, longest streak, criterion met/not met). See ADR-0033.
 _Avoid_: Note quiz, fretboard quiz, note trainer.

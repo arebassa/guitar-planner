@@ -1,3 +1,4 @@
+import { AnswerRecorderService } from '../../application/answer-recorder.service'
 import {
   Component,
   OnInit,
@@ -973,6 +974,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   protected readonly router = inject(Router)
   private readonly route = inject(ActivatedRoute)
   private readonly practiceSvc = inject(PracticeService)
+  private readonly answerRecorder = inject(AnswerRecorderService)
   private readonly bookRefSvc = inject(BookReferenceService)
   private readonly settingsSvc = inject(UserSettingsService)
   private readonly metronomePresetSvc = inject(MetronomePresetService)
@@ -1017,6 +1019,12 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       })
       this.dynamicComponentSub.add(
         ref.instance.sessionEnded?.subscribe(() => this.stopwatch.stop()),
+      )
+      const practiceId = this.practice()!.id
+      this.dynamicComponentSub.add(
+        ref.instance.answered?.subscribe((answer) =>
+          this.answerRecorder.record(practiceId, pe.id, answer),
+        ),
       )
       this.dynamicDisplayPrefsSub =
         ref.instance.guitarProDisplayChange?.subscribe((partial) =>
@@ -1110,6 +1118,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   private destroyDynamicComponent(): void {
+    // Before unsubscribing, so that an open question is still recorded.
+    this.dynamicComponentRef()?.instance.closeOpenQuestion?.()
     this.dynamicComponentSub?.unsubscribe()
     this.dynamicComponentSub = null
     this.dynamicDisplayPrefsSub?.unsubscribe()

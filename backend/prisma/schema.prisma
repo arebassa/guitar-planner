@@ -243,6 +243,7 @@ model PlannedExercise {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  answers ExerciseAnswer[]
 }
 
 model Execution {
@@ -613,4 +614,24 @@ model FretboardPreset {
   source      String   @default("user") // traceability only (ADR-0077)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+/// One question of a drill as it was answered (ADR-0082). Nothing is aggregated here.
+model ExerciseAnswer {
+  id                String          @id // chosen by the client, so a retried save adds nothing
+  plannedExerciseId String
+  plannedExercise   PlannedExercise @relation(fields: [plannedExerciseId], references: [id], onDelete: Cascade)
+  mode              String
+  questionNumber    Int
+  string            Int
+  fret              Int
+  expectedNote      String
+  answerNote        String?
+  outcome           String
+  responseTimeMs    Int?
+  limitMs           Int?
+  answeredAt        DateTime        @default(now())
+
+  @@index([plannedExerciseId])
+  @@index([answeredAt])
 }

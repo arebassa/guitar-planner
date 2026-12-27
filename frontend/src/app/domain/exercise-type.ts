@@ -22,6 +22,20 @@ export const EXERCISE_TYPES = [
 
 export type ExerciseType = (typeof EXERCISE_TYPES)[number]
 
+/** One question of a drill (ADR-0082). */
+export interface QuestionAnswer {
+  id: string
+  mode: 'recognition'
+  questionNumber: number
+  string: number
+  fret: number
+  expectedNote: string
+  answerNote: string | null
+  outcome: 'correct' | 'wrong' | 'timeout' | 'skipped' | 'interrupted'
+  responseTimeMs: number | null
+  limitMs: number | null
+}
+
 /**
  * Contract every exercise-type execution component implements. Self-sufficient:
  * given just `payload` (plus the exercise-level `bpm`/`keybindings`), the
@@ -55,6 +69,10 @@ export interface ExerciseExecutionComponent {
    *  still showing content before `completed` (e.g. `fretboard_notes`'
    *  results screen), so the actual duration stops there (issue #544). */
   readonly sessionEnded?: EventEmitter<void>
+  /** Drills that ask questions: one event per question, as soon as it is settled. */
+  readonly answered?: EventEmitter<QuestionAnswer>
+  /** Records the question on screen, if any, as interrupted. */
+  closeOpenQuestion?(): void
   /** Implement only if the prescribed duration running out can end the
    *  session (ADR-0080). The component decides whether it does. */
   timeExpired?(): void
