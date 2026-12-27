@@ -87,7 +87,7 @@ test('creating a caged exercise only allows CAGED shapes the chord already has t
     await expect(page.getByText(name)).toBeVisible()
   } finally {
     const exercises = await fetch(
-      `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+      `${process.env['API_URL'] ?? 'http://e2e-backend:3000'}/exercises?categoryId=${category.id}`,
     ).then((r) => r.json() as Promise<{ id: string }[]>)
     for (const ex of exercises) await archiveExercise(ex.id)
     await archiveCategory(category.id)
@@ -138,7 +138,7 @@ test('custom sequence order shows the selected shapes as reorderable items', asy
     await expect(items.nth(1)).toHaveText('A')
   } finally {
     const exercises = await fetch(
-      `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+      `${process.env['API_URL'] ?? 'http://e2e-backend:3000'}/exercises?categoryId=${category.id}`,
     ).then((r) => r.json() as Promise<{ id: string }[]>)
     for (const ex of exercises) await archiveExercise(ex.id)
     await archiveCategory(category.id)
@@ -182,7 +182,7 @@ test('sequence-type and advance-mode buttons show translated text on a fresh pag
     await expect(advanceModeGroup).not.toContainText('exercise.caged')
   } finally {
     const exercises = await fetch(
-      `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+      `${process.env['API_URL'] ?? 'http://e2e-backend:3000'}/exercises?categoryId=${category.id}`,
     ).then((r) => r.json() as Promise<{ id: string }[]>)
     for (const ex of exercises) await archiveExercise(ex.id)
     await archiveCategory(category.id)

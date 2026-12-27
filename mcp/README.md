@@ -75,10 +75,9 @@ Port 3001 is the real-use instance. **Do not use it until that instance has been
 ```bash
 docker compose run --rm --no-deps mcp npm run typecheck
 docker compose run --rm --no-deps mcp npm test
-docker compose run --rm mcp npm run test:live   # against the running API
+docker compose run --rm mcp npm run test:live   # read-only tests against the running dev API
 
-# The whole journey plays a practice, which cannot be deleted: only against the test database
-docker compose run -d --no-deps --name gp-mcp-testdb-api backend sh -c 'set -a; . ./.env.test; set +a; exec npx tsx src/infrastructure/entrypoints/index.ts'
-docker compose run --rm --no-deps -e GUITAR_PLANNER_API_URL=http://gp-mcp-testdb-api:3000 -e GUITAR_PLANNER_DISPOSABLE_API=true mcp npx vitest run journey.live
-docker rm -f gp-mcp-testdb-api
+# The tests that write (and the whole journey, which plays a practice) run against the E2E stack
+docker compose --profile e2e up -d --wait e2e-backend
+docker compose run --rm --no-deps -e GUITAR_PLANNER_API_URL=http://e2e-backend:3000 -e GUITAR_PLANNER_DISPOSABLE_API=true mcp npm run test:live
 ```

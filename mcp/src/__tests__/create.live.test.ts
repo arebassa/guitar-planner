@@ -3,6 +3,9 @@ import { connectOverStdio, callText } from './stdio-client.js'
 
 const API = process.env['GUITAR_PLANNER_API_URL'] ?? 'http://backend:3000'
 
+/* It writes content, so it only runs against a disposable API, never development. */
+const disposable = process.env['GUITAR_PLANNER_DISPOSABLE_API'] === 'true'
+
 /** The MCP server cannot delete, so the test cleans up through the API itself. */
 async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API}${path}`, {
@@ -16,7 +19,7 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
   return (response.status === 204 ? null : await response.json()) as T
 }
 
-describe('MCP server creating content through the running API', () => {
+describe.skipIf(!disposable)('MCP server creating content through the running API', () => {
   it('creates, prescribes and schedules, each only once', async () => {
     const stamp = Date.now()
     const category = await api<{ id: string }>('POST', '/categories', {

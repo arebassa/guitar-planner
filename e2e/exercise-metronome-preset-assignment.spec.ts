@@ -71,7 +71,7 @@ test('assigns a Metronome Preset to an exercise via the form, and a Variation ov
     await expect(varRow.getByText(presetAName)).toHaveCount(0)
   } finally {
     const exercises = await fetch(
-      `${process.env['API_URL'] ?? 'http://backend:3000'}/exercises?categoryId=${category.id}`,
+      `${process.env['API_URL'] ?? 'http://e2e-backend:3000'}/exercises?categoryId=${category.id}`,
     ).then((r) => r.json() as Promise<{ id: string }[]>)
     for (const ex of exercises) await deleteExercise(ex.id)
     await archiveCategory(category.id)
