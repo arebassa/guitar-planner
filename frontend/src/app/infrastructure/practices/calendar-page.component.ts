@@ -23,6 +23,7 @@ import { BulkGenerateDialogComponent } from './bulk-generate-dialog.component'
 import { BulkDiscardDialogComponent } from './bulk-discard-dialog.component'
 import { SingleDateGenerateDialogComponent } from './single-date-generate-dialog.component'
 import { localDateStr } from '../shared/date-utils'
+import { generationErrorKey } from './generation-error'
 
 interface CalendarDay {
   date: Date
@@ -762,6 +763,7 @@ interface CalendarDay {
             <div class="generate-row">
               <label>{{ 'practice.select_template' | translate }}</label>
               <p-select
+                data-testid="unscheduled-template"
                 [(ngModel)]="selectedTemplateId"
                 [options]="templateOptions()"
                 optionValue="value"
@@ -1466,8 +1468,16 @@ export class CalendarPageComponent implements OnInit {
   // Unscheduled stack actions
   async generateUnscheduled(): Promise<void> {
     if (!this.selectedTemplateId) return
-    await this.practiceSvc.generate(this.selectedTemplateId, this.generateCount)
-    await this.loadUnscheduled()
+    try {
+      await this.practiceSvc.generate(this.selectedTemplateId, this.generateCount)
+      await this.loadUnscheduled()
+    } catch (err) {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant(generationErrorKey(err, 'calendar.bulk_generate.error')),
+      })
+    }
   }
 
   async start(practice: Practice): Promise<void> {
@@ -1480,8 +1490,16 @@ export class CalendarPageComponent implements OnInit {
   }
 
   async regenerateUnscheduled(id: string): Promise<void> {
-    await this.practiceSvc.regenerate(id)
-    await this.loadUnscheduled()
+    try {
+      await this.practiceSvc.regenerate(id)
+      await this.loadUnscheduled()
+    } catch (err) {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.instant('common.error'),
+        detail: this.t.instant(generationErrorKey(err, 'calendar.panel.regenerate_error')),
+      })
+    }
   }
 
   async discard(id: string): Promise<void> {
@@ -1579,7 +1597,6 @@ export class CalendarPageComponent implements OnInit {
       message: this.t.instant('calendar.panel.regenerate_confirm'),
       accept: async () => {
         try {
-          await this.practiceSvc.discard(p.id)
           if (p.templateId) {
             const [newPractice] = await this.practiceSvc.generate(p.templateId, 1)
             if (p.scheduledDate) {
@@ -1587,13 +1604,15 @@ export class CalendarPageComponent implements OnInit {
               await this.practiceSvc.schedule(newPractice.id, dateStr, p.label)
             }
           }
+          // Only once the replacement exists: a failed generation must not lose the original.
+          await this.practiceSvc.discard(p.id)
           this.closePanel()
           await this.loadCalendarPeriod()
-        } catch {
+        } catch (err) {
           this.messageService.add({
             severity: 'error',
             summary: this.t.instant('common.error'),
-            detail: this.t.instant('calendar.panel.regenerate_error'),
+            detail: this.t.instant(generationErrorKey(err, 'calendar.panel.regenerate_error')),
           })
         }
       },

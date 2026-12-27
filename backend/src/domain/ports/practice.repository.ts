@@ -75,6 +75,8 @@ export interface CreatePracticeData {
   type: string
   totalDurationMinutes: number
   regeneratedFromId?: string | null
+  scheduledDate?: Date | null
+  label?: string | null
   snapshotTemplateName?: string | null
   plannedExercises: CreatePlannedExerciseData[]
   // ADR-0067 — Quick Practice creates a Practice directly in_progress,
@@ -107,6 +109,8 @@ export interface PracticeRepository {
   findByDate(date: Date): Promise<PracticeWithMeta[]>
   findUnscheduled(): Promise<PracticeWithMeta[]>
   findById(id: string): Promise<Practice | null>
+  /** In one transaction: every one is stored, or none. */
+  createMany(data: CreatePracticeData[]): Promise<Practice[]>
   findHistory(page: number, pageSize: number): Promise<PaginatedResult<PracticeWithDurations>>
   discard(id: string): Promise<void>
   updateSchedule(id: string, data: UpdateScheduleData): Promise<Practice>

@@ -110,6 +110,7 @@ function makePracticeRepo(overrides: Partial<PracticeRepository> = {}): Practice
     findPinnedVariation: vi.fn().mockResolvedValue(null),
     getExerciseHistories: vi.fn().mockResolvedValue(new Map()),
     getRecentlyPracticedIds: vi.fn().mockResolvedValue([]),
+    createMany: vi.fn(),
     create: vi.fn().mockResolvedValue(basePractice),
     findPending: vi.fn().mockResolvedValue([]),
     findByDate: vi.fn().mockResolvedValue([]),
@@ -397,26 +398,19 @@ describe('GeneratePractice', () => {
     expect(created.plannedExercises[0].snapshotPayload).toEqual(looperExercise.payload)
   })
 
-  it('skips an archived pinned exercise without aborting generation', async () => {
+  it.each([
+    ['archived', { archived: true }],
+    ['temporarily blocked', { temporaryBlockUntil: new Date(Date.now() + 86_400_000) }],
+  ])('refuses a session whose only pinned exercise is %s (issue #617)', async (_, state) => {
     const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
     const practiceRepo = makePracticeRepo({
-      findExerciseForPinning: vi.fn().mockResolvedValue({ ...pinnedExercise, archived: true }),
+      findExerciseForPinning: vi.fn().mockResolvedValue({ ...pinnedExercise, ...state }),
     })
-    await new GeneratePractice(tmplRepo, practiceRepo, makeScoring()).execute('tmpl-1', 1)
-    expect(practiceRepo.create).toHaveBeenCalledTimes(1)
-    expect(createdArg(practiceRepo).plannedExercises).toHaveLength(0)
-  })
 
-  it('skips a temporarily blocked pinned exercise', async () => {
-    const tmplRepo = makeTemplateRepo({ findById: vi.fn().mockResolvedValue(pinnedTemplate) })
-    const practiceRepo = makePracticeRepo({
-      findExerciseForPinning: vi.fn().mockResolvedValue({
-        ...pinnedExercise,
-        temporaryBlockUntil: new Date(Date.now() + 86_400_000),
-      }),
-    })
-    await new GeneratePractice(tmplRepo, practiceRepo, makeScoring()).execute('tmpl-1', 1)
-    expect(createdArg(practiceRepo).plannedExercises).toHaveLength(0)
+    await expect(
+      new GeneratePractice(tmplRepo, practiceRepo, makeScoring()).execute('tmpl-1', 1),
+    ).rejects.toMatchObject({ status: 422 })
+    expect(practiceRepo.create).not.toHaveBeenCalled()
   })
 })
 

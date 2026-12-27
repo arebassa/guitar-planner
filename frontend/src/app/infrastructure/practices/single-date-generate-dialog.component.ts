@@ -8,6 +8,7 @@ import { InputText } from 'primeng/inputtext'
 import { PracticeService } from '../../application/practice.service'
 import type { PracticeTemplate } from '../../domain/template'
 import { PracticeTemplatePickerComponent } from '../shared/practice-template-picker.component'
+import { generationErrorKey } from './generation-error'
 
 interface SingleSlot {
   templateId: string
@@ -250,7 +251,7 @@ export class SingleDateGenerateDialogComponent {
       this.messageService.add({
         severity: 'error',
         summary: this.t.instant('common.error'),
-        detail: this.t.instant('calendar.bulk_generate.error'),
+        detail: this.t.instant(generationErrorKey(err, 'calendar.bulk_generate.error')),
       })
       this.saving.set(false)
     }

@@ -14,16 +14,17 @@ export class BulkGeneratePractices {
     private readonly practiceRepo: PracticeRepository,
   ) {}
 
+  /** All or nothing (issue #618): every slot is planned before any is written. */
   async execute(slots: BulkSlot[]): Promise<Practice[]> {
-    const results: Practice[] = []
-    for (const slot of slots) {
-      const [practice] = await this.generatePractice.execute(slot.templateId, 1)
-      const scheduled = await this.practiceRepo.updateSchedule(practice.id, {
-        scheduledDate: new Date(slot.date),
-        label: slot.label ?? null,
-      })
-      results.push(scheduled)
+    const planned = []
+    for (const { date, templateId, label } of slots) {
+      const scheduledDate = new Date(date)
+      if (Number.isNaN(scheduledDate.getTime())) {
+        throw Object.assign(new Error(`Invalid date: ${date}`), { status: 422 })
+      }
+      const data = await this.generatePractice.plan(templateId)
+      planned.push({ ...data, scheduledDate, label: label ?? null })
     }
-    return results
+    return this.practiceRepo.createMany(planned)
   }
 }

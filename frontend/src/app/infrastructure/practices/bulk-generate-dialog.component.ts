@@ -11,6 +11,7 @@ import { PracticeService } from '../../application/practice.service'
 import type { PracticeTemplate } from '../../domain/template'
 import { PracticeTemplatePickerComponent } from '../shared/practice-template-picker.component'
 import { localDateStr } from '../shared/date-utils'
+import { generationErrorKey } from './generation-error'
 
 interface BulkSlot {
   templateId: string
@@ -403,7 +404,7 @@ export class BulkGenerateDialogComponent {
       this.messageService.add({
         severity: 'error',
         summary: this.t.instant('common.error'),
-        detail: this.t.instant('calendar.bulk_generate.error'),
+        detail: this.t.instant(generationErrorKey(err, 'calendar.bulk_generate.error')),
       })
       this.saving.set(false)
     }
