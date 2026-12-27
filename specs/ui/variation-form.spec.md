@@ -256,3 +256,7 @@ Single rule, gates the "Guardar" button (`[disabled]="!name.trim()"`) and drives
 | `name` | `field-var-name` | `name.trim()` is empty | `validation.variation.name_required` |
 
 Visibility gating (`pendingValidations` getter): hidden until `ngForm.dirty` in create mode; shown immediately in edit mode (so opening the form to edit an already-invalid-somehow record surfaces the error without requiring a touch first — though in practice `name` can't already be blank on a persisted Variation, this matches the same "immediate in edit mode" convention used elsewhere in the app, e.g. `MetronomePresetFormPageComponent`).
+
+## Overrides (ADR-0080)
+
+For `fretboard_notes`: `app-config-overrides` with `inherited` = drill ← exercise overrides and `value` = the variation `payload.overrides`. Payload `{ version: 1, overrides? }`.

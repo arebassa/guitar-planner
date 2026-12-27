@@ -327,6 +327,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
         @if (showForm() && !variationBeingEdited()) {
           <app-variation-form
             [exerciseType]="exercise.type"
+            [exercisePayload]="$any(exercise.payload)"
             (saved)="onVariationSave($event)"
             (cancelled)="showForm.set(false)"
           />
@@ -335,6 +336,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
         @if (variationBeingEdited()) {
           <app-variation-form
             [exerciseType]="exercise.type"
+            [exercisePayload]="$any(exercise.payload)"
             [variationToEdit]="variationBeingEdited()"
             (saved)="onVariationSave($event)"
             (cancelled)="cancelVarForm()"
