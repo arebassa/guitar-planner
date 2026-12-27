@@ -1,3 +1,4 @@
+import type { GetEffectiveConfig } from '../../../application/usecases/GetEffectiveConfig.js'
 import type { FastifyInstance } from 'fastify'
 import type { CreateExercise } from '../../../application/usecases/CreateExercise.js'
 import type { UpdateExercise } from '../../../application/usecases/UpdateExercise.js'
@@ -19,6 +20,7 @@ export interface ExerciseUseCases {
   delete: DeleteExercise
   getAll: GetExercises
   getOne: GetExercise
+  getEffectiveConfig?: GetEffectiveConfig
   duplicate: DuplicateExercise
   uploadGuitarProFile: UploadGuitarProFile
   uploadLooperMedia: UploadLooperMedia
@@ -126,6 +128,22 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
       return reply.status(404).send({ error: 'Exercise not found' })
     }
   })
+
+  const { getEffectiveConfig } = useCases
+  if (getEffectiveConfig) {
+    app.get<{ Params: { id: string }; Querystring: { variationId?: string } }>(
+      '/exercises/:id/effective-config',
+      async (request, reply) => {
+        try {
+          return await getEffectiveConfig.execute(request.params.id, request.query.variationId)
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Unknown error'
+          const status = (err as { status?: number }).status ?? 400
+          return reply.status(status).send({ error: msg })
+        }
+      },
+    )
+  }
 
   app.patch<{ Params: { id: string } }>('/exercises/:id', async (request, reply) => {
     const body = request.body as Record<string, unknown>

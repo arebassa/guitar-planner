@@ -1,3 +1,4 @@
+import type { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
 import { validateVariation } from '../../domain/model/variation.entity.js'
 import type { Variation } from '../../domain/model/variation.entity.js'
 import type { VariationRepository } from '../../domain/ports/variation.repository.js'
@@ -23,6 +24,7 @@ export class UpdateVariation {
     private readonly repo: VariationRepository,
     private readonly exerciseRepo: ExerciseRepository,
     private readonly patternRepo: StrummingPatternRepository,
+    private readonly configs?: ExerciseConfigService,
   ) {}
 
   async execute(id: string, input: UpdateVariationInput): Promise<Variation> {
@@ -37,6 +39,10 @@ export class UpdateVariation {
       this.exerciseRepo,
       this.patternRepo,
     )
+    if (input.payload !== undefined && this.configs) {
+      const exercise = await this.exerciseRepo.findById(existing.exerciseId)
+      if (exercise) await this.configs.validate(exercise.type, exercise.payload, input.payload)
+    }
 
     return this.repo.update(id, input)
   }

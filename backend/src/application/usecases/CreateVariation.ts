@@ -1,3 +1,4 @@
+import type { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
 import { creationSource } from '../../domain/model/content-source.js'
 import { randomUUID } from 'crypto'
 import { validateVariation } from '../../domain/model/variation.entity.js'
@@ -28,6 +29,7 @@ export class CreateVariation {
     private readonly repo: VariationRepository,
     private readonly exerciseRepo: ExerciseRepository,
     private readonly patternRepo: StrummingPatternRepository,
+    private readonly configs?: ExerciseConfigService,
   ) {}
 
   async execute(input: CreateVariationInput): Promise<Variation> {
@@ -41,6 +43,7 @@ export class CreateVariation {
       this.exerciseRepo,
       this.patternRepo,
     )
+    await this.configs?.validate(exercise.type, exercise.payload, input.payload)
 
     return this.repo.create({
       id: randomUUID(),

@@ -5,6 +5,8 @@ export interface GuitarPlannerGateway {
   listExercises(filters: { categoryId?: string }): Promise<Exercise[]>
   getExercise(id: string): Promise<Exercise>
   listVariations(exerciseId: string): Promise<Variation[]>
+  /** What a Practice generated now would freeze. */
+  getEffectiveConfig(exerciseId: string, variationId?: string): Promise<EffectiveConfig>
   listCategories(): Promise<Category[]>
   listStrummingPatterns(): Promise<StrummingPattern[]>
   listTemplates(): Promise<Template[]>
@@ -23,6 +25,14 @@ export interface GuitarPlannerGateway {
   listPractices(date?: string): Promise<Practice[]>
   /** Generates a Practice from the template and schedules it in one request. */
   schedulePractice(slot: ScheduleSlot): Promise<Practice>
+}
+
+export interface EffectiveConfig {
+  type: string
+  overridable: boolean
+  config: Record<string, unknown>
+  /** Per field: library, exercise or variation. */
+  sources: Record<string, string> | null
 }
 
 export interface Practice {

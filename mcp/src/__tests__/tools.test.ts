@@ -85,6 +85,12 @@ function fakeGateway(overrides: Partial<GuitarPlannerGateway> = {}): GuitarPlann
       .fn()
       .mockResolvedValue([exercise('1', 'Rasgueo pop', 'strumming'), exercise('2', 'Escala')]),
     getExercise: vi.fn().mockResolvedValue(exercise('1', 'Rasgueo pop', 'strumming')),
+    getEffectiveConfig: vi.fn(async () => ({
+      type: 'free',
+      overridable: false,
+      config: {},
+      sources: null,
+    })),
     listVariations: vi.fn().mockResolvedValue([{ id: 'v1', name: 'Lenta', source: 'user' }]),
     listCategories: vi.fn().mockResolvedValue([{ id: 'cat-1', name: 'Ritmo' }]),
     listStrummingPatterns: vi.fn().mockResolvedValue([{ id: 'p1', name: 'Pop', source: 'seed' }]),
@@ -132,6 +138,7 @@ describe('MCP tools', () => {
       'create_practice_template',
       'create_strumming_pattern',
       'create_variation',
+      'get_effective_config',
       'get_exercise',
       'get_exercise_type_schema',
       'get_practice_results',
@@ -270,6 +277,20 @@ describe('MCP write tools', () => {
       name: 'Lenta',
       bpm: 60,
       payload: { version: 1, strummingPatternId: 'p1' },
+      source: 'assistant',
+    })
+  })
+
+  it('create_variation sends overrides, keeping null as "no limit"', async () => {
+    const gateway = fakeGateway()
+    await call(await connect(gateway), 'create_variation', {
+      exerciseId: '2',
+      name: 'Sin límite',
+      overrides: { noteCount: null, timer: { mode: 'free' } },
+    })
+    expect(gateway.createVariation).toHaveBeenCalledWith('2', {
+      name: 'Sin límite',
+      payload: { version: 1, overrides: { noteCount: null, timer: { mode: 'free' } } },
       source: 'assistant',
     })
   })

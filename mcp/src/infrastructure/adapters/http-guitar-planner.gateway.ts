@@ -7,6 +7,7 @@ import {
   type ScheduleSlot,
   type GatewayErrorCode,
   type Category,
+  type EffectiveConfig,
   type Exercise,
   type ExerciseTypeDetail,
   type ExerciseTypeSummary,
@@ -56,6 +57,11 @@ export class HttpGuitarPlannerGateway implements GuitarPlannerGateway {
 
   listVariations(exerciseId: string): Promise<Variation[]> {
     return this.get(`/exercises/${encodeURIComponent(exerciseId)}/variations`)
+  }
+
+  getEffectiveConfig(exerciseId: string, variationId?: string): Promise<EffectiveConfig> {
+    const query = variationId ? `?variationId=${encodeURIComponent(variationId)}` : ''
+    return this.get(`/exercises/${encodeURIComponent(exerciseId)}/effective-config${query}`)
   }
 
   listCategories(): Promise<Category[]> {

@@ -142,4 +142,84 @@ describe.skipIf(!disposable)('MCP server creating content through the running AP
       await api('POST', `/categories/${category.id}/archive`)
     }
   })
+
+  it('overrides a library drill for one variation, before and after scheduling', async () => {
+    const stamp = Date.now()
+    const drill = await api<{ id: string }>('POST', '/library/fretboard-drills', {
+      name: `MCP live drill ${stamp}`,
+      fretFrom: 0,
+      fretTo: 12,
+      strings: [1, 2, 3],
+      allowedNotes: ['C', 'D'],
+      noteCount: 30,
+      timer: { mode: 'countdown', seconds: 90 },
+      answerMode: { mode: 'pool_only' },
+      onWrongAnswer: 'manual_advance',
+    })
+    const category = await api<{ id: string }>('POST', '/categories', {
+      name: `MCP live overrides ${stamp}`,
+      type: 'exercise',
+    })
+    const client = await connectOverStdio(API)
+    const call = async (name: string, args: Record<string, unknown>) =>
+      JSON.parse(await callText(client, name, args))
+    let exerciseId: string | undefined
+    let templateId: string | undefined
+    let practiceId: string | undefined
+
+    try {
+      const schema = await call('get_exercise_type_schema', { type: 'fretboard_notes' })
+      expect(Object.keys(schema.variationPayloadSchema.properties.overrides.properties)).toContain(
+        'noteCount',
+      )
+
+      exerciseId = (
+        await call('create_exercise', {
+          name: `MCP live fretboard ${stamp}`,
+          type: 'fretboard_notes',
+          difficulty: 2,
+          categoryIds: [category.id],
+          payload: { version: 1, fretboardDrillId: drill.id, overrides: { fretTo: 5 } },
+        })
+      ).item.id
+      const variationId = (
+        await call('create_variation', {
+          exerciseId,
+          name: 'Open',
+          overrides: { noteCount: null, timer: { mode: 'free' } },
+        })
+      ).item.id
+
+      expect(await call('get_effective_config', { exerciseId, variationId })).toMatchObject({
+        config: { fretTo: 5, noteCount: null, timer: { mode: 'free' }, fretFrom: 0 },
+        sources: { fretTo: 'exercise', noteCount: 'variation', fretFrom: 'library' },
+      })
+
+      templateId = (
+        await call('create_practice_template', {
+          name: `MCP live overrides ${stamp}`,
+          blocks: [{ exerciseId, variationId, durationSeconds: 240 }],
+        })
+      ).item.id
+      const date = '2031-04-10'
+      practiceId = (await call('schedule_practice', { templateId, date })).item.id
+
+      // Later library edits do not reach the scheduled practice.
+      await api('PATCH', `/library/fretboard-drills/${drill.id}`, { fretTo: 20 })
+      const { practices } = await call('list_practices', { date })
+      const mine = practices.find((p: { id: string }) => p.id === practiceId)
+      expect(mine.plannedExercises[0].snapshotPayload).toMatchObject({
+        fretTo: 5,
+        noteCount: null,
+        timer: { mode: 'free' },
+      })
+    } finally {
+      await client.close()
+      if (practiceId) await api('DELETE', `/practices/${practiceId}`)
+      if (templateId) await api('DELETE', `/templates/${templateId}`)
+      if (exerciseId) await api('DELETE', `/exercises/${exerciseId}`)
+      await api('DELETE', `/library/fretboard-drills/${drill.id}`)
+      await api('POST', `/categories/${category.id}/archive`)
+    }
+  })
 })
