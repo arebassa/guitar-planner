@@ -1,6 +1,4 @@
-import type { ExerciseConfigService } from './exercise-config.service.js'
-import { FRETBOARD_NOTES_CONFIG } from '../model/fretboard-notes-config.js'
-import { resolveConfig, type Config } from '../model/overridable-config.js'
+import { ExerciseConfigService } from './exercise-config.service.js'
 import type { FretboardDrillRepository } from '../ports/fretboard-drill.repository.js'
 import type { FileStoragePort } from '../ports/file-storage.port.js'
 import type { StrummingPatternRepository } from '../ports/strumming-pattern.repository.js'
@@ -39,22 +37,11 @@ export async function buildSnapshotPayload(
     }
   }
 
-  if (
-    type === 'fretboard_notes' &&
-    payload &&
-    typeof payload.fretboardDrillId === 'string' &&
-    deps.fretboardDrillRepo
-  ) {
-    const drill = await deps.fretboardDrillRepo.findById(payload.fretboardDrillId)
-    if (drill) {
-      const { config } = resolveConfig(
-        FRETBOARD_NOTES_CONFIG,
-        drill as unknown as Config,
-        payload,
-        variationPayload,
-      )
-      return { version: 1, ...config }
-    }
+  // ADR-0080, ADR-0081: resolved settings and eligible positions, frozen.
+  if (type === 'fretboard_notes' && payload && deps.fretboardDrillRepo) {
+    const configs = deps.configs ?? new ExerciseConfigService(deps.fretboardDrillRepo)
+    const resolved = await configs.resolve(type, payload, variationPayload)
+    if (resolved) return { version: 1, ...resolved.config }
   }
 
   // ADR-0080: the other types run from the settings resolved now, so later

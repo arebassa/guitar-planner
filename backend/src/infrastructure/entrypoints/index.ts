@@ -1,3 +1,5 @@
+import { PreviewFretboard } from '../../application/usecases/PreviewFretboard.js'
+import { registerFretboardRoutes } from './routes/fretboard.routes.js'
 import { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
 import { GetEffectiveConfig } from '../../application/usecases/GetEffectiveConfig.js'
 import { PrismaClient } from '@prisma/client'
@@ -260,14 +262,16 @@ const spiderwalkDrillRepo = new DatabaseSpiderwalkDrillAdapter(prisma)
 const triadShapeRepo = new DatabaseTriadShapeAdapter(prisma)
 const triadShapeDrillRepo = new DatabaseTriadShapeDrillAdapter(prisma)
 const triadDrillRepo = new DatabaseTriadDrillAdapter(prisma)
+const scaleRepo = new DatabaseScaleAdapter(prisma)
 const exerciseConfigs = new ExerciseConfigService(fretboardDrillRepo, {
   sweep: sweepDrillRepo,
   triadShapes: triadShapeDrillRepo,
   degrees: degreesDrillRepo,
   triad: triadDrillRepo,
   spiderwalk: spiderwalkDrillRepo,
+  scales: scaleRepo,
+  chordFingerings: chordFingeringRepo,
 })
-const scaleRepo = new DatabaseScaleAdapter(prisma)
 const scaleTypeRepo = new DatabaseScaleTypeAdapter(prisma)
 
 const fileStorage = new DiskFileStorageAdapter(UPLOADS_ROOT)
@@ -482,6 +486,13 @@ registerBookRoutes(app, {
   storage: fileStorage,
 })
 
+registerFretboardRoutes(
+  app,
+  new PreviewFretboard(fretboardDrillRepo, {
+    scales: scaleRepo,
+    chordFingerings: chordFingeringRepo,
+  }),
+)
 registerFretboardDrillRoutes(app, {
   create: new CreateFretboardDrill(fretboardDrillRepo),
   update: new UpdateFretboardDrill(fretboardDrillRepo),

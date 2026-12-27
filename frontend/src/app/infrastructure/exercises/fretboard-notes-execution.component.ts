@@ -56,6 +56,8 @@ interface FretboardPayloadV1 {
   onWrongAnswer: 'auto_advance' | 'manual_advance' | 'block_until_correct'
   endCondition?: 'time' | 'count' | 'first' | 'free'
   onTimeUp?: 'continue' | 'stop'
+  visibleFrets?: { from: number; to: number }
+  positions?: Position[]
 }
 
 interface Position {
@@ -279,9 +281,9 @@ type AnswerFeedback = 'correct' | 'wrong' | null
       <!-- Fretboard SVG -->
       <div class="fretboard-wrap">
         <app-fretboard-svg
-          [fretFrom]="typedPayload.fretFrom"
-          [fretTo]="typedPayload.fretTo"
-          [strings]="typedPayload.strings"
+          [fretFrom]="typedPayload.visibleFrets?.from ?? typedPayload.fretFrom"
+          [fretTo]="typedPayload.visibleFrets?.to ?? typedPayload.fretTo"
+          [strings]="typedPayload.visibleFrets ? allStrings : typedPayload.strings"
           [markers]="markers()"
           [maximized]="maximized"
         />
@@ -329,6 +331,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   }
 
   private readonly countdownTimer = inject(CountdownTimerService)
+  readonly allStrings = [1, 2, 3, 4, 5, 6]
 
   @Output() readonly sessionEnded = new EventEmitter<void>()
 
@@ -396,6 +399,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   start(): void {
     this.clearTimers()
     this.paused = false
+    this.bag = []
     this.pickNextPosition()
     this.startTimer()
   }
@@ -564,22 +568,36 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     }
   }
 
+  /** Positions not asked yet in this round: every one comes up before any repeats. */
+  private bag: Position[] = []
+
+  /** Resolved by the API when the Practice was generated (ADR-0081); Practices
+   *  generated earlier only carry the rectangle. */
+  private eligiblePositions(): Position[] {
+    const { positions, fretFrom, fretTo, strings, allowedNotes } = this.typedPayload
+    if (positions) return positions
+    return strings.flatMap((string) =>
+      Array.from({ length: fretTo - fretFrom + 1 }, (_, i) => ({
+        string,
+        fret: fretFrom + i,
+      })).filter((p) => allowedNotes.includes(noteAtPosition(p.string, p.fret))),
+    )
+  }
+
   private pickNextPosition(): void {
-    const { fretFrom, fretTo, strings, allowedNotes } = this.typedPayload
-    const candidates: Position[] = []
-
-    for (const s of strings) {
-      for (let f = fretFrom; f <= fretTo; f++) {
-        const note = noteAtPosition(s, f)
-        if (allowedNotes.includes(note)) {
-          candidates.push({ string: s, fret: f })
-        }
-      }
+    if (this.bag.length === 0) {
+      this.bag = this.eligiblePositions().slice()
+      this.shuffleArray(this.bag)
     }
-
-    if (candidates.length === 0) return
-    const idx = Math.floor(Math.random() * candidates.length)
-    this.currentPosition.set(candidates[idx])
+    // Taken from the end; a new round must not start with the position just asked.
+    const last = this.currentPosition()
+    const end = this.bag.length - 1
+    const next = this.bag[end]
+    if (end > 0 && last && next?.string === last.string && next.fret === last.fret) {
+      ;[this.bag[0], this.bag[end]] = [this.bag[end]!, this.bag[0]!]
+    }
+    const position = this.bag.pop()
+    if (position) this.currentPosition.set(position)
   }
 
   private buildMultipleChoiceOptions(choiceCount: number): string[] {

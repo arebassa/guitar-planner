@@ -1,4 +1,6 @@
 import { CHROMATIC_NOTES } from './fretboard-drill.entity.js'
+import { presetIds } from './fretboard-presets.js'
+import { noteFilterField, visibleFretsField, zoneField } from './fretboard-zone.js'
 import {
   integer,
   limit,
@@ -10,6 +12,17 @@ import {
 
 export const FRETBOARD_NOTES_CONFIG: OverridableConfig = {
   fields: {
+    zonePresetId: oneOf(
+      presetIds('zone'),
+      'A factory zone, instead of zone. See GET /fretboard/presets.',
+    ),
+    zone: zoneField,
+    noteFilter: noteFilterField,
+    visibleFrets: visibleFretsField,
+    practicePresetId: oneOf(
+      presetIds('practice'),
+      'A factory set of timer, noteCount, endCondition and onTimeUp; fields stated next to it win.',
+    ),
     fretFrom: integer(0, 22),
     fretTo: integer(0, 22),
     strings: subsetOf([1, 2, 3, 4, 5, 6]),
@@ -44,8 +57,11 @@ export const FRETBOARD_NOTES_CONFIG: OverridableConfig = {
       delete config['onTimeUp']
     }
   },
-  conflict: ({ fretFrom, fretTo, noteCount, endCondition, onTimeUp }) => {
-    if ((fretTo as number) <= (fretFrom as number)) return 'fretTo must be greater than fretFrom'
+  conflict: ({ zone, fretFrom, fretTo, noteCount, endCondition, onTimeUp }) => {
+    // A zone may come down to a single fret.
+    if (!zone && (fretTo as number) <= (fretFrom as number)) {
+      return 'fretTo must be greater than fretFrom'
+    }
     if (onTimeUp !== undefined && endCondition === undefined) {
       return 'onTimeUp needs endCondition time or first'
     }

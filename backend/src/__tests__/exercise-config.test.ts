@@ -117,6 +117,10 @@ describe('fretboard_notes overrides', () => {
       timer: { mode: 'free' },
       answerMode: { mode: 'pool_only' },
       onWrongAnswer: 'manual_advance',
+      positions: [
+        { string: 1, fret: 8 },
+        { string: 2, fret: 1 },
+      ],
     })
   })
 })
