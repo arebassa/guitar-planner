@@ -60,7 +60,8 @@ interface FretboardPayloadV1 {
   onTimeUp?: 'continue' | 'stop'
   visibleFrets?: { from: number; to: number }
   positions?: Position[]
-  questionMode?: 'recognition' | 'location'
+  questionMode?: 'recognition' | 'location' | 'locate_all'
+  checkMode?: 'on_confirm' | 'immediate'
 }
 
 interface Position {
@@ -295,7 +296,42 @@ const newAnswerId = () => `${Date.now().toString(36)}-${Math.random().toString(3
         </div>
       }
 
-      @if (isLocation) {
+      @if (isLocateAll) {
+        @if (currentPosition()) {
+          <h3 class="location-question" data-testid="location-question">
+            {{
+              'exercise.fretboard_notes.execution.find_all'
+                | translate
+                  : {
+                      note: askedNote(),
+                      strings: zoneStrings(),
+                      from: visibleRange().from,
+                      to: visibleRange().to,
+                    }
+            }}
+          </h3>
+        }
+        <app-fretboard-picker
+          [bare]="true"
+          [mode]="isNeckLocked() ? 'readonly' : 'single'"
+          [firstFret]="visibleRange().from"
+          [lastFret]="visibleRange().to"
+          [positions]="solution()"
+          [wrong]="wrongPick()"
+          [missed]="missed()"
+          (positionsChange)="onToggle($event)"
+        />
+        @if (!isImmediate && !isNeckLocked()) {
+          <div style="text-align: center">
+            <p-button
+              data-testid="confirm-picks"
+              [label]="'exercise.fretboard_notes.execution.confirm' | translate"
+              [disabled]="picks().length === 0"
+              (onClick)="confirmPicks()"
+            />
+          </div>
+        }
+      } @else if (isLocation) {
         @if (currentPosition(); as asked) {
           <h3 class="location-question" data-testid="location-question">
             {{
@@ -483,6 +519,102 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     return this.typedPayload.questionMode === 'location'
   }
 
+  get isLocateAll(): boolean {
+    return this.typedPayload.questionMode === 'locate_all'
+  }
+
+  get isImmediate(): boolean {
+    return this.typedPayload.checkMode === 'immediate'
+  }
+
+  /** locate_all: what is chosen so far, and what was left out once corrected. */
+  readonly picks = signal<Position[]>([])
+  readonly missed = signal<Position[]>([])
+
+  /** Right positions of the note asked in locate_all. */
+  private allTargets(): Position[] {
+    const asked = this.currentPosition()
+    if (!asked) return []
+    const note = noteAtPosition(asked.string, asked.fret)
+    return this.eligiblePositions().filter((p) => noteAtPosition(p.string, p.fret) === note)
+  }
+
+  private split(picks: Position[]): Record<'hits' | 'wrong' | 'missed', Position[]> {
+    const targets = this.allTargets()
+    const among = (list: Position[], p: Position) =>
+      list.some((o) => o.string === p.string && o.fret === p.fret)
+    return {
+      hits: picks.filter((p) => among(targets, p)),
+      wrong: picks.filter((p) => !among(targets, p)),
+      missed: targets.filter((p) => !among(picks, p)),
+    }
+  }
+
+  onToggle(picked: Position[]): void {
+    const cell = picked[0]
+    if (!cell || this.paused || this.isNeckLocked()) return
+    const same = (p: Position) => p.string === cell.string && p.fret === cell.fret
+    const chosen = this.picks().some(same)
+    if (this.isImmediate) {
+      // Each choice is corrected on the spot, so none can be taken back.
+      if (chosen) return
+      this.picks.update((all) => [...all, cell])
+      const { hits, wrong, missed } = this.split(this.picks())
+      this.solution.set(hits)
+      this.wrongPick.set(wrong)
+      if (missed.length === 0) this.closeAll()
+      return
+    }
+    this.picks.update((all) => (chosen ? all.filter((p) => !same(p)) : [...all, cell]))
+    // Correcting under block_until_correct: the marks of the last try go away.
+    this.solution.set(this.picks())
+    this.wrongPick.set([])
+    this.missed.set([])
+  }
+
+  confirmPicks(): void {
+    if (this.paused || this.isNeckLocked() || this.picks().length === 0) return
+    this.closeAll()
+  }
+
+  private closeAll(): void {
+    const { hits, wrong, missed } = this.split(this.picks())
+    const right = wrong.length === 0 && missed.length === 0
+    this.solution.set(hits)
+    this.wrongPick.set(wrong)
+    // Under block_until_correct the missed ones stay hidden, to be found.
+    const retry = !this.isImmediate && this.typedPayload.onWrongAnswer === 'block_until_correct'
+    this.missed.set(retry ? [] : missed)
+
+    if (this.phase() !== 'answering') {
+      // A later try of a blocked question: it was already counted and recorded.
+      if (right) {
+        this.feedback.set('correct')
+        this.scheduleAdvance(800)
+      }
+      return
+    }
+    this.settle(right ? 'correct' : 'wrong', null)
+    this.clearTimers()
+    if (right) {
+      this.correctCount.update((n) => n + 1)
+      this.currentStreak.update((n) => n + 1)
+      this.longestStreak.update((n) => Math.max(n, this.currentStreak()))
+    } else {
+      this.wrongCount.update((n) => n + 1)
+      this.currentStreak.set(0)
+    }
+    this.feedback.set(right ? 'correct' : 'wrong')
+    this.phase.set('feedback')
+    // In immediate mode the question only closes once everything has been found.
+    if (right || this.isImmediate) this.scheduleAdvance(800)
+    else if (this.typedPayload.onWrongAnswer === 'auto_advance') this.scheduleAdvance(1500)
+  }
+
+  zoneStrings(): string {
+    return [...this.typedPayload.strings].sort((a, b) => a - b).join(', ')
+  }
+
   askedNote(): string {
     const position = this.currentPosition()
     return position ? noteLabel(noteAtPosition(position.string, position.fret)) : ''
@@ -495,6 +627,7 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
 
   isNeckLocked(): boolean {
     if (this.phase() !== 'feedback') return false
+    if (this.isLocateAll && this.isImmediate) return true
     return (
       this.typedPayload.onWrongAnswer !== 'block_until_correct' || this.feedback() === 'correct'
     )
@@ -699,19 +832,22 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
     if (!question || !position) return
     this.open = null
     const now = this.paused ? this.pausedAt : performance.now()
+    const all = this.isLocateAll ? this.split(this.picks()) : null
+    // Interrupted or skipped questions keep what had been chosen.
+    const chosenNothing = outcome !== 'correct' && outcome !== 'wrong'
     this.answered.emit({
       id: newAnswerId(),
-      mode: this.isLocation ? 'location' : 'recognition',
+      mode: this.typedPayload.questionMode ?? 'recognition',
       questionNumber: question.number,
-      string: position.string,
-      fret: position.fret,
+      string: all ? null : position.string,
+      fret: all ? null : position.fret,
       expectedNote: noteAtPosition(position.string, position.fret),
       answerNote,
       answerString: picked?.string ?? null,
       answerFret: picked?.fret ?? null,
       outcome,
-      responseTimeMs:
-        answerNote === null ? null : Math.round(now - question.shownAt - question.pausedMs),
+      positions: all,
+      responseTimeMs: chosenNothing ? null : Math.round(now - question.shownAt - question.pausedMs),
       limitMs: this.limitMs(),
     })
   }
@@ -759,14 +895,18 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   /** Finding a note asks once per string and note, however many positions answer it. */
   private questions(): Position[] {
     const positions = this.eligiblePositions()
-    if (!this.isLocation) return positions.slice()
-    const key = (p: Position) => `${p.string}:${noteAtPosition(p.string, p.fret)}`
+    if (!this.isLocation && !this.isLocateAll) return positions.slice()
+    // Finding every position of a note asks once per note.
+    const key = (p: Position) =>
+      `${this.isLocateAll ? '' : p.string}:${noteAtPosition(p.string, p.fret)}`
     return [...new Map(positions.map((p) => [key(p), p])).values()]
   }
 
   private pickNextPosition(): void {
     this.solution.set([])
     this.wrongPick.set([])
+    this.picks.set([])
+    this.missed.set([])
     if (this.bag.length === 0) {
       this.bag = this.questions()
       this.shuffleArray(this.bag)

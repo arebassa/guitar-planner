@@ -114,6 +114,12 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
         color: var(--danger-color);
         font-weight: 700;
       }
+      .cell--missed .dot {
+        opacity: 1;
+        border: 3px dotted var(--primary-color);
+        color: var(--primary-color);
+        font-weight: 700;
+      }
       .cell--pending .dot {
         border-color: var(--primary-color);
         opacity: 1;
@@ -203,6 +209,7 @@ const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21]
                   [class.cell--on]="isOn(string, fret)"
                   [class.cell--pending]="isPending(string, fret)"
                   [class.cell--wrong]="isWrong(string, fret)"
+                  [class.cell--missed]="isMissed(string, fret)"
                   [disabled]="isDisabled(string)"
                   [tabindex]="isTabStop(string, fret) ? 0 : -1"
                   [attr.data-position]="string + ':' + fret"
@@ -242,6 +249,8 @@ export class FretboardPickerComponent {
   /** The only string that can be chosen, or null for all. */
   readonly onlyString = input<number | null>(null)
   readonly wrong = input<FretPosition[]>([])
+  /** Right positions that were not chosen, shown once corrected. */
+  readonly missed = input<FretPosition[]>([])
   readonly positionsChange = output<FretPosition[]>()
 
   readonly strings = STRINGS
@@ -282,7 +291,12 @@ export class FretboardPickerComponent {
     return this.wrong().some((p) => p.string === string && p.fret === fret)
   }
 
+  isMissed(string: number, fret: number): boolean {
+    return this.missed().some((p) => p.string === string && p.fret === fret)
+  }
+
   symbol(string: number, fret: number): string {
+    if (this.isMissed(string, fret)) return '!'
     if (this.isWrong(string, fret)) return '✗'
     if (this.namesShown()) return this.note(string, fret)
     return this.isOn(string, fret) ? '✓' : ''

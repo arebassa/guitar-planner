@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client'
+import type { Prisma, PrismaClient } from '@prisma/client'
 import type { ExerciseAnswer, NewExerciseAnswer } from '../../domain/model/exercise-answer.js'
 import type {
   AnswerQuery,
@@ -10,7 +10,11 @@ export class DatabaseExerciseAnswerAdapter implements ExerciseAnswerRepository {
 
   async add(plannedExerciseId: string, answers: NewExerciseAnswer[]): Promise<void> {
     await this.prisma.exerciseAnswer.createMany({
-      data: answers.map((answer) => ({ ...answer, plannedExerciseId })),
+      data: answers.map(({ positions, ...answer }) => ({
+        ...answer,
+        positions: positions ? (positions as unknown as Prisma.InputJsonValue) : undefined,
+        plannedExerciseId,
+      })),
       skipDuplicates: true,
     })
   }

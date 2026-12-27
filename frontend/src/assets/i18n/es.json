@@ -29,9 +29,15 @@
   },
   "overrides": {
     "question_mode": "Qué se pregunta",
+    "check_mode": "Corrección (todas las posiciones)",
+    "check": {
+      "on_confirm": "Al confirmar",
+      "immediate": "Al momento"
+    },
     "question": {
       "recognition": "Nombrar la nota",
-      "location": "Encontrar la nota en la cuerda"
+      "location": "Encontrar la nota en la cuerda",
+      "locate_all": "Encontrar todas las posiciones"
     },
     "title": "Personalizar para este ejercicio",
     "inherit": "Heredar",
@@ -657,6 +663,8 @@
       "wrong_block": "Bloquear hasta acertar",
       "execution": {
         "skip_question": "Saltar pregunta",
+        "find_all": "Toca todas las posiciones de {{note}} (cuerdas {{strings}}, trastes {{from}}–{{to}})",
+        "confirm": "Confirmar",
         "find": "Toca {{note}} en la cuerda {{string}} (trastes {{from}}–{{to}})",
         "title": "¿Qué nota es?",
         "correct": "Correcto",

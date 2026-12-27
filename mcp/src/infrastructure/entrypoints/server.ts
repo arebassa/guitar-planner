@@ -208,7 +208,7 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     'get_fretboard_answers',
     {
       description:
-        'Every recorded question of fretboard drills, oldest first: position (string 1 highest, fret 0 open), expected and given note (in location mode the chosen position too: answerString, answerFret), outcome (correct, wrong, timeout, skipped by the student, interrupted because the exercise ended: not an error), responseTimeMs without pauses (null without an answer) and limitMs. The settings it was asked with are the configuration.payload of that plannedExerciseId in get_practice_results. Practices done before answers were recorded have none: unknown, not zero.',
+        'Every recorded question of fretboard drills, oldest first: position (string 1 highest, fret 0 open), expected and given note (in location mode the chosen position too: answerString, answerFret; in locate_all, string and fret are null and positions holds hits, wrong and missed), outcome (correct, wrong, timeout, skipped by the student, interrupted because the exercise ended: not an error), responseTimeMs without pauses (null without an answer) and limitMs. The settings it was asked with are the configuration.payload of that plannedExerciseId in get_practice_results. Practices done before answers were recorded have none: unknown, not zero.',
       inputSchema: z.strictObject({
         practiceId: z.string().min(1).optional(),
         exerciseId: z.string().min(1).optional(),

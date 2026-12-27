@@ -1,6 +1,7 @@
 import {
   ANSWER_MODES,
   ANSWER_OUTCOMES,
+  type AnsweredPositions,
   type NewExerciseAnswer,
 } from '../../domain/model/exercise-answer.js'
 import type { ExecutionRepository } from '../../domain/ports/execution.repository.js'
@@ -18,6 +19,20 @@ const whole = (value: unknown, min: number, max: number) =>
 /** Absent is the same as null: clients of the first version do not send it. */
 const optional = (value: unknown, min: number, max: number) =>
   value === undefined || value === null || whole(value, min, max)
+const isPosition = (value: unknown) => {
+  const p = (value ?? {}) as Record<string, unknown>
+  return whole(p['string'], 1, 6) && whole(p['fret'], 0, 22)
+}
+const isAnswered = (value: unknown) =>
+  ['hits', 'wrong', 'missed'].every((key) => {
+    const list = (value as Record<string, unknown> | null)?.[key]
+    return Array.isArray(list) && list.length <= 138 && list.every(isPosition)
+  })
+const answered = ({ hits, wrong, missed }: AnsweredPositions): AnsweredPositions => {
+  const clean = (list: AnsweredPositions['hits']) =>
+    list.map(({ string, fret }) => ({ string, fret }))
+  return { hits: clean(hits), wrong: clean(wrong), missed: clean(missed) }
+}
 const optionalMs = (value: unknown) => value === null || whole(value, 0, 86_400_000)
 
 function parse(input: unknown): NewExerciseAnswer {
@@ -29,8 +44,9 @@ function parse(input: unknown): NewExerciseAnswer {
     ANSWER_MODES.some((m) => m === a['mode']) &&
     ANSWER_OUTCOMES.some((o) => o === a['outcome']) &&
     whole(a['questionNumber'], 1, 100_000) &&
-    whole(a['string'], 1, 6) &&
-    whole(a['fret'], 0, 22) &&
+    (a['mode'] === 'locate_all'
+      ? a['string'] === null && a['fret'] === null && isAnswered(a['positions'])
+      : whole(a['string'], 1, 6) && whole(a['fret'], 0, 22)) &&
     typeof a['expectedNote'] === 'string' &&
     (a['answerNote'] === null || typeof a['answerNote'] === 'string') &&
     optional(a['answerString'], 1, 6) &&
@@ -52,6 +68,7 @@ function parse(input: unknown): NewExerciseAnswer {
     answerString: fields.answerString ?? null,
     answerFret: fields.answerFret ?? null,
     outcome,
+    positions: mode === 'locate_all' ? answered(fields.positions!) : null,
     responseTimeMs,
     limitMs,
   }

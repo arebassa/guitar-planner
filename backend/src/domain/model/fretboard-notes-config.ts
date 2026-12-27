@@ -13,8 +13,12 @@ import {
 export const FRETBOARD_NOTES_CONFIG: OverridableConfig = {
   fields: {
     questionMode: oneOf(
-      ['recognition', 'location'],
-      'recognition (default): name the note of a shown position. location: find a given note on a given string; any position of the zone with that note on that string is right.',
+      ['recognition', 'location', 'locate_all'],
+      'recognition (default): name the note of a shown position. location: find a given note on a given string; any position of the zone with that note on that string is right. locate_all: find every position of the zone with a given note.',
+    ),
+    checkMode: oneOf(
+      ['on_confirm', 'immediate'],
+      'Only locate_all: correct the chosen positions when the student confirms (default), or each one as it is chosen.',
     ),
     zonePresetId: presetReference('zone', 'A zone preset, instead of zone.'),
     zone: zoneField,

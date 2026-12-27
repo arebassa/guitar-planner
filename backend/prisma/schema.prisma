@@ -623,12 +623,13 @@ model ExerciseAnswer {
   plannedExercise   PlannedExercise @relation(fields: [plannedExerciseId], references: [id], onDelete: Cascade)
   mode              String
   questionNumber    Int
-  string            Int
-  fret              Int
+  string            Int?
+  fret              Int?
   expectedNote      String
   answerNote        String?
   answerString      Int?
   answerFret        Int?
+  positions         Json?           @db.JsonB // locate_all: hits, wrong and missed
   outcome           String
   responseTimeMs    Int?
   limitMs           Int?

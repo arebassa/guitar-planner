@@ -318,4 +318,77 @@ describe('FretboardNotesExecutionComponent', () => {
       expect(component.isNeckLocked()).toBe(true)
     })
   })
+
+  describe('locate_all mode', () => {
+    const zone = {
+      questionMode: 'locate_all',
+      strings: [3, 4],
+      // Both are A.
+      positions: [
+        { string: 3, fret: 2 },
+        { string: 4, fret: 7 },
+      ],
+      visibleFrets: { from: 0, to: 12 },
+      onWrongAnswer: 'manual_advance',
+    }
+
+    function play(overrides: Record<string, unknown> = {}) {
+      create({ ...zone, ...overrides })
+      const component = fixture.componentInstance
+      const answers: Record<string, unknown>[] = []
+      component.answered.subscribe((a) => answers.push({ ...a }))
+      component.start()
+      return { component, answers }
+    }
+
+    it('records hits, wrong and missed positions on confirm', () => {
+      const { component, answers } = play()
+
+      component.onToggle([{ string: 4, fret: 7 }])
+      component.onToggle([{ string: 4, fret: 5 }])
+      expect(component.wrongCount()).toBe(0)
+      component.confirmPicks()
+
+      expect(component.wrongCount()).toBe(1)
+      expect(answers).toHaveLength(1)
+      expect(answers[0]).toMatchObject({
+        mode: 'locate_all',
+        string: null,
+        outcome: 'wrong',
+        positions: {
+          hits: [{ string: 4, fret: 7 }],
+          wrong: [{ string: 4, fret: 5 }],
+          missed: [{ string: 3, fret: 2 }],
+        },
+      })
+      expect(component.missed()).toHaveLength(1)
+    })
+
+    it('corrects at once and closes when everything is found', () => {
+      const { component, answers } = play({ checkMode: 'immediate' })
+
+      component.onToggle([{ string: 4, fret: 5 }])
+      expect(component.wrongPick()).toHaveLength(1)
+      component.onToggle([{ string: 4, fret: 7 }])
+      expect(answers).toHaveLength(0)
+      component.onToggle([{ string: 3, fret: 2 }])
+
+      expect(answers[0]).toMatchObject({ outcome: 'wrong' })
+      expect(component.wrongCount()).toBe(1)
+    })
+
+    it('lets a blocked question be corrected without recording it twice', () => {
+      const { component, answers } = play({ onWrongAnswer: 'block_until_correct' })
+
+      component.onToggle([{ string: 4, fret: 7 }])
+      component.confirmPicks()
+      expect(component.missed()).toEqual([])
+      component.onToggle([{ string: 3, fret: 2 }])
+      component.confirmPicks()
+
+      expect(answers).toHaveLength(1)
+      expect(component.wrongCount()).toBe(1)
+      expect(component.feedback()).toBe('correct')
+    })
+  })
 })
