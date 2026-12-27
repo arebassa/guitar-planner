@@ -2,6 +2,7 @@ import {
   ANSWER_MODES,
   ANSWER_OUTCOMES,
   type AnsweredPositions,
+  type ExerciseAnswer,
   type NewExerciseAnswer,
 } from '../../domain/model/exercise-answer.js'
 import { CHROMATIC_NOTES } from '../../domain/model/fretboard-drill.entity.js'
@@ -155,6 +156,15 @@ export interface StatsFilters {
   slowMs?: string | number
 }
 
+/** Every fret an answer touches: a locate_all question keeps them in its lists only. */
+const fretsOf = ({ fret, answerFret, positions }: ExerciseAnswer): number[] => [
+  fret ?? 0,
+  answerFret ?? 0,
+  ...(positions
+    ? [...positions.hits, ...positions.missed, ...positions.wrong].map((p) => p.fret)
+    : []),
+]
+
 export class GetFretboardStats {
   constructor(private readonly repo: ExerciseAnswerRepository) {}
 
@@ -180,7 +190,7 @@ export class GetFretboardStats {
     })
     const matching = mode ? answers.filter((a) => a.mode === mode) : answers
     // Frets above the 12th only count as ground to cover when asked for or practised.
-    const highest = Math.max(12, ...matching.map((a) => a.fret ?? 0))
+    const highest = Math.max(12, ...matching.flatMap(fretsOf))
     const fretFrom = number(filters.fretFrom, 0, 0, 22, 'fretFrom')
     const scope = {
       strings: [...new Set(strings)].sort((a, b) => a - b),
