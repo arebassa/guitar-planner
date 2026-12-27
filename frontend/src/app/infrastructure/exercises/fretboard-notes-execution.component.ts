@@ -896,10 +896,15 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
   private questions(): Position[] {
     const positions = this.eligiblePositions()
     if (!this.isLocation && !this.isLocateAll) return positions.slice()
-    // Finding every position of a note asks once per note.
-    const key = (p: Position) =>
-      `${this.isLocateAll ? '' : p.string}:${noteAtPosition(p.string, p.fret)}`
-    return [...new Map(positions.map((p) => [key(p), p])).values()]
+    return [...new Map(positions.map((p) => [this.questionKey(p), p])).values()]
+  }
+
+  /** What makes two positions the same question: finding every position of a note
+   *  asks about the note, finding it on a string adds the string. */
+  private questionKey({ string, fret }: Position): string {
+    if (this.isLocateAll) return noteAtPosition(string, fret)
+    if (this.isLocation) return `${string}:${noteAtPosition(string, fret)}`
+    return `${string}:${fret}`
   }
 
   private pickNextPosition(): void {
@@ -911,11 +916,10 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
       this.bag = this.questions()
       this.shuffleArray(this.bag)
     }
-    // Taken from the end; a new round must not start with the position just asked.
+    // Taken from the end; a new round must not start with the question just asked.
     const last = this.currentPosition()
     const end = this.bag.length - 1
-    const next = this.bag[end]
-    if (end > 0 && last && next?.string === last.string && next.fret === last.fret) {
+    if (end > 0 && last && this.questionKey(this.bag[end]!) === this.questionKey(last)) {
       ;[this.bag[0], this.bag[end]] = [this.bag[end]!, this.bag[0]!]
     }
     const position = this.bag.pop()

@@ -319,6 +319,34 @@ describe('FretboardNotesExecutionComponent', () => {
     })
   })
 
+  // MASTIL-04 (issue #609): the position picked is not the one the question was built from.
+  it('does not start a round with the note just found elsewhere on the string', () => {
+    // The first round asks A then G; the second one is shuffled to start with G.
+    const random = vi.spyOn(Math, 'random').mockReturnValueOnce(0.999999).mockReturnValue(0)
+    const component = create({
+      questionMode: 'location',
+      strings: [3],
+      // G twice, then A: the G question stands for the open string and the 12th fret.
+      positions: [
+        { string: 3, fret: 0 },
+        { string: 3, fret: 12 },
+        { string: 3, fret: 2 },
+      ],
+      noteCount: null,
+    }).componentInstance
+    component.start()
+
+    expect(component.askedNote()).toBe('A')
+    component.onPick([{ string: 3, fret: 2 }])
+    component.advance()
+    expect(component.askedNote()).toBe('G')
+    component.onPick([{ string: 3, fret: 0 }])
+    component.advance()
+
+    expect(component.askedNote()).toBe('A')
+    random.mockRestore()
+  })
+
   describe('locate_all mode', () => {
     const zone = {
       questionMode: 'locate_all',
