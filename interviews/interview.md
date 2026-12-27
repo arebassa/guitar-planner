@@ -184,6 +184,26 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 
 - Run the real teacher against the finished MVP before adding tools.
 
+### 2026-12-27 — interactive fretboard, deliveries 1 to 7
+
+**What went well**
+
+- One PR per delivery, each with the full suites; the API's preview let the web form and the teacher share one resolution of positions.
+
+**What was painful or slow**
+
+- `crypto.randomUUID` is missing over plain HTTP; only the E2E stack showed it.
+- A started Practice cannot be discarded and only one can be active, which breaks E2E cleanup and parallel live tests.
+- The pre-commit hook and `.env.test` needed care to work from a second worktree.
+
+**What I'd do differently**
+
+- Try a new browser API over the E2E host before building on it.
+
+**Workflow improvements to try next iteration**
+
+- Keep the dev stack on merged `main` and develop in a worktree, so the teacher can use the app meanwhile.
+
 ## Iteration template
 
 ### [YYYY-MM-DD] — <branch-name or short description>
