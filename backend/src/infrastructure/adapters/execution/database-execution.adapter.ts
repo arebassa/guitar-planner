@@ -6,6 +6,8 @@ import type {
   CompleteData,
 } from '../../../domain/ports/execution.repository.js'
 import type { Practice, PlannedExercise, Execution } from '../../../domain/model/practice.entity.js'
+import { restAfter } from '../../../domain/services/rest-plan.service.js'
+import { restEnd } from '../../../domain/services/session-time.service.js'
 
 const practiceInclude = {
   plannedExercises: {
@@ -79,12 +81,26 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
   async execute(practiceId: string, pexId: string, data: ExecuteData): Promise<Practice> {
     const practice = await this.prisma.practice.findUnique({
       where: { id: practiceId },
-      include: { template: { select: { restBetweenExercises: true, restDurationSeconds: true } } },
+      include: {
+        template: {
+          select: {
+            restBetweenExercises: true,
+            restDurationSeconds: true,
+            longRestEveryNExercises: true,
+            longRestDurationSeconds: true,
+          },
+        },
+        plannedExercises: { select: { id: true, state: true } },
+      },
     })
-
-    const remainingPending = await this.prisma.plannedExercise.count({
-      where: { practiceId, state: 'pending', id: { not: pexId } },
-    })
+    const others = practice?.plannedExercises.filter((p) => p.id !== pexId) ?? []
+    const rest = restAfter(
+      practice?.template,
+      others.filter((p) => p.state === 'performed').length + 1,
+      others.filter((p) => p.state === 'pending').length,
+    )
+    // A rest the screen never closed ends before the next one starts.
+    await this.closeOpenEvents(practiceId, 'planned_rest')
 
     const now = new Date()
     await this.prisma.$transaction([
@@ -101,7 +117,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
           checklistResults: data.checklistResults ?? undefined,
         },
       }),
-      ...(practice?.template?.restBetweenExercises && remainingPending > 0
+      ...(rest !== null
         ? [
             this.prisma.practiceTimeEvent.create({
               data: {
@@ -110,6 +126,7 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
                 type: 'planned_rest',
                 state: 'started',
                 startedAt: now,
+                plannedSeconds: rest,
               },
             }),
           ]
@@ -120,7 +137,10 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       where: { id: practiceId },
       include: practiceInclude,
     })
-    return this.toEntity(row)
+    return {
+      ...this.toEntity(row),
+      activeRest: rest === null ? null : { totalSeconds: rest, remainingSeconds: rest },
+    }
   }
 
   async skip(practiceId: string, pexId: string): Promise<Practice> {
@@ -140,6 +160,8 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
     const hasRemaining = pendingExercises.length > 0
     const finalState = hasRemaining ? 'partially_completed' : 'completed'
     const now = new Date()
+    // Finishing while paused or resting must not count that time as practice.
+    await this.closeOpenEvents(id)
 
     await this.prisma.$transaction([
       ...(hasRemaining
@@ -178,6 +200,22 @@ export class DatabaseExecutionAdapter implements ExecutionRepository {
       where: { id: openEvent.id },
       data: { state: skipped ? 'skipped' : 'completed', endedAt: new Date() },
     })
+  }
+
+  private async closeOpenEvents(practiceId: string, type?: string): Promise<void> {
+    const now = new Date()
+    const events = await this.prisma.practiceTimeEvent.findMany({ where: { practiceId } })
+    const pauses = events.filter((e) => e.type === 'manual_pause')
+    for (const event of events) {
+      if (event.state !== 'started' || (type && event.type !== type)) continue
+      await this.prisma.practiceTimeEvent.update({
+        where: { id: event.id },
+        data: {
+          state: 'completed',
+          endedAt: event.type === 'planned_rest' ? restEnd(event, pauses, now) : now,
+        },
+      })
+    }
   }
 
   private toEntity(row: {

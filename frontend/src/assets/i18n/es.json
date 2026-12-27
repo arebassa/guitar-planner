@@ -946,7 +946,9 @@
       "pinned_archived": "Ejercicio archivado",
       "pinned_blocked": "Ejercicio bloqueado temporalmente",
       "pinned_variation_unavailable": "La variación ya no está disponible; el bloque se omitirá"
-    }
+    },
+    "long_rest_duration": "Duración del descanso largo (seg)",
+    "long_rest_hint": "Sin duración, no hay descanso largo."
   },
   "practice": {
     "state": {
@@ -1127,6 +1129,10 @@
       "performed": "Realizado",
       "skipped": "Saltado",
       "not_performed": "No realizado"
+    },
+    "recovery": {
+      "notice": "Se han recuperado {{time}} de este ejercicio. El cronómetro continuará desde ahí; las preguntas y contadores empiezan de nuevo.",
+      "reset": "Empezar de cero"
     }
   },
   "history": {

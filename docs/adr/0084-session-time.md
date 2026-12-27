@@ -1,0 +1,17 @@
+# Session time, rest and recovery
+
+From the functional audit of 2026-12-27 (#552, #614, #615, #616, #625).
+
+**Time split.** `session-time.service` is the only place that splits a session into practice, rest and pause, always recalculated from `PracticeTimeEvent` (ADR-0005).
+
+- Overlapping intervals are discounted once; time both paused and resting is pause.
+- A rest counts for what was actually rested, skipped or not.
+- Completing a Practice closes what was left open. Events still open on Practices completed before that are read as ending with the Practice; no data is rewritten.
+- A rest left open never lasts longer than planned (`plannedSeconds`, 30 for older events) plus the pauses during it.
+- The running counter is the time since the start minus pauses.
+
+**Rest.** The server decides it: `restBetweenExercises`, `restDurationSeconds`, and every `longRestEveryNExercises` performed exercises `longRestDurationSeconds` (without a duration there is no long rest). Read from the Template at execution time, as before. The screen only runs what `activeRest` says, so a reload resumes it.
+
+**Paused means still.** While the Practice is paused the execution content is inert and shortcuts are ignored; rest and pre-start countdowns do not move.
+
+**Reload.** The running exercise's active time is kept in the browser's `localStorage`. Time with the page closed is not counted. The exercise's inner state (questions, counters) is not restored, and the screen says so and offers to start over. Another browser or device cannot recover it.

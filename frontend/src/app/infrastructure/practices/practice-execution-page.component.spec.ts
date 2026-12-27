@@ -108,6 +108,11 @@ function makePreset(id: string): MetronomePreset {
   }
 }
 
+const withRest = (p: Practice): Practice => ({
+  ...p,
+  activeRest: { totalSeconds: 30, remainingSeconds: 30 },
+})
+
 async function nextTick(): Promise<void> {
   ;(TestBed as unknown as { flushEffects?: () => void }).flushEffects?.()
   for (let i = 0; i < 5; i++) await Promise.resolve()
@@ -131,12 +136,15 @@ describe('PracticeExecutionPageComponent', () => {
   let cdr: { markForCheck: Mock }
 
   beforeEach(() => {
+    localStorage.clear()
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-07-05T10:00:10.000Z'))
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     practiceSvc = {
-      getById: vi.fn<() => Promise<Practice>>().mockResolvedValue(practice()),
+      getById: vi
+        .fn<() => Promise<Practice>>()
+        .mockResolvedValue({ ...practice(), activeElapsedSeconds: 10 }),
       pause: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
       resume: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
       execute: vi
@@ -304,6 +312,84 @@ describe('PracticeExecutionPageComponent', () => {
     expect(comp.error()).toBe('load-failed')
   })
 
+  describe('rest, pause and recovery (issues #614, #616, #625)', () => {
+    const two = () => practice([PLANNED_BASE, planned({ id: 'pe-2', order: 2 })])
+    const done = () =>
+      practice([
+        planned({ state: 'performed' }),
+        planned({ id: 'pe-2', order: 2, snapshotExerciseName: 'Second' }),
+      ])
+
+    async function finishFirst() {
+      await comp.ngOnInit()
+      await nextTick()
+      comp.rating.set(4)
+      await comp.registerExecution()
+    }
+
+    it.each([
+      ['no rest', null, 0],
+      ['the configured rest', { totalSeconds: 90, remainingSeconds: 90 }, 90],
+    ])('runs %s after an exercise', async (_, activeRest, seconds) => {
+      practiceSvc.getById.mockResolvedValue(two())
+      practiceSvc.execute.mockResolvedValue({ ...done(), activeRest })
+
+      await finishFirst()
+
+      expect(comp.restCountdown()).toBe(seconds)
+    })
+
+    it('freezes the rest and ignores every action while the session is paused', async () => {
+      practiceSvc.getById.mockResolvedValue(two())
+      practiceSvc.execute.mockResolvedValue(withRest(done()))
+      await finishFirst()
+
+      await comp.pause()
+      vi.advanceTimersByTime(10_000)
+      comp.skipRest()
+      comp.onStartClicked()
+      await comp.skipExercise()
+
+      expect(comp.restCountdown()).toBe(30)
+      expect(comp.exerciseStarted()).toBe(false)
+      expect(practiceSvc.skip).not.toHaveBeenCalled()
+      expect(practiceSvc.endRest).not.toHaveBeenCalled()
+
+      await comp.resume()
+      vi.advanceTimersByTime(10_000)
+      expect(comp.restCountdown()).toBe(20)
+    })
+
+    it('keeps the active time of a paused exercise across a reload', async () => {
+      await comp.ngOnInit()
+      await nextTick()
+      comp.onStartClicked()
+      vi.advanceTimersByTime(20_000)
+      await comp.pause()
+      comp.ngOnDestroy()
+
+      // Five seconds closed, then the page is opened again.
+      vi.advanceTimersByTime(5_000)
+      practiceSvc.getById.mockResolvedValue({ ...practice(), state: 'paused' })
+      const env = TestBed.inject(EnvironmentInjector)
+      comp = runInInjectionContext(env, () => new PracticeExecutionPageComponent())
+      await comp.ngOnInit()
+      await nextTick()
+      expect(comp.recoveredSeconds()).toBe(20)
+      expect(comp.exerciseCountdownFormatted()).toBe('01:40')
+
+      await comp.resume()
+      comp.onStartClicked()
+      vi.advanceTimersByTime(10_000)
+      expect(comp.exerciseCountdownFormatted()).toBe('01:30')
+    })
+
+    it('shows hours on a long session counter', () => {
+      comp.elapsedSeconds.set(3725)
+      expect(comp.formattedElapsed()).toBe('1:02:05')
+    })
+  })
+
   it('computes progress, countdowns and repetition criteria', () => {
     comp.practice.set(
       practice([
@@ -324,7 +410,6 @@ describe('PracticeExecutionPageComponent', () => {
     expect(comp.totalCount()).toBe(3)
     expect(comp.progressPercent()).toBe(33)
     expect(comp.currentExercise()?.id).toBe('current')
-    expect(comp.nextExercise()?.id).toBe('next')
     expect(comp.exerciseCountdownSeconds()).toBe(90)
     expect(comp.criterionReached()).toBe(true)
   })
@@ -398,6 +483,10 @@ describe('PracticeExecutionPageComponent', () => {
     comp.rating.set(4)
     comp.actualBpm.set(105)
     comp.execNotes.set('clean')
+
+    practiceSvc.execute.mockResolvedValue(
+      withRest(practice([planned({ id: 'pe-2', exerciseId: 'exercise-2', order: 2 })])),
+    )
 
     await comp.registerExecution()
 

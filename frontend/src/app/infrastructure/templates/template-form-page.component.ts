@@ -214,6 +214,17 @@ import { RichTextEditorComponent } from '../shared/rich-text-editor.component'
                 [min]="1"
               />
             </div>
+
+            <div class="field">
+              <label>{{ 'template.long_rest_duration' | translate }}</label>
+              <p-inputnumber
+                [(ngModel)]="longRestDurationSeconds"
+                name="longRestDurationSeconds"
+                inputId="longRestDurationSeconds"
+                [min]="1"
+              />
+              <span class="derived-total-hint">{{ 'template.long_rest_hint' | translate }}</span>
+            </div>
           }
 
           <div class="field">
@@ -292,6 +303,7 @@ export class TemplateFormPageComponent implements OnInit {
   restBetweenExercises = true
   restDurationSeconds = 30
   longRestEveryNExercises: number | null = null
+  longRestDurationSeconds: number | null = null
   preStartCountdownSeconds = 0
 
   distributionStep = 5
@@ -401,6 +413,7 @@ export class TemplateFormPageComponent implements OnInit {
       this.restBetweenExercises = t.restBetweenExercises
       this.restDurationSeconds = t.restDurationSeconds
       this.longRestEveryNExercises = t.longRestEveryNExercises
+      this.longRestDurationSeconds = t.longRestDurationSeconds
       this.preStartCountdownSeconds = t.preStartCountdownSeconds
       this.blocks.set(
         t.blocks.map((b) => ({
@@ -677,6 +690,7 @@ export class TemplateFormPageComponent implements OnInit {
       restBetweenExercises: this.restBetweenExercises,
       restDurationSeconds: this.restDurationSeconds,
       longRestEveryNExercises: this.longRestEveryNExercises,
+      longRestDurationSeconds: this.longRestDurationSeconds,
       preStartCountdownSeconds: this.preStartCountdownSeconds,
       blocks: this.blocks().map(
         (b): BlockInput => ({

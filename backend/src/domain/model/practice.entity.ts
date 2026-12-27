@@ -50,7 +50,13 @@ export interface PlannedExercise {
   readonly updatedAt: Date
 }
 
+export interface ActiveRest {
+  totalSeconds: number
+  remainingSeconds: number
+}
+
 export interface Practice {
+  activeRest?: ActiveRest | null
   readonly id: string
   readonly templateId: string | null
   readonly state: string
@@ -79,6 +85,8 @@ export interface PracticeWithDurations extends Practice {
   readonly plannedRestTime: number
   readonly manualPauseTime: number
   readonly effectivePracticeDuration: number
+  /** Session time so far without pauses, for the running counter. */
+  activeElapsedSeconds?: number
 }
 
 export interface PaginatedResult<T> {

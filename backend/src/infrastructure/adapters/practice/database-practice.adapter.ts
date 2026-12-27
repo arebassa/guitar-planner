@@ -1,3 +1,4 @@
+import { activeRest, sessionTime } from '../../../domain/services/session-time.service.js'
 import { randomUUID } from 'crypto'
 import { Prisma, type PrismaClient } from '@prisma/client'
 import type {
@@ -520,34 +521,27 @@ export class DatabasePracticeAdapter implements PracticeRepository {
         state: string
         startedAt: Date
         endedAt: Date | null
+        plannedSeconds: number | null
       }[]
     },
   ): PracticeWithDurations {
     const base = this.toEntity(row)
 
-    const totalSessionDuration =
-      base.startedAt && base.completedAt
-        ? Math.floor((base.completedAt.getTime() - base.startedAt.getTime()) / 1000)
-        : 0
-
-    let plannedRestTime = 0
-    let manualPauseTime = 0
-    for (const ev of row.timeEvents) {
-      if (ev.state !== 'completed' || !ev.endedAt) continue
-      const secs = Math.floor((ev.endedAt.getTime() - ev.startedAt.getTime()) / 1000)
-      if (ev.type === 'planned_rest') plannedRestTime += secs
-      else if (ev.type === 'manual_pause') manualPauseTime += secs
-    }
+    const now = new Date()
+    const events = row.timeEvents.filter((e) => e.state !== 'cancelled')
+    const running = base.state === 'in_progress' || base.state === 'paused'
+    // An event still open on a finished Practice ends with it, so that sessions
+    // recorded before they were closed on completion read right too (ADR-0084).
+    const time = sessionTime(base.startedAt, base.completedAt ?? now, events)
 
     return {
       ...base,
-      totalSessionDuration,
-      plannedRestTime,
-      manualPauseTime,
-      effectivePracticeDuration: Math.max(
-        0,
-        totalSessionDuration - plannedRestTime - manualPauseTime,
-      ),
+      totalSessionDuration: base.completedAt ? time.total : 0,
+      plannedRestTime: time.rest,
+      manualPauseTime: time.pause,
+      effectivePracticeDuration: base.completedAt ? time.effective : 0,
+      activeElapsedSeconds: time.total - time.pause,
+      activeRest: running ? activeRest(events, now) : null,
     }
   }
 }

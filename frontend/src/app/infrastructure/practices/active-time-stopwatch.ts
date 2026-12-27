@@ -18,6 +18,21 @@ export class ActiveTimeStopwatch {
     this.stopped = false
   }
 
+  /** Brings back a measure taken before a reload, not running yet. */
+  restore(exerciseId: string, milliseconds: number): void {
+    this.exerciseId = exerciseId
+    this.accumulatedMs = milliseconds
+    this.runningSince = null
+    this.stopped = false
+  }
+
+  /** Active milliseconds, or `null` when this exercise was never measured. */
+  milliseconds(exerciseId: string): number | null {
+    if (this.exerciseId !== exerciseId) return null
+    const running = this.runningSince === null ? 0 : Date.now() - this.runningSince
+    return this.accumulatedMs + running
+  }
+
   setPaused(paused: boolean): void {
     if (this.exerciseId === null || this.stopped) return
     if (paused) {
@@ -34,9 +49,8 @@ export class ActiveTimeStopwatch {
 
   /** Whole seconds, or `null` when this exercise was never measured. */
   seconds(exerciseId: string): number | null {
-    if (this.exerciseId !== exerciseId) return null
-    const running = this.runningSince === null ? 0 : Date.now() - this.runningSince
-    return Math.floor((this.accumulatedMs + running) / 1000)
+    const ms = this.milliseconds(exerciseId)
+    return ms === null ? null : Math.floor(ms / 1000)
   }
 
   private freeze(): void {

@@ -17,6 +17,7 @@ export class DuplicateTemplate {
       restBetweenExercises: template.restBetweenExercises,
       restDurationSeconds: template.restDurationSeconds,
       longRestEveryNExercises: template.longRestEveryNExercises,
+      longRestDurationSeconds: template.longRestDurationSeconds,
       preStartCountdownSeconds: template.preStartCountdownSeconds,
       blocks: template.blocks.map((b) => ({
         mode: b.mode,

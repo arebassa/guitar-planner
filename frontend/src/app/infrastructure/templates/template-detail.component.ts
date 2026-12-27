@@ -137,7 +137,12 @@ import type { PracticeTemplate, BlockWarning } from '../../domain/template'
         <div class="prop-row">
           <span class="prop-label">{{ 'template.long_rest_every' | translate }}</span>
           <span class="prop-value mono"
-            >{{ template.longRestEveryNExercises }} {{ 'template.exercises' | translate }}</span
+            >{{ template.longRestEveryNExercises }} {{ 'template.exercises' | translate
+            }}{{
+              template.longRestDurationSeconds
+                ? ' · ' + template.longRestDurationSeconds + ' s'
+                : ''
+            }}</span
           >
         </div>
       }
