@@ -150,3 +150,36 @@ test('N does nothing while the session pause is still being saved', async ({ pag
     await teardownCagedPractice(fixture)
   }
 })
+
+// Issue #660: "Reanudar" pressed while a pause that will be rejected is on its way.
+test('a rejected pause cancels the resume waiting for it', async ({ page }) => {
+  const fixture = await createCagedPractice(`E2E rejected pause ${Date.now()}`)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  try {
+    await openExecution(page, fixture.practiceId)
+    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+    await page.route('**/practices/*/pause', async (route) => {
+      await held
+      await route.fulfill({ status: 503, json: { error: 'unavailable' } })
+    })
+    const resumes: string[] = []
+    page.on('request', (r) => {
+      if (r.url().endsWith('/resume')) resumes.push(r.url())
+    })
+
+    const header = page.locator('.execution-header__actions')
+    await header.getByRole('button', { name: 'Pausar' }).click()
+    await header.getByRole('button', { name: 'Reanudar' }).click()
+    release()
+    await expect(header.getByRole('button', { name: 'Pausar' })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+
+    expect(resumes).toEqual([])
+    await page.keyboard.press('n')
+    await expect(page.locator('.shape-chip').nth(1)).toHaveClass(/active/)
+  } finally {
+    release()
+    await teardownCagedPractice(fixture)
+  }
+})
