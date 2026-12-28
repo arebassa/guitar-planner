@@ -363,13 +363,22 @@ export class ChordProgressionExecutionComponent
       }
     }
     this.phase.set('preparation')
+    if (this.startRequested) this.start()
   }
 
   onKeyChange(key: string): void {
     this.selectedKey.set(key)
   }
 
+  /** "Empezar" can arrive before the data does, when there is no Pre-Start
+   *  Countdown (issues #645-#647, like #540). */
+  private startRequested = false
+
   start(): void {
+    if (this.phase() === 'loading') {
+      this.startRequested = true
+      return
+    }
     this.cursorIndex.set(0)
     this.beat.set(0)
     this.phase.set('executing')

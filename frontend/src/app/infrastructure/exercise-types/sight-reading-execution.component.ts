@@ -455,6 +455,7 @@ export class SightReadingExecutionComponent
     }
     try {
       this.scale.set(await this.scaleService.getById(id))
+      if (this.startRequested) this.start()
     } catch {
       this.scaleError.set(true)
     }
@@ -468,7 +469,15 @@ export class SightReadingExecutionComponent
     return range.name?.trim() ? range.name : `${range.from}–${range.to}`
   }
 
+  /** "Empezar" can arrive before the data does, when there is no Pre-Start
+   *  Countdown (issues #645-#647, like #540). */
+  private startRequested = false
+
   start(): void {
+    if (!this.scale()) {
+      this.startRequested = true
+      return
+    }
     const seq = this.generateSequence()
     if (seq.length === 0) {
       this.emptyRange.set(true)
