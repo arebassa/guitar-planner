@@ -143,6 +143,12 @@ export class CriterionConsecutiveComponent implements OnInit, OnDestroy {
   @Input({ required: true }) criterion!: SuccessCriterionPayload
   @Input() keybindings: ExecutionKeybindings | null = null
   @Input() compact = false
+  /** The count is kept by the screen: this component is rebuilt when the
+   *  maximized view is toggled (issue #641). */
+  @Input() set current(value: number) {
+    this.count.set(value)
+    this.prevReached = value > 0 && value >= (this.criterion?.count ?? 0)
+  }
 
   @Output() countChange = new EventEmitter<number>()
   @Output() reachedChange = new EventEmitter<boolean>()

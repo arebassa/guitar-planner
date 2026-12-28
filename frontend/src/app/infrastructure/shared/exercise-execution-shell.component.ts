@@ -287,8 +287,9 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
         </p-accordion>
       }
 
-      @if (!maximized && successCriterion) {
-        <div class="exercise-shell__criterion-row">
+      <!-- A checklist is hidden rather than removed while maximized, so ticks survive (#641). -->
+      @if (successCriterion && (!maximized || successCriterion.type === 'checklist')) {
+        <div class="exercise-shell__criterion-row" [style.display]="maximized ? 'none' : null">
           <section class="exercise-shell__criterion">
             <h3 class="exercise-shell__section-title">
               {{ 'execution.criterion.title' | translate }}
@@ -306,6 +307,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
               @case ('repetitions') {
                 <app-criterion-counter
                   [criterion]="successCriterion"
+                  [current]="repCount"
                   [keybindings]="keybindings"
                   (countChange)="repCountChange.emit($event)"
                   (reachedChange)="criteriaMetChange.emit($event)"
@@ -314,6 +316,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
               @case ('consecutive_repetitions') {
                 <app-criterion-consecutive
                   [criterion]="successCriterion"
+                  [current]="repCount"
                   [keybindings]="keybindings"
                   (countChange)="repCountChange.emit($event)"
                   (reachedChange)="criteriaMetChange.emit($event)"
@@ -328,7 +331,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
             }
           </section>
 
-          @if (hasMetronome()) {
+          @if (!maximized && hasMetronome()) {
             <app-metronome-widget
               [preset]="metronomePreset!"
               [bpm]="bpm!"
@@ -401,6 +404,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
               @case ('repetitions') {
                 <app-criterion-counter
                   [criterion]="successCriterion!"
+                  [current]="repCount"
                   [keybindings]="keybindings"
                   [compact]="true"
                   (countChange)="repCountChange.emit($event)"
@@ -410,6 +414,7 @@ import type { MetronomePreset } from '../../domain/metronome-preset'
               @case ('consecutive_repetitions') {
                 <app-criterion-consecutive
                   [criterion]="successCriterion!"
+                  [current]="repCount"
                   [keybindings]="keybindings"
                   [compact]="true"
                   (countChange)="repCountChange.emit($event)"
@@ -461,6 +466,7 @@ export class ExerciseExecutionShellComponent {
    *  Empezar gate. */
   @Input() metronomeRunning = true
   @Input() actualBpm: number | null = null
+  @Input() repCount = 0
   @Input() keybindings: ExecutionKeybindings | null = null
   @Input() showDoneButton = true
   @Input() doneDisabled = false
