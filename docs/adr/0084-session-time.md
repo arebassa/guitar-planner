@@ -15,3 +15,5 @@ From the functional audit of 2026-12-27 (#552, #614, #615, #616, #625).
 **Paused means still.** While the Practice is paused the execution content is inert and shortcuts are ignored; rest and pre-start countdowns do not move.
 
 **Reload.** The running exercise's active time is kept in the browser's `localStorage`. Time with the page closed is not counted. The exercise's inner state (questions, counters) is not restored, and the screen says so and offers to start over. Another browser or device cannot recover it. Nothing is measured until "Empezar", even if the session is resumed; starting over discards the saved time; a reload on the rating form comes back to the rating form.
+
+**Only a running session.** The execution screen offers the exercises only when the Practice is in progress or paused. Opened by URL for a pending one it offers to start it (or points to the other active one), and for a finished one it points to the history. Opening a URL never starts a session.

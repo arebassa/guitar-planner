@@ -7,6 +7,7 @@ import {
   createTriadShapesMetronomePractice,
   type TriadShapeDrillFixture,
   type TriadShapeDrillQuickPracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 // Coverage for issue #508 / ADR-0070: end-to-end triad_shapes execution —
@@ -17,7 +18,7 @@ test.describe('Triad Shapes execution (issue #508)', () => {
 
   test.beforeEach(async ({ page }) => {
     fixture = await createTriadShapesPractice(`E2E triad shapes ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await expect(page.getByRole('button', { name: 'Empezar' })).toBeVisible()
   })
 
@@ -85,7 +86,7 @@ test.describe('Triad Shapes execution — note/interval label toggle (issue #521
 
   test.beforeEach(async ({ page }) => {
     fixture = await createTriadShapesPractice(`E2E triad shapes labels ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await page.getByRole('button', { name: 'Empezar' }).click()
     await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
   })
@@ -121,7 +122,7 @@ test.describe('Triad Shapes execution — fretboard view scope toggle (issue #52
 
   test.beforeEach(async ({ page }) => {
     fixture = await createTriadShapesPractice(`E2E triad shapes view scope ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await page.getByRole('button', { name: 'Empezar' }).click()
     await expect(page.locator('.draw-counter')).toHaveText('Tríada 1')
   })
@@ -158,7 +159,7 @@ test.describe('Triad Shapes execution — metronome timer mode (issue #523)', ()
 
   test.beforeEach(async ({ page }) => {
     fixture = await createTriadShapesMetronomePractice(`E2E triad shapes metronome ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await expect(page.getByRole('button', { name: 'Empezar' })).toBeVisible()
   })
 

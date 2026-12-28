@@ -6,6 +6,7 @@ import {
   generatePractice,
   teardownPracticeFixture,
   type PracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 // Real network dependency on youtube.com (unlike the rest of the suite,
@@ -60,7 +61,7 @@ test.describe('Looper execution — YouTube playback (issue #398, ADR-0051)', ()
       STABLE_VIDEO_URL,
       SEGMENTS,
     )
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     // YT.Player() replaces the container div with an <iframe> that inherits
     // its class — the iframe IS `.youtube-container`, not a descendant of it.
     await expect(page.locator('iframe.youtube-container')).toBeVisible({ timeout: 30_000 })
@@ -156,7 +157,7 @@ test.describe('Looper execution — YouTube load error (issue #398)', () => {
     )
 
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
 
       const errorMessage = page.getByText('No se pudo cargar el audio/vídeo').first()
       await expect(errorMessage).toBeVisible({ timeout: 20_000 })

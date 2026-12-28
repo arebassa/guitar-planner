@@ -8,6 +8,7 @@ import {
   updateGuitarProDisplay,
   type PracticeFixture,
   type GuitarProDisplayPreferences,
+  openExecution,
 } from './helpers/api'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -57,7 +58,7 @@ test.describe('Guitar Pro display preferences (issue #363)', () => {
       FIXTURE_PATH,
       '12-bar-blues.gp',
     )
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
   })
 
   test.afterEach(async () => {

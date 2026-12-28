@@ -15,6 +15,7 @@ import {
   deletePractice,
   getSettings,
   updateMetronomeSettings,
+  openExecution,
 } from './helpers/api'
 
 // Coverage for issue #455 (ADR-0063/ADR-0064): the compact variant of
@@ -60,7 +61,7 @@ test('shows the compact metronome widget in the floating stack when maximized, a
   const practice = await generatePractice(template.id)
 
   try {
-    await page.goto(`/practices/${practice.id}/execute`)
+    await openExecution(page, practice.id)
     await page.getByRole('button', { name: 'Empezar' }).click()
 
     const normalWidget = page.locator('.metronome-widget:not(.metronome-widget--compact)')

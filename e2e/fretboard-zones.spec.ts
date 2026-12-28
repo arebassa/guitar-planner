@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { createFretboardNotesPractice, teardownFretboardNotesPractice } from './helpers/api'
+import {
+  createFretboardNotesPractice,
+  teardownFretboardNotesPractice,
+  openExecution,
+} from './helpers/api'
 
 // ADR-0081: a zone says what is asked; the screen can show much more.
 test('a single fret is practised with the whole neck in view', async ({ page }) => {
@@ -9,7 +13,7 @@ test('a single fret is practised with the whole neck in view', async ({ page }) 
     { overrides: { zone: { include: [{ strings: [6], frets: [8] }] }, noteCount: 2 } },
   )
   try {
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await page.getByRole('button', { name: 'Empezar' }).click()
 
     const neck = page.locator('app-fretboard-svg')

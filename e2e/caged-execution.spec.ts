@@ -3,6 +3,7 @@ import {
   createCagedPractice,
   teardownCagedPractice,
   type CagedPracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 // Execution for the `caged` ExerciseType (issue #431, ADR-0054): pressing
@@ -13,7 +14,7 @@ test.describe('CAGED execution (issue #431)', () => {
 
   test.beforeEach(async ({ page }) => {
     fixture = await createCagedPractice(`E2E caged execution ${Date.now()}`)
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await expect(page.getByRole('button', { name: 'Empezar' })).toBeVisible()
   })
 

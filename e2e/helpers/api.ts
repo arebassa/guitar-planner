@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises'
 // Real API calls against the E2E backend (ADR-0048) — each test
 // creates its own data here and tears it down again in afterEach/afterAll,
 // never depending on specific pre-existing rows.
+import type { Page } from '@playwright/test'
+
 const API_URL = process.env['API_URL'] ?? 'http://e2e-backend:3000'
 
 async function api<T>(path: string, init?: RequestInit & { body?: unknown }): Promise<T> {
@@ -81,8 +83,27 @@ export async function archiveExercise(id: string): Promise<void> {
   await api(`/exercises/${id}/archive`, { method: 'POST' })
 }
 
+/** A library item stays while an archived, practised exercise refers to it. */
+async function deleteUnlessReferenced(path: string): Promise<void> {
+  try {
+    await api(path, { method: 'DELETE' })
+  } catch (err) {
+    if (!String(err).includes('-> 409')) throw err
+  }
+}
+
+/** Something that has been practised is kept for the history: it is archived instead. */
+async function deleteOrArchive(path: string): Promise<void> {
+  try {
+    await api(path, { method: 'DELETE' })
+  } catch (err) {
+    if (!String(err).includes('-> 409')) throw err
+    await api(`${path}/archive`, { method: 'POST' })
+  }
+}
+
 export async function deleteExercise(id: string): Promise<void> {
-  await api(`/exercises/${id}`, { method: 'DELETE' })
+  await deleteOrArchive(`/exercises/${id}`)
 }
 
 interface UploadGuitarProFileResult {
@@ -237,7 +258,7 @@ export async function archiveTemplate(id: string): Promise<void> {
 }
 
 export async function deleteTemplate(id: string): Promise<void> {
-  await api(`/templates/${id}`, { method: 'DELETE' })
+  await deleteOrArchive(`/templates/${id}`)
 }
 
 export interface TestPractice {
@@ -265,14 +286,39 @@ export async function generatePractice(templateId: string): Promise<TestPractice
   return practices[0]
 }
 
-// Deliberately no startPractice()/completePractice() helper: this app only
-// allows one active practice system-wide (StartPractice.findActive()), so
-// starting a practice from a test risks colliding with the developer's own
-// real, concurrent practice session on this shared E2E stack — confirmed to
-// happen in practice. Scenarios needing an in_progress practice are covered
-// at the unit level instead (practice-execution-page.component.spec.ts).
+const completePractice = (id: string) =>
+  api(`/practices/${id}/complete`, { method: 'POST', body: {} })
+
+/** Starts the Practice if it is not running yet. Only one may be active, and this
+ *  stack is the suite's own and serial (ADR-0048), so a leftover one is closed. */
+export async function startPractice(id: string): Promise<void> {
+  const { state } = await api<{ state: string }>(`/practices/${id}`)
+  if (state !== 'pending') return
+  try {
+    await api(`/practices/${id}/start`, { method: 'POST', body: {} })
+  } catch (err) {
+    const active = String(err).match(/already active: ([\w-]+)/)?.[1]
+    if (!active) throw err
+    await completePractice(active)
+    await api(`/practices/${id}/start`, { method: 'POST', body: {} })
+  }
+}
+
+/** The execution screen as the app reaches it: with the session already started. */
+export async function openExecution(page: Page, practiceId: string): Promise<void> {
+  await startPractice(practiceId)
+  await page.goto(`/practices/${practiceId}/execute`)
+}
+
+/** Teardown: a pending Practice is discarded; a started one can only be closed. */
 export async function deletePractice(id: string): Promise<void> {
-  await api(`/practices/${id}`, { method: 'DELETE' })
+  try {
+    await api(`/practices/${id}`, { method: 'DELETE' })
+  } catch (err) {
+    if (!String(err).includes('already started')) throw err
+    const { state } = await api<{ state: string }>(`/practices/${id}`)
+    if (state === 'in_progress' || state === 'paused') await completePractice(id)
+  }
 }
 
 export interface GuitarProDisplayPreferences {
@@ -585,7 +631,7 @@ export async function createFretboardNotesPractice(
 
 export async function teardownFretboardNotesPractice(f: FretboardDrillFixture): Promise<void> {
   await teardownPracticeFixture(f)
-  await api(`/library/fretboard-drills/${f.fretboardDrillId}`, { method: 'DELETE' })
+  await deleteUnlessReferenced(`/library/fretboard-drills/${f.fretboardDrillId}`)
 }
 
 export interface TriadShapeDrillFixture extends PracticeFixture {
@@ -636,7 +682,7 @@ export async function createTriadShapesPractice(
 
 export async function teardownTriadShapesPractice(f: TriadShapeDrillFixture): Promise<void> {
   await teardownPracticeFixture(f)
-  await api(`/library/triad-shape-drills/${f.triadShapeDrillId}`, { method: 'DELETE' })
+  await deleteUnlessReferenced(`/library/triad-shape-drills/${f.triadShapeDrillId}`)
 }
 
 export interface TriadShapeDrillQuickPracticeFixture extends QuickPracticeExerciseFixture {
@@ -795,9 +841,9 @@ export async function createTriadChangesPractice(namePrefix: string): Promise<Tr
 
 export async function teardownTriadChangesPractice(f: TriadDrillFixture): Promise<void> {
   await teardownPracticeFixture(f)
-  await api(`/library/triad-drills/${f.triadDrillId}`, { method: 'DELETE' })
-  await api(`/library/scales/${f.scaleId}`, { method: 'DELETE' })
-  await api(`/library/scale-types/${f.scaleTypeId}`, { method: 'DELETE' })
+  await deleteUnlessReferenced(`/library/triad-drills/${f.triadDrillId}`)
+  await deleteUnlessReferenced(`/library/scales/${f.scaleId}`)
+  await deleteUnlessReferenced(`/library/scale-types/${f.scaleTypeId}`)
 }
 
 export interface TriadDrillQuickPracticeFixture extends QuickPracticeExerciseFixture {
@@ -1026,7 +1072,7 @@ export async function createSpiderwalkPractice(
 
 export async function teardownSpiderwalkPractice(f: SpiderwalkDrillFixture): Promise<void> {
   await teardownPracticeFixture(f)
-  await api(`/library/spiderwalk-drills/${f.spiderwalkDrillId}`, { method: 'DELETE' })
+  await deleteUnlessReferenced(`/library/spiderwalk-drills/${f.spiderwalkDrillId}`)
 }
 
 /** Hard-deletes the practice, then the template (which cascades away its
@@ -1114,7 +1160,7 @@ export async function createChord(
 }
 
 export async function deleteChord(id: string): Promise<void> {
-  await api(`/library/chords/${id}`, { method: 'DELETE' })
+  await deleteUnlessReferenced(`/library/chords/${id}`)
 }
 
 export interface ChordChangesQuickPracticeFixture extends QuickPracticeExerciseFixture {
@@ -1204,7 +1250,7 @@ export async function createMetronomePreset(
 }
 
 export async function deleteMetronomePreset(id: string): Promise<void> {
-  await api(`/metronome/presets/${id}`, { method: 'DELETE' })
+  await deleteUnlessReferenced(`/metronome/presets/${id}`)
 }
 
 export interface TestStrummingPattern {
@@ -1231,7 +1277,7 @@ export async function createStrummingPattern(name: string): Promise<TestStrummin
 }
 
 export async function deleteStrummingPattern(id: string): Promise<void> {
-  await api(`/library/strumming-patterns/${id}`, { method: 'DELETE' })
+  await deleteUnlessReferenced(`/library/strumming-patterns/${id}`)
 }
 
 export interface TestChordProgression {
@@ -1250,7 +1296,7 @@ export async function createChordProgression(
 }
 
 export async function deleteChordProgression(id: string): Promise<void> {
-  await api(`/library/chord-progressions/${id}`, { method: 'DELETE' })
+  await deleteUnlessReferenced(`/library/chord-progressions/${id}`)
 }
 
 export interface TestScaleType {
@@ -1311,7 +1357,7 @@ export async function createTriadShapeDrill(name: string): Promise<TestTriadShap
 }
 
 export async function deleteTriadShapeDrill(id: string): Promise<void> {
-  await api(`/library/triad-shape-drills/${id}`, { method: 'DELETE' })
+  await deleteUnlessReferenced(`/library/triad-shape-drills/${id}`)
 }
 
 const OPEN_FINGERING_DATA = {

@@ -3,6 +3,7 @@ import {
   createStrummingPractice,
   createPracticeWithCriterion,
   teardownPracticeFixture,
+  openExecution,
 } from './helpers/api'
 
 test.describe('Maximized Execution Mode (issue #373)', () => {
@@ -14,7 +15,7 @@ test.describe('Maximized Execution Mode (issue #373)', () => {
     // general chrome-hiding behavior, not about `free` specifically.
     const fixture = await createStrummingPractice(`E2E maximize toggle ${Date.now()}`)
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       await expect(page.locator('.execution-header')).toBeVisible()
       await expect(page.locator('.bottom-panel')).toBeVisible()
       await expect(page.getByRole('button', { name: 'Saltar' })).toBeVisible()
@@ -39,7 +40,7 @@ test.describe('Maximized Execution Mode (issue #373)', () => {
   test('Escape exits maximized mode', async ({ page }) => {
     const fixture = await createStrummingPractice(`E2E maximize escape ${Date.now()}`)
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       await page.getByRole('button', { name: 'Maximizar' }).click()
       await expect(page.locator('.execution-header')).toHaveCount(0)
 
@@ -61,7 +62,7 @@ test.describe('Maximized Execution Mode (issue #373)', () => {
       count: 5,
     })
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       await page.getByRole('button', { name: 'Maximizar' }).click()
 
       const widgets = page.locator('.exercise-shell__mini-widgets')
@@ -86,7 +87,7 @@ test.describe('Maximized Execution Mode (issue #373)', () => {
       content: 'Play slowly and stay relaxed.',
     })
     try {
-      await page.goto(`/practices/${fixture.practiceId}/execute`)
+      await openExecution(page, fixture.practiceId)
       // Not maximized: the free criterion's text is visible.
       await expect(page.getByText('Play slowly and stay relaxed.')).toBeVisible()
 

@@ -8,6 +8,7 @@ import {
   updateGuitarProDisplay,
   type PracticeFixture,
   type GuitarProDisplayPreferences,
+  openExecution,
 } from './helpers/api'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -31,7 +32,7 @@ test.describe('Guitar Pro heatmap (issue #363/#358)', () => {
       FIXTURE_PATH,
       '12-bar-blues.gp',
     )
-    await page.goto(`/practices/${fixture.practiceId}/execute`)
+    await openExecution(page, fixture.practiceId)
     await expect(page.getByRole('button', { name: 'Mapa de calor' })).toBeEnabled({
       timeout: 30_000,
     })

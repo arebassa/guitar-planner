@@ -15,6 +15,7 @@ import {
   deletePractice,
   getSettings,
   updateMetronomeSettings,
+  openExecution,
 } from './helpers/api'
 
 // Coverage for issue #454 (ADR-0063/ADR-0064): the audible-metronome
@@ -59,7 +60,7 @@ test('renders the metronome widget, mute/volume popover, paused state, and stops
   const practice = await generatePractice(template.id)
 
   try {
-    await page.goto(`/practices/${practice.id}/execute`)
+    await openExecution(page, practice.id)
     await page.getByRole('button', { name: 'Empezar' }).click()
 
     // Renders next to the Success Criterion, showing the resolved preset's name.
@@ -190,7 +191,7 @@ test('the BPM line shows the ramp-elevated bpm, not the static exercise bpm, onc
   const practice = await generatePractice(template.id)
 
   try {
-    await page.goto(`/practices/${practice.id}/execute`)
+    await openExecution(page, practice.id)
     await page.getByRole('button', { name: 'Empezar' }).click()
 
     const widget = page.locator('.metronome-widget')
@@ -252,7 +253,7 @@ test('the ring shows the current pulse position within the bar, cycling as pulse
   const practice = await generatePractice(template.id)
 
   try {
-    await page.goto(`/practices/${practice.id}/execute`)
+    await openExecution(page, practice.id)
 
     const widget = page.locator('.metronome-widget')
     // Before Empezar (idle) — the first pulse, per ADR-0069's placeholder.
@@ -299,7 +300,7 @@ test('the widget is absent (not disabled) for an exercise with no resolved bpm',
   const practice = await generatePractice(template.id)
 
   try {
-    await page.goto(`/practices/${practice.id}/execute`)
+    await openExecution(page, practice.id)
     await page.getByRole('button', { name: 'Empezar' }).click()
 
     await expect(page.locator('.exercise-shell__criterion-row')).toBeVisible()
