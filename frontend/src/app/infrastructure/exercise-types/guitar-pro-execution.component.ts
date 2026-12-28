@@ -264,6 +264,7 @@ const ALPHATAB_AFFECTING_KEYS = new Set<keyof GuitarProDisplayPreferences>([
       }
       .gp-controls {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 12px;
         padding: 10px 16px;

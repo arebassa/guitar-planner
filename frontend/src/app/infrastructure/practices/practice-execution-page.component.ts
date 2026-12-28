@@ -514,8 +514,10 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 
       @media (max-width: 767px) {
         .execution-header {
-          padding: 0 16px;
-          height: 56px;
+          padding: 8px 16px;
+          /* The actions wrap to a second row, which has to take its own room. */
+          height: auto;
+          min-height: 56px;
           flex-wrap: wrap;
           gap: 8px;
         }
