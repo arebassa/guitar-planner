@@ -2,6 +2,7 @@ import {
   Component,
   Input,
   Output,
+  ElementRef,
   EventEmitter,
   OnInit,
   OnDestroy,
@@ -28,6 +29,7 @@ import type { SweepDrill } from '../../domain/sweep-drill'
 import type { ChromaticNote } from '../../domain/fretboard-drill'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 import { isToggleSwitchTarget } from '../shared/toggle-switch.util'
+import { isShortcutBlocked } from '../shared/shortcut'
 
 export interface FretboardSweepPayloadV1 {
   version: 1
@@ -374,6 +376,7 @@ export class FretboardSweepExecutionComponent
 
   private readonly countdownTimerService = inject(CountdownTimerService)
   private readonly t = inject(TranslateService)
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef)
   private readonly sweepDrillSvc = inject(SweepDrillService)
 
   readonly drill = signal<SweepDrill | null>(null)
@@ -534,8 +537,7 @@ export class FretboardSweepExecutionComponent
   }
 
   private readonly onKeydown = (e: KeyboardEvent): void => {
-    const target = e.target as HTMLElement | null
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
+    if (isShortcutBlocked(e, this.el.nativeElement)) return
     if (this.phase() !== 'executing') return
     const key = this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote
     if (matchesKey(e, key)) {

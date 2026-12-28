@@ -27,6 +27,7 @@ import {
   type GuitarProDisplayPreferences,
 } from '../../domain/user-settings'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
+import { isShortcutBlocked } from '../shared/shortcut'
 
 const CAGED_SHAPE_LETTERS: readonly CagedShapeLetter[] = ['C', 'A', 'G', 'E', 'D']
 
@@ -489,8 +490,7 @@ export class CagedExecutionComponent implements ExerciseExecutionComponent, OnIn
   }
 
   private readonly onKeydown = (e: KeyboardEvent): void => {
-    const target = e.target as HTMLElement | null
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
+    if (isShortcutBlocked(e, this.el.nativeElement)) return
     if (this.loading() || this.loadError()) return
     const key = this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote
     if (matchesKey(e, key)) {

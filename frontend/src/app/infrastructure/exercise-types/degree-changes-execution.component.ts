@@ -26,6 +26,7 @@ import {
 } from '../../domain/user-settings'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
 import { BeatCursorService } from '../shared/beat-cursor.service'
+import { isShortcutBlocked } from '../shared/shortcut'
 
 const CHROMATIC = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
@@ -463,8 +464,7 @@ export class DegreeChangesExecutionComponent
   }
 
   private readonly onKeydown = (e: KeyboardEvent): void => {
-    const target = e.target as HTMLElement | null
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
+    if (isShortcutBlocked(e, this.el.nativeElement)) return
     if (this.drillError() || this.scaleLoading() || !this.scale()) return
     const key = this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote
     if (matchesKey(e, key)) {
