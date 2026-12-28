@@ -722,6 +722,7 @@ const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
               [metronomePreset]="metronomePreset()"
               [metronomeRunning]="metronomeRunning()"
               [actualBpm]="actualBpm()"
+              [repCount]="repCount()"
               [keybindings]="keybindings()"
               [showDoneButton]="!hasDynamicExecutionComponent() || dynamicExecutionCompleted()"
               [showFinishButton]="hasDynamicExecutionComponent() && !dynamicExecutionCompleted()"
