@@ -8,6 +8,7 @@ import {
   signal,
   computed,
   ChangeDetectorRef,
+  ElementRef,
   inject,
 } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
@@ -16,6 +17,7 @@ import { Tooltip } from 'primeng/tooltip'
 import { DEFAULT_KEYBINDINGS, type ExecutionKeybindings } from '../../domain/user-settings'
 import type { SuccessCriterionPayload } from '../../domain/practice'
 import { CriterionProgressRingComponent } from './criterion-progress-ring.component'
+import { isShortcutBlocked } from './shortcut'
 
 function keyLabel(key: string): string {
   if (key === 'Space') return '␣'
@@ -131,6 +133,7 @@ export class CriterionCounterComponent implements OnInit, OnDestroy {
   @Output() reachedChange = new EventEmitter<boolean>()
 
   protected readonly cdr = inject(ChangeDetectorRef)
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef)
   protected readonly keyLabel = keyLabel
   protected readonly isTouch = IS_TOUCH
 
@@ -168,7 +171,7 @@ export class CriterionCounterComponent implements OnInit, OnDestroy {
   }
 
   protected onKeydown(e: KeyboardEvent): void {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+    if (isShortcutBlocked(e, this.el.nativeElement)) return
     const kb = this.kb
     if (matchesKey(e, kb.increment)) {
       e.preventDefault()

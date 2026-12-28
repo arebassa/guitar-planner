@@ -48,6 +48,7 @@ import { StartCountdownOverlayComponent } from '../shared/start-countdown-overla
 import { InstructionsGateOverlayComponent } from '../shared/instructions-gate-overlay.component'
 import { ExerciseTypeRegistryService } from '../exercise-types/exercise-type-registry.service'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
+import { isShortcutBlocked } from '../shared/shortcut'
 
 const IS_TOUCH = typeof window !== 'undefined' && 'ontouchstart' in window
 
@@ -1065,6 +1066,7 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       this.destroyDynamicComponent()
       this.dynamicExecutionCompleted.set(false)
       this.executionPaused.set(false)
+      this.pausedByStudent = false
       this.dynamicComponentExerciseId = pe.id
       const ref = host.createComponent(executionComponent)
       ref.setInput('payload', pe.snapshotPayload ?? {})
@@ -1214,13 +1216,10 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   onPauseToggleExecution(): void {
     const instance = this.dynamicComponentRef()?.instance
     if (!instance || this.sessionPaused()) return
-    if (this.executionPaused()) {
-      instance.resume?.()
-      this.executionPaused.set(false)
-    } else {
-      instance.pause?.()
-      this.executionPaused.set(true)
-    }
+    this.pausedByStudent = !this.executionPaused()
+    if (this.pausedByStudent) instance.pause?.()
+    else instance.resume?.()
+    this.executionPaused.set(this.pausedByStudent)
     this.syncStopwatchPause()
   }
 
@@ -1579,6 +1578,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
     null,
   )
   readonly executionPaused = signal(false)
+  /** The exercise's own pause button, which outlives a session pause. */
+  private pausedByStudent = false
   readonly showPauseExecutionButton = computed(() => {
     const instance = this.dynamicComponentRef()?.instance
     return (
@@ -1759,9 +1760,12 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   async resume(): Promise<void> {
     await this.practiceSvc.resume(this.practice()!.id)
     this.practice.update((p) => (p ? { ...p, state: 'in_progress' } : p))
-    // Some types start playing on resume(), so an unstarted one is left alone.
-    if (this.exerciseStarted()) this.dynamicComponentRef()?.instance.resume?.()
-    this.executionPaused.set(false)
+    // Some types start playing on resume(), so an unstarted one is left alone,
+    // and so is one the student had paused on its own (issue #651).
+    if (this.exerciseStarted() && !this.pausedByStudent) {
+      this.dynamicComponentRef()?.instance.resume?.()
+    }
+    this.executionPaused.set(this.pausedByStudent)
     this.syncStopwatchPause()
   }
 
@@ -1911,12 +1915,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
       this.maximized.set(false)
       return
     }
-    if (
-      e.target instanceof HTMLInputElement ||
-      e.target instanceof HTMLTextAreaElement ||
-      (e.target instanceof HTMLElement && e.target.isContentEditable)
-    )
-      return
+    // During a Rest the next exercise is not on screen yet (issue #638).
+    if (this.restCountdown() > 0 || isShortcutBlocked(e)) return
     const kb = this.keybindings()
 
     const matchKey = (key: string): boolean => {

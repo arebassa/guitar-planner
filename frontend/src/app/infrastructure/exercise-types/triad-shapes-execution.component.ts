@@ -2,6 +2,7 @@ import {
   Component,
   Input,
   Output,
+  ElementRef,
   EventEmitter,
   OnInit,
   OnDestroy,
@@ -40,6 +41,7 @@ import {
   type GuitarProDisplayPreferences,
 } from '../../domain/user-settings'
 import type { ExerciseExecutionComponent } from '../../domain/exercise-type'
+import { isShortcutBlocked } from '../shared/shortcut'
 
 export interface TriadShapesPayloadV1 {
   version: 1
@@ -288,6 +290,7 @@ export class TriadShapesExecutionComponent
   private readonly drillService = inject(TriadShapeDrillService)
   private readonly shapeService = inject(TriadShapeService)
   private readonly t = inject(TranslateService)
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef)
 
   readonly drill = signal<TriadShapeDrill | null>(null)
   readonly shapes = signal<TriadShape[]>([])
@@ -560,8 +563,7 @@ export class TriadShapesExecutionComponent
   }
 
   private readonly onKeydown = (e: KeyboardEvent): void => {
-    const target = e.target as HTMLElement | null
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
+    if (isShortcutBlocked(e, this.el.nativeElement)) return
     if (this.sequence().length === 0) return
     const key = this.keybindings?.nextNote ?? DEFAULT_KEYBINDINGS.nextNote
     if (matchesKey(e, key)) {

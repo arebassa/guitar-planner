@@ -740,6 +740,12 @@ export class GuitarProExecutionComponent implements ExerciseExecutionComponent, 
    *  own transport buttons regardless of exercise "start". See ADR-0049. */
   start(): void {}
 
+  /** The session's pause stops the player too (issue #643). No resume(): the
+   *  student presses play again, and there is no second pause button. */
+  pause(): void {
+    this.api?.pause()
+  }
+
   finish(): void {
     this.api?.pause()
     this.completed.emit(null)
