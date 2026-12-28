@@ -385,6 +385,10 @@ export class DegreeChangesExecutionComponent
     try {
       this.scale.set(await this.scaleService.getById(this.drill()!.scaleId))
       this.generateSequence()
+      if (this.startRequested) {
+        this.startRequested = false
+        this.start()
+      }
     } catch {
       this.scale.set(null)
     } finally {
@@ -392,7 +396,15 @@ export class DegreeChangesExecutionComponent
     }
   }
 
+  /** "Empezar" can arrive before the data does, when there is no Pre-Start
+   *  Countdown (issues #645-#647, like #540). */
+  private startRequested = false
+
   start(): void {
+    if (!this.drill() || !this.scale()) {
+      this.startRequested = true
+      return
+    }
     if (this.drill()?.advanceMode === 'bpm') this.startBpmTimer()
   }
 

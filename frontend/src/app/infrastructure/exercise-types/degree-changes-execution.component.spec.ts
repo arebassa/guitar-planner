@@ -2,6 +2,7 @@ import { vi, type Mock } from 'vitest'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { provideTranslateService } from '@ngx-translate/core'
 import { DegreeChangesExecutionComponent } from './degree-changes-execution.component'
+import { BeatCursorService } from '../shared/beat-cursor.service'
 import { DegreesDrillService } from '../../application/degrees-drill.service'
 import { ScaleService } from '../../application/scale.service'
 import type { DegreesDrill } from '../../domain/degrees-drill'
@@ -92,6 +93,18 @@ describe('DegreeChangesExecutionComponent', () => {
     fixture.componentInstance.finish()
 
     expect(emitted).toEqual([null])
+  })
+
+  it('keeps a start requested before the drill has loaded', async () => {
+    create({ version: 1, degreesDrillId: 'drill-2' }, BPM_DRILL)
+    const beat = vi.spyOn(fixture.debugElement.injector.get(BeatCursorService), 'start')
+
+    fixture.componentInstance.start()
+    expect(beat).not.toHaveBeenCalled()
+
+    await fixture.whenStable()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(beat).toHaveBeenCalledTimes(1)
   })
 
   it('supports pause/resume via the shared BeatCursorService in bpm advance mode', async () => {

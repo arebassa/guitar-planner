@@ -431,6 +431,7 @@ export class FretboardSweepExecutionComponent
     const frozen = this.payload['config'] as SweepDrill | undefined
     if (frozen) {
       this.drill.set(frozen)
+      if (this.startRequested) this.start()
       return
     }
     const id = this.payload['sweepDrillId'] as string | undefined
@@ -440,6 +441,7 @@ export class FretboardSweepExecutionComponent
     }
     try {
       this.drill.set(await this.sweepDrillSvc.getById(id))
+      if (this.startRequested) this.start()
     } catch {
       this.drillError.set(true)
     }
@@ -455,7 +457,15 @@ export class FretboardSweepExecutionComponent
     this.showFretboard.update((v) => !v)
   }
 
+  /** "Empezar" can arrive before the data does, when there is no Pre-Start
+   *  Countdown (issues #645-#647, like #540). */
+  private startRequested = false
+
   start(): void {
+    if (!this.drill()) {
+      this.startRequested = true
+      return
+    }
     const drill = this.drill()!
     const count = drill.noteCount !== null ? drill.noteCount : drill.allowedNotes.length * 3
     this.noteQueue.set(this.randomNotes(count))
