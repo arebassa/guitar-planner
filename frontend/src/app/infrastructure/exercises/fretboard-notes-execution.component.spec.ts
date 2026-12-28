@@ -170,6 +170,15 @@ describe('FretboardNotesExecutionComponent', () => {
       expect(liveTimers()).toBe(1)
     })
 
+    it('counts an unanswered beat as failed', () => {
+      const component = started(PULSE)
+
+      vi.advanceTimersByTime(3000)
+
+      expect(component.wrongCount()).toBe(3)
+      expect(component.settledCount()).toBe(3)
+    })
+
     it('keeps a single beat pulse interval over many beats', () => {
       started(PULSE)
 

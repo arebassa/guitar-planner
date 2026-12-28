@@ -955,22 +955,26 @@ export class FretboardNotesExecutionComponent implements ExerciseExecutionCompon
         timer.seconds,
         (remaining) => this.countdownRemaining.set(remaining),
         () => {
-          this.settle('timeout', null)
           this.clearTimers()
-          this.wrongCount.update((c) => c + 1)
-          this.currentStreak.set(0)
-          this.advance()
+          this.expireQuestion()
         },
       )
     } else if (timer.mode === 'beat_pulse') {
       const ms = Math.round(60000 / timer.bpm)
       this.beatPulseRef = setInterval(() => {
-        this.settle('timeout', null)
-        this.advance()
+        this.expireQuestion()
         this.beatActive.set(true)
         this.beatFlashRef = setTimeout(() => this.beatActive.set(false), 100)
       }, ms)
     }
+  }
+
+  /** Time ran out: it counts as failed and towards the question limit (issue #642). */
+  private expireQuestion(): void {
+    this.settle('timeout', null)
+    this.wrongCount.update((c) => c + 1)
+    this.currentStreak.set(0)
+    this.advance()
   }
 
   private clearBeatPulse(): void {

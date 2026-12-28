@@ -1,7 +1,16 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { createFretboardNotesPractice, archiveExercise, archiveCategory } from './helpers/api'
 
 const API = process.env['E2E_API_URL'] ?? 'http://e2e-backend:3000'
+
+// The answers are permanent history, and other tests and earlier runs add their own.
+async function onlyThisExercise(page: Page, exerciseId: string) {
+  await page.route('**/answers/stats*', (route) => {
+    const url = new URL(route.request().url())
+    url.searchParams.set('exerciseId', exerciseId)
+    return route.continue({ url: url.toString() })
+  })
+}
 
 // ADR-0083. The answers live in a finished Practice, which is permanent history.
 test('answers show on the neck and in the position detail', async ({ page, request }) => {
@@ -36,9 +45,10 @@ test('answers show on the neck and in the position detail', async ({ page, reque
     )
     expect(saved.status()).toBe(204)
 
+    // Earlier runs of this very test answered this position too (issue #644).
+    await onlyThisExercise(page, fixture.exerciseId)
     await page.goto('/history/fretboard')
     const cell = page.locator('[data-position="6:11"]')
-    // Other tests answer too, but none asks about this position.
     await expect(cell).toHaveText('100%')
     await expect(cell).toHaveAttribute('data-heat', 'insufficient')
     await cell.click()
@@ -94,6 +104,7 @@ test('the neck reaches a position found above fret 12', async ({ page, request }
     )
     expect(saved.status()).toBe(204)
 
+    await onlyThisExercise(page, fixture.exerciseId)
     await page.goto('/history/fretboard')
     await expect(page.locator('[data-position="1:15"]')).toHaveText('100%')
   } finally {
@@ -144,12 +155,7 @@ test('whole questions are judged apart from positions', async ({ page, request }
     )
     expect(saved.status()).toBe(204)
 
-    // Other tests answer too: the page asks the real API about this exercise only.
-    await page.route('**/answers/stats*', (route) => {
-      const url = new URL(route.request().url())
-      url.searchParams.set('exerciseId', fixture.exerciseId)
-      return route.continue({ url: url.toString() })
-    })
+    await onlyThisExercise(page, fixture.exerciseId)
     await page.goto('/history/fretboard')
 
     await expect(page.getByTestId('figure-questions_correct')).toContainText('0 de 5')
