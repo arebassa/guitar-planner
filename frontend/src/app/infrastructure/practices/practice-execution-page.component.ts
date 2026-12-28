@@ -1583,6 +1583,8 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   readonly executionPaused = signal(false)
   /** The exercise's own pause button, which outlives a session pause. */
   private pausedByStudent = false
+  /** The session pause still on its way to the server. */
+  private pausing: Promise<unknown> | null = null
   readonly showPauseExecutionButton = computed(() => {
     const instance = this.dynamicComponentRef()?.instance
     return (
@@ -1753,15 +1755,32 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
    *  Pausar/Reanudar", which this button — not the shell's — is the one
    *  always visible to reach that state via, regardless of exercise type. */
   async pause(): Promise<void> {
-    await this.practiceSvc.pause(this.practice()!.id)
+    // Paused at once: nothing may advance while the server answers (issue #639).
+    this.applyPause()
+    this.pausing = this.practiceSvc.pause(this.practice()!.id)
+    try {
+      await this.pausing
+    } catch (err) {
+      this.applyResume()
+      throw err
+    }
+  }
+
+  async resume(): Promise<void> {
+    // The server must not get the resume before the pause.
+    await this.pausing?.catch(() => {})
+    await this.practiceSvc.resume(this.practice()!.id)
+    this.applyResume()
+  }
+
+  private applyPause(): void {
     this.practice.update((p) => (p ? { ...p, state: 'paused' } : p))
     this.dynamicComponentRef()?.instance.pause?.()
     this.executionPaused.set(true)
     this.syncStopwatchPause()
   }
 
-  async resume(): Promise<void> {
-    await this.practiceSvc.resume(this.practice()!.id)
+  private applyResume(): void {
     this.practice.update((p) => (p ? { ...p, state: 'in_progress' } : p))
     // Some types start playing on resume(), so an unstarted one is left alone,
     // and so is one the student had paused on its own (issue #651).

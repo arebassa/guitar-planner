@@ -254,6 +254,7 @@ function shuffle<T>(items: T[]): T[] {
                 icon="pi pi-forward"
                 [pTooltip]="nextKeyLabel()"
                 tooltipPosition="top"
+                [disabled]="paused()"
                 (onClick)="advanceShape()"
               />
             }
@@ -428,7 +429,11 @@ export class CagedExecutionComponent implements ExerciseExecutionComponent, OnIn
     return ordered
   }
 
+  /** Own flag: in manual mode no timer is running to be asked (issue #658). */
+  readonly paused = signal(false)
+
   start(): void {
+    this.paused.set(false)
     if (this.advanceMode === 'bpm') this.startBpmTimer()
   }
 
@@ -448,6 +453,7 @@ export class CagedExecutionComponent implements ExerciseExecutionComponent, OnIn
   }
 
   advanceShape(): void {
+    if (this.paused()) return
     if (this.cursorIndex() >= this.sequence().length - 1) {
       if (this.sequenceType === 'random') {
         this.buildSequence()
@@ -478,10 +484,12 @@ export class CagedExecutionComponent implements ExerciseExecutionComponent, OnIn
   }
 
   pause(): void {
+    this.paused.set(true)
     this.beatCursor.pause()
   }
 
   resume(): void {
+    this.paused.set(false)
     this.beatCursor.resume()
   }
 

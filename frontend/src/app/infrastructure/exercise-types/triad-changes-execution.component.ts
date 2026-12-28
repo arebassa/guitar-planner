@@ -224,6 +224,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
                 severity="secondary"
                 [label]="'triad_changes.execution.next' | translate"
                 icon="pi pi-forward"
+                [disabled]="paused()"
                 (onClick)="advance()"
                 [pTooltip]="nextKeyHint()"
                 tooltipPosition="top"
@@ -421,6 +422,9 @@ export class TriadChangesExecutionComponent
     document.removeEventListener('keydown', this.onKeydown)
   }
 
+  /** Own flag: in manual mode no timer is running to be asked (issue #658). */
+  readonly paused = signal(false)
+
   start(): void {
     if (!this.drill() || !this.scale()) {
       this.startRequested = true
@@ -430,6 +434,7 @@ export class TriadChangesExecutionComponent
   }
 
   private beginSession(): void {
+    this.paused.set(false)
     // Only reset here, at the true start of a session — generateSequence()
     // itself must NOT reset this, since a reloop's first chord needs the
     // ending sequence's last chord as its voice-leading reference (issue
@@ -466,6 +471,7 @@ export class TriadChangesExecutionComponent
   }
 
   advance(): void {
+    if (this.paused()) return
     if (this.cursorIndex() >= this.sequence().length - 1) {
       this.generateSequence()
     } else {
@@ -479,10 +485,12 @@ export class TriadChangesExecutionComponent
   }
 
   pause(): void {
+    this.paused.set(true)
     this.beatCursor.pause()
   }
 
   resume(): void {
+    this.paused.set(false)
     this.beatCursor.resume()
   }
 
