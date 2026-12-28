@@ -294,3 +294,12 @@ Each entry documents one iteration (branch / push). Fill in after completing a p
 - **Workflow improvements to try next iteration**
 
 - ***
+
+## 2026-12-28 — Second functional audit (#636, #638–#651)
+
+Merged in PRs #637 and #652–#657.
+
+- Document-level key listeners were the common cause of #638–#640: none of them knew about rests, a paused session or a rich text editor. They now share `isShortcutBlocked`.
+- #645–#647: `start()` can arrive before `ngOnInit` has loaded anything. Every execution component with data to load has to keep the request; the catalog E2E test missed it because it presses "Empezar" by hand, after loading.
+- #650: a `computed()` over `form.invalid` or a plain field never recalculates. Same trap as before in other forms; the two that still had it are fixed.
+- Lesson for tests: a red run that fails midway can leave quick practices open and break later specs, so teardowns must close what the test opened.

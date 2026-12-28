@@ -25,6 +25,7 @@ import {
   createBaseExerciseFormControls,
   extractBaseExercisePayload,
 } from './exercise-form-base.utils'
+import { toSignal } from '@angular/core/rxjs-interop'
 
 const DISPLAY_MODE_OPTIONS: Array<{ value: ScaleDisplayMode; label: string }> = [
   { value: 'empty', label: 'Solo posición' },
@@ -258,7 +259,13 @@ export class ScalesExerciseFormComponent implements OnInit {
   readonly scalesLoading = signal(true)
   readonly availableScales = signal<Scale[]>([])
 
-  selectedScaleId: string | null = null
+  private readonly selectedScaleIdSignal = signal<string | null>(null)
+  get selectedScaleId(): string | null {
+    return this.selectedScaleIdSignal()
+  }
+  set selectedScaleId(value: string | null) {
+    this.selectedScaleIdSignal.set(value)
+  }
   selectedFingerId: string | null = null
   displayMode: ScaleDisplayMode = 'note'
   direction: ScaleDirection = 'both'
@@ -281,13 +288,19 @@ export class ScalesExerciseFormComponent implements OnInit {
 
   form = new FormGroup({ ...createBaseExerciseFormControls() })
 
+  /** `form.invalid` is not a signal: the computed()s below read this to be
+   *  recalculated when the form changes (issue #650). */
+  private readonly formValue = toSignal(this.form.valueChanges)
+
   readonly canSave = computed(() => {
+    this.formValue()
     if (this.form.invalid) return false
     if (!this.selectedScaleId) return false
     return true
   })
 
   readonly pendingValidations = computed<ValidationItem[]>(() => {
+    this.formValue()
     if (!this.isTouched()) return []
     const v = this.form.getRawValue()
     const items: ValidationItem[] = []

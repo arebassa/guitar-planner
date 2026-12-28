@@ -46,6 +46,7 @@ const VIEW_SCOPE_OPTIONS: Array<{ value: TriadViewScope; label: string }> = [
 import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
 import type { Overrides } from '../../../domain/config-overrides'
 import { CHORD_DRILL_OVERRIDE_FIELDS } from '../../../domain/tempo-override-fields'
+import { toSignal } from '@angular/core/rxjs-interop'
 
 @Component({
   selector: 'app-triad-changes-exercise-form',
@@ -320,13 +321,18 @@ export class TriadChangesExerciseFormComponent implements OnInit {
   readonly availableDrills = signal<TriadDrill[]>([])
   readonly availableScales = signal<Scale[]>([])
 
-  selectedDrillId: string | null = null
+  private readonly selectedDrillIdSignal = signal<string | null>(null)
+  get selectedDrillId(): string | null {
+    return this.selectedDrillIdSignal()
+  }
+  set selectedDrillId(value: string | null) {
+    this.selectedDrillIdSignal.set(value)
+  }
   labelMode: TriadLabelMode = 'note'
   viewScope: TriadViewScope = 'current'
   readonly labelModeOptions = LABEL_MODE_OPTIONS
   readonly viewScopeOptions = VIEW_SCOPE_OPTIONS
 
-  /** A method, not a computed(): `selectedDrillId` is not a signal. */
   selectedDrill(): TriadDrill | null {
     return this.availableDrills().find((d) => d.id === this.selectedDrillId) ?? null
   }
@@ -339,13 +345,19 @@ export class TriadChangesExerciseFormComponent implements OnInit {
     ...createBaseExerciseFormControls(),
   })
 
+  /** `form.invalid` is not a signal: the computed()s below read this to be
+   *  recalculated when the form changes (issue #650). */
+  private readonly formValue = toSignal(this.form.valueChanges)
+
   readonly canSave = computed(() => {
+    this.formValue()
     if (this.form.invalid) return false
     if (!this.selectedDrillId) return false
     return true
   })
 
   readonly pendingValidations = computed<ValidationItem[]>(() => {
+    this.formValue()
     if (!this.isTouched()) return []
     const v = this.form.getRawValue()
     const items: ValidationItem[] = []
