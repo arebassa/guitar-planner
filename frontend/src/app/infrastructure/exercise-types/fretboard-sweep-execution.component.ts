@@ -341,6 +341,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
                 severity="secondary"
                 [label]="'fretboard_sweep.execution.next' | translate"
                 icon="pi pi-forward"
+                [disabled]="paused()"
                 (onClick)="advanceNote()"
                 [pTooltip]="nextKeyHint()"
                 tooltipPosition="top"
@@ -461,11 +462,15 @@ export class FretboardSweepExecutionComponent
    *  Countdown (issues #645-#647, like #540). */
   private startRequested = false
 
+  /** Own flag: in manual mode no timer is running to be asked (issue #658). */
+  readonly paused = signal(false)
+
   start(): void {
     if (!this.drill()) {
       this.startRequested = true
       return
     }
+    this.paused.set(false)
     const drill = this.drill()!
     const count = drill.noteCount !== null ? drill.noteCount : drill.allowedNotes.length * 3
     this.noteQueue.set(this.randomNotes(count))
@@ -475,6 +480,7 @@ export class FretboardSweepExecutionComponent
   }
 
   advanceNote(): void {
+    if (this.paused()) return
     if (this.countdownTimerService.isPaused()) return
     this.countdownTimerService.stop()
     if (this.isFinished()) {
@@ -498,10 +504,12 @@ export class FretboardSweepExecutionComponent
 
   /** No-op when the drill's timer mode isn't 'countdown' (nothing running to pause). */
   pause(): void {
+    this.paused.set(true)
     this.countdownTimerService.pause()
   }
 
   resume(): void {
+    this.paused.set(false)
     this.countdownTimerService.resume()
   }
 

@@ -233,6 +233,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
               severity="secondary"
               [label]="'triad_shapes.execution.next' | translate"
               icon="pi pi-forward"
+              [disabled]="paused()"
               (onClick)="advance()"
               [pTooltip]="nextKeyHint()"
               tooltipPosition="top"
@@ -427,6 +428,9 @@ export class TriadShapesExecutionComponent
     document.removeEventListener('keydown', this.onKeydown)
   }
 
+  /** Own flag: in manual mode no timer is running to be asked (issue #658). */
+  readonly paused = signal(false)
+
   start(): void {
     if (!this.drill()) {
       this.startRequested = true
@@ -436,6 +440,7 @@ export class TriadShapesExecutionComponent
   }
 
   private beginSession(): void {
+    this.paused.set(false)
     this.generateSequence()
     // The BPM cursor is a persistent, forever-ticking mechanism (loop: true)
     // that calls advance() on its own schedule — started once here, never
@@ -457,6 +462,7 @@ export class TriadShapesExecutionComponent
   }
 
   advance(): void {
+    if (this.paused()) return
     if (this.countdownTimerService.isPaused()) return
     this.countdownTimerService.stop()
     if (this.cursorIndex() >= this.sequence().length - 1) {
@@ -474,11 +480,13 @@ export class TriadShapesExecutionComponent
   }
 
   pause(): void {
+    this.paused.set(true)
     if (this.drill()?.timer.mode === 'metronome') this.beatCursor.pause()
     else this.countdownTimerService.pause()
   }
 
   resume(): void {
+    this.paused.set(false)
     if (this.drill()?.timer.mode === 'metronome') this.beatCursor.resume()
     else this.countdownTimerService.resume()
   }

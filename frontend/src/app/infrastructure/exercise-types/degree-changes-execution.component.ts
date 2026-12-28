@@ -253,6 +253,7 @@ function matchesKey(e: KeyboardEvent, key: string): boolean {
                   icon="pi pi-forward"
                   [pTooltip]="nextKeyLabel()"
                   tooltipPosition="top"
+                  [disabled]="paused()"
                   (onClick)="advanceChord()"
                 />
               }
@@ -400,11 +401,15 @@ export class DegreeChangesExecutionComponent
    *  Countdown (issues #645-#647, like #540). */
   private startRequested = false
 
+  /** Own flag: in manual mode no timer is running to be asked (issue #658). */
+  readonly paused = signal(false)
+
   start(): void {
     if (!this.drill() || !this.scale()) {
       this.startRequested = true
       return
     }
+    this.paused.set(false)
     if (this.drill()?.advanceMode === 'bpm') this.startBpmTimer()
   }
 
@@ -437,6 +442,7 @@ export class DegreeChangesExecutionComponent
   }
 
   advanceChord(): void {
+    if (this.paused()) return
     if (this.cursorIndex() >= this.drill()!.sequenceLength - 1) {
       this.generateSequence()
     } else {
@@ -464,10 +470,12 @@ export class DegreeChangesExecutionComponent
 
   /** No-op when advanceMode is 'manual' (nothing is running to pause). */
   pause(): void {
+    this.paused.set(true)
     this.beatCursor.pause()
   }
 
   resume(): void {
+    this.paused.set(false)
     this.beatCursor.resume()
   }
 

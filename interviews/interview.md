@@ -303,3 +303,8 @@ Merged in PRs #637 and #652–#657.
 - #645–#647: `start()` can arrive before `ngOnInit` has loaded anything. Every execution component with data to load has to keep the request; the catalog E2E test missed it because it presses "Empezar" by hand, after loading.
 - #650: a `computed()` over `form.invalid` or a plain field never recalculates. Same trap as before in other forms; the two that still had it are fixed.
 - Lesson for tests: a red run that fails midway can leave quick practices open and break later specs, so teardowns must close what the test opened.
+
+## 2026-12-28 — Re-verification: #639 and #658
+
+- The first fix for #639 covered the confirmed pause only. The screen now pauses before the server answers; the flaky first run the auditor saw was this window.
+- #658: "paused" meant "timers stopped". Manual advance has no timer, so each drill now keeps its own flag. The original issue spoke of the session, and I had noted the exercise-pause case without fixing it: same expectation, should have been fixed together.
