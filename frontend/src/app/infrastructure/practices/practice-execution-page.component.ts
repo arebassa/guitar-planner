@@ -1767,8 +1767,13 @@ export class PracticeExecutionPageComponent implements OnInit, OnDestroy {
   }
 
   async resume(): Promise<void> {
-    // The server must not get the resume before the pause.
-    await this.pausing?.catch(() => {})
+    // The server must not get the resume before the pause. A rejected pause has
+    // already been undone, so there is nothing left to resume (issue #660).
+    try {
+      await this.pausing
+    } catch {
+      return
+    }
     await this.practiceSvc.resume(this.practice()!.id)
     this.applyResume()
   }
