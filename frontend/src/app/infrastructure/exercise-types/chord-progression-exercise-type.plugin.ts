@@ -7,6 +7,7 @@ export const CHORD_PROGRESSION_TYPE_ID = 'chord_progression' as const
 export class ChordProgressionExerciseTypePlugin implements ExerciseTypePlugin {
   readonly typeId = CHORD_PROGRESSION_TYPE_ID
   readonly screenComponent = ChordProgressionScreenRendererComponent
+  readonly pdfComponent = ChordProgressionScreenRendererComponent
   readonly executionComponent = ChordProgressionExecutionComponent
   readonly hasMaximizableContent = true
 

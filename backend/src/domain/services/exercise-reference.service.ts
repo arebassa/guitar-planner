@@ -31,9 +31,16 @@ export async function validateLibraryReferences(
       if (typeof id !== 'string' || !id) continue
       const parentId = parentPath ? String(parents[index]) : undefined
       if (!(await library.exists(kind, id, parentId))) {
-        throw Object.assign(new Error(`${path}: no ${kind.replaceAll('_', ' ')} with id "${id}"`), {
-          status: 422,
-        })
+        // One level of list at most, so the value's index is its position.
+        const field = path.replace('[]', `[${index}]`)
+        throw Object.assign(
+          new Error(`${field}: no ${kind.replaceAll('_', ' ')} with id "${id}"`),
+          {
+            status: 422,
+            field,
+            ...(path.includes('[]') && { position: index + 1 }),
+          },
+        )
       }
     }
   }

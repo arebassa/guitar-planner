@@ -1,3 +1,4 @@
+import { ChordProgressionExerciseService } from '../../domain/services/chord-progression-exercise.service.js'
 import {
   GetFretboardStats,
   ListAnswers,
@@ -326,6 +327,12 @@ const templateRepo = new DatabaseTemplateAdapter(prisma)
 const practiceRepo = new DatabasePracticeAdapter(prisma)
 const executionRepo = new DatabaseExecutionAdapter(prisma)
 const answerRepo = new DatabaseExerciseAnswerAdapter(prisma)
+const progressionExercises = new ChordProgressionExerciseService(
+  chordRepo,
+  chordFingeringRepo,
+  strummingPatternRepo,
+  variationRepo,
+)
 const scoring = new WeightedScoringAdapter(DEFAULT_SCORING_CONFIG)
 const generatePractice = new GeneratePractice(
   templateRepo,
@@ -336,6 +343,7 @@ const generatePractice = new GeneratePractice(
   fileStorage,
   strummingPatternRepo,
   exerciseConfigs,
+  progressionExercises,
 )
 const startQuickPractice = new StartQuickPractice(
   practiceRepo,
@@ -343,6 +351,7 @@ const startQuickPractice = new StartQuickPractice(
   fileStorage,
   strummingPatternRepo,
   exerciseConfigs,
+  progressionExercises,
 )
 
 const app = await createApp()
@@ -375,20 +384,38 @@ registerExerciseRoutes(app, {
     exerciseTypeRegistry,
     libraryReferences,
     exerciseConfigs,
+    progressionExercises,
   ),
   archive: new ArchiveExercise(exerciseRepo),
   delete: new DeleteExercise(exerciseRepo),
   getAll: new GetExercises(exerciseRepo),
   getOne: new GetExercise(exerciseRepo),
-  getEffectiveConfig: new GetEffectiveConfig(exerciseRepo, variationRepo, exerciseConfigs),
+  getEffectiveConfig: new GetEffectiveConfig(
+    exerciseRepo,
+    variationRepo,
+    exerciseConfigs,
+    progressionExercises,
+  ),
   duplicate: new DuplicateExercise(exerciseRepo),
   uploadGuitarProFile: new UploadGuitarProFile(exerciseRepo, fileStorage),
   uploadLooperMedia: new UploadLooperMedia(exerciseRepo, fileStorage),
   storage: fileStorage,
 })
 registerVariationRoutes(app, {
-  create: new CreateVariation(variationRepo, exerciseRepo, strummingPatternRepo, exerciseConfigs),
-  update: new UpdateVariation(variationRepo, exerciseRepo, strummingPatternRepo, exerciseConfigs),
+  create: new CreateVariation(
+    variationRepo,
+    exerciseRepo,
+    strummingPatternRepo,
+    exerciseConfigs,
+    progressionExercises,
+  ),
+  update: new UpdateVariation(
+    variationRepo,
+    exerciseRepo,
+    strummingPatternRepo,
+    exerciseConfigs,
+    progressionExercises,
+  ),
   archive: new ArchiveVariation(variationRepo),
   delete: new DeleteVariation(variationRepo),
   getAll: new GetVariations(variationRepo, exerciseRepo),
@@ -464,7 +491,7 @@ registerChordFingeringRoutes(app, {
 
 registerStrummingPatternRoutes(app, {
   create: new CreateStrummingPattern(strummingPatternRepo),
-  update: new UpdateStrummingPattern(strummingPatternRepo),
+  update: new UpdateStrummingPattern(strummingPatternRepo, exerciseRepo, variationRepo),
   delete: new DeleteStrummingPattern(strummingPatternRepo, exerciseRepo, variationRepo),
   getAll: new GetStrummingPatterns(strummingPatternRepo),
   getOne: new GetStrummingPattern(strummingPatternRepo),
@@ -487,8 +514,8 @@ registerChordProgressionRoutes(app, {
   create: new CreateChordProgression(chordProgressionRepo),
   update: new UpdateChordProgression(chordProgressionRepo),
   delete: new DeleteChordProgression(chordProgressionRepo),
-  getAll: new GetChordProgressions(chordProgressionRepo),
-  getOne: new GetChordProgression(chordProgressionRepo),
+  getAll: new GetChordProgressions(chordProgressionRepo, chordRepo),
+  getOne: new GetChordProgression(chordProgressionRepo, chordRepo),
 })
 
 const bookRepo = new DatabaseBookAdapter(prisma)

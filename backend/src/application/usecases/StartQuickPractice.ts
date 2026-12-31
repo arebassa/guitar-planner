@@ -1,4 +1,5 @@
 import type { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
+import type { ChordProgressionExerciseService } from '../../domain/services/chord-progression-exercise.service.js'
 import { randomUUID } from 'crypto'
 import type { Practice } from '../../domain/model/practice.entity.js'
 import type { PracticeRepository } from '../../domain/ports/practice.repository.js'
@@ -23,6 +24,7 @@ export class StartQuickPractice {
     private readonly storage?: FileStoragePort,
     private readonly strummingPatternRepo?: StrummingPatternRepository,
     private readonly configs?: ExerciseConfigService,
+    private readonly progressions?: ChordProgressionExerciseService,
   ) {}
 
   async execute(
@@ -50,6 +52,7 @@ export class StartQuickPractice {
       storage: this.storage,
       strummingPatternRepo: this.strummingPatternRepo,
       configs: this.configs,
+      progressions: this.progressions,
     })
 
     return this.practiceRepo.create({

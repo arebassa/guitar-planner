@@ -1,10 +1,22 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core'
+import { Component, Input, OnInit, computed, inject, signal } from '@angular/core'
 import { TranslatePipe } from '@ngx-translate/core'
 import { Skeleton } from 'primeng/skeleton'
-import { StrummingPatternDiagramComponent } from '../shared/strumming-pattern-diagram.component'
+import {
+  ProgressionBarsComponent,
+  type ProgressionPattern,
+} from '../shared/progression-bars.component'
+import { ChordDiagramComponent } from '../library/chord-diagram.component'
+import { ChordService } from '../../application/chord.service'
+import { ChordFingeringService } from '../../application/chord-fingering.service'
+import {
+  barsPerCycle,
+  pulsesPerBar,
+  type TimelineChord,
+} from '../../domain/chord-progression-exercise'
+import type { ChordFingeringData } from '../../domain/chord-fingering'
+import { harmonyOf, timelineOf, type ViewChordEntry } from '../shared/chord-progression-view'
 import { StrummingPatternService } from '../../application/strumming-pattern.service'
-import type { StrummingPattern } from '../../domain/strumming-pattern'
-import { toRoman, qualitySuffix, MODE_OPTIONS } from './forms/degree-resolver.utils'
+import { MODE_OPTIONS } from './forms/degree-resolver.utils'
 
 /**
  * Static screen renderer for a `chord_progression` exercise (exercise detail).
@@ -15,7 +27,7 @@ import { toRoman, qualitySuffix, MODE_OPTIONS } from './forms/degree-resolver.ut
 @Component({
   selector: 'app-chord-progression-screen-renderer',
   standalone: true,
-  imports: [TranslatePipe, Skeleton, StrummingPatternDiagramComponent],
+  imports: [TranslatePipe, Skeleton, ProgressionBarsComponent, ChordDiagramComponent],
   styles: [
     `
       .renderer {
@@ -59,6 +71,18 @@ import { toRoman, qualitySuffix, MODE_OPTIONS } from './forms/degree-resolver.ut
         font-weight: 600;
         font-family: var(--font-mono);
       }
+      .fingerings {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .fingering {
+        width: 96px;
+        text-align: center;
+        font-size: 0.75rem;
+        color: var(--text-color-secondary);
+        overflow-wrap: anywhere;
+      }
       .strumming-section {
         display: flex;
         flex-direction: column;
@@ -69,28 +93,53 @@ import { toRoman, qualitySuffix, MODE_OPTIONS } from './forms/degree-resolver.ut
   template: `
     <div class="renderer">
       <div class="renderer-grid">
+        @if (harmony === 'degrees') {
+          <div class="renderer-row">
+            <span class="renderer-label">{{ 'exercise.chord_progression.mode' | translate }}</span>
+            <span class="renderer-value">{{ modeLabel }}</span>
+          </div>
+        }
         <div class="renderer-row">
-          <span class="renderer-label">{{ 'exercise.chord_progression.mode' | translate }}</span>
-          <span class="renderer-value">{{ modeLabel }}</span>
-        </div>
-        <div class="renderer-row">
-          <span class="renderer-label">{{ 'exercise.chord_progression.degrees' | translate }}</span>
+          <span class="renderer-label">{{
+            (harmony === 'chords'
+              ? 'exercise.chord_progression.chords'
+              : 'exercise.chord_progression.degrees'
+            ) | translate
+          }}</span>
           <div class="progression-chips">
-            @for (d of degrees; track $index) {
-              <span class="degree-chip">{{ toRoman(d.degree) + qualitySuffix(d.quality) }}</span>
+            @for (c of timeline(); track $index) {
+              <span class="degree-chip">{{ c.label }} · {{ c.beats }}</span>
             }
           </div>
         </div>
       </div>
 
+      @if (fingerings().length > 0) {
+        <div class="fingerings">
+          @for (f of fingerings(); track f.id) {
+            <div class="fingering">
+              <app-chord-diagram [fingeringData]="f.fingeringData" />
+              {{ f.name }} · {{ f.label }}
+            </div>
+          }
+        </div>
+      }
+
       @if (strummingLoading()) {
         <p-skeleton width="100%" height="60px" />
-      } @else if (strummingPattern(); as sp) {
+      } @else {
         <div class="strumming-section">
-          <span class="renderer-label"
-            >{{ 'exercise.chord_progression.strumming_pattern' | translate }}: {{ sp.name }}</span
-          >
-          <app-strumming-pattern-diagram [pattern]="sp" />
+          @if (strummingPattern(); as sp) {
+            <span class="renderer-label"
+              >{{ 'exercise.chord_progression.strumming_pattern' | translate }}: {{ sp.name }}</span
+            >
+          }
+          <app-progression-bars
+            [chords]="timeline()"
+            [pattern]="strummingPattern()"
+            [barCount]="barCount()"
+            [dimNextCycle]="true"
+          />
         </div>
       }
     </div>
@@ -100,12 +149,22 @@ export class ChordProgressionScreenRendererComponent implements OnInit {
   @Input({ required: true }) payload!: Record<string, unknown>
 
   private readonly strummingSvc = inject(StrummingPatternService)
+  private readonly chordSvc = inject(ChordService)
+  private readonly fingeringSvc = inject(ChordFingeringService)
 
-  readonly strummingPattern = signal<StrummingPattern | null>(null)
+  readonly strummingPattern = signal<ProgressionPattern | null>(null)
   readonly strummingLoading = signal(false)
+  readonly timeline = signal<TimelineChord[]>([])
+  readonly fingerings = signal<
+    { id: string; name: string; label: string; fingeringData: ChordFingeringData }[]
+  >([])
+  readonly barCount = computed(() =>
+    barsPerCycle(this.timeline(), pulsesPerBar(this.strummingPattern()?.timeSignature ?? '4/4')),
+  )
 
-  readonly toRoman = toRoman
-  readonly qualitySuffix = qualitySuffix
+  get harmony() {
+    return harmonyOf(this.payload)
+  }
 
   get mode(): string {
     return (this.payload['mode'] as string) ?? 'major'
@@ -115,16 +174,13 @@ export class ChordProgressionScreenRendererComponent implements OnInit {
     return MODE_OPTIONS.find((m) => m.value === this.mode)?.label ?? this.mode
   }
 
-  get degrees(): { degree: number; quality: string }[] {
-    return (this.payload['degrees'] as { degree: number; quality: string }[]) ?? []
-  }
-
-  get strummingRef(): string | null {
-    return (this.payload['strummingPatternRef'] as string) ?? null
-  }
-
   async ngOnInit(): Promise<void> {
-    const ref = this.strummingRef
+    this.timeline.set(timelineOf(this.payload, null))
+    await Promise.all([this.loadPattern(), this.loadChords()])
+  }
+
+  private async loadPattern(): Promise<void> {
+    const ref = this.payload['strummingPatternRef'] as string | null
     if (!ref) return
     this.strummingLoading.set(true)
     try {
@@ -133,6 +189,32 @@ export class ChordProgressionScreenRendererComponent implements OnInit {
       this.strummingPattern.set(null)
     } finally {
       this.strummingLoading.set(false)
+    }
+  }
+
+  /** A live payload only holds ids: names and fingerings come from the library. */
+  private async loadChords(): Promise<void> {
+    if (this.harmony !== 'chords') return
+    const entries = (this.payload['chords'] ?? []) as ViewChordEntry[]
+    try {
+      const library = await this.chordSvc.search('')
+      const names = new Map(library.map((c) => [c.id, c.name]))
+      const named = entries.map((e) => ({ ...e, name: e.name ?? names.get(e.chordId) }))
+      this.timeline.set(timelineOf(this.payload, null, named))
+
+      const chosen = new Map(
+        named.filter((e) => e.fingeringId).map((e) => [e.fingeringId!, e] as const),
+      )
+      const loaded = await Promise.all(
+        [...chosen].map(async ([id, entry]) => {
+          const all = await this.fingeringSvc.getAll(entry.chordId)
+          const found = all.find((f) => f.id === id)
+          return found && { ...found, name: entry.name ?? '?' }
+        }),
+      )
+      this.fingerings.set(loaded.filter((f) => f !== undefined))
+    } catch {
+      /* the chips keep "?" for what could not be loaded */
     }
   }
 }

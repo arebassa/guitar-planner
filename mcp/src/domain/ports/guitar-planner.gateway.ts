@@ -69,6 +69,8 @@ export interface EffectiveConfig {
   config: Record<string, unknown>
   /** Per field: library, exercise or variation. */
   sources: Record<string, string> | null
+  /** chord_progression: each appearance with its duration and start, pattern and tempo. */
+  progression?: Record<string, unknown>
 }
 
 export interface Practice {
@@ -150,6 +152,7 @@ export const LIBRARY_KINDS = [
   'scale',
   'chord',
   'chord_fingering',
+  'chord_progression',
   'metronome_preset',
   'repertoire_status',
 ] as const
@@ -220,7 +223,12 @@ export interface ExerciseTypeDetail extends ExerciseTypeSummary {
   payloadSchema: Record<string, unknown>
 }
 
-export type GatewayErrorCode = 'api_unreachable' | 'not_found' | 'invalid_data' | 'api_error'
+export type GatewayErrorCode =
+  | 'api_unreachable'
+  | 'not_found'
+  | 'invalid_data'
+  | 'conflict'
+  | 'api_error'
 
 export class GatewayError extends Error {
   constructor(

@@ -1,4 +1,5 @@
 import { ExerciseConfigService } from './exercise-config.service.js'
+import type { ChordProgressionExerciseService } from './chord-progression-exercise.service.js'
 import type { FretboardDrillRepository } from '../ports/fretboard-drill.repository.js'
 import type { FileStoragePort } from '../ports/file-storage.port.js'
 import type { StrummingPatternRepository } from '../ports/strumming-pattern.repository.js'
@@ -9,6 +10,7 @@ export interface SnapshotPayloadDeps {
   storage?: FileStoragePort
   strummingPatternRepo?: StrummingPatternRepository
   configs?: ExerciseConfigService
+  progressions?: ChordProgressionExerciseService
 }
 
 /**
@@ -35,6 +37,11 @@ export async function buildSnapshotPayload(
       const pattern = id ? await deps.strummingPatternRepo.findById(id) : null
       if (pattern) return { version: 2, strummingPatternId: id, strummingPattern: pattern }
     }
+  }
+
+  // ADR-0085: sequence, fingerings, pattern and initial key, frozen.
+  if (type === 'chord_progression' && payload && deps.progressions) {
+    return deps.progressions.freeze(payload, variationPayload)
   }
 
   // ADR-0080, ADR-0081: resolved settings and eligible positions, frozen.

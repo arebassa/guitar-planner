@@ -11,6 +11,7 @@ import {
   type Template,
   type Variation,
 } from '../domain/ports/guitar-planner.gateway.js'
+import { exerciseDifferences, variationDifferences } from './progression-differences.js'
 
 /** `created: false` means an item with that name was already there, untouched. */
 export interface Creation<T> {
@@ -46,6 +47,10 @@ export class ContentCreator {
       draft,
       () => this.gateway.listExercises({}),
       (body) => this.gateway.createExercise(body),
+      (existing) =>
+        existing.type === 'chord_progression' || draft['type'] === 'chord_progression'
+          ? exerciseDifferences(draft, existing)
+          : [],
     )
   }
 
@@ -55,6 +60,10 @@ export class ContentCreator {
       draft,
       () => this.gateway.listVariations(exerciseId),
       (body) => this.gateway.createVariation(exerciseId, body),
+      async (existing) =>
+        (await this.gateway.getExercise(exerciseId)).type === 'chord_progression'
+          ? variationDifferences(draft, existing)
+          : [],
     )
   }
 
@@ -117,10 +126,20 @@ export class ContentCreator {
     draft: Draft,
     list: () => Promise<T[]>,
     create: (body: NewContent) => Promise<T>,
+    differences?: (existing: T) => string[] | Promise<string[]>,
   ): Promise<Creation<T>> {
     return this.serialised(async () => {
       const existing = (await list()).find((item) => sameName(item.name, draft.name))
-      if (existing) return { created: false, item: existing }
+      if (existing) {
+        const fields = (await differences?.(existing)) ?? []
+        if (fields.length > 0) {
+          throw new GatewayError(
+            'conflict',
+            `Nothing was created: "${draft.name}" already exists (id ${(existing as { id?: string }).id}) with a different ${fields.join(', ')}. Use another name, or keep the existing one if it is what you want.`,
+          )
+        }
+        return { created: false, item: existing }
+      }
       return { created: true, item: await create({ ...draft, source: 'assistant' }) }
     })
   }

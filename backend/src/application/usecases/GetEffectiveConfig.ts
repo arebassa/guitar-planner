@@ -1,3 +1,5 @@
+import type { ChordProgressionExerciseService } from '../../domain/services/chord-progression-exercise.service.js'
+import { EXERCISE_TYPE } from '../../domain/model/exercise-type.js'
 import type { ExerciseRepository } from '../../domain/ports/exercise.repository.js'
 import type { VariationRepository } from '../../domain/ports/variation.repository.js'
 import type { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
@@ -8,6 +10,7 @@ export class GetEffectiveConfig {
     private readonly exercises: ExerciseRepository,
     private readonly variations: VariationRepository,
     private readonly configs: ExerciseConfigService,
+    private readonly progressions?: ChordProgressionExerciseService,
   ) {}
 
   async execute(exerciseId: string, variationId?: string) {
@@ -19,7 +22,16 @@ export class GetEffectiveConfig {
     }
 
     const resolved = await this.configs.resolve(exercise.type, exercise.payload, variation?.payload)
+    const progression =
+      exercise.type === EXERCISE_TYPE.CHORD_PROGRESSION
+        ? await this.progressions?.describe(
+            exercise.payload,
+            variation?.payload,
+            variation?.bpm ?? exercise.bpm,
+          )
+        : undefined
     return {
+      ...(progression && { progression }),
       type: exercise.type,
       overridable: resolved !== null,
       config: resolved?.config ?? exercise.payload,

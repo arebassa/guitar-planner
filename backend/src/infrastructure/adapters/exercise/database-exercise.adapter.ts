@@ -318,11 +318,14 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
           },
         }),
         this.prisma.exercise.findMany({
-          where: { type: 'chord_changes', archived: false },
+          where: { type: { in: ['chord_changes', 'chord_progression'] }, archived: false },
           select: { payload: true },
         }),
         this.prisma.variation.findMany({
-          where: { archived: false, exercise: { type: 'chord_changes' } },
+          where: {
+            archived: false,
+            exercise: { type: { in: ['chord_changes', 'chord_progression'] } },
+          },
           select: { payload: true },
         }),
       ])
@@ -345,11 +348,14 @@ export class DatabaseExerciseAdapter implements ExerciseRepository {
   ): Promise<boolean> {
     const [chordChangesExercises, chordChangesVariations] = await Promise.all([
       this.prisma.exercise.findMany({
-        where: { type: 'chord_changes', archived: false },
+        where: { type: { in: ['chord_changes', 'chord_progression'] }, archived: false },
         select: { payload: true },
       }),
       this.prisma.variation.findMany({
-        where: { archived: false, exercise: { type: 'chord_changes' } },
+        where: {
+          archived: false,
+          exercise: { type: { in: ['chord_changes', 'chord_progression'] } },
+        },
         select: { payload: true },
       }),
     ])

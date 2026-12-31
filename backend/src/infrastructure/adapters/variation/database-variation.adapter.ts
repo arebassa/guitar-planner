@@ -123,10 +123,11 @@ export class DatabaseVariationAdapter implements VariationRepository {
     return count > 0
   }
 
-  async usesStrummingPattern(strummingPatternId: string): Promise<boolean> {
+  async usesStrummingPattern(strummingPatternId: string, exerciseType?: string): Promise<boolean> {
     const count = await this.prisma.variation.count({
       where: {
         archived: false,
+        ...(exerciseType && { exercise: { type: exerciseType } }),
         payload: { path: ['strummingPatternId'], equals: strummingPatternId },
       },
     })

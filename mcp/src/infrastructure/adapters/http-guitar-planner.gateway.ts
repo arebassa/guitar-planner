@@ -33,6 +33,7 @@ const LIBRARY_PATHS: Record<Exclude<LibraryKind, 'chord' | 'chord_fingering'>, s
   scale: '/library/scales',
   metronome_preset: '/metronome/presets',
   repertoire_status: '/catalogs/repertoire_status',
+  chord_progression: '/library/chord-progressions',
 }
 
 function queryString(query: object): string {

@@ -308,3 +308,23 @@ Merged in PRs #637 and #652–#657.
 
 - The first fix for #639 covered the confirmed pause only. The screen now pauses before the server answers; the flaky first run the auditor saw was this window.
 - #658: "paused" meant "timers stopped". Manual advance has no timer, so each drill now keeps its own flag. The original issue spoke of the session, and I had noted the exercise-pause case without fixing it: same expectation, should have been fixed together.
+
+## 2026-12-31 — Song accompaniment in chord progressions (ADR-0085)
+
+**What went well**
+
+- Delivering domain/API/MCP first meant the web could rely on the API's validation and frozen copies.
+- One `PulseClock` for chord, bar and stroke made the controlled-clock tests straightforward.
+
+**What was painful or slow**
+
+- E2E found what unit tests did not: beats typed in `p-inputnumber` were lost, and the chord autocomplete sometimes never opened its list (one in two runs). It is now a filtered `p-select`.
+- A green run of a new E2E test was not enough; the flakiness only showed on the full suite and with `--repeat-each`.
+
+**What I'd do differently**
+
+- Repeat every new E2E test several times before calling it done.
+
+**Open**
+
+- The metronome widget keeps its own audio clock, so after a pause its click can be a fraction of a pulse away from the progression.
