@@ -8,6 +8,10 @@ Tools that add content, never editing or deleting it (retrying with the same nam
 
 `schedule_practice` creates nothing when no block of the template could be played. A practice orders its exercises itself: warm-ups first, then by physical intensity (ADR-0030, ADR-0031).
 
+Song accompaniment: the Teacher finds chords (`list_library_items` with kind `chord`, `chord_fingering`, `chord_progression`) and patterns (`list_strumming_patterns`), creates a `chord_progression` exercise with `harmony: "chords"` and its variations (`strummingPatternId`, `bpm`), checks them with `get_effective_config` (each chord with its beats and start second) and pins one in a template. A name already used with a different configuration answers `conflict`. A recorded run with real calls: [`examples/song-accompaniment.md`](examples/song-accompaniment.md).
+
+To try an updated server: merge or check out the change, `docker compose build mcp`, make sure the application runs the same code (`docker compose up -d`), restart the MCP client and ask it to list `get_exercise_type_schema` for `chord_progression` (it must show `alternativeExample`).
+
 Read tools: `list_practices`, `list_library_items`, `list_exercise_types`, `get_exercise_type_schema`, `search_exercises`, `get_exercise` (with variations), `get_effective_config` (time and limit settings an exercise or variation would freeze), `list_categories`, `list_strumming_patterns`, `list_templates`, `get_template`, `list_fretboard_presets`, `preview_fretboard_positions` (the positions a fretboard configuration would ask, before saving it), `get_fretboard_answers` (each question answered: position, outcome, response time), `get_fretboard_stats` (accuracy, times, coverage and difficulties per position).
 
 ## Requirements
