@@ -1,3 +1,4 @@
+import { fieldDetail } from '../field-detail.js'
 import type { FastifyInstance } from 'fastify'
 import type { CreateVariation } from '../../../application/usecases/CreateVariation.js'
 import type { UpdateVariation } from '../../../application/usecases/UpdateVariation.js'
@@ -39,7 +40,7 @@ export function registerVariationRoutes(app: FastifyInstance, useCases: Variatio
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Unknown error'
         const status = (err as { status?: number }).status ?? 400
-        return reply.status(status).send({ error: msg })
+        return reply.status(status).send({ error: msg, ...fieldDetail(err) })
       }
     },
   )
@@ -90,7 +91,7 @@ export function registerVariationRoutes(app: FastifyInstance, useCases: Variatio
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Unknown error'
         const status = (err as { status?: number }).status ?? 400
-        return reply.status(status).send({ error: msg })
+        return reply.status(status).send({ error: msg, ...fieldDetail(err) })
       }
     },
   )

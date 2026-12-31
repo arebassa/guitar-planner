@@ -1,3 +1,4 @@
+import { fieldDetail } from '../field-detail.js'
 import type { GetEffectiveConfig } from '../../../application/usecases/GetEffectiveConfig.js'
 import type { FastifyInstance } from 'fastify'
 import type { CreateExercise } from '../../../application/usecases/CreateExercise.js'
@@ -103,7 +104,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 400
-      return reply.status(status).send({ error: msg })
+      return reply.status(status).send({ error: msg, ...fieldDetail(err) })
     }
   })
 
@@ -185,7 +186,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 400
-      return reply.status(status).send({ error: msg })
+      return reply.status(status).send({ error: msg, ...fieldDetail(err) })
     }
   })
 
@@ -239,7 +240,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       const status = (err as { status?: number }).status ?? 400
-      return reply.status(status).send({ error: msg })
+      return reply.status(status).send({ error: msg, ...fieldDetail(err) })
     }
   })
 
@@ -264,7 +265,7 @@ export function registerExerciseRoutes(app: FastifyInstance, useCases: ExerciseU
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Unknown error'
         const status = (err as { status?: number }).status ?? 400
-        return reply.status(status).send({ error: msg })
+        return reply.status(status).send({ error: msg, ...fieldDetail(err) })
       }
     },
   )

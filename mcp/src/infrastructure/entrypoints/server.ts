@@ -62,7 +62,7 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     'get_effective_config',
     {
       description:
-        'Time and limit settings a practice scheduled now would freeze for an exercise or one of its variations, and where each value comes from (library, exercise or variation). Scheduled practices keep their own copy: see list_practices.',
+        'Time and limit settings a practice scheduled now would freeze for an exercise or one of its variations, and where each value comes from (library, exercise or variation). For chord_progression, progression gives each chord appearance with its resolved beats, startBeat and startSeconds, the effective pattern, bpm, totalBeats, cycleSeconds and the initial key: check it before scheduling. Scheduled practices keep their own copy: see list_practices.',
       inputSchema: z.object({
         exerciseId: z.string().min(1),
         variationId: z.string().min(1).optional(),
@@ -98,7 +98,7 @@ export function createServer(gateway: GuitarPlannerGateway): McpServer {
     'list_library_items',
     {
       description:
-        'Library items of one kind with their full configuration, to choose the ids an exercise needs. Strumming patterns have their own tool.',
+        'Library items of one kind with their full configuration, to choose the ids an exercise needs. chord_progression items list their chords in order (chordId, fingeringId) with chordNames. Strumming patterns have their own tool.',
       inputSchema: z.object({
         kind: z.enum(LIBRARY_KINDS),
         query: z.string().optional().describe('Text in the name (chords: searched by the API)'),

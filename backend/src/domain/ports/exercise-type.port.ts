@@ -25,6 +25,8 @@ export interface ExerciseTypeDescriptor {
   /** JSON Schema of the payload. */
   readonly payloadSchema: Record<string, unknown>
   readonly example: Record<string, unknown>
+  /** A second shape of the same type, when it has one. */
+  readonly alternativeExample?: Record<string, unknown>
   /** JSON Schema of a Variation payload, when the type takes one. */
   readonly variationPayloadSchema?: Record<string, unknown>
   /** `false` when `defaultPayload()` is already a usable configuration. */
@@ -37,6 +39,8 @@ export interface ExerciseTypeDescriptor {
 export interface ExerciseTypePlugin {
   readonly typeId: string
   validatePayload(payload: unknown): void
+  /** Fills what the client may omit. Such a type is also validated on every edit. */
+  normalizePayload?(payload: Record<string, unknown>): Record<string, unknown>
   defaultPayload(): Record<string, unknown>
   describe(): ExerciseTypeDescriptor
 }

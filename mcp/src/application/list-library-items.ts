@@ -26,5 +26,10 @@ export async function listLibraryItems(
       return (name ?? label ?? '').toLowerCase().includes(needle)
     })
   }
+  // "G" also finds "Gm" and "A/G": the exact name goes first.
+  if (needle && kind === 'chord') {
+    const exact = (item: unknown) => (item as { name?: string }).name?.toLowerCase() === needle
+    items = [...items].sort((a, b) => Number(exact(b)) - Number(exact(a)))
+  }
   return { total: items.length, items: items.slice(0, limit) }
 }

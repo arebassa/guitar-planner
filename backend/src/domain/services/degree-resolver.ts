@@ -20,6 +20,10 @@ const ROOT_INDEX: Record<string, number> = {
   B: 11,
 }
 
+export function isProgressionKey(value: unknown): value is string {
+  return typeof value === 'string' && value in ROOT_INDEX
+}
+
 const SCALE_INTERVALS: Record<string, readonly number[]> = {
   major: [0, 2, 4, 5, 7, 9, 11],
   minor: [0, 2, 3, 5, 7, 8, 10],

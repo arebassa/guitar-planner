@@ -1,4 +1,6 @@
+import type { ChordProgressionExerciseService } from '../../domain/services/chord-progression-exercise.service.js'
 import type { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
+import { EXERCISE_TYPE } from '../../domain/model/exercise-type.js'
 import {
   validateExercise,
   validateInstructionsGateRecommended,
@@ -22,6 +24,7 @@ export class UpdateExercise {
     private readonly registry?: ExerciseTypeRegistry,
     private readonly library?: LibraryReferencePort,
     private readonly configs?: ExerciseConfigService,
+    private readonly progressions?: ChordProgressionExerciseService,
   ) {}
 
   async execute(id: string, input: UpdateExerciseData): Promise<Exercise> {
@@ -49,6 +52,13 @@ export class UpdateExercise {
       this.criterionRegistry.validate(input.successCriteria)
     }
 
+    // Types that normalise their payload also check it whole on every edit.
+    const plugin = input.payload !== undefined ? this.registry?.resolve(exercise.type) : undefined
+    if (plugin?.normalizePayload) {
+      plugin.validatePayload(input.payload)
+      input = { ...input, payload: plugin.normalizePayload(input.payload!) }
+    }
+
     if (input.payload !== undefined && this.registry && this.library) {
       const { references } = this.registry.resolve(exercise.type).describe()
       await validateLibraryReferences(references, input.payload, this.library)
@@ -56,6 +66,9 @@ export class UpdateExercise {
 
     if (input.payload !== undefined) {
       await this.configs?.validate(exercise.type, input.payload)
+      if (exercise.type === EXERCISE_TYPE.CHORD_PROGRESSION) {
+        await this.progressions?.validateExercise(id, input.payload)
+      }
     }
 
     if (input.pieceStatusKey) {

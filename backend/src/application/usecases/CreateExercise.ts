@@ -71,8 +71,10 @@ export class CreateExercise {
       throw Object.assign(new Error(`Exercise type "${type}" requires a payload`), { status: 422 })
     }
 
+    let payload = input.payload
     if (input.payload !== undefined) {
       plugin.validatePayload(input.payload)
+      payload = plugin.normalizePayload?.(input.payload) ?? input.payload
       if (this.library) {
         await validateLibraryReferences(plugin.describe().references, input.payload, this.library)
       }
@@ -119,7 +121,7 @@ export class CreateExercise {
       instructionsGateRecommended: input.instructionsGateRecommended,
       metronomePresetId: input.metronomePresetId,
       type,
-      payload: input.payload ?? plugin.defaultPayload(),
+      payload: payload ?? plugin.defaultPayload(),
       url: input.url,
       categoryIds: input.categoryIds,
       title: input.title,

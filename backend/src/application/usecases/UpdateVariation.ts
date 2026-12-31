@@ -1,4 +1,6 @@
+import type { ChordProgressionExerciseService } from '../../domain/services/chord-progression-exercise.service.js'
 import type { ExerciseConfigService } from '../../domain/services/exercise-config.service.js'
+import { EXERCISE_TYPE } from '../../domain/model/exercise-type.js'
 import { validateVariation } from '../../domain/model/variation.entity.js'
 import type { Variation } from '../../domain/model/variation.entity.js'
 import type { VariationRepository } from '../../domain/ports/variation.repository.js'
@@ -25,6 +27,7 @@ export class UpdateVariation {
     private readonly exerciseRepo: ExerciseRepository,
     private readonly patternRepo: StrummingPatternRepository,
     private readonly configs?: ExerciseConfigService,
+    private readonly progressions?: ChordProgressionExerciseService,
   ) {}
 
   async execute(id: string, input: UpdateVariationInput): Promise<Variation> {
@@ -42,6 +45,9 @@ export class UpdateVariation {
     if (input.payload !== undefined && this.configs) {
       const exercise = await this.exerciseRepo.findById(existing.exerciseId)
       if (exercise) await this.configs.validate(exercise.type, exercise.payload, input.payload)
+      if (exercise?.type === EXERCISE_TYPE.CHORD_PROGRESSION) {
+        await this.progressions?.validateVariation(exercise.payload, input.payload)
+      }
     }
 
     return this.repo.update(id, input)

@@ -22,7 +22,7 @@ export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGate
   server.registerTool(
     'create_exercise',
     {
-      description: `Create an exercise of any creatable type. Call get_exercise_type_schema first for the payload and success criterion formats; take library ids from list_library_items or list_strumming_patterns. ${RETRY_NOTE}`,
+      description: `Create an exercise of any creatable type. For a song section use type chord_progression with harmony "chords" (see its alternativeExample): find chords, fingerings and patterns first, never invent ids. Call get_exercise_type_schema first for the payload and success criterion formats; take library ids from list_library_items or list_strumming_patterns. ${RETRY_NOTE}`,
       inputSchema: z.strictObject({
         name,
         type: z.string().min(1).describe('From list_exercise_types'),
@@ -80,7 +80,13 @@ export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGate
           .string()
           .min(1)
           .optional()
-          .describe('Only for strumming exercises: pattern that replaces the exercise one'),
+          .describe(
+            'For strumming and chord_progression exercises: pattern that replaces the exercise one (chord_progression: same time signature)',
+          ),
+        initialKey: z
+          .string()
+          .optional()
+          .describe('chord_progression by degrees only: key to start in, e.g. G'),
         metronomePresetId: z.string().min(1).optional(),
         overrides: z
           .record(z.string(), z.unknown())
@@ -95,10 +101,11 @@ export function registerWriteTools(server: McpServer, gateway: GuitarPlannerGate
       }),
       annotations: additive,
     },
-    ({ exerciseId, strummingPatternId, overrides, ...fields }) =>
+    ({ exerciseId, strummingPatternId, initialKey, overrides, ...fields }) =>
       answer(() => {
         const payload = {
           ...(strummingPatternId && { strummingPatternId }),
+          ...(initialKey && { key: initialKey }),
           ...(overrides && { overrides }),
         }
         return creator.variation(exerciseId, {
