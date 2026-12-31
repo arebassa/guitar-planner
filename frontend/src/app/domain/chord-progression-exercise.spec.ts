@@ -1,4 +1,4 @@
-import { barSegments, barsPerCycle, chordAt } from './chord-progression-exercise'
+import { barSegments, barsPerCycle, chordAt, pulsesPerBar } from './chord-progression-exercise'
 
 // G G | D Em | C C | G D
 const SONG = [4, 2, 2, 4, 2, 2].map((beats) => ({ beats }))
@@ -26,5 +26,15 @@ describe('chord progression timeline', () => {
       { from: 0, length: 2, chordIndex: 0, starts: false, nextCycle: false },
       { from: 2, length: 2, chordIndex: 1, starts: true, nextCycle: false },
     ])
+  })
+
+  it('counts six pulses in a 6/8 bar, one per eighth', () => {
+    const perBar = pulsesPerBar('6/8')
+    expect(perBar).toBe(6)
+    expect(barSegments([{ beats: 3 }, { beats: 3 }], perBar, 0)).toEqual([
+      { from: 0, length: 3, chordIndex: 0, starts: true, nextCycle: false },
+      { from: 3, length: 3, chordIndex: 1, starts: true, nextCycle: false },
+    ])
+    expect(barsPerCycle(SONG, perBar)).toBe(3)
   })
 })

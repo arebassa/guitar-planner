@@ -32,6 +32,14 @@ const PATTERNS = {
     bars: 1,
     pattern: [],
   },
+  jig: {
+    id: 'jig',
+    name: 'Jig',
+    timeSignature: '6/8',
+    subdivision: 'eighth',
+    bars: 1,
+    pattern: [],
+  },
 }
 const variations: { name: string; payload: Record<string, unknown> }[] = []
 const service = new ChordProgressionExerciseService(
@@ -70,6 +78,23 @@ describe('chord_progression by chords (ADR-0085)', () => {
     const result = await service.describe(SONG, { version: 1, strummingPatternId: 'eighths' }, 80)
     expect(result.cycleSeconds).toBe(12)
     expect(result.strummingPattern?.id).toBe('eighths')
+  })
+
+  it('counts each eighth of 6/8 as one pulse of the BPM', async () => {
+    const result = await service.describe(
+      {
+        ...SONG,
+        chords: [
+          { chordId: 'g', beats: 6 },
+          { chordId: 'd', beats: 3 },
+        ],
+        strummingPatternRef: 'jig',
+      },
+      undefined,
+      90,
+    )
+    expect(result.entries.map((e) => e.startSeconds)).toEqual([0, 4])
+    expect(result.cycleSeconds).toBe(6)
   })
 
   it('gives every appearance its own identity, repeated chords included', () => {
