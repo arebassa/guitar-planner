@@ -146,7 +146,7 @@ const NO_OVERRIDES: Overrides = {}
           <input pInputText [(ngModel)]="pattern" name="pattern" />
         </div>
       </div>
-      @if (exerciseType === 'strumming') {
+      @if (takesStrummingPattern()) {
         <div class="field">
           <label for="field-var-strumming-pattern">{{
             'variation.strumming_pattern' | translate
@@ -280,7 +280,7 @@ export class VariationFormComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.metronomePresets.set(await this.metronomePresetService.getAll())
-    if (this.exerciseType === 'strumming') {
+    if (this.takesStrummingPattern()) {
       this.strummingPatterns.set(await this.strummingPatternService.getAll())
     }
     if (this.variationToEdit) {
@@ -312,10 +312,11 @@ export class VariationFormComponent implements OnInit {
       fingering: this.fingering || null,
       notes: this.editorValue(this.notes),
       metronomePresetId: this.metronomePresetId,
-      ...(this.exerciseType === 'strumming' && {
+      ...(this.takesStrummingPattern() && {
         payload: this.strummingPayload(),
       }),
       ...(this.inherited() && { payload: this.overridesPayload() }),
+      ...(this.exerciseType === 'chord_progression' && { payload: this.progressionPayload() }),
     })
     if (!this.variationToEdit) this.reset()
   }
@@ -329,7 +330,25 @@ export class VariationFormComponent implements OnInit {
     }
   }
 
+  takesStrummingPattern(): boolean {
+    return this.exerciseType === 'strumming' || this.exerciseType === 'chord_progression'
+  }
+
+  /** An alternate pattern and, for degrees, how long each one lasts (ADR-0085). */
+  private progressionPayload(): Record<string, unknown> {
+    const base = this.inherited()
+      ? this.overridesPayload()
+      : { ...this.variationToEdit?.payload, version: 1 }
+    const { strummingPatternId: _previous, ...rest } = base as Record<string, unknown>
+    return {
+      ...rest,
+      ...(this.strummingPatternId && { strummingPatternId: this.strummingPatternId }),
+    }
+  }
+
   private async loadInherited(): Promise<void> {
+    // The durations of a progression by chords belong to the exercise.
+    if (this.exercisePayload?.['harmony'] === 'chords') return
     const inheritance = await this.overridableTypes.inheritedBy(
       this.exerciseType,
       this.exercisePayload,

@@ -50,11 +50,23 @@ import {
   DEGREE_OPTIONS,
   QUALITY_OPTIONS,
   MODE_OPTIONS,
-  DegreeEntry,
   toRoman,
   qualityLabel,
   resolveProgression,
 } from './degree-resolver.utils'
+import { ProgressionChordsEditorComponent, newEntryId } from './progression-chords-editor.component'
+import { ProgressionBarsComponent } from '../../shared/progression-bars.component'
+import { harmonyOf, timelineOf } from '../../shared/chord-progression-view'
+import {
+  barsPerCycle,
+  DEFAULT_BEATS_PER_CHORD,
+  DEFAULT_PROGRESSION_BPM,
+  pulsesPerBar,
+  totalPulses,
+  type ChordEntry,
+  type DegreeEntry,
+  type Harmony,
+} from '../../../domain/chord-progression-exercise'
 
 import { ConfigOverridesComponent } from '../../shared/config-overrides.component'
 import type { Overrides } from '../../../domain/config-overrides'
@@ -84,6 +96,8 @@ import { CHORD_PROGRESSION_OVERRIDE_FIELDS } from '../../../domain/tempo-overrid
     ExerciseFormBaseFieldsComponent,
     ConfigOverridesComponent,
     StrummingPatternFormComponent,
+    ProgressionChordsEditorComponent,
+    ProgressionBarsComponent,
   ],
   providers: [ConfirmationService, MessageService],
   styles: [
@@ -222,96 +236,152 @@ import { CHORD_PROGRESSION_OVERRIDE_FIELDS } from '../../../domain/tempo-overrid
         <!-- Section 5: Definición de la progresión -->
         <p-card [header]="'exercise.chord_progression.section_definition' | translate">
           <div style="display:flex;flex-direction:column;gap:20px;">
-            <!-- Mode -->
             <div class="field">
-              <label>{{ 'exercise.chord_progression.mode' | translate }}</label>
+              <label>{{ 'exercise.chord_progression.harmony' | translate }}</label>
               <p-selectbutton
-                [options]="modeOptions"
-                [formControl]="form.controls.mode"
-                optionLabel="label"
+                [options]="harmonyOptions"
+                [formControl]="form.controls.harmony"
                 optionValue="value"
-                (onChange)="isTouched.set(true)"
-              />
+                [allowEmpty]="false"
+                (onChange)="onHarmonyChange()"
+              >
+                <ng-template #item let-option>{{ option.label | translate }}</ng-template>
+              </p-selectbutton>
+              @if (discarded(); as other) {
+                <p-message
+                  severity="warn"
+                  [text]="'exercise.chord_progression.discard_' + other | translate"
+                />
+              }
             </div>
 
-            <!-- Degrees -->
-            <div class="field">
-              <label>{{ 'exercise.chord_progression.degrees' | translate }}</label>
-
-              @if (degrees().length > 0) {
-                <div class="degree-list">
-                  @for (entry of degrees(); track $index; let i = $index) {
-                    <div class="degree-row">
-                      <span class="degree-row__roman">{{ toRoman(entry.degree) }}</span>
-                      <span class="degree-row__quality">{{ qualityLabel(entry.quality) }}</span>
-                      <span class="degree-row__chord">
-                        {{ previewKey() ? resolveDeg(previewKey()!, entry) : '—' }}
-                      </span>
-                      <p-button
-                        [text]="true"
-                        severity="danger"
-                        icon="pi pi-trash"
-                        size="small"
-                        (onClick)="removeDegree(i)"
-                      />
-                    </div>
-                  }
-                </div>
-              }
-
-              <!-- Add degree row -->
-              @if (!addingDegree()) {
-                <p-button
-                  [text]="true"
-                  icon="pi pi-plus"
-                  [label]="'exercise.chord_progression.add_degree' | translate"
-                  (onClick)="addingDegree.set(true)"
+            @if (harmony() === 'chords') {
+              <app-progression-chords-editor
+                [entries]="chordEntries()"
+                [inheritedBeats]="inheritedBeats()"
+                (entriesChange)="onChordsChange($event)"
+                (namesChange)="chordNames.set($event)"
+              />
+            } @else {
+              <!-- Mode -->
+              <div class="field">
+                <label>{{ 'exercise.chord_progression.mode' | translate }}</label>
+                <p-selectbutton
+                  [options]="modeOptions"
+                  [formControl]="form.controls.mode"
+                  optionLabel="label"
+                  optionValue="value"
+                  (onChange)="isTouched.set(true)"
                 />
-              } @else {
-                <div class="add-degree-row">
-                  <p-select
-                    id="field-new-degree"
-                    [options]="degreeOptions"
-                    [(ngModel)]="newDegreeValue"
-                    optionLabel="label"
-                    optionValue="value"
-                    style="width:90px"
-                  />
-                  <p-select
-                    id="field-new-quality"
-                    [options]="qualityOptions"
-                    [(ngModel)]="newDegreeQuality"
-                    optionLabel="label"
-                    optionValue="value"
-                    style="min-width:130px"
-                  />
-                  <p-button
-                    icon="pi pi-check"
-                    [label]="'action.add' | translate"
-                    (onClick)="confirmAddDegree()"
-                  />
+              </div>
+
+              <!-- Degrees -->
+              <div class="field">
+                <label>{{ 'exercise.chord_progression.degrees' | translate }}</label>
+
+                @if (degrees().length > 0) {
+                  <div class="degree-list">
+                    @for (entry of degrees(); track $index; let i = $index) {
+                      <div class="degree-row">
+                        <span class="degree-row__roman">{{ toRoman(entry.degree) }}</span>
+                        <span class="degree-row__quality">{{ qualityLabel(entry.quality) }}</span>
+                        <span class="degree-row__chord">
+                          {{ previewKey() ? resolveDeg(previewKey()!, entry) : '—' }}
+                        </span>
+                        <p-inputnumber
+                          [ngModel]="entry.beats ?? null"
+                          [min]="1"
+                          [max]="64"
+                          [inputStyle]="{ width: '9ch' }"
+                          [ariaLabel]="'exercise.chord_progression.beats' | translate"
+                          [placeholder]="
+                            'exercise.chord_progression.inherited_beats'
+                              | translate: { count: inheritedBeats() }
+                          "
+                          (onInput)="setDegreeBeats(i, $event.value)"
+                          (ngModelChange)="setDegreeBeats(i, $event)"
+                        />
+                        <p-button
+                          [text]="true"
+                          severity="danger"
+                          icon="pi pi-trash"
+                          size="small"
+                          (onClick)="removeDegree(i)"
+                        />
+                      </div>
+                    }
+                  </div>
+                }
+
+                <!-- Add degree row -->
+                @if (!addingDegree()) {
                   <p-button
                     [text]="true"
-                    severity="secondary"
-                    [label]="'action.cancel' | translate"
-                    (onClick)="addingDegree.set(false)"
+                    icon="pi pi-plus"
+                    [label]="'exercise.chord_progression.add_degree' | translate"
+                    (onClick)="addingDegree.set(true)"
                   />
-                </div>
-              }
+                } @else {
+                  <div class="add-degree-row">
+                    <p-select
+                      id="field-new-degree"
+                      [options]="degreeOptions"
+                      [(ngModel)]="newDegreeValue"
+                      optionLabel="label"
+                      optionValue="value"
+                      style="width:90px"
+                    />
+                    <p-select
+                      id="field-new-quality"
+                      [options]="qualityOptions"
+                      [(ngModel)]="newDegreeQuality"
+                      optionLabel="label"
+                      optionValue="value"
+                      style="min-width:130px"
+                    />
+                    <p-button
+                      icon="pi pi-check"
+                      [label]="'action.add' | translate"
+                      (onClick)="confirmAddDegree()"
+                    />
+                    <p-button
+                      [text]="true"
+                      severity="secondary"
+                      [label]="'action.cancel' | translate"
+                      (onClick)="addingDegree.set(false)"
+                    />
+                  </div>
+                }
 
-              @if (degrees().length > 0) {
-                <div style="font-size:.8rem;color:var(--text-color-secondary);margin-top:4px">
-                  {{ 'exercise.chord_progression.preview_hint' | translate }}
-                  <p-select
-                    [options]="availableKeys"
-                    [(ngModel)]="previewKeyModel"
-                    placeholder="—"
-                    [showClear]="true"
-                    style="margin-left:8px;width:80px"
-                  />
-                </div>
-              }
-            </div>
+                @if (degrees().length > 0) {
+                  <div style="font-size:.8rem;color:var(--text-color-secondary);margin-top:4px">
+                    {{ 'exercise.chord_progression.preview_hint' | translate }}
+                    <p-select
+                      [options]="availableKeys"
+                      [(ngModel)]="previewKeyModel"
+                      placeholder="—"
+                      [showClear]="true"
+                      style="margin-left:8px;width:80px"
+                    />
+                  </div>
+                }
+              </div>
+
+              <div class="field">
+                <label for="field-initial-key">{{
+                  'exercise.chord_progression.initial_key' | translate
+                }}</label>
+                <p-select
+                  inputId="field-initial-key"
+                  [options]="availableKeys"
+                  [formControl]="form.controls.key"
+                  [showClear]="true"
+                  [placeholder]="form.controls.mode.value === 'minor' ? 'A' : 'C'"
+                  styleClass="w-full"
+                  (onChange)="isTouched.set(true)"
+                />
+              </div>
+            }
           </div>
         </p-card>
 
@@ -378,6 +448,30 @@ import { CHORD_PROGRESSION_OVERRIDE_FIELDS } from '../../../domain/tempo-overrid
           </div>
         </p-card>
 
+        <app-config-overrides
+          [fields]="overrideFields"
+          [inherited]="{ beatsPerChord: 4 }"
+          [value]="overrides()"
+          (valueChange)="onOverridesChange($event)"
+        />
+
+        @if (preview(); as p) {
+          <p-card [header]="'exercise.chord_progression.preview' | translate">
+            <p class="resolved-chords">
+              {{
+                'exercise.chord_progression.cycle'
+                  | translate: { pulses: p.pulses, seconds: p.seconds, bpm: p.bpm }
+              }}
+            </p>
+            <app-progression-bars
+              [chords]="p.chords"
+              [pattern]="selectedPattern()"
+              [barCount]="p.bars"
+              [dimNextCycle]="true"
+            />
+          </p-card>
+        }
+
         <!-- Section 7: Variaciones (edit mode) -->
         @if (isEditMode()) {
           <p-card [header]="'exercise.section.variations' | translate">
@@ -397,7 +491,7 @@ import { CHORD_PROGRESSION_OVERRIDE_FIELDS } from '../../../domain/tempo-overrid
                   </div>
                 </ng-template>
                 <div>
-                  @if (v.payload['key']) {
+                  @if (harmony() === 'degrees' && v.payload['key']) {
                     <div style="font-weight:500">
                       {{ v.payload['key'] }}
                       {{ form.controls.mode.value === 'major' ? '(mayor)' : '(menor)' }}
@@ -406,11 +500,17 @@ import { CHORD_PROGRESSION_OVERRIDE_FIELDS } from '../../../domain/tempo-overrid
                       {{ resolveVariationChords(v) }}
                     </div>
                   }
-                  @if (v.bpm) {
-                    <div style="margin-top:4px;font-size:.875rem;color:var(--text-color-secondary)">
-                      BPM: {{ v.bpm }}
-                    </div>
-                  }
+                  <div class="resolved-chords" data-testid="variation-effective">
+                    {{ 'exercise.chord_progression.strumming_pattern' | translate }}:
+                    {{ patternName(v) }}
+                    @if (!v.payload['strummingPatternId']) {
+                      ({{ 'variation.inherited' | translate }})
+                    }
+                    · {{ v.bpm ?? baseBpm() }} BPM
+                    @if (!v.bpm) {
+                      ({{ 'variation.inherited' | translate }})
+                    }
+                  </div>
                 </div>
                 <ng-template pTemplate="footer">
                   <div class="variation-card__footer">
@@ -455,15 +555,38 @@ import { CHORD_PROGRESSION_OVERRIDE_FIELDS } from '../../../domain/tempo-overrid
                   <label for="field-var-name">{{ 'variation.field.name' | translate }}</label>
                 </p-floatlabel>
 
+                @if (harmony() === 'degrees') {
+                  <div class="field">
+                    <label for="field-var-key">
+                      {{ 'exercise.chord_progression.variation_key' | translate }}
+                    </label>
+                    <p-select
+                      inputId="field-var-key"
+                      [options]="availableKeys"
+                      [formControl]="variationForm.controls.key"
+                      [showClear]="true"
+                      [placeholder]="'variation.inherit' | translate"
+                      styleClass="w-full"
+                    />
+                  </div>
+                }
+
                 <div class="field">
-                  <label for="field-var-key">
-                    {{ 'exercise.chord_progression.variation_key' | translate }}
+                  <label for="field-var-pattern">
+                    {{ 'variation.strumming_pattern' | translate }}
                   </label>
                   <p-select
-                    id="field-var-key"
-                    [options]="availableKeys"
-                    [formControl]="variationForm.controls.key"
-                    [placeholder]="'exercise.chord_progression.variation_key' | translate"
+                    inputId="field-var-pattern"
+                    [options]="compatiblePatterns()"
+                    optionLabel="name"
+                    optionValue="id"
+                    [formControl]="variationForm.controls.strummingPatternId"
+                    [showClear]="true"
+                    [filter]="true"
+                    filterBy="name"
+                    [placeholder]="
+                      ('variation.inherit' | translate) + ': ' + (selectedPattern()?.name ?? '—')
+                    "
                     styleClass="w-full"
                   />
                 </div>
@@ -475,7 +598,8 @@ import { CHORD_PROGRESSION_OVERRIDE_FIELDS } from '../../../domain/tempo-overrid
                     [formControl]="variationForm.controls.bpm"
                     [min]="20"
                     [max]="300"
-                    [placeholder]="'variation.field.bpm_placeholder' | translate"
+                    [showClear]="true"
+                    [placeholder]="('variation.inherit' | translate) + ': ' + baseBpm()"
                   />
                 </div>
 
@@ -495,13 +619,6 @@ import { CHORD_PROGRESSION_OVERRIDE_FIELDS } from '../../../domain/tempo-overrid
               </div>
             }
           </p-card>
-
-          <app-config-overrides
-            [fields]="overrideFields"
-            [inherited]="{ beatsPerChord: 4 }"
-            [value]="overrides()"
-            (valueChange)="onOverridesChange($event)"
-          />
         }
       </ng-template>
     </app-form-page-shell>
@@ -546,6 +663,15 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
   readonly degrees = signal<DegreeEntry[]>([])
   readonly previewKey = signal<string | null>(null)
 
+  readonly harmonyOptions: { value: Harmony; label: string }[] = [
+    { value: 'degrees', label: 'exercise.chord_progression.by_degrees' },
+    { value: 'chords', label: 'exercise.chord_progression.by_chords' },
+  ]
+  readonly harmony = signal<Harmony>('degrees')
+  readonly chordEntries = signal<ChordEntry[]>([])
+  readonly chordNames = signal(new Map<string, string>())
+  readonly patterns = signal<StrummingPattern[]>([])
+
   newDegreeValue = 1
   newDegreeQuality = 'minor'
 
@@ -558,6 +684,8 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
 
   form = new FormGroup({
     ...createBaseExerciseFormControls(),
+    harmony: new FormControl<Harmony>('degrees', { nonNullable: true }),
+    key: new FormControl<string | null>(null),
     mode: new FormControl<string>('minor', {
       validators: [Validators.required],
       nonNullable: true,
@@ -572,8 +700,9 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
 
   variationForm = new FormGroup({
     name: new FormControl<string>('', { validators: [Validators.required], nonNullable: true }),
-    key: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    key: new FormControl<string | null>(null),
     bpm: new FormControl<number | null>(null),
+    strummingPatternId: new FormControl<string | null>(null),
   })
 
   newPatternForm = new FormGroup({ ...createStrummingPatternFormControls() })
@@ -592,7 +721,12 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
       items.push({ key: 'validation.exercise.difficulty_required', fieldId: 'field-difficulty' })
     if (!v.categoryIds?.length)
       items.push({ key: 'validation.exercise.categories_required', fieldId: 'field-categories' })
-    if (this.degrees().length === 0)
+    if (this.harmony() === 'chords' && this.chordEntries().length === 0)
+      items.push({
+        key: 'validation.chord_progression.chords_missing',
+        fieldId: 'field-chord-search',
+      })
+    if (this.harmony() === 'degrees' && this.degrees().length === 0)
       items.push({
         key: 'validation.chord_progression.degrees_required',
         fieldId: 'field-new-degree',
@@ -616,6 +750,79 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
   private overridesEntry(): { overrides?: Overrides } {
     const overrides = this.overrides()
     return Object.keys(overrides).length > 0 ? { overrides } : {}
+  }
+
+  inheritedBeats(): number {
+    const own = this.overrides()['beatsPerChord']
+    return typeof own === 'number' ? own : DEFAULT_BEATS_PER_CHORD
+  }
+
+  onHarmonyChange(): void {
+    this.harmony.set(this.form.controls.harmony.value)
+    this.syncDegreesValidity(this.degrees())
+    this.isTouched.set(true)
+  }
+
+  onChordsChange(entries: ChordEntry[]): void {
+    this.chordEntries.set(entries)
+    this.syncDegreesValidity(this.degrees())
+    this.isTouched.set(true)
+  }
+
+  /** The definition saving would drop, when the other one is not empty. */
+  discarded(): Harmony | null {
+    if (this.harmony() === 'chords') return this.degrees().length ? 'degrees' : null
+    return this.chordEntries().length ? 'chords' : null
+  }
+
+  setDegreeBeats(index: number, value: number | string | null): void {
+    const beats = typeof value === 'number' && value >= 1 ? Math.min(64, value) : undefined
+    this.degrees.set(
+      this.degrees().map((d, i) => {
+        if (i !== index) return d
+        const { beats: _previous, ...rest } = d
+        return beats === undefined ? rest : { ...rest, beats }
+      }),
+    )
+    this.isTouched.set(true)
+  }
+
+  baseBpm(): number {
+    return this.form.controls.bpm.value ?? DEFAULT_PROGRESSION_BPM
+  }
+
+  /** What one turn of the progression looks and lasts like. */
+  preview() {
+    const payload = {
+      harmony: this.harmony(),
+      mode: this.form.controls.mode.value,
+      degrees: this.degrees(),
+      overrides: this.overrides(),
+    }
+    const named = this.chordEntries().map((e) => ({ ...e, name: this.chordNames().get(e.chordId) }))
+    const key = this.previewKey() ?? this.form.controls.key.value
+    const chords = timelineOf(payload, key, named)
+    if (chords.length === 0) return null
+    const pulses = totalPulses(chords)
+    const bpm = this.baseBpm()
+    return {
+      chords,
+      pulses,
+      bpm,
+      seconds: Math.round((pulses * 600) / bpm) / 10,
+      bars: barsPerCycle(chords, pulsesPerBar(this.selectedPattern()?.timeSignature ?? '4/4')),
+    }
+  }
+
+  compatiblePatterns(): StrummingPattern[] {
+    const base = this.selectedPattern()?.timeSignature
+    return this.patterns().filter((p) => !base || p.timeSignature === base)
+  }
+
+  patternName(v: Variation): string {
+    const id = v.payload?.['strummingPatternId'] as string | undefined
+    if (!id) return this.selectedPattern()?.name ?? '—'
+    return this.patterns().find((p) => p.id === id)?.name ?? '—'
   }
 
   async ngOnInit(): Promise<void> {
@@ -715,6 +922,7 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
       name: v.name,
       key: (v.payload?.['key'] as string) ?? null,
       bpm: v.bpm ?? null,
+      strummingPatternId: (v.payload?.['strummingPatternId'] as string) ?? null,
     })
     this.showVariationForm.set(true)
   }
@@ -722,21 +930,32 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
   cancelVariationForm(): void {
     this.showVariationForm.set(false)
     this.variationToEdit.set(null)
-    this.variationForm.reset({ name: '', key: null, bpm: null })
+    this.variationForm.reset({ name: '', key: null, bpm: null, strummingPatternId: null })
   }
 
   async saveVariation(): Promise<void> {
     if (this.variationForm.invalid) return
     const val = this.variationForm.getRawValue()
     // Keeps what this form does not edit, such as `overrides`.
-    const payload = { ...this.variationToEdit()?.payload, version: 1, key: val.key }
+    const {
+      key: _key,
+      strummingPatternId: _pattern,
+      ...kept
+    } = this.variationToEdit()?.payload ?? {}
+    const payload = {
+      ...kept,
+      version: 1,
+      ...(this.harmony() === 'degrees' && val.key && { key: val.key }),
+      ...(val.strummingPatternId && { strummingPatternId: val.strummingPatternId }),
+    }
     const exerciseId = this.exercise()!.id
     try {
       const toEdit = this.variationToEdit()
       if (toEdit) {
         await this.variationService.update(exerciseId, toEdit.id, {
           name: val.name,
-          bpm: val.bpm ?? undefined,
+          // `null` goes back to the tempo of the exercise.
+          bpm: val.bpm,
           payload,
         })
       } else {
@@ -748,12 +967,8 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
       }
       await this.loadVariations(exerciseId)
       this.cancelVariationForm()
-    } catch {
-      this.messageService.add({
-        severity: 'error',
-        summary: this.t.instant('common.error'),
-        detail: this.t.instant('exercise.variation_save_error'),
-      })
+    } catch (err) {
+      this.showSaveError(err, 'exercise.variation_save_error')
     }
   }
 
@@ -791,9 +1006,7 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
       ...extractBaseExercisePayload(this.form),
       type: 'chord_progression' as const,
       payload: {
-        version: 1 as const,
-        mode: this.form.controls.mode.value,
-        degrees: this.degrees(),
+        ...this.harmonyPayload(),
         strummingPatternRef: this.form.controls.strummingPatternRef.value!,
         generationMode: 'fixed',
         randomConstraints: null,
@@ -813,19 +1026,47 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
         }
       }
       this.router.navigate(['/exercises'])
-    } catch {
-      this.messageService.add({
-        severity: 'error',
-        summary: this.t.instant('common.error'),
-        detail: this.t.instant('exercise.save_error'),
-      })
+    } catch (err) {
+      this.showSaveError(err, 'exercise.save_error')
     }
   }
 
   // --- Private ---
 
+  /** Degrees without their own durations or key keep the version 1 shape. */
+  private harmonyPayload() {
+    if (this.harmony() === 'chords') {
+      return { version: 2 as const, harmony: 'chords' as const, chords: this.chordEntries() }
+    }
+    const mode = this.form.controls.mode.value
+    const degrees = this.degrees()
+    const key = this.form.controls.key.value
+    if (!key && degrees.every((d) => d.beats === undefined)) {
+      return { version: 1 as const, mode, degrees }
+    }
+    return {
+      version: 2 as const,
+      harmony: 'degrees' as const,
+      mode,
+      degrees,
+      ...(key && { key }),
+    }
+  }
+
+  /** The API names the field and position that are wrong: show it. */
+  private showSaveError(err: unknown, key: string): void {
+    const reason = (err as { error?: { error?: string } })?.error?.error
+    this.messageService.add({
+      severity: 'error',
+      summary: this.t.instant('common.error'),
+      detail: reason ? `${this.t.instant(key)}: ${reason}` : this.t.instant(key),
+      life: 8000,
+    })
+  }
+
   private syncDegreesValidity(degrees: DegreeEntry[]): void {
-    this.form.controls.degreesValid.setValue(degrees.length > 0)
+    const entries = this.harmony() === 'chords' ? this.chordEntries() : degrees
+    this.form.controls.degreesValid.setValue(entries.length > 0)
     this.form.controls.degreesValid.markAsDirty()
   }
 
@@ -833,6 +1074,16 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
     const p = ex.payload as Record<string, unknown>
     if (!p) return
     this.overrides.set((p['overrides'] as Overrides | undefined) ?? {})
+    this.harmony.set(harmonyOf(p))
+    this.form.controls.harmony.setValue(this.harmony())
+    if (typeof p['key'] === 'string') this.form.controls.key.setValue(p['key'])
+    if (Array.isArray(p['chords'])) {
+      this.chordEntries.set(
+        (p['chords'] as ChordEntry[]).map((c) => ({ ...c, id: c.id ?? newEntryId() })),
+      )
+      this.syncDegreesValidity(this.degrees())
+    }
+    this.loadPatterns()
 
     if (typeof p['mode'] === 'string') {
       this.form.controls.mode.setValue(p['mode'])
@@ -850,6 +1101,14 @@ export class ChordProgressionExerciseFormComponent implements OnInit {
       } catch {
         /* pattern may have been deleted */
       }
+    }
+  }
+
+  private async loadPatterns(): Promise<void> {
+    try {
+      this.patterns.set(await this.strummingPatternService.getAll())
+    } catch {
+      /* variations can then only inherit */
     }
   }
 

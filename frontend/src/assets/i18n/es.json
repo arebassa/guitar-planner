@@ -810,7 +810,26 @@
       "preview_hint": "Vista previa en clave:",
       "strumming_pattern": "Patrón de rasgueo",
       "add_variation": "Añadir variación",
-      "variation_key": "Clave"
+      "variation_key": "Clave",
+      "harmony": "Armonía",
+      "by_degrees": "Por grados",
+      "by_chords": "Por acordes",
+      "chords": "Acordes",
+      "add_chord": "Buscar un acorde para añadirlo",
+      "load_library": "Cargar una copia de una progresión de la biblioteca",
+      "fingering": "Digitación",
+      "beats": "Pulsos",
+      "inherited_beats": "{{count}} (hered.)",
+      "reset_beats": "Volver a heredar los pulsos",
+      "insert_before": "Insertar antes",
+      "change_chord": "Cambiar acorde",
+      "target_insert": "El próximo acorde se insertará antes del {{position}}.",
+      "target_replace": "El próximo acorde sustituirá al {{position}}.",
+      "initial_key": "Tonalidad inicial (opcional)",
+      "preview": "Previsualización por compases",
+      "cycle": "Una vuelta: {{pulses}} pulsos, {{seconds}} s a {{bpm}} BPM",
+      "discard_degrees": "Al guardar por acordes se descartarán los grados.",
+      "discard_chords": "Al guardar por grados se descartarán los acordes."
     },
     "type_desc_scales": "Escalas y arpegios con patrón y posición",
     "type_desc_repertoire": "Pieza de repertorio con compositor y estado",
@@ -2092,8 +2111,6 @@
   "chord_progression": {
     "execution": {
       "title": "Progresión de acordes",
-      "degrees_in_progression": "grados en la progresión",
-      "beats_hint": "4 pulsos por grado",
       "key": "Tonalidad",
       "next_label": "Siguiente",
       "bpm_reference": "BPM de referencia:",
@@ -2104,8 +2121,11 @@
       "criterion_met": "Criterio cumplido",
       "criterion_not_met": "Criterio no cumplido",
       "met": "Lo conseguí",
-      "not_met": "No lo conseguí"
-    }
+      "not_met": "No lo conseguí",
+      "remaining": "Pulsos restantes: {{count}}",
+      "overview": "{{chords}} acordes · {{pulses}} pulsos por vuelta · {{bpm}} bpm"
+    },
+    "bar": "Compás {{number}}"
   },
   "fretboard_sweep": {
     "execution": {
@@ -2254,7 +2274,8 @@
       "chords_required": "Añade al menos dos acordes",
       "select_required": "Selecciona una progresión de acordes",
       "degrees_required": "Añade al menos un grado a la progresión",
-      "pattern_required": "Selecciona un patrón de rasgueo"
+      "pattern_required": "Selecciona un patrón de rasgueo",
+      "chords_missing": "Añade al menos un acorde"
     },
     "checklist_template": {
       "name_required": "El nombre es obligatorio",
