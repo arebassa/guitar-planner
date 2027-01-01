@@ -308,3 +308,9 @@ Merged in PRs #637 and #652–#657.
 
 - The first fix for #639 covered the confirmed pause only. The screen now pauses before the server answers; the flaky first run the auditor saw was this window.
 - #658: "paused" meant "timers stopped". Manual advance has no timer, so each drill now keeps its own flag. The original issue spoke of the session, and I had noted the exercise-pause case without fixing it: same expectation, should have been fixed together.
+
+## 2027-01-01 — Edit form showed saved BPM and instructions empty (#663)
+
+- `writeValue` kept the value in a plain field, so a value written after the async load never painted. `app-bpm-input` and `app-rich-text-editor` now use signals.
+- It was noticed during #662 and only reported; no test read a field back when editing.
+- Lesson: a `ControlValueAccessor` holds its state in signals, and edit-form tests assert the loaded values.
