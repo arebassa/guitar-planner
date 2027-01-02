@@ -1,4 +1,4 @@
-import { Component, Input, forwardRef } from '@angular/core'
+import { Component, Input, forwardRef, signal } from '@angular/core'
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms'
 import { InputNumber } from 'primeng/inputnumber'
 
@@ -15,7 +15,7 @@ import { InputNumber } from 'primeng/inputnumber'
   ],
   template: `
     <p-inputnumber
-      [ngModel]="value"
+      [ngModel]="value()"
       (ngModelChange)="handleChange($event)"
       (onBlur)="onTouched()"
       [showButtons]="true"
@@ -26,7 +26,7 @@ import { InputNumber } from 'primeng/inputnumber'
       suffix=" bpm"
       [inputStyle]="{ width: '134px' }"
       [placeholder]="placeholder"
-      [disabled]="isDisabled"
+      [disabled]="isDisabled()"
       [inputId]="inputId"
     />
   `,
@@ -35,14 +35,15 @@ export class BpmInputComponent implements ControlValueAccessor {
   @Input() inputId = ''
   @Input() placeholder = ''
 
-  value: number | null = null
-  isDisabled = false
+  // Signals: the form writes after an async load, which alone repaints nothing.
+  readonly value = signal<number | null>(null)
+  readonly isDisabled = signal(false)
 
   private onChange: (value: number | null) => void = () => {}
   onTouched: () => void = () => {}
 
   writeValue(value: number | null): void {
-    this.value = value
+    this.value.set(value)
   }
 
   registerOnChange(fn: (value: number | null) => void): void {
@@ -54,11 +55,11 @@ export class BpmInputComponent implements ControlValueAccessor {
   }
 
   setDisabledState(isDisabled: boolean): void {
-    this.isDisabled = isDisabled
+    this.isDisabled.set(isDisabled)
   }
 
   handleChange(value: number | null): void {
-    this.value = value
+    this.value.set(value)
     this.onChange(value)
   }
 }

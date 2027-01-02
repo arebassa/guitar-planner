@@ -1,4 +1,4 @@
-import { Component, forwardRef, Input } from '@angular/core'
+import { Component, forwardRef, Input, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms'
 import { Editor } from 'primeng/editor'
@@ -16,9 +16,9 @@ import { Editor } from 'primeng/editor'
   ],
   template: `
     <p-editor
-      [(ngModel)]="value"
+      [ngModel]="value()"
       [style]="{ height }"
-      [readonly]="disabled || readonly"
+      [readonly]="isDisabled() || readonly"
       (ngModelChange)="onValueChange($event)"
       (onBlur)="onTouched()"
     >
@@ -69,14 +69,15 @@ export class RichTextEditorComponent implements ControlValueAccessor {
   @Input() height = '160px'
   @Input() readonly = false
 
-  value: string | null = null
-  disabled = false
+  // Signals: the form writes after an async load, which alone repaints nothing.
+  readonly value = signal<string | null>(null)
+  readonly isDisabled = signal(false)
 
   private propagateChange: (value: string | null) => void = () => undefined
   protected onTouched: () => void = () => undefined
 
   writeValue(value: string | null): void {
-    this.value = value
+    this.value.set(value)
   }
 
   registerOnChange(fn: (value: string | null) => void): void {
@@ -88,11 +89,11 @@ export class RichTextEditorComponent implements ControlValueAccessor {
   }
 
   setDisabledState(disabled: boolean): void {
-    this.disabled = disabled
+    this.isDisabled.set(disabled)
   }
 
   onValueChange(value: string | null): void {
-    this.value = value
+    this.value.set(value)
     this.propagateChange(value)
   }
 }
